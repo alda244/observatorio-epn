@@ -3,6 +3,7 @@
     python -m rag ingesta [--reconstruir]
     python -m rag consulta "¿Qué empresas desarrollan software en Cuenca?" [--grupo TEC] [--json]
     python -m rag evaluar [--salida rag/evidencias/eval.json]
+    python -m rag evaluar --datos [--salida rag/evidencias/eval_datos.json]
     python -m rag comparar-llm [--modelos rag/evaluacion/modelos_llm.json] [--salida rag/evidencias/llm] [--listar]
 """
 
@@ -34,6 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     pe = sub.add_parser("evaluar", help="Evalúa la recuperación con las preguntas de referencia")
     pe.add_argument("--preguntas", default=None)
     pe.add_argument("--salida", default=None)
+    pe.add_argument("--datos", action="store_true", help="Evalúa conteos y series (CU-08, CU-09) con la API de B")
 
     pl = sub.add_parser("comparar-llm", help="Compara modelos de lenguaje con las preguntas de referencia")
     pl.add_argument("--modelos", default=None)
@@ -70,9 +72,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if a.cmd == "evaluar":
-        from rag.evaluacion import evaluar
+        from rag.evaluacion import evaluar, evaluar_datos
 
-        res = evaluar(cfg, a.preguntas, a.salida)
+        res = (evaluar_datos if a.datos else evaluar)(cfg, a.preguntas, a.salida)
         print(json.dumps(res["resumen"], ensure_ascii=False, indent=2))
         return 0
 

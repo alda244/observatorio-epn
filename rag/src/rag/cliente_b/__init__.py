@@ -169,6 +169,20 @@ class ClienteBHttp:
     def fichas(self) -> dict[str, dict]:
         return {e: d["ficha"] for e, d in self._cargar().items() if d.get("ficha")}
 
+    # Consultas de datos (CU-08). Solo la API las responde: el cliente de archivo
+    # tiene el piloto, no el universo de 14.029 empresas.
+    def url_listado(self, **filtros) -> str:
+        return f"{self.base_url}/v1/empresas" + ("?" + urllib.parse.urlencode(filtros) if filtros else "")
+
+    def contar(self, **filtros) -> int:
+        return int(self._get("/v1/empresas", limit=1, **filtros)["total"])
+
+    def procedencia_universo(self) -> dict:
+        """Fuente del ranking del último ejercicio, con el que B fija el universo."""
+        primera = self._get("/v1/empresas", limit=1)["datos"][0]
+        e = self.empresa(str(primera["expediente"]))
+        return {"fuente_url": e["fuente_url"], "fecha_corte": e["fecha_corte"], "anio": e["anio"]}
+
 
 def crear_cliente_b(cfg) -> ClienteB:
     if cfg.fuente_b == "http":

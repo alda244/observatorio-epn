@@ -23,8 +23,8 @@ El actor Gobierno agrupa a ministerios, gobiernos locales, agencias de fomento y
 | CU-05 | Conocer el perfil de una empresa | "¿Cuál es la misión de Pronaca?" | Lema, descripción, productos o contacto corporativo desde la ficha de B. Si no están: "no hay dato publicado" | `sin_dato`; pendiente: `perfil` |
 | CU-06 | Comparar sectores | "¿Cuánto vende en promedio una tecnológica mediana?" | Indicador de `GET /indicadores` con su fuente | Pendiente: depende de la API de B |
 | CU-07 | Preguntar algo fuera del Observatorio | "¿Cuál es la capital de Francia?" | "No hay dato publicado" | `fuera_de_alcance` |
-| CU-08 | Dimensionar un sector o territorio | "¿Cuántas tecnológicas grandes hay en Pichincha?" | Conteo de `GET /v1/empresas` con los filtros de la pregunta, el universo y la fecha de corte | Pendiente: `agregado` |
-| CU-09 | Seguir la evolución de una empresa | "¿Cómo cambiaron las ventas de Telconet entre 2015 y 2025?" | Serie de `cifras` de `GET /v1/empresas/{expediente}`, con la fuente de cada ejercicio | Pendiente: `serie` |
+| CU-08 | Dimensionar un sector o territorio | "¿Cuántas tecnológicas grandes hay en Pichincha?" | Conteo de `GET /v1/empresas` con los filtros de la pregunta, el universo y la fecha de corte | `agregado` |
+| CU-09 | Seguir la evolución de una empresa | "¿Cómo cambiaron las ventas de Telconet entre 2015 y 2025?" | Serie de `cifras` de `GET /v1/empresas/{expediente}`, con la fuente de cada ejercicio | `serie` |
 
 | Actor | Casos principales |
 | --- | --- |
@@ -42,6 +42,8 @@ El actor Gobierno agrupa a ministerios, gobiernos locales, agencias de fomento y
 | Las cifras se piden a la API de B | CU-04, CU-06, CU-08, CU-09 |
 | Un conteo o un promedio indica el universo (14.029 empresas del ranking 2025) y no se presenta como dato de todo el país | CU-06, CU-08 |
 | Una serie muestra los ejercicios disponibles y avisa si falta alguno | CU-09 |
+| Un conteo o una serie se arma con los números de la API de B, sin pasar por el LLM | CU-08, CU-09 |
+| Si se pide un conteo por ciudad, se indica que el Observatorio cuenta por provincia y cuál corresponde | CU-08 |
 | Si la pregunta pide un campo que ninguna fuente contiene, no se responde | CU-05 |
 | Sin respaldo suficiente, no se responde | CU-07 |
 | No se muestran datos personales; solo contacto corporativo | CU-05 |

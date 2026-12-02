@@ -212,7 +212,7 @@ class AlmacenLocal:
         )
 
 
-ESQUEMA_SQL = Path(__file__).resolve().parents[3] / "migraciones" / "001_asistente.sql"
+MIGRACIONES = Path(__file__).resolve().parents[3] / "migraciones"
 _COLUMNAS = ("frag_id", "doc_id", "orden", "titulo", "texto", "fuente_url", "fuente_tipo", "fecha",
              "origen", "sha256_doc", "metadatos")
 
@@ -250,7 +250,8 @@ class AlmacenPgvector:
         if not self.con.execute("SELECT 1 FROM pg_extension WHERE extname = 'vector'").fetchone():
             raise RuntimeError("La base no tiene la extensión pgvector. Un administrador debe ejecutar: "
                                "CREATE EXTENSION vector;")
-        self.con.execute(ESQUEMA_SQL.read_text(encoding="utf-8").replace("{dim}", str(dimension)))
+        for sql in sorted(MIGRACIONES.glob("*.sql")):  # 001, 002...: todas son idempotentes
+            self.con.execute(sql.read_text(encoding="utf-8").replace("{dim}", str(dimension)))
         self.con.execute(
             "INSERT INTO asistente.indice (modelo, dimension) VALUES (%s, %s) "
             "ON CONFLICT (id) DO UPDATE SET modelo = EXCLUDED.modelo, dimension = EXCLUDED.dimension",

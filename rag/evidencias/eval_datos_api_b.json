@@ -1,0 +1,367 @@
+{
+  "resumen": {
+    "fuente_b": "http",
+    "preguntas": 20,
+    "correctas": 20,
+    "por_tipo": {
+      "agregado": "10/10",
+      "serie": "7/7",
+      "orientacion": "1/1",
+      "control": "2/2"
+    },
+    "latencia_p50_ms": 251,
+    "latencia_max_ms": 536
+  },
+  "detalle": [
+    {
+      "id": "D01",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "TEC",
+          "tamano": "grande",
+          "provincia": "PICHINCHA"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 319
+    },
+    {
+      "id": "D02",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {}
+      },
+      "fallas": [],
+      "latencia_ms": 279
+    },
+    {
+      "id": "D03",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "G",
+          "tamano": "mediana",
+          "provincia": "SANTO DOMINGO DE LOS TSACHILAS"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 168
+    },
+    {
+      "id": "D04",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "C",
+          "provincia": "CAÑAR"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 165
+    },
+    {
+      "id": "D05",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "K",
+          "provincia": "LOS RIOS"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 173
+    },
+    {
+      "id": "D06",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "TEC",
+          "tamano": "micro_pequena",
+          "provincia": "EL ORO"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 186
+    },
+    {
+      "id": "D07",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "M",
+          "provincia": "AZUAY"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 184
+    },
+    {
+      "id": "D08",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "G",
+          "tamano": "grande",
+          "provincia": "GUAYAS"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 223
+    },
+    {
+      "id": "D09",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "C",
+          "tamano": "mediana",
+          "provincia": "TUNGURAHUA"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 221
+    },
+    {
+      "id": "D10",
+      "tipo": "agregado",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "TEC",
+          "provincia": "GALAPAGOS"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 165
+    },
+    {
+      "id": "D11",
+      "tipo": "serie",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "serie",
+        "expediente": "72951",
+        "campo": "ventas",
+        "anios": [
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ]
+      },
+      "fallas": [],
+      "latencia_ms": 536
+    },
+    {
+      "id": "D12",
+      "tipo": "serie",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "serie",
+        "expediente": "7154",
+        "campo": "empleados",
+        "anios": [
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ]
+      },
+      "fallas": [],
+      "latencia_ms": 251
+    },
+    {
+      "id": "D13",
+      "tipo": "serie",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "serie",
+        "expediente": "2308",
+        "campo": "utilidad_neta",
+        "anios": [
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024
+        ]
+      },
+      "fallas": [],
+      "latencia_ms": 277
+    },
+    {
+      "id": "D14",
+      "tipo": "serie",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "serie",
+        "expediente": "53352",
+        "campo": "patrimonio",
+        "anios": [
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ]
+      },
+      "fallas": [],
+      "latencia_ms": 276
+    },
+    {
+      "id": "D15",
+      "tipo": "serie",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "serie",
+        "expediente": "384",
+        "campo": "ventas",
+        "anios": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ]
+      },
+      "fallas": [],
+      "latencia_ms": 270
+    },
+    {
+      "id": "D16",
+      "tipo": "serie",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "serie",
+        "expediente": "8360",
+        "campo": "activo",
+        "anios": [
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020
+        ]
+      },
+      "fallas": [],
+      "latencia_ms": 262
+    },
+    {
+      "id": "D17",
+      "tipo": "serie",
+      "ok": true,
+      "modo": "datos",
+      "consulta": {
+        "tipo": "serie",
+        "expediente": "47972",
+        "campo": "ventas",
+        "anios": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016
+        ]
+      },
+      "fallas": [],
+      "latencia_ms": 279
+    },
+    {
+      "id": "D18",
+      "tipo": "orientacion",
+      "ok": true,
+      "modo": "rechazo",
+      "consulta": {
+        "tipo": "conteo",
+        "filtros": {
+          "grupo": "TEC"
+        }
+      },
+      "fallas": [],
+      "latencia_ms": 0
+    },
+    {
+      "id": "D19",
+      "tipo": "control",
+      "ok": true,
+      "modo": "extractivo",
+      "consulta": {},
+      "fallas": [],
+      "latencia_ms": 296
+    },
+    {
+      "id": "D20",
+      "tipo": "control",
+      "ok": true,
+      "modo": "extractivo",
+      "consulta": {},
+      "fallas": [],
+      "latencia_ms": 241
+    }
+  ]
+}

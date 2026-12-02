@@ -89,7 +89,7 @@ def comparar(cfg: Config, ruta_modelos: str | None = None, ruta_preguntas: str |
             if q.get("rechazo"):
                 rechazos += 1
                 rechazos_ok += r.modo == "rechazo" or r.respuesta.startswith("No hay dato publicado")
-            if r.modo != "rechazo" and not error:
+            if r.modo not in ("rechazo", "datos") and not error:  # "datos" no pasa por el LLM
                 generadas += 1
                 validas += r.modo == "llm"
                 lat.append(r.latencia_ms)

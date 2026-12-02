@@ -26,7 +26,7 @@ flowchart LR
 | Ingesta | Arma una ficha de identificación por empresa, sin cifras, y un documento del Company Profile por cada ficha no pendiente; guarda fuente, fecha y hash | `rag/src/rag/ingesta` |
 | Índice | Fragmenta, calcula embeddings y guarda los vectores | `rag/src/rag/indice` |
 | Pipeline | Ejecuta la ingesta solo sobre lo que cambió (por hash) | `rag/src/rag/pipeline.py` |
-| Motor | Combina búsqueda densa, BM25 y nombre de empresa con RRF; aplica la salvaguarda y arma la respuesta | `rag/src/rag/motor` |
+| Motor | Combina búsqueda densa, BM25 y nombre de empresa con RRF; aplica la salvaguarda y arma la respuesta. Los conteos y las series se responden con la API de B, en modo `datos` | `rag/src/rag/motor`, `rag/src/rag/motor/datos.py` |
 | Almacén | Archivos o tabla `asistente.fragmento` con índice HNSW | `rag/src/rag/indice`, `rag/migraciones/001_asistente.sql` |
 | Traza | Registra pregunta, fragmentos, fuentes, modelo, tokens y latencia | Tabla `asistente.traza` o `rag/datos/trazas.jsonl` |
 
@@ -39,6 +39,8 @@ flowchart LR
 | Campo pedido con fuente | Si la pregunta pide misión, historia, directivos, contacto, certificaciones o productos y ningún fragmento lo contiene: "No hay dato publicado". Si la pregunta nombra a una empresa, el campo se busca solo en sus fragmentos |
 | Las cifras vienen de B | Ventas y empleados se piden a B al responder |
 | Empleados con advertencia | Si la empresa tiene `alerta_empleados`, la respuesta lo advierte |
+| Conteos y series sin LLM | "¿Cuántas…?" y "¿Cómo cambió…?" se traducen a filtros de la API de B; el número y la variación se escriben sin LLM, con una cita por fuente: el conteo de la API y el ranking del universo, o el ranking de cada ejercicio |
+| El universo se declara | Todo conteo dice que el universo son 14.029 empresas del ranking 2025 y no el total del país |
 | Texto marcado por origen | `literal` si se copió de la fuente, `derivado` si se redactó a partir de ella |
 
 ## Ejemplo

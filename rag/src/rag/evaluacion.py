@@ -22,9 +22,10 @@ import json
 from pathlib import Path
 
 from rag.config import RAIZ_REPO, Config
-from rag.motor import Motor
+from rag.motor import SIN_DATO, Motor
 
 PREGUNTAS = RAIZ_REPO / "rag/evaluacion/preguntas_referencia.json"
+PREGUNTAS_DATOS = RAIZ_REPO / "rag/evaluacion/preguntas_datos.json"
 
 
 def esperados_de(q: dict, empresas: list[dict]) -> set[str]:
@@ -96,7 +97,73 @@ def evaluar(cfg: Config, ruta_preguntas: str | None = None, salida: str | None =
         "por_tipo": _por_tipo(filas),
     }
     res = {"resumen": resumen, "detalle": filas}
+    _guardar(res, salida)
+    return res
+
+
+def _guardar(res: dict, salida: str | None) -> None:
     if salida:
         Path(salida).parent.mkdir(parents=True, exist_ok=True)
         Path(salida).write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def evaluar_datos(cfg: Config, ruta_preguntas: str | None = None, salida: str | None = None) -> dict:
+    """Consultas de datos (CU-08 y CU-09) contra la API de B.
+
+    - ``agregado``: modo ``datos``, filtros iguales a ``filtros_esperados`` y el
+      número de la respuesta igual al que la API da para esos filtros, pedido
+      aparte (la referencia no depende de la interpretación del motor).
+    - ``serie``: modo ``datos``, expediente y campo esperados, años de ``desde``
+      a ``hasta`` y una cita por año con el archivo ``ranking_AAAA`` del año.
+    - ``orientacion``: modo esperado (rechazo que orienta, no ``SIN_DATO``).
+    - ``control``: preguntas que no deben ir al modo ``datos``.
+    """
+    preguntas = json.loads(Path(ruta_preguntas or PREGUNTAS_DATOS).read_text(encoding="utf-8"))
+    motor = Motor(cfg)
+    if not hasattr(motor.cliente_b, "contar"):
+        raise SystemExit("evaluar --datos requiere la API de B (RAG_FUENTE_B=http)")
+    filas = []
+    for q in preguntas:
+        r = motor.responder(q["pregunta"])
+        c = r.consulta
+        fallas: list[str] = []
+        if q["tipo"] == "agregado":
+            esperado = motor.cliente_b.contar(**q["filtros_esperados"])
+            if r.modo != "datos":
+                fallas.append(f"modo {r.modo}")
+            if c.get("filtros") != q["filtros_esperados"]:
+                fallas.append(f"filtros {c.get('filtros')}")
+            if not r.cifras or r.cifras[0].get("conteo") != esperado:
+                fallas.append(f"conteo distinto de {esperado}")
+        elif q["tipo"] == "serie":
+            anios = list(range(q["desde"], q["hasta"] + 1))
+            if r.modo != "datos":
+                fallas.append(f"modo {r.modo}")
+            if c.get("expediente") != q["expediente"]:
+                fallas.append(f"expediente {c.get('expediente')}")
+            if c.get("campo") != q["campo"]:
+                fallas.append(f"campo {c.get('campo')}")
+            if [a for a in c.get("anios", []) if a in anios] != c.get("anios") or not c.get("anios"):
+                fallas.append(f"años {c.get('anios')}")
+            if any(f"ranking_{a}" not in (cita.get("fuente_url") or "")
+                   for a, cita in zip(c.get("anios", []), r.citas)):
+                fallas.append("cita de otro año")
+        elif q["tipo"] == "orientacion":
+            if r.modo != q["modo_esperado"] or r.respuesta == SIN_DATO:
+                fallas.append(f"modo {r.modo}")
+        elif r.modo == q.get("modo_no_esperado"):
+            fallas.append(f"modo {r.modo}")
+        filas.append({"id": q["id"], "tipo": q["tipo"], "ok": not fallas, "modo": r.modo,
+                      "consulta": c, "fallas": fallas, "latencia_ms": r.latencia_ms})
+    lat = sorted(f["latencia_ms"] for f in filas if f["modo"] == "datos")
+    resumen = {
+        "fuente_b": cfg.fuente_b,
+        "preguntas": len(preguntas),
+        "correctas": sum(f["ok"] for f in filas),
+        "por_tipo": _por_tipo(filas),
+        "latencia_p50_ms": lat[len(lat) // 2] if lat else None,
+        "latencia_max_ms": lat[-1] if lat else None,
+    }
+    res = {"resumen": resumen, "detalle": filas}
+    _guardar(res, salida)
     return res

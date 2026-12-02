@@ -1,0 +1,79 @@
+=== ¿Cuántas tecnológicas grandes hay en Pichincha?
+Hay 45 empresas tecnológicas grandes con sede en la provincia de Pichincha en el universo del Observatorio [1]. El universo son 14.029 empresas de los grupos TEC, G, C, M y K del ranking SCVS 2025 [2]; no es el total de empresas del país.
+
+Fuentes:
+  [1] Conteo del Observatorio (API de datos abiertos) · api_observatorio · http://127.0.0.1:8001/v1/empresas?grupo=TEC&tamano=grande&provincia=PICHINCHA · corte 2026-10-22
+  [2] Ranking de compañías SCVS 2025 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2025.xlsx · corte 2026-10-22
+
+Advertencia: El tamaño de cada empresa es el del ejercicio 2025.
+
+(modo datos · 249 ms)
+
+=== Número de empresas de comercio medianas en Santo Domingo
+Hay 72 empresas de comercio medianas con sede en la provincia de Santo Domingo de los Tsachilas en el universo del Observatorio [1]. El universo son 14.029 empresas de los grupos TEC, G, C, M y K del ranking SCVS 2025 [2]; no es el total de empresas del país.
+
+Fuentes:
+  [1] Conteo del Observatorio (API de datos abiertos) · api_observatorio · http://127.0.0.1:8001/v1/empresas?grupo=G&tamano=mediana&provincia=SANTO+DOMINGO+DE+LOS+TSACHILAS · corte 2026-10-22
+  [2] Ranking de compañías SCVS 2025 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2025.xlsx · corte 2026-10-22
+
+Advertencia: El tamaño de cada empresa es el del ejercicio 2025.
+
+(modo datos · 211 ms)
+
+=== ¿Cuántas tecnológicas hay en Quito?
+El Observatorio cuenta las empresas por provincia, no por ciudad. Quito está en la provincia de Pichincha: puede preguntar por Pichincha.
+
+Advertencia: la API de B cuenta por provincia, no por ciudad (Quito)
+
+(modo rechazo · 4 ms)
+
+=== ¿Cómo cambiaron las ventas de Telconet entre 2015 y 2025?
+Ventas de TELCONET S.A. según los rankings de la SCVS:
+- 2015: USD 124.607.414,47 [1]
+- 2016: USD 143.385.805,29 [2]
+- 2017: USD 154.605.418,92 [3]
+- 2018: USD 162.252.780,50 [4]
+- 2019: USD 189.089.111,55 [5]
+- 2020: USD 205.471.961,02 [6]
+- 2021: USD 222.235.178,59 [7]
+- 2022: USD 256.809.881,00 [8]
+- 2023: USD 293.666.585,73 [9]
+- 2024: USD 317.134.155,28 [10]
+- 2025: USD 317.568.865,89 [11]
+Variación 2015–2025: +154,9 % (calculada por el Observatorio a partir de las cifras citadas).
+
+Fuentes:
+  [1] Ranking de compañías SCVS 2015 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2015.xlsx · corte 2026-10-22
+  [2] Ranking de compañías SCVS 2016 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2016.xlsx · corte 2026-10-22
+  [3] Ranking de compañías SCVS 2017 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2017.xlsx · corte 2026-10-22
+  [4] Ranking de compañías SCVS 2018 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2018.xlsx · corte 2026-10-22
+  [5] Ranking de compañías SCVS 2019 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2019.xlsx · corte 2026-10-22
+  [6] Ranking de compañías SCVS 2020 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2020.xlsx · corte 2026-10-22
+  [7] Ranking de compañías SCVS 2021 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2021.xlsx · corte 2026-10-22
+  [8] Ranking de compañías SCVS 2022 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2022.xlsx · corte 2026-10-22
+  [9] Ranking de compañías SCVS 2023 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2023.xlsx · corte 2026-10-22
+  [10] Ranking de compañías SCVS 2024 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2024.xlsx · corte 2026-10-22
+  [11] Ranking de compañías SCVS 2025 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2025.xlsx · corte 2026-10-22
+
+(modo datos · 601 ms)
+
+=== ¿Cómo variaron las ventas de Otecel entre 2010 y 2016?
+Ventas de OTECEL S.A. según los rankings de la SCVS:
+- 2012: USD 643.100.922,45 [1]
+- 2013: USD 681.052.523,74 [2]
+- 2014: USD 688.838.560,93 [3]
+- 2015: USD 680.465.619,27 [4]
+- 2016: USD 629.254.876,16 [5]
+Variación 2012–2016: -2,2 % (calculada por el Observatorio a partir de las cifras citadas).
+
+Fuentes:
+  [1] Ranking de compañías SCVS 2012 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2012.xlsx · corte 2026-10-22
+  [2] Ranking de compañías SCVS 2013 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2013.xlsx · corte 2026-10-22
+  [3] Ranking de compañías SCVS 2014 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2014.xlsx · corte 2026-10-22
+  [4] Ranking de compañías SCVS 2015 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2015.xlsx · corte 2026-10-22
+  [5] Ranking de compañías SCVS 2016 · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2016.xlsx · corte 2026-10-22
+
+Advertencia: No hay cifras de 2010; la serie disponible va de 2012 a 2025.
+
+(modo datos · 577 ms)
+

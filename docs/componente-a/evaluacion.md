@@ -90,6 +90,30 @@ El 01-dic-2026 se levantó la API de B en local (`docker compose up -d --build`)
 
 Evidencias: [`ingesta_api_b.json`](../../rag/evidencias/ingesta_api_b.json), [`eval50_bge_m3_api_b.json`](../../rag/evidencias/eval50_bge_m3_api_b.json) y [`consulta_api_b.txt`](../../rag/evidencias/consulta_api_b.txt).
 
+## Consultas de datos (CU-08 y CU-09)
+
+El 01-dic-2026 se agregó el modo `datos`: las preguntas de conteo ("¿Cuántas…?") y de evolución ("¿Cómo cambió…?") se traducen a filtros de la API de B y la respuesta se arma con sus números, sin LLM. Se evaluaron 20 preguntas contra la API en local.
+
+| Tipo | Correctas |
+| --- | --- |
+| `agregado` | 10/10 |
+| `serie` | 7/7 |
+| `orientacion` | 1/1 |
+| `control` | 2/2 |
+| Latencia p50 / máxima | 0,25 s / 0,54 s |
+
+La evaluación con 50 preguntas no cambió: acierto@5 0,921 y MRR 0,882.
+
+| Nº | Hallazgo | Qué se hace |
+| --- | --- | --- |
+| H32 | Los 20 conteos y series salen con el número exacto de la API y una cita por fuente, en un cuarto de segundo y sin costo de LLM | El modo `datos` queda como la vía para las preguntas del actor Gobierno |
+| H33 | La API cuenta por provincia, no por ciudad. "¿Cuántas tecnológicas hay en Quito?" no se puede contar | El asistente orienta: Quito está en Pichincha. Se propone a B un filtro `ciudad` |
+| H34 | El filtro `provincia` exige el valor exacto en mayúsculas y sin tildes ("LOS RIOS", pero "CAÑAR") | A normaliza la pregunta a los 24 valores de la API. Se propone a B aceptar mayúsculas y tildes indistintas |
+| H35 | La serie solo funciona con empresas del índice (piloto y fichas), porque la empresa se identifica por la recuperación | Buscar el expediente con el filtro `nombre` de la API, para cubrir las 14.029 |
+| H36 | La cita del conteo apunta a la URL local de la API (`127.0.0.1:8001`) | En el despliegue, `RAG_API_B` toma la URL pública del portal |
+
+Evidencias: [`eval_datos_api_b.json`](../../rag/evidencias/eval_datos_api_b.json) y [`consultas_datos.txt`](../../rag/evidencias/consultas_datos.txt).
+
 ## Prototipo con 30 preguntas
 
 Primera evaluación ([`preguntas_prototipo.json`](../../rag/evaluacion/preguntas_prototipo.json)).

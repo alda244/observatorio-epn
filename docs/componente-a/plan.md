@@ -26,10 +26,11 @@
 
 | Entregable | Estado |
 | --- | --- |
-| Conteos por sector y territorio (CU-08) | Pendiente: con `total` de `GET /v1/empresas` |
-| Series por empresa (CU-09) | Pendiente: con `cifras` de `GET /v1/empresas/{expediente}` |
+| Conteos por sector y territorio (CU-08) | Hecho: modo `datos` con `total` de `GET /v1/empresas` ([evaluacion.md](evaluacion.md#consultas-de-datos-cu-08-y-cu-09)) |
+| Series por empresa (CU-09) | Hecho con las empresas del índice; falta buscar el expediente por nombre en la API (H35) |
 | Las cifras citan la fuente de la SCVS, no la ficha recuperada (H29) | Pendiente |
-| Preguntas de referencia `perfil`, `agregado` y `serie` | Pendiente |
+| Preguntas de referencia `agregado` y `serie` | Hecho: 20 preguntas, 20 correctas |
+| Preguntas de referencia `perfil` | Pendiente |
 
 ## Dependencias con B
 

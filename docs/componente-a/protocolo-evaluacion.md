@@ -35,6 +35,24 @@ $env:PYTHONPATH = "rag/src"
 python -m rag evaluar --salida rag/evidencias/eval50.json
 ```
 
+### Consultas de datos
+
+Los conteos y las series no dependen de la recuperación sino de traducir bien la pregunta a la API de B. Se evalúan aparte, con [`preguntas_datos.json`](../../rag/evaluacion/preguntas_datos.json) y la API levantada.
+
+| Tipo | Preguntas | Caso de uso | Resultado esperado |
+| --- | --- | --- | --- |
+| `agregado` | 10 | CU-08 | Modo `datos`, los filtros esperados y el mismo número que da la API para esos filtros |
+| `serie` | 7 | CU-09 | Modo `datos`, la empresa, la cifra y los años esperados, con una cita al ranking de cada año |
+| `orientacion` | 1 | CU-08 | Un conteo por ciudad indica la provincia, en lugar de "No hay dato publicado" |
+| `control` | 2 | CU-01, CU-04 | Preguntas parecidas que no deben ir al modo `datos` |
+
+La meta es 20 de 20: un número mal filtrado es un error, no una aproximación.
+
+```powershell
+$env:RAG_FUENTE_B = "http"
+python -m rag evaluar --datos --salida rag/evidencias/eval_datos_api_b.json
+```
+
 ## 2. Generación
 
 Se mide sobre las 38 preguntas con respuesta, con el LLM activo.

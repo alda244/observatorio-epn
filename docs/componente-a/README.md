@@ -19,7 +19,7 @@ flowchart LR
 | --- | --- | --- |
 | 1 | Investigación, arquitectura, corpus y protocolo de evaluación | Primera ronda de LLM hecha; falta RAGAS y la revisión manual |
 | 2 | Ingesta, fragmentación e índice | Hecho; BGE-M3 adoptado de forma provisional; 54 fichas del Company Profile indexadas |
-| 3 | Motor RAG con citación y API `/chat` | Pendiente |
+| 3 | Motor RAG con citación y API `/chat` | En curso: conteos y series (CU-08, CU-09) hechos; falta `/chat` |
 | 4 | Widget | Pendiente |
 | 5 | Salvaguardas | Pendiente |
 | 6 | Integración con la API de B | Hecha en local, con la misma evaluación que desde archivos; falta el despliegue |

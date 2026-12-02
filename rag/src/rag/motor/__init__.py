@@ -41,6 +41,7 @@ import numpy as np
 from rag.cliente_b import ClienteB, crear_cliente_b
 from rag.config import Config
 from rag.indice import Embedder, Fragmento, crear_almacen, crear_embedder
+from rag.motor import datos
 
 REINTENTOS_LLM = 3
 ESPERA_LLM = 5.0  # segundos antes del primer reintento; se duplica en cada uno
@@ -113,13 +114,25 @@ class Respuesta:
     traza_id: str
     pregunta: str
     respuesta: str
-    modo: str  # llm | extractivo | rechazo
+    modo: str  # llm | extractivo | datos | rechazo
     citas: list[dict] = field(default_factory=list)
     cifras: list[dict] = field(default_factory=list)
     advertencias: list[str] = field(default_factory=list)
     latencia_ms: int = 0
     tokens_entrada: int | None = None
     tokens_salida: int | None = None
+    # Interpretación de una consulta de datos (conteo o serie), para la traza y la evaluación.
+    consulta: dict = field(default_factory=dict)
+
+
+def _empresa_nombrada(pregunta: str, resultados: list[Resultado]) -> str | None:
+    """Expediente de la primera empresa recuperada si la pregunta la nombra."""
+    if not resultados:
+        return None
+    primera = resultados[0].fragmento
+    exp = primera.metadatos.get("expediente")
+    nombre = set(tokens(primera.titulo)) - SIGLAS_SOCIETARIAS
+    return exp if exp and nombre & set(tokens(pregunta)) else None
 
 
 def _resumen(texto: str, largo: int = 160) -> str:
@@ -203,11 +216,15 @@ class Motor:
     def responder(self, pregunta: str, filtros: dict | None = None) -> Respuesta:
         t0 = time.perf_counter()
         traza_id = uuid.uuid4().hex[:12]
+        if datos.es_conteo(pregunta):
+            return self._conteo(pregunta, traza_id, t0)
         if filtros is None:
             implicitos = self.filtros_implicitos(pregunta)
             if implicitos and self.recuperar(pregunta, k=1, filtros=implicitos):
                 filtros = implicitos
         resultados = self.recuperar(pregunta, filtros=filtros)
+        if datos.es_serie(pregunta) and (exp := _empresa_nombrada(pregunta, resultados)):
+            return self._serie(pregunta, exp, resultados, traza_id, t0)
         mejor = max((r.coseno for r in resultados), default=0.0)
         apoyo_lexico = any(r.bm25 > 0 for r in resultados)
         respaldada = mejor >= self.cfg.umbral_fuerte or (mejor >= self.cfg.umbral_similitud and apoyo_lexico)
@@ -261,10 +278,8 @@ class Motor:
         """
         if not resultados:
             return None
-        primera = resultados[0].fragmento
-        exp = primera.metadatos.get("expediente")
-        nombre = set(tokens(primera.titulo)) - SIGLAS_SOCIETARIAS
-        if exp and nombre & set(tokens(pregunta)):
+        exp = _empresa_nombrada(pregunta, resultados)
+        if exp:
             resultados = [r for r in resultados if r.fragmento.metadatos.get("expediente") == exp]
         texto = " ".join(r.fragmento.texto for r in resultados)
         for campo, (pide, evidencia) in CAMPOS.items():
@@ -360,6 +375,105 @@ class Motor:
             return True
         citas = {int(x) for x in re.findall(r"\[(\d+)\]", texto)}
         return bool(citas) and all(1 <= c <= n for c in citas)
+
+    def _rechazo_datos(self, pregunta: str, traza_id: str, t0: float, motivo: str, consulta: dict,
+                       resultados: list[Resultado] | None = None) -> Respuesta:
+        r = Respuesta(traza_id, pregunta, SIN_DATO, "rechazo", advertencias=[motivo], consulta=consulta)
+        return self._cerrar(r, resultados or [], t0, consulta.get("filtros"))
+
+    def _conteo(self, pregunta: str, traza_id: str, t0: float) -> Respuesta:
+        """CU-08: cuántas empresas del universo cumplen los filtros de la pregunta."""
+        filtros, partes = datos.interpretar_conteo(pregunta)
+        consulta = {"tipo": "conteo", "filtros": filtros}
+        if not hasattr(self.cliente_b, "contar"):
+            return self._rechazo_datos(pregunta, traza_id, t0,
+                                       "los conteos requieren la API de B (RAG_FUENTE_B=http)", consulta)
+        ciudad = self.filtros_implicitos(pregunta).get("ciudad")
+        if ciudad and "provincia" not in filtros:
+            # El dato existe, pero la API cuenta por provincia: se dice y se orienta.
+            prov = next((f.metadatos.get("provincia") for f in self.frag
+                         if f.metadatos.get("ciudad") == ciudad and f.metadatos.get("provincia")), None)
+            texto = ("El Observatorio cuenta las empresas por provincia, no por ciudad."
+                     + (f" {datos.lugar(ciudad)} está en la provincia de {datos.lugar(prov)}: puede "
+                        f"preguntar por {datos.lugar(prov)}." if prov else ""))
+            r = Respuesta(traza_id, pregunta, texto, "rechazo", consulta=consulta,
+                          advertencias=[f"la API de B cuenta por provincia, no por ciudad ({datos.lugar(ciudad)})"])
+            return self._cerrar(r, [], t0, filtros)
+        n = self.cliente_b.contar(**filtros)
+        universo = self.cliente_b.contar()
+        proc = self.cliente_b.procedencia_universo()
+        desc = " ".join(["empresas", *partes])
+        inicio = f"Hay {datos.miles(n)} {desc}" if n else f"No hay {desc}"
+        texto = (
+            f"{inicio} en el universo del Observatorio [1]. El universo son {datos.miles(universo)} "
+            f"empresas de los grupos TEC, G, C, M y K del ranking SCVS {proc['anio']} [2]; "
+            "no es el total de empresas del país."
+        )
+        citas = [
+            {"n": 1, "titulo": "Conteo del Observatorio (API de datos abiertos)",
+             "fuente_url": self.cliente_b.url_listado(**filtros), "fuente_tipo": "api_observatorio",
+             "fecha": proc["fecha_corte"], "origen": "derivado", "frag_id": "api:empresas"},
+            {"n": 2, "titulo": f"Ranking de compañías SCVS {proc['anio']}", "fuente_url": proc["fuente_url"],
+             "fuente_tipo": "scvs_ranking", "fecha": proc["fecha_corte"], "origen": "literal",
+             "frag_id": f"scvs:ranking_{proc['anio']}"},
+        ]
+        adv = [f"El tamaño de cada empresa es el del ejercicio {proc['anio']}."] if "tamano" in filtros else []
+        r = Respuesta(traza_id, pregunta, texto, "datos", citas,
+                      cifras=[{"conteo": n, "universo": universo, **filtros}], advertencias=adv,
+                      consulta=consulta)
+        return self._cerrar(r, [], t0, filtros)
+
+    def _serie(self, pregunta: str, exp: str, resultados: list[Resultado], traza_id: str,
+               t0: float) -> Respuesta:
+        """CU-09: serie de una cifra de la empresa nombrada, un ejercicio por línea y por cita."""
+        e = self.cliente_b.empresa(exp)
+        serie = (e or {}).get("cifras")
+        consulta: dict = {"tipo": "serie", "expediente": exp}
+        if not serie:
+            return self._rechazo_datos(pregunta, traza_id, t0,
+                                       "las series requieren la API de B (RAG_FUENTE_B=http)", consulta, resultados)
+        disponibles = [c["anio"] for c in serie]
+        campo, nombre, monetaria, pedidos = datos.interpretar_serie(pregunta, disponibles)
+        consulta.update(campo=campo, anios=pedidos)
+        adv = []
+        pedidos_texto = sorted({int(a) for a in datos.RE_ANIO.findall(pregunta)})
+        fuera = [a for a in pedidos_texto if a not in disponibles]
+        if fuera:
+            adv.append(f"No hay cifras de {', '.join(map(str, fuera))}; la serie disponible va de "
+                       f"{disponibles[0]} a {disponibles[-1]}.")
+        if not pedidos:
+            return self._rechazo_datos(pregunta, traza_id, t0, adv[0] if adv else "sin ejercicios", consulta,
+                                       resultados)
+        por_anio = {c["anio"]: c for c in serie}
+        lineas = [f"{nombre} de {e['nombre']} según los rankings de la SCVS:"]
+        citas, valores = [], []
+        for n, anio in enumerate(pedidos, 1):
+            c = por_anio[anio]
+            v = c.get(campo)
+            if v is None:
+                lineas.append(f"- {anio}: sin cifra publicada [{n}]")
+            else:
+                lineas.append(f"- {anio}: {datos.usd(v) if monetaria else datos.miles(v)} [{n}]")
+                valores.append((anio, v))
+            proc = c.get("procedencia") or {}
+            citas.append({"n": n, "titulo": f"Ranking de compañías SCVS {anio}",
+                          "fuente_url": proc.get("fuente_url", ""), "fuente_tipo": "scvs_ranking",
+                          "fecha": proc.get("fecha_corte", ""), "origen": "literal",
+                          "frag_id": f"scvs:{exp}:{anio}"})
+        huecos = [a for a in range(pedidos[0], pedidos[-1] + 1) if a not in por_anio]
+        if huecos:
+            lineas.append(f"Sin cifra publicada en el ranking: {', '.join(map(str, huecos))}.")
+        if len(valores) >= 2 and valores[0][1] > 0:
+            (a0, v0), (a1, v1) = valores[0], valores[-1]
+            lineas.append(f"Variación {a0}–{a1}: {datos.porcentaje((v1 / v0 - 1) * 100)} "
+                          "(calculada por el Observatorio a partir de las cifras citadas).")
+        if campo == "empleados":
+            dudosos = [str(a) for a in pedidos if por_anio[a].get("tiene_alerta")]
+            if dudosos:
+                adv.append(f"El dato de empleados de la SCVS es inconsistente en {', '.join(dudosos)}.")
+        r = Respuesta(traza_id, pregunta, "\n".join(lineas), "datos", citas,
+                      cifras=[{"anio": a, campo: v} for a, v in valores], advertencias=adv, consulta=consulta)
+        return self._cerrar(r, resultados, t0, consulta)
 
     def _cerrar(self, r: Respuesta, resultados: list[Resultado], t0: float, filtros: dict | None) -> Respuesta:
         r.latencia_ms = int((time.perf_counter() - t0) * 1000)
