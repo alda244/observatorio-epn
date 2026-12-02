@@ -38,8 +38,8 @@ def _env(nombre: str, defecto: str) -> str:
 
 @dataclass(frozen=True)
 class Config:
-    # Fuente de empresas: mientras no exista la API de B se usa su exportación
-    # publicada (piloto_500.csv), con la misma forma que GET /empresas.
+    # Empresas para el cliente de archivo: piloto_500.csv, que generó la selección
+    # del universo; coincide con el piloto de la base de B (500 empresas, ventas 2025).
     fuente_empresas: Path = field(
         default_factory=lambda: Path(
             _env("RAG_FUENTE_EMPRESAS", str(RAIZ_REPO / "etl/datos/universo/2025/piloto_500.csv"))
@@ -49,7 +49,8 @@ class Config:
     fichas: Path = field(
         default_factory=lambda: Path(_env("RAG_FICHAS", str(RAIZ_REPO / "etl/seed/profiles.csv")))
     )
-    # Cliente de B: "archivo" (exportación de B, sin red) o "http" (API de B).
+    # Cliente de B: "archivo" (archivos del repositorio, sin red; desarrollo y CI)
+    # o "http" (API de B).
     fuente_b: str = field(default_factory=lambda: _env("RAG_FUENTE_B", "archivo"))
     api_b_url: str = field(default_factory=lambda: _env("RAG_API_B", "http://127.0.0.1:8001"))
     catalogo_ciiu: Path = field(

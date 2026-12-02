@@ -122,6 +122,22 @@ class Respuesta:
     tokens_salida: int | None = None
 
 
+def _resumen(texto: str, largo: int = 160) -> str:
+    """Una línea para la respuesta extractiva: la actividad CIIU en las fichas de
+    identificación; el lema o la descripción en las del Company Profile."""
+    lineas = texto.splitlines()
+    for prefijo in ("Actividad principal", "Lema:", "Descripción:", "Productos y servicios:"):
+        ln = next((x for x in lineas if x.startswith(prefijo)), "")
+        if ln:
+            t = ln.split(": ", 1)[-1].rstrip(".…")
+            break
+    else:
+        t = " ".join(lineas[1:] or lineas)
+    if len(t) > largo:
+        t = t[:largo].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    return t
+
+
 def _usd(v: float) -> str:
     return f"USD {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
@@ -286,8 +302,7 @@ class Motor:
         por_n = {c["n"]: c for c in cifras}
         lineas = ["Según las fuentes del Observatorio:"]
         for n, r in enumerate(resultados, 1):
-            act = next((ln for ln in r.fragmento.texto.splitlines() if ln.startswith("Actividad principal")), "")
-            act = act.split(": ", 1)[-1].rstrip(".") if act else r.fragmento.texto[:160]
+            act = _resumen(r.fragmento.texto)
             ubic = r.fragmento.metadatos.get("ciudad", "")
             linea = f"- {r.fragmento.titulo}: {act}" + (f" ({ubic.title()})" if ubic else "") + f" [{n}]"
             if n in por_n:

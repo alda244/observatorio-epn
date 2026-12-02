@@ -20,7 +20,7 @@
 | uv y CI | Hecho: `rag/uv.lock` y `.github/workflows/rag.yml` |
 | BGE-M3 y recalibración de umbrales | Hecho: [comparacion-embeddings.md](comparacion-embeddings.md) |
 | Fichas del Company Profile en el índice | Hecho con las 54 fichas no pendientes de B: [evaluacion.md](evaluacion.md#con-el-company-profile) |
-| Cliente HTTP de la API de B | Hecho: `RAG_FUENTE_B=http` |
+| Cliente HTTP de la API de B | Hecho: `RAG_FUENTE_B=http`, probado contra la API en local ([evaluacion.md](evaluacion.md#con-la-api-de-b)) |
 
 ## Sprint 3 · Motor RAG
 
@@ -28,6 +28,7 @@
 | --- | --- |
 | Conteos por sector y territorio (CU-08) | Pendiente: con `total` de `GET /v1/empresas` |
 | Series por empresa (CU-09) | Pendiente: con `cifras` de `GET /v1/empresas/{expediente}` |
+| Las cifras citan la fuente de la SCVS, no la ficha recuperada (H29) | Pendiente |
 | Preguntas de referencia `perfil`, `agregado` y `serie` | Pendiente |
 
 ## Dependencias con B
@@ -45,7 +46,8 @@ flowchart LR
 | Revisión del contrato OpenAPI | Pendiente con B: la API usa el prefijo `/v1` y nombres de campo que el borrador no tiene |
 | Webs oficiales verificadas del piloto | 57 de 500 fichas en la semilla de B; el resto, plazo por coordinar |
 | Documentos en `GET /empresas/{expediente}/documentos` | Después de las webs |
-| API de B | Disponible en local desde el 24-nov-2026: listado y detalle con cifras 2012–2025 y ficha. Despliegue, sprint 6 |
+| API de B | Integrada en local el 01-dic-2026: listado y detalle con cifras 2012–2025 y ficha. Despliegue, sprint 6 |
+| `*.sh text eol=lf` en `.gitattributes` | Pendiente con B: está en `feat/etl-notebooks` y no en `main`; sin esa regla, en Windows la base no arranca |
 
 Sin la API levantada, A usa `piloto_500.csv` y `etl/seed/profiles.csv` con la misma forma que la API.
 

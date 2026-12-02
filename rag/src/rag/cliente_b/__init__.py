@@ -3,12 +3,12 @@
 Regla de arquitectura: A nunca lee la base de B; solo consume su API. Hay dos
 clientes con la misma interfaz:
 
-- ``ClienteBArchivo`` simula la API con lo que B publica en el repositorio:
-  ``piloto_500.csv`` para las empresas y ``etl/seed/profiles.csv`` para las
-  fichas del Company Profile. Sirve para desarrollar y para la CI sin levantar
-  la API.
+- ``ClienteBArchivo`` simula la API con archivos del repositorio:
+  ``piloto_500.csv`` (generado por la selección del universo) para las
+  empresas y ``etl/seed/profiles.csv`` (de B) para las fichas. Sirve para
+  desarrollar y para la CI sin levantar la API; no es la fuente de producción.
 - ``ClienteBHttp`` consume ``GET /v1/empresas`` y ``GET /v1/empresas/{expediente}``
-  de la API de B (``scripts/start-local.cmd`` la levanta en local).
+  de la API de B (``docker compose up -d --build`` la levanta en local).
 
 Ambos devuelven las empresas con la forma de ``piloto_500.csv`` y las fichas
 con la forma de ``ficha`` en el detalle de la API.
@@ -71,7 +71,7 @@ def _ficha_csv(fila: dict) -> dict:
 
 
 class ClienteBArchivo:
-    """Simula la API de B a partir de su exportación CSV y de sus fichas."""
+    """Simula la API de B con piloto_500.csv y las fichas de etl/seed/profiles.csv."""
 
     def __init__(self, ruta: Path, ruta_fichas: Path | None = None) -> None:
         with Path(ruta).open(encoding="utf-8", newline="") as f:

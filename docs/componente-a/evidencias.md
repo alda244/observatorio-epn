@@ -20,5 +20,6 @@
 | EV-A-016 | 2026-11-24 | 2 | Evaluación con 50 preguntas, con y sin fichas | [evaluacion.md](evaluacion.md#con-el-company-profile), [`eval50_bge_m3_fichas.json`](../../rag/evidencias/eval50_bge_m3_fichas.json), [`eval50_bge_m3_salvaguarda.json`](../../rag/evidencias/eval50_bge_m3_salvaguarda.json), [`eval50_hash_fichas.json`](../../rag/evidencias/eval50_hash_fichas.json) |
 | EV-A-017 | 2026-11-24 | 1 | Comparación de LLM lista para Ollama, Anthropic, OpenAI y Google, con conteo de errores y listado de ids | [`modelos_llm.json`](../../rag/evaluacion/modelos_llm.json), [`comparar_llm.py`](../../rag/src/rag/comparar_llm.py) |
 | EV-A-018 | 2026-11-24 | 1 | Primera ronda de la comparación de LLM: GPT-6 Luna, Gemini 3.1 y 3.5 Flash-Lite, y Qwen2.5 7B en Ollama | [evaluacion.md](evaluacion.md#primera-ronda-24-nov-2026), [`llm.json`](../../rag/evidencias/llm.json), [`llm_ollama.json`](../../rag/evidencias/llm_ollama.json) |
+| EV-A-019 | 2026-12-01 | 6 | Ingesta y evaluación desde la API de B en local, con la misma evaluación que desde archivos | [evaluacion.md](evaluacion.md#con-la-api-de-b), [`eval50_bge_m3_api_b.json`](../../rag/evidencias/eval50_bge_m3_api_b.json), [`consulta_api_b.txt`](../../rag/evidencias/consulta_api_b.txt) |
 
 Las capturas de pantalla se guardan en `docs/componente-a/evidencias/` con el nombre `EV-A-NNN-descripcion.png`.

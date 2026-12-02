@@ -22,7 +22,7 @@ flowchart LR
 | 3 | Motor RAG con citación y API `/chat` | Pendiente |
 | 4 | Widget | Pendiente |
 | 5 | Salvaguardas | Pendiente |
-| 6 | Integración con la API de B | Pendiente |
+| 6 | Integración con la API de B | Hecha en local, con la misma evaluación que desde archivos; falta el despliegue |
 | 7 | Evaluación con al menos 30 usuarios | Pendiente |
 | 8 | Despliegue | Pendiente |
 | 9 | Memoria del TIC | Pendiente |

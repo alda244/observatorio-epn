@@ -136,3 +136,12 @@ def test_campo_pedido_se_busca_en_la_empresa_nombrada(cfg):
     assert m.responder("¿Cuál es el teléfono de Speedycom?").modo == "rechazo"
     r = m.responder("¿Cuál es el teléfono de Telconet?")
     assert r.modo != "rechazo" and r.citas[0]["frag_id"].startswith("perfil:72951")
+
+
+def test_respuesta_extractiva_resume_el_perfil(cfg):
+    """La línea del perfil usa el lema, en una sola línea y sin cortar palabras."""
+    ingerir(cfg, reconstruir=True)
+    r = Motor(cfg).responder("¿Qué empresas tienen supermercados?")
+    linea = next(x for x in r.respuesta.splitlines() if x.startswith("- CORPORACION FAVORITA"))
+    assert "Lema" not in linea and "supermercados" in linea
+    assert linea.endswith("[1]") or "[1]." in linea

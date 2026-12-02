@@ -83,6 +83,8 @@ $env:RAG_FUENTE_B = "http"
 python -m rag ingesta --reconstruir
 ```
 
+Si el equipo ya tiene PostgreSQL en el puerto 5432, la base de Docker se publica en otro puerto con `$env:POSTGRES_PUERTO = "55432"` antes de `docker compose up`.
+
 | Variable | Defecto | Uso |
 | --- | --- | --- |
 | `RAG_EMBEDDINGS` | `paraphrase-multilingual-MiniLM-L12-v2` | Modelo de embeddings; `BAAI/bge-m3` en producción |

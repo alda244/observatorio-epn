@@ -1,0 +1,20 @@
+$ $env:RAG_FUENTE_B = "http"
+$ python -m rag consulta "¿Cuánto vendió Tiendas Tuti en 2025 y cuántos empleados tiene?"
+
+Según las fuentes del Observatorio:
+- TIENDAS TUTI TTDE S.A.: Venta al por menor de gran variedad de productos en supermercados, entre los que predominan, los productos alimenticios, las bebidas o el tabaco, como… (Guayaquil) [1]. Ventas 2025: USD 1.008.144.377,94; empleados declarados: 8
+- TIENDAS INDUSTRIALES ASOCIADAS TIA S.A.: Venta al por menor de gran variedad de productos en tiendas, entre los que predominan, los productos alimenticios, las bebidas o el tabaco, como productos de… (Guayaquil) [2]. Ventas 2025: USD 791.642.685,00; empleados declarados: 9501
+- CORPORACION FAVORITA C.A.: Venta al por menor de gran variedad de productos en tiendas, entre los que predominan, los productos alimenticios, las bebidas o el tabaco, como productos de… (Quito) [3]. Ventas 2025: USD 2.690.137.857,78; empleados declarados: 12033
+- HAID ( ECUADOR) FEED CIA.LTDA.: Haid Ecuador Feed Cia. Ltda, líder en producción de piensos acuáticos y balanceados para camarón desde 1998 (Eloy Alfaro (Duran)) [4]. Ventas 2025: USD 295.495.509,23; empleados declarados: 308
+- APPDEUNA S.A.: Programa para negocios en Colombia: ventas y cuentas por cobrar en el plan Básico; caja con cierre y agente de WhatsApp desde el plan Local (Quito) [5]. Ventas 2025: USD 7.589.862,35; empleados declarados: 23
+
+Fuentes:
+  [1] TIENDAS TUTI TTDE S.A. · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2025.xlsx · corte 2026-10-22
+  [2] TIENDAS INDUSTRIALES ASOCIADAS TIA S.A. · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2025.xlsx · corte 2026-10-22
+  [3] CORPORACION FAVORITA C.A. · scvs_ranking · https://appscvsmovil.supercias.gob.ec/ranking/recursos/archivos/ranking_2025.xlsx · corte 2026-10-22
+  [4] HAID ( ECUADOR) FEED CIA.LTDA. · company_profile · https://www.haid.com.ec/ · corte 2026-11-18
+  [5] APPDEUNA S.A. · company_profile · https://appdeuna.com/ · corte 2026-11-18
+
+Advertencia: TIENDAS TUTI TTDE S.A.: declara 8 empleados con ventas de USD 1.008.144.377,94; el dato de empleados de la SCVS es inconsistente en este caso.
+
+(modo extractivo · 635 ms · traza 226cadd0a313)

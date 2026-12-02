@@ -69,6 +69,27 @@ python -m rag ingesta --reconstruir     # RAG_FICHAS apunta a etl/seed/profiles.
 python -m rag evaluar --salida rag/evidencias/eval50_bge_m3_fichas.json
 ```
 
+## Con la API de B
+
+El 01-dic-2026 se levantó la API de B en local (`docker compose up -d --build`) y el asistente indexó desde ella con `RAG_FUENTE_B=http`: 500 empresas del piloto y 54 fichas, en 396 s con BGE-M3. La base de B cargó 14.029 empresas, 118.803 cifras anuales, 57 fichas y 4.662 indicadores sectoriales.
+
+| Comparación con la ingesta desde archivos | Resultado |
+| --- | --- |
+| Documentos | Los mismos 554 |
+| Texto de los documentos | Idéntico en los 554 |
+| Evaluación con 50 preguntas | Idéntica pregunta por pregunta: acierto@5 0,921, MRR 0,882, rechazo 0,875, sin dato 1,000 |
+| Procedencia de las fichas de empresa | Más precisa: cita el archivo del ejercicio (`ranking_2025.xlsx`) en lugar de la página general del ranking |
+| Metadatos | Una diferencia: B corrige un doble espacio en "Pedro Vicente Maldonado" |
+
+| Nº | Hallazgo | Qué se hace |
+| --- | --- | --- |
+| H28 | La API de B entrega lo mismo que los archivos del repositorio, con mejor procedencia | `RAG_FUENTE_B=http` pasa a ser la fuente de referencia; el cliente de archivo queda para la CI |
+| H29 | En la respuesta, la cifra de ventas se cita con el número de la ficha recuperada. Si esa ficha es del Company Profile, la cifra queda citada con la web de la empresa y no con la SCVS | Las cifras llevan su propia cita al ranking del ejercicio |
+| H30 | La respuesta extractiva cortaba el texto de las fichas a 160 caracteres, a mitad de palabra | Corregido: usa el lema o la descripción, en una línea y sin cortar palabras |
+| H31 | En Windows, la base de Docker no arranca: Git convierte `01-esquemas.sh` a CRLF. Además, el puerto 5432 choca con un PostgreSQL local | La regla `*.sh text eol=lf` debe llegar a `main`; el puerto se cambia con `POSTGRES_PUERTO` |
+
+Evidencias: [`ingesta_api_b.json`](../../rag/evidencias/ingesta_api_b.json), [`eval50_bge_m3_api_b.json`](../../rag/evidencias/eval50_bge_m3_api_b.json) y [`consulta_api_b.txt`](../../rag/evidencias/consulta_api_b.txt).
+
 ## Prototipo con 30 preguntas
 
 Primera evaluación ([`preguntas_prototipo.json`](../../rag/evaluacion/preguntas_prototipo.json)).
