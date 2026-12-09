@@ -14,7 +14,7 @@ import pyarrow.parquet as pq
 
 from etl import config
 from etl.common import guardar_json, log, sha256_archivo
-from etl.financial.history import BI_MONEY, RATIO_FORMULAS
+from etl.contracts.financial_history import BI_MONEY, RATIO_FORMULAS
 from etl.pipeline.historical import financial_statements as fs
 from etl.pipeline.historical.shared import PLATA_HISTORICO, write_parquet
 

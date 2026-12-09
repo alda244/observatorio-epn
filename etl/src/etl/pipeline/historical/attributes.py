@@ -16,7 +16,7 @@ from pathlib import Path
 import polars as pl
 
 from etl.common import guardar_json, log
-from etl.financial.history import BI_MONEY, RATIO_FORMULAS
+from etl.contracts.financial_history import BI_MONEY, RATIO_FORMULAS
 from etl.pipeline.historical.shared import CRUDO_SCVS, MONEY, PLATA_HISTORICO, write_parquet
 
 DESTINO = PLATA_HISTORICO / "scvs" / "atributos"

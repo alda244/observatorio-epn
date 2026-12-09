@@ -15,7 +15,7 @@ import pyarrow.parquet as pq
 
 from etl import common, config
 from etl.common import guardar_json, log, sha256_archivo
-from etl.financial import history
+from etl.contracts import financial_history as history
 from etl.pipeline.historical import consolidation, financial_statements, gold_context
 from etl.pipeline.historical.audit import resolve_path
 from etl.pipeline.historical.gold_aggregates import common_members, materialize_aggregates

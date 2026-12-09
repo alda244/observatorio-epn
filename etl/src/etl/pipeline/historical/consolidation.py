@@ -15,7 +15,7 @@ import polars as pl
 
 from etl import config
 from etl.common import guardar_json, sha256_archivo
-from etl.financial.history import BI_MONEY, RATIO_FORMULAS
+from etl.contracts.financial_history import BI_MONEY, RATIO_FORMULAS
 from etl.pipeline.historical.financial_statements import CONCEPT_LABELS, VENTAS_PAIR
 from etl.pipeline.historical.shared import write_parquet
 

@@ -6,7 +6,7 @@ from pathlib import Path
 import polars as pl
 
 from etl.common import sha256_archivo
-from etl.financial.history import RATIO_FORMULAS
+from etl.contracts.financial_history import RATIO_FORMULAS
 from etl.pipeline.historical.consolidation import INDICATORS
 from etl.pipeline.historical.gold import validate_stage, verify_current
 

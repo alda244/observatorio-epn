@@ -12,7 +12,7 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from etl.financial.history import BI_MONEY, RATIO_FORMULAS
+from etl.contracts.financial_history import BI_MONEY, RATIO_FORMULAS
 from etl.pipeline.historical import financial_statements as fs
 from etl.pipeline.historical.audit import resolve_path
 from etl.pipeline.historical.consolidation import (

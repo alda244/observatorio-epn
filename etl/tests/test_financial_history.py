@@ -5,7 +5,12 @@ from decimal import Decimal
 
 import pytest
 
-from etl.financial.history import HistoricalContract, fields_for, parse_field, validate_record
+from etl.contracts.financial_history import (
+    HistoricalContract,
+    fields_for,
+    parse_field,
+    validate_record,
+)
 
 
 def make_contract(family="bi", headers=None, year=2017, sha="a" * 64):
