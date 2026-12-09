@@ -18,7 +18,7 @@ from etl.common import configurar_registro
 
 app = typer.Typer(
     add_completion=False,
-    help="ETL del Componente B: cifras de la SCVS y Company Profile de cada empresa.",
+    help="ETL del Componente B: fuentes SCVS/INEC/BCE, cohorte histórica y Gold.",
 )
 historico_app = typer.Typer(
     add_completion=False,
