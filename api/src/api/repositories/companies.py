@@ -1,7 +1,7 @@
 from sqlalchemy import bindparam, case, column, false, func, literal, select, table, true
 from sqlalchemy.engine import RowMapping
 
-from api.db import engine
+from api.db import read_only_connection
 from api.repositories.gold import resolve_release
 from api.schemas.companies import CompanyFilters
 
@@ -183,8 +183,7 @@ def list_companies(filters: CompanyFilters) -> tuple[int, list[RowMapping]]:
         .limit(filters.limit)
         .offset(filters.offset)
     )
-    with engine().connect().execution_options(isolation_level="REPEATABLE READ") as connection:
-        connection.exec_driver_sql("SET LOCAL statement_timeout='5s'")
+    with read_only_connection() as connection:
         bindings = {"directory_release_key": resolve_release(connection)["release_key"]}
         total = connection.execute(count, bindings).scalar_one()
         if filters.offset >= total:
@@ -207,8 +206,7 @@ def get_company(company_id: int) -> tuple[RowMapping, list[RowMapping], RowMappi
         .order_by(FIGURES.c.anio.desc())
     )
     profile_query = select(PROFILES).where(PROFILES.c.expediente == company_id)
-    with engine().connect().execution_options(isolation_level="REPEATABLE READ") as connection:
-        connection.exec_driver_sql("SET LOCAL statement_timeout='5s'")
+    with read_only_connection() as connection:
         bindings = {"directory_release_key": resolve_release(connection)["release_key"]}
         company = connection.execute(company_query, bindings).mappings().one_or_none()
         if company is None:

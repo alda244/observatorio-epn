@@ -13,6 +13,8 @@ def test_private_gold_requires_authentication_before_database():
 
 
 def test_private_gold_serializes_exact_values_without_computation(monkeypatch):
+    from contextlib import contextmanager
+
     monkeypatch.setenv("API_PRIVATE_TOKEN", "x" * 64)
     row = {
         "indicator": "liquidez_corriente",
@@ -27,23 +29,11 @@ def test_private_gold_serializes_exact_values_without_computation(monkeypatch):
         "artifact_row": 7,
     }
 
-    class Connection:
-        def connect(self):
-            return self
+    @contextmanager
+    def connection():
+        yield object()
 
-        def execute(self, *args):
-            return self
-
-        def execution_options(self, **kwargs):
-            return self
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            pass
-
-    monkeypatch.setattr(gold, "private_engine", lambda: Connection())
+    monkeypatch.setattr(gold, "read_only_connection", connection)
     monkeypatch.setattr(gold, "company_indicators", lambda *args: [row])
     with TestClient(app) as client:
         response = client.get(
@@ -87,7 +77,7 @@ def test_cohort_analysis_preserves_exact_sum_and_provenance(monkeypatch):
     def connection():
         yield object()
 
-    monkeypatch.setattr(gold, "read_connection", connection)
+    monkeypatch.setattr(gold, "read_only_connection", connection)
     monkeypatch.setattr(
         gold, "resolve_release", lambda *args: dict(release_key=7, release_id="a" * 64)
     )

@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 from sqlalchemy import text
 
 from api.db import engine as private_engine
+from api.db import read_only_connection
 from api.releases.security import secret
 from api.repositories.gold import company_indicators, datasets, resolve_release
 
@@ -112,9 +113,7 @@ def verify_dataset_pages(fingerprint, base_url):
             return json.load(response)
 
     checked = []
-    with private_engine().connect() as c:
-        c.execute(text("SET TRANSACTION READ ONLY"))
-        c.execute(text("SET LOCAL statement_timeout='5s'"))
+    with read_only_connection() as c:
         catalog = datasets(c, fingerprint)
         if not catalog:
             raise ValueError("Gold dataset catalog is empty")

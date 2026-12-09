@@ -1,12 +1,10 @@
 """Authenticated private Gold consumption, with active and pinned releases."""
 
-from contextlib import contextmanager
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Response
-from sqlalchemy import text
 
-from api.db import engine as private_engine
+from api.db import read_only_connection
 from api.releases.security import ReleaseError, decode_cursor, private_access
 from api.repositories.gold import (
     cohort_analysis,
@@ -46,23 +44,15 @@ router = APIRouter(
 )
 
 
-@contextmanager
-def read_connection():
-    with private_engine().connect().execution_options(isolation_level="REPEATABLE READ") as c:
-        c.execute(text("SET TRANSACTION READ ONLY"))
-        c.execute(text("SET LOCAL statement_timeout='5s'"))
-        yield c
-
-
 @router.get("/releases/activo")
 def active_release():
-    with read_connection() as c:
+    with read_only_connection() as c:
         return resolve_release(c)
 
 
 @router.get("/datasets")
 def active_datasets():
-    with read_connection() as c:
+    with read_only_connection() as c:
         release = resolve_release(c)
         return {"fingerprint": release["release_id"], "datos": datasets(c, release["release_id"])}
 
@@ -76,7 +66,7 @@ def read_cohort_analysis(
     panel: Literal["disponible", "comun_observado", "comun_variable"] = "disponible",
     huella: Annotated[str | None, Query(pattern=r"^[0-9a-f]{64}$")] = None,
 ):
-    with read_connection() as c:
+    with read_only_connection() as c:
         release = resolve_release(c, huella)
         rows = cohort_analysis(
             c,
@@ -105,7 +95,7 @@ def active_dataset_page(
     dataset: Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]*$")],
     filters: Annotated[GoldDatasetFilters, Query()],
 ):
-    with read_connection() as c:
+    with read_only_connection() as c:
         scope = decode_cursor(filters.cursor).get("scope") if filters.cursor else None
         if filters.cursor and (
             not isinstance(scope, dict) or not isinstance(scope.get("release"), str)
@@ -122,7 +112,7 @@ def pinned_dataset_page(
     dataset: Annotated[str, Path(pattern=r"^[a-z][a-z0-9_]*$")],
     filters: Annotated[GoldDatasetFilters, Query()],
 ):
-    with read_connection() as c:
+    with read_only_connection() as c:
         resolve_release(c, huella)
         return dataset_page(c, huella, dataset, filters.limit, filters.cursor)
 
@@ -144,7 +134,7 @@ def active_company_indicators(
     expediente: Annotated[int, Path(ge=1)],
     anio: Annotated[int, Query(ge=1)],
 ):
-    with read_connection() as c:
+    with read_only_connection() as c:
         return indicators(c, resolve_release(c)["release_id"], expediente, anio)
 
 
@@ -154,5 +144,5 @@ def read_gold_indicators(
     expediente: Annotated[int, Path(ge=1)],
     anio: Annotated[int, Query(ge=1)],
 ) -> GoldPage:
-    with read_connection() as c:
+    with read_only_connection() as c:
         return indicators(c, huella, expediente, anio)

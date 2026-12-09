@@ -1,6 +1,7 @@
 """Solo vistas de consumo, versión fijada y consultas indexables."""
 
 import os
+from contextlib import contextmanager
 from uuid import UUID
 
 from sqlalchemy import text
@@ -9,10 +10,13 @@ from api.db import engine
 from api.releases.security import ReleaseError, decode_cursor, encode_cursor, restrict_dataset
 
 
+@contextmanager
 def connection(access):
     if access not in {"public", "private"}:
         raise ValueError("Canal inválido")
-    return engine().connect().execution_options(isolation_level="REPEATABLE READ")
+    with engine().connect().execution_options(isolation_level="REPEATABLE READ") as c:
+        c.execute(text("SET TRANSACTION READ ONLY"))
+        yield c
 
 
 def view(access, name):
@@ -76,7 +80,6 @@ def resolve(c, access, dataset, filters):
 
 def page(access, dataset, filters, entity=None):
     with connection(access) as c:
-        c.execute(text("SET TRANSACTION READ ONLY"))
         release, after, scope, generation = resolve(c, access, dataset, filters)
         from api.releases.storage import parquet_page
 
@@ -131,7 +134,6 @@ def page(access, dataset, filters, entity=None):
 
 def metadata(access, dataset, filters):
     with connection(access) as c:
-        c.execute(text("SET TRANSACTION READ ONLY"))
         r, _, _, generation = resolve(c, access, dataset, filters)
         objects = (
             c.execute(
@@ -149,7 +151,6 @@ def metadata(access, dataset, filters):
 
 def distribution(access, dataset, filters, fmt):
     with connection(access) as c:
-        c.execute(text("SET TRANSACTION READ ONLY"))
         r, _, _, _ = resolve(c, access, dataset, filters)
         obj = (
             c.execute(
@@ -169,7 +170,6 @@ def distribution(access, dataset, filters, fmt):
 
 def catalog(access):
     with connection(access) as c:
-        c.execute(text("SET TRANSACTION READ ONLY"))
         rows = (
             c.execute(
                 text(
@@ -206,7 +206,6 @@ def versions(access, dataset, filters):
         except (ValueError, TypeError, KeyError):
             raise ReleaseError(400, "Cursor inválido") from None
     with connection(access) as c:
-        c.execute(text("SET TRANSACTION READ ONLY"))
         params = {
             "p": dataset,
             "period": filters.periodo,
