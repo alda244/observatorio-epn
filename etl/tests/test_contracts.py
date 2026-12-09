@@ -15,7 +15,7 @@ from etl.contracts import Contract, Measure, PublicationBlocked
 from etl.contracts.ciiu import classify
 from etl.contracts.financial import account_fields, load_contract, validate_frame, verify_manifest
 from etl.contracts.metadata import SOURCE_IDS
-from etl.pipeline import financials
+from etl.fuentes import financial_schema as financials
 
 
 @pytest.fixture

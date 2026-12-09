@@ -1,10 +1,10 @@
 """Ranking SCVS 2012-2025 completo, capa Plata historica.
 
-Reutiliza las funciones puras de `etl.pipeline.ranking` (separar_ciiu,
+Reutiliza las funciones puras de `etl.fuentes.ranking_schema` (separar_ciiu,
 quitar_duplicados, marcar_calidad, marcar_no_reportado, separar_descartes,
 derivar_tamano, alertar_empleados, ESQUEMA) sin modificarlas: esa logica ya
 esta validada por el contrato de produccion 2025. Solo se reemplaza donde
-lee -- `config.ruta_crudo(anio)` y el glob a `bi_compania` -- porque esas
+lee -- `config.CRUDO` y el glob a `bi_compania` -- porque esas
 rutas apuntaban a la estructura de `crudo/` anterior a la reorganizacion.
 
 El dinero se persiste como Decimal(38,6), no float; todo lo demas (reglas de
@@ -21,7 +21,7 @@ import pandas as pd
 import polars as pl
 
 from etl.common import guardar_json, log, sha256_archivo
-from etl.pipeline import ranking
+from etl.fuentes import ranking_schema as ranking
 from etl.procesamiento.shared import CRUDO_SCVS, PLATA_HISTORICO, write_parquet
 
 ANIOS = tuple(range(2012, 2026))

@@ -23,26 +23,11 @@ def _directorio_datos() -> Path:
 
 DATOS = _directorio_datos()
 CRUDO = DATOS / "crudo"
-WEB = CRUDO / "web"
 PLATA = DATOS / "plata"
 ORO = DATOS / "oro"
 
-ANIO_UNIVERSO = 2025
-ANIO_POR_DEFECTO = ANIO_UNIVERSO
-ANIO_MINIMO_COMPARABLE = 2012
-COBERTURA_MINIMA_VENTAS = 50.0
-
 PREFIJOS_TEC = ("J61", "J62", "J63", "J582")
 SECCIONES = ("G", "C", "M", "K")
-GRUPOS = {
-    "TEC": "Tecnológicas (J61, J62, J63, J582)",
-    "G": "Comercio",
-    "C": "Manufactura",
-    "M": "Actividades profesionales, científicas y técnicas",
-    "K": "Actividades financieras y de seguros",
-}
-TOP_N = 50
-PROFILE_PILOT_SIZE = 500
 
 
 def database_url() -> str:
@@ -73,25 +58,3 @@ def almacenamiento() -> Path:
         "ETL_ALMACENAMIENTO"
     )
     return Path(valor) if valor else RAIZ / ".local/storage"
-
-
-def ruta_crudo(anio: int) -> Path:
-    return CRUDO / str(anio)
-
-
-def ruta_plata(anio: int) -> Path:
-    return PLATA / str(anio)
-
-
-def ruta_oro(anio: int) -> Path:
-    return ORO / str(anio)
-
-
-def ruta_web(anio: int) -> Path:
-    return WEB / str(anio)
-
-
-def preparar(anio: int) -> None:
-    """Crea las carpetas de salida del año si no existen."""
-    for carpeta in (ruta_plata(anio), ruta_oro(anio), ruta_web(anio)):
-        carpeta.mkdir(parents=True, exist_ok=True)

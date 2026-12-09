@@ -1,13 +1,11 @@
 """Entrada única del ETL.
 
-El flujo vigente de cohorte/Gold vive en `etl historico`. Los comandos iniciales
-de ranking, piloto, consolidación y carga se conservan por compatibilidad;
-no consumen automáticamente el Gold histórico validado.
+Un solo flujo: fuentes (SCVS/INEC/BCE) -> procesamiento (cohorte, Gold) ->
+persistencia (PostgreSQL) -> publicación. Vive completo en `etl historico`.
 """
 
 from __future__ import annotations
 
-import asyncio
 import json
 from pathlib import Path
 from typing import Annotated
@@ -16,7 +14,7 @@ import typer
 
 from etl import config
 from etl.commands.gold import register as register_gold_commands
-from etl.common import configurar_registro, log
+from etl.common import configurar_registro
 
 app = typer.Typer(
     add_completion=False,
@@ -32,7 +30,6 @@ historico_app = typer.Typer(
 register_gold_commands(historico_app)
 app.add_typer(historico_app, name="historico")
 
-OpcionAnio = typer.Option(config.ANIO_POR_DEFECTO, "--anio", "-a", help="Año del ejercicio fiscal.")
 OpcionDetalle = typer.Option(False, "--detallado", "-d", help="Registro detallado.")
 
 
@@ -59,155 +56,6 @@ def airflow_status() -> None:
     finally:
         engine.dispose()
     typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
-
-
-@app.command()
-def ranking(anio: int = OpcionAnio) -> None:
-    """[Obsoleto] Ranking SCVS: de crudo a plata. `config.ruta_crudo(anio)` apunta a
-    `crudo/<año>/`, estructura anterior a la reorganización por fuente (`crudo/scvs/...`);
-    usa `etl historico` para el flujo vigente."""
-    from etl.pipeline import ranking as paso
-
-    paso.ejecutar(anio)
-
-
-@app.command()
-def financieros(anio: int = OpcionAnio) -> None:
-    """[Obsoleto] Estados financieros por ramo: de crudo a plata. Misma ruta `crudo/<año>/`
-    desactualizada que `ranking`; usa `etl historico` para el flujo vigente."""
-    from etl.pipeline import financials as paso
-
-    paso.ejecutar(anio)
-
-
-@app.command()
-def universo(anio: int = OpcionAnio) -> None:
-    """[Obsoleto] Universo, piloto y listas top 50: de plata a oro. `config.ruta_oro(anio)`
-    apunta a `oro/<año>/`, que ya no existe (`oro/` solo tiene `historico/`); usa
-    `etl historico` para el flujo vigente."""
-    from etl.pipeline import universe as paso
-
-    paso.ejecutar(anio)
-
-
-@app.command()
-def urls(
-    anio: int = OpcionAnio,
-    limite: int | None = typer.Option(
-        None, "--limite", "-l", help="Empresas por criterio del piloto en esta corrida."
-    ),
-) -> None:
-    """Busca y verifica la web oficial de las empresas del piloto."""
-    from etl.perfiles import urls as paso
-
-    asyncio.run(paso.ejecutar(anio, limite))
-
-
-@app.command()
-def web(
-    anio: int = OpcionAnio,
-    limite: int | None = typer.Option(None, "--limite", "-l", help="Sitios en esta corrida."),
-) -> None:
-    """Captura portada y páginas institucionales de las webs verificadas."""
-    from etl.perfiles import web as paso
-
-    asyncio.run(paso.ejecutar(anio, limite))
-
-
-@app.command()
-def ficha(anio: int = OpcionAnio) -> None:
-    """Arma el Company Profile a partir de lo capturado."""
-    from etl.perfiles import profile as paso
-
-    paso.ejecutar(anio)
-
-
-@app.command()
-def consolidar(
-    desde: int | None = typer.Option(
-        None,
-        "--desde",
-        help=f"Primer año de la serie; por defecto {config.ANIO_MINIMO_COMPARABLE}.",
-    ),
-    anio_universo: int | None = typer.Option(
-        None,
-        "--anio-universo",
-        help=f"Año que fija el universo; por defecto {config.ANIO_UNIVERSO} (docs/universo.md).",
-    ),
-) -> None:
-    """Junta todos los años en las tablas que publicará la API."""
-    from etl.pipeline import consolidate as paso
-
-    paso.ejecutar(desde, anio_universo)
-
-
-@app.command()
-def bd(
-    anio: int | None = typer.Option(
-        None, "--anio", "-a", help="Año cuyos documentos capturados se cargan también."
-    ),
-    url: str | None = typer.Option(
-        None,
-        "--url",
-        help="Conexión postgres local explícita; por defecto deriva del .env raíz.",
-    ),
-) -> None:
-    """Carga atributos, fichas/documentos y referencia sectorial; nunca cifras financieras."""
-    from etl.perfiles import load as paso
-
-    verificar(anio)
-    paso.ejecutar(anio, url)
-
-
-@app.command()
-def documentar() -> None:
-    """Escribe database-contents.md con el contenido real del consolidado."""
-    from etl.pipeline import document as paso
-
-    paso.ejecutar()
-
-
-@app.command()
-def verificar(
-    anio: int | None = typer.Option(
-        None, "--anio", "-a", help="Un solo año; por defecto, todos los que tengan capa plata."
-    ),
-) -> None:
-    """Comprueba que todo lo que produjo el ETL cuadra. Falla si algo no cuadra."""
-    from etl.pipeline import verify as paso
-
-    informe = paso.ejecutar(anio)
-    if informe.fallas:
-        raise typer.Exit(code=1)
-
-
-@app.command()
-def todo(
-    anio: int = OpcionAnio,
-    limite: int | None = typer.Option(
-        None, "--limite", "-l", help="Empresas por tanda en urls y web."
-    ),
-    con_bd: bool = typer.Option(False, "--con-bd", help="Carga también en PostgreSQL."),
-) -> None:
-    """Corre el pipeline completo del año."""
-    from etl.perfiles import load, profile, urls, web
-    from etl.pipeline import consolidate, financials, ranking, universe
-
-    ranking.ejecutar(anio)
-    try:
-        financials.ejecutar(anio)
-    except FileNotFoundError as e:
-        if con_bd:
-            raise
-        log.warning("Se omiten los estados financieros: %s", e)
-    universe.ejecutar(anio)
-    asyncio.run(urls.ejecutar(anio, limite))
-    asyncio.run(web.ejecutar(anio, limite))
-    profile.ejecutar(anio)
-    consolidate.ejecutar()
-    verificar(anio)
-    if con_bd:
-        load.ejecutar(anio)
 
 
 @historico_app.command("financieros")

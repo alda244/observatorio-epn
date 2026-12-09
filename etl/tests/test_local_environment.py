@@ -84,10 +84,6 @@ def test_connection_uses_root_settings_and_escapes_password(monkeypatch, tmp_pat
     monkeypatch.setenv("POSTGRES_USER", "rol_datos")
     with pytest.raises(RuntimeError, match="POSTGRES_USER"):
         config.database_url()
-    from etl.perfiles.load import motor
-
-    with pytest.raises(ValueError, match="requiere postgres"):
-        motor("postgresql+psycopg://rol_datos:fixture@localhost/observatorio_local")
 
 
 def test_fresh_fernet_key_is_valid_and_idempotent(tmp_path):

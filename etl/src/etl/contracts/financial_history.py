@@ -7,8 +7,8 @@ from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation, localcontext
 
 from etl.contracts.values import Measure
-from etl.pipeline.financials import CUENTAS, TOLERANCIA_BALANCE
-from etl.pipeline.ranking import COLUMNAS_CRUDAS
+from etl.fuentes.financial_schema import CUENTAS, TOLERANCIA_BALANCE
+from etl.fuentes.ranking_schema import COLUMNAS_CRUDAS
 
 VERSION = "1.0.0"
 RATIO_FORMULAS = {

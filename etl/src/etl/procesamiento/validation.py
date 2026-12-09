@@ -10,8 +10,8 @@ from pathlib import Path
 import polars as pl
 import pyarrow.parquet as pq
 
+from etl.fuentes import financial_schema as financials
 from etl.fuentes import financial_statements as fs
-from etl.pipeline import financials
 from etl.procesamiento.shared import PLATA_HISTORICO, money_expr
 
 

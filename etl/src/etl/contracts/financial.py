@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from etl.contracts.metadata import Contract
-from etl.pipeline import financials
+from etl.fuentes import financial_schema as financials
 
 
 def load_contract() -> Contract:

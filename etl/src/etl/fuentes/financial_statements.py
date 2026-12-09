@@ -1,6 +1,6 @@
 """Balances y catalogos de cuentas SCVS, 2012-2025 completos, capa Plata.
 
-A diferencia de `etl.pipeline.financials` (contrato de produccion 2025, 25
+A diferencia de `etl.fuentes.financial_schema` (contrato de produccion 2025, 25
 cuentas fijas de un unico ramo), aqui se conservan TODAS las cuentas que cada
 "ramo" declara en su propio catalogo cada anio. La auditoria encontro que el
 catalogo casi se duplico entre 2012 (346 codigos) y 2018 (639) y que solo
@@ -37,7 +37,7 @@ from pathlib import Path
 import polars as pl
 
 from etl.common import guardar_json, log
-from etl.pipeline import financials
+from etl.fuentes import financial_schema as financials
 from etl.procesamiento.shared import (
     CRUDO_SCVS,
     PLATA_HISTORICO,

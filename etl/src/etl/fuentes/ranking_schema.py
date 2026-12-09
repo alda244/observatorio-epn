@@ -1,8 +1,4 @@
-"""Paso `ranking`: del ranking SCVS crudo a la capa plata.
-
-Limpia, normaliza y valida el ranking empresarial de un año. No borra nada en
-silencio: cada decisión queda como columna de marca, en el archivo de
-descartes o en el reporte de calidad.
+"""Reglas de limpieza, calidad y esquema del ranking empresarial SCVS.
 
 Dos cosas que aparecieron al correr los 16 años y que esta capa resuelve:
 
@@ -12,9 +8,8 @@ Dos cosas que aparecieron al correr los 16 años y que esta capa resuelve:
   y se marca como tal en vez de descartar la fila.
 - **Filas que no cuadran.** Cifras negativas donde no pueden serlo, o ventas
   mayores que el ingreso total habiéndose reportado el ingreso. Esas filas no
-  entran a plata, pero tampoco se pierden: van a `descartes_ranking.csv` con
-  el motivo, que es lo que permite rendir cuentas de cada fila del archivo
-  original.
+  entran a plata, pero tampoco se pierden: se separan con el motivo, que es
+  lo que permite rendir cuentas de cada fila del archivo original.
 """
 
 from __future__ import annotations
@@ -22,9 +17,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pandera.pandas as pa
-
-from etl import config
-from etl.common import guardar_json, log, sha256_archivo
 
 UMBRAL_MEDIANA = 1_000_000
 UMBRAL_GRANDE = 5_000_000
@@ -84,21 +76,6 @@ ESQUEMA = pa.DataFrameSchema(
     ),
     strict=False,
 )
-
-
-def leer_crudo(anio: int) -> tuple[pd.DataFrame, str]:
-    """Lee el ranking del año. El encabezado ocupa dos filas: título y nombres."""
-    archivo = config.ruta_crudo(anio) / f"ranking_{anio}.xlsx"
-    if not archivo.exists():
-        raise FileNotFoundError(
-            f"Falta {archivo}. Descárguelo de "
-            "https://appscvsmovil.supercias.gob.ec/ranking/reporte.html\n"
-            "y regístrelo en MANIFEST.csv"
-        )
-    titulo = str(pd.read_excel(archivo, engine="calamine", header=None, nrows=1).iloc[0, 0])
-    df = pd.read_excel(archivo, engine="calamine", header=1)
-    df.columns = COLUMNAS_CRUDAS
-    return df, titulo.replace("Fecha de corte - ", "").strip()
 
 
 def separar_ciiu(df: pd.DataFrame) -> pd.DataFrame:
@@ -196,105 +173,3 @@ def alertar_empleados(df: pd.DataFrame) -> pd.DataFrame:
         default="",
     )
     return df
-
-
-def agregar_ruc(df: pd.DataFrame, anio: int) -> pd.DataFrame:
-    """Cruza con el directorio de compañías para traer el RUC.
-
-    El directorio trae RUC con espacios, letras o puntos: solo se acepta el de
-    13 dígitos y el resto queda marcado.
-    """
-    archivos = sorted(config.CRUDO.glob("*/bi_compania*.csv"), reverse=True)
-    if not archivos:
-        log.warning("Sin directorio de compañías: las filas quedan sin RUC")
-        return df.assign(ruc_original=pd.NA, ruc_valido=False, ruc=pd.NA)
-    directorio = pd.read_csv(archivos[0], usecols=["expediente", "ruc"], dtype={"ruc": str})
-    directorio = directorio.drop_duplicates("expediente").rename(columns={"ruc": "ruc_original"})
-    df = df.merge(directorio, on="expediente", how="left")
-    limpio = df["ruc_original"].str.strip()
-    df["ruc_valido"] = limpio.str.fullmatch(r"\d{13}").fillna(False).astype(bool)
-    df["ruc"] = limpio.where(df["ruc_valido"])
-    return df
-
-
-def ejecutar(anio: int) -> pd.DataFrame:
-    config.preparar(anio)
-    crudo, fecha_corte = leer_crudo(anio)
-    filas_crudo = len(crudo)
-    log.info("Ranking %s: %s filas crudas, corte %s", anio, f"{filas_crudo:,}", fecha_corte)
-
-    df = crudo.copy()
-    for columna in TEXTO:
-        df[columna] = df[columna].str.strip().str.replace(r"\s+", " ", regex=True)
-    df = separar_ciiu(df)
-    df, identicas, conflicto = quitar_duplicados(df)
-    df = marcar_calidad(df)
-    df = marcar_no_reportado(df)
-    df, descartes = separar_descartes(df)
-    if not descartes.empty:
-        destino_descartes = config.ruta_plata(anio) / "descartes_ranking.csv"
-        descartes.to_csv(destino_descartes, index=False)
-        log.warning(
-            "Ranking %s: %s filas a cuarentena (%s) -> %s",
-            anio,
-            len(descartes),
-            descartes["motivo_descarte"].value_counts().to_dict(),
-            destino_descartes.name,
-        )
-    df = derivar_tamano(df)
-    df = alertar_empleados(df)
-    df = agregar_ruc(df, anio)
-
-    plata = ESQUEMA.validate(df, lazy=True).sort_values("posicion").reset_index(drop=True)
-    destino = config.ruta_plata(anio) / "ranking.parquet"
-    plata.to_parquet(destino, index=False)
-
-    marcas = [
-        "sin_posicion_ranking",
-        "nueva_en_ranking",
-        "sin_ventas",
-        "sin_actividad",
-        "patrimonio_negativo",
-        "revisar_utilidad",
-    ]
-    guardar_json(
-        config.ruta_plata(anio) / "calidad_ranking.json",
-        {
-            "anio": anio,
-            "fuente": f"crudo/{anio}/ranking_{anio}.xlsx",
-            "sha256_fuente": sha256_archivo(config.ruta_crudo(anio) / f"ranking_{anio}.xlsx"),
-            "fecha_corte": fecha_corte,
-            "filas_crudo": filas_crudo,
-            "filas_identicas_quitadas": identicas,
-            "expedientes_con_conflicto": conflicto,
-            "filas_descartadas": len(descartes),
-            "motivos_de_descarte": descartes["motivo_descarte"].value_counts().to_dict(),
-            "filas_plata": len(plata),
-            # Qué porcentaje de cada cifra llega en cero: así se ve de un
-            # vistazo si la fuente no reportó una columna ese año.
-            "cifras_en_cero_pct": {
-                c: round(float((plata[c] == 0).mean() * 100), 2) for c in CIFRAS
-            },
-            "no_reportado": {
-                "ingreso_total": int(plata["ingreso_total_no_reportado"].sum()),
-                "utilidad_neta": int(plata["utilidad_no_reportada"].sum()),
-            },
-            "marcas": {m: int(plata[m].sum()) for m in marcas},
-            "tamano_derivado": plata["tamano_derivado"].value_counts().to_dict(),
-            "alerta_empleados": plata["alerta_empleados"]
-            .replace("", "sin_alerta")
-            .value_counts()
-            .to_dict(),
-            "sin_ruc_en_directorio": int(plata["ruc_original"].isna().sum()),
-            "ruc_formato_invalido": int(
-                (plata["ruc_original"].notna() & ~plata["ruc_valido"]).sum()
-            ),
-            "reglas": {
-                "umbral_mediana_usd": UMBRAL_MEDIANA,
-                "umbral_grande_usd": UMBRAL_GRANDE,
-                "veces_mediana_division": VECES_MEDIANA_DIVISION,
-            },
-        },
-    )
-    log.info("Plata %s: %s empresas -> %s", anio, f"{len(plata):,}", destino)
-    return plata
