@@ -15,7 +15,7 @@ from sqlalchemy.engine import make_url
 from etl import config
 from etl.bd import schema
 from etl.common import leer_jsonl, log
-from etl.pipeline import profile
+from etl.perfiles import profile
 
 
 def motor(url: str | None = None):

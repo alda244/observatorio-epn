@@ -33,9 +33,10 @@ import extruct
 import pandas as pd
 from scrapling.spiders import Request
 
-from etl import config, site
+from etl import config
 from etl.common import leer_jsonl, log, sha256_bytes
-from etl.crawling import SIN_ENTRADA, Etico
+from etl.perfiles import site
+from etl.perfiles.crawling import SIN_ENTRADA, Etico
 
 INSTITUCIONAL = re.compile(
     r"nosotros|quienes|qui[eé]nes|about|empresa|historia|servicio|producto|soluci"

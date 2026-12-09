@@ -7,17 +7,8 @@ import pytest
 from typer.testing import CliRunner
 
 from etl.cli import app
-from etl.pipeline import (
-    consolidate,
-    financials,
-    load,
-    profile,
-    ranking,
-    universe,
-    urls,
-    verify,
-    web,
-)
+from etl.perfiles import load, profile, urls, web
+from etl.pipeline import consolidate, financials, ranking, universe, verify
 
 runner = CliRunner()
 

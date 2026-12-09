@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from etl.pipeline import web
+from etl.perfiles import web
 
 
 def objetivo():

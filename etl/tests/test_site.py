@@ -2,7 +2,7 @@
 
 import pytest
 
-from etl import site
+from etl.perfiles import site
 
 SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

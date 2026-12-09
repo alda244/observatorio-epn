@@ -4,9 +4,8 @@ No son una recomendación del README: son la condición bajo la que el proyecto
 visita webs ajenas. Esta prueba falla si alguien las afloja.
 """
 
-from etl import crawling
-from etl.crawling import BLOQUEO, SIN_ENTRADA, Etico
-from etl.pipeline import urls, web
+from etl.perfiles import crawling, urls, web
+from etl.perfiles.crawling import BLOQUEO, SIN_ENTRADA, Etico
 
 RECOLECTORES = [web.ExploradorDeSitio, web.CapturaWeb, urls.VerificadorPortada]
 

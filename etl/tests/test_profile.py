@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from etl.pipeline import profile
+from etl.perfiles import profile
 
 
 def test_quita_correos_y_telefonos_del_texto():

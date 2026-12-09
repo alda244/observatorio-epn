@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from etl.common import partes_nombre, tokens_distintivos
-from etl.pipeline import urls
+from etl.perfiles import urls
 
 
 @pytest.mark.parametrize(

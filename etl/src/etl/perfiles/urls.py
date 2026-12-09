@@ -26,7 +26,7 @@ from scrapling.spiders import Request
 
 from etl import config
 from etl.common import log, normalizar, partes_nombre, tokens_distintivos
-from etl.crawling import Etico
+from etl.perfiles.crawling import Etico
 
 UMBRAL_VERIFICACION = 85
 UMBRAL_REVISION = 60

@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select, text
 
 from etl.bd import schema
-from etl.pipeline import load
+from etl.perfiles import load
 
 URL = os.getenv("TEST_DATABASE_URL")
 

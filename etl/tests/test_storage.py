@@ -107,5 +107,3 @@ def test_escritores_concurrentes_distintos_no_reemplazan_ganador(tmp_path):
     with store.open("bronze", "scvs/v1/fixture.txt") as stream:
         assert stream.read() in {b"primero", b"segundo"}
     assert len(list((tmp_path / "bronze").rglob("*.txt"))) == 1
-
-

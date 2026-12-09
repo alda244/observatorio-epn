@@ -98,7 +98,7 @@ def urls(
     ),
 ) -> None:
     """Busca y verifica la web oficial de las empresas del piloto."""
-    from etl.pipeline import urls as paso
+    from etl.perfiles import urls as paso
 
     asyncio.run(paso.ejecutar(anio, limite))
 
@@ -109,7 +109,7 @@ def web(
     limite: int | None = typer.Option(None, "--limite", "-l", help="Sitios en esta corrida."),
 ) -> None:
     """Captura portada y páginas institucionales de las webs verificadas."""
-    from etl.pipeline import web as paso
+    from etl.perfiles import web as paso
 
     asyncio.run(paso.ejecutar(anio, limite))
 
@@ -117,7 +117,7 @@ def web(
 @app.command()
 def ficha(anio: int = OpcionAnio) -> None:
     """Arma el Company Profile a partir de lo capturado."""
-    from etl.pipeline import profile as paso
+    from etl.perfiles import profile as paso
 
     paso.ejecutar(anio)
 
@@ -153,7 +153,7 @@ def bd(
     ),
 ) -> None:
     """Carga atributos, fichas/documentos y referencia sectorial; nunca cifras financieras."""
-    from etl.pipeline import load as paso
+    from etl.perfiles import load as paso
 
     verificar(anio)
     paso.ejecutar(anio, url)
@@ -190,16 +190,8 @@ def todo(
     con_bd: bool = typer.Option(False, "--con-bd", help="Carga también en PostgreSQL."),
 ) -> None:
     """Corre el pipeline completo del año."""
-    from etl.pipeline import (
-        consolidate,
-        financials,
-        load,
-        profile,
-        ranking,
-        universe,
-        urls,
-        web,
-    )
+    from etl.perfiles import load, profile, urls, web
+    from etl.pipeline import consolidate, financials, ranking, universe
 
     ranking.ejecutar(anio)
     try:
