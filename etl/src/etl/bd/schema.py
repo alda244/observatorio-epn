@@ -24,7 +24,7 @@ DATABASE_SCHEMA = "public"
 metadata = MetaData(schema=DATABASE_SCHEMA)
 
 empresa = Table(
-    "empresa",
+    "empresa_referencia",
     metadata,
     Column("expediente", Integer, primary_key=True),
     Column("ruc", String(13), index=True),
@@ -43,6 +43,8 @@ empresa = Table(
     Column("ciudad", Text),
     Column("es_holding", Boolean),
     Column("anio_identificacion", Integer, comment="Año del ranking del que sale esta ficha"),
+    Column("legacy_member", Boolean, nullable=False, server_default="true"),
+    Column("identity_release_key", BigInteger, comment="FK Gold administrada por Alembic"),
     comment="Datos estables de cada compañía, del ranking SCVS",
 )
 
@@ -52,7 +54,7 @@ cifras_anuales = Table(
     Column(
         "expediente",
         Integer,
-        ForeignKey(f"{DATABASE_SCHEMA}.empresa.expediente", ondelete="RESTRICT"),
+        ForeignKey(f"{DATABASE_SCHEMA}.empresa_referencia.expediente", ondelete="RESTRICT"),
         primary_key=True,
     ),
     Column("anio", Integer, primary_key=True),
@@ -87,7 +89,7 @@ ficha = Table(
     Column(
         "expediente",
         Integer,
-        ForeignKey(f"{DATABASE_SCHEMA}.empresa.expediente", ondelete="RESTRICT"),
+        ForeignKey(f"{DATABASE_SCHEMA}.empresa_referencia.expediente", ondelete="RESTRICT"),
         primary_key=True,
     ),
     Column("fecha_captura", Date, primary_key=True),
@@ -116,7 +118,7 @@ documento = Table(
     Column(
         "expediente",
         Integer,
-        ForeignKey(f"{DATABASE_SCHEMA}.empresa.expediente", ondelete="RESTRICT"),
+        ForeignKey(f"{DATABASE_SCHEMA}.empresa_referencia.expediente", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     ),
@@ -137,11 +139,24 @@ documento = Table(
     comment="Texto limpio de cada página capturada, para que A lo indexe y lo cite",
 )
 
+seccion_ciiu = Table(
+    "seccion_ciiu",
+    metadata,
+    Column("codigo", String(1), primary_key=True),
+    Column("nombre", Text, nullable=False),
+    CheckConstraint("codigo BETWEEN 'A' AND 'U'"),
+)
+
 indicador_sector = Table(
     "indicador_sector",
     metadata,
     Column("anio", Integer, primary_key=True),
-    Column("seccion_ciiu", String(1), primary_key=True),
+    Column(
+        "seccion_ciiu",
+        String(1),
+        ForeignKey("public.seccion_ciiu.codigo", ondelete="RESTRICT"),
+        primary_key=True,
+    ),
     Column("indicador", String(48), primary_key=True),
     Column("descripcion_seccion", Text),
     Column("valor", Float),

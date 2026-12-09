@@ -337,7 +337,12 @@ def _consolidado(informe: Informe, requiere_consolidado: bool) -> None:
     piloto = empresa["en_piloto"]
     top50 = empresa["en_top50_tec"]
     en_piloto = empresa.loc[piloto.eq(True), "expediente"].nunique()
-    informe.anotar(capa, "el piloto tiene 500 empresas", en_piloto == 500, f"{en_piloto} empresas")
+    informe.anotar(
+        capa,
+        f"el piloto tiene {config.PROFILE_PILOT_SIZE} empresas",
+        en_piloto == config.PROFILE_PILOT_SIZE,
+        f"{en_piloto} empresas",
+    )
     informe.anotar(
         capa,
         "empresa: grupo, criterio del piloto y top 50 coherentes",

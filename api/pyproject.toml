@@ -2,12 +2,15 @@
 name = "observatorio-api"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
+# Dependencias resueltas por el workspace raíz; runtime API instalado por separado.
 dependencies = [
     "fastapi>=0.115",
     "psycopg[binary]>=3.2",
     "pydantic>=2",
+    "python-dotenv>=1",
     "sqlalchemy>=2.0",
     "uvicorn>=0.34",
+    "pyarrow>=17",
 ]
 
 [dependency-groups]

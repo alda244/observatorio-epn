@@ -1,0 +1,16 @@
+{
+  "contract_version": "1.0.0",
+  "status": "design_templates_not_integrated_datasets",
+  "sources": {
+    "scvs": {"population": "regulatory_company", "grains": ["company_year", "company_account_year"]},
+    "reem": {"population": "national_business_register", "grains": ["anonymous_company_year", "establishment_year"], "restriction": "anonymous_id_is_not_ruc"},
+    "enesem": {"population": "survey_sample", "grains": ["anonymous_response_year"], "required_metadata": ["questionnaire_version", "weight", "sampling_design", "precision_policy"]},
+    "bce": {"population": "national_aggregate", "grains": ["activity_period_measure"], "required_metadata": ["price_basis", "unit", "revision", "activity_bridge"]},
+    "sri": {"population": "tax_aggregate", "grains": ["activity_territory_period"], "restriction": "section_J_not_TEC"},
+    "sercop": {"population": "procurement", "grains": ["process", "award", "supplier", "contract"], "restriction": "CPC_not_CIIU_and_no_double_counting"},
+    "arcotel": {"population": "telecom_service_aggregate", "grains": ["service_territory_period"], "restriction": "connections_not_companies"},
+    "sb": {"population": "bank_regulated_entities", "grains": ["entity_account_period"]},
+    "seps": {"population": "cooperative_regulated_entities", "grains": ["entity_account_period"], "restriction": "no_parent_child_double_sum"},
+    "corporate": {"population": "fixed_cohort_pilot", "grains": ["company_field_claim_capture"], "required_metadata": ["official_domain_evidence", "capture_hash", "selector_or_page", "reuse_permission", "field_status"]}
+  }
+}

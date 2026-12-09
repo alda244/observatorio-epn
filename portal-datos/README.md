@@ -2,10 +2,12 @@
 
 Dueño: Eduardo Muzo. Interfaz de publicación y consulta de conjuntos de datos abiertos.
 
-**Estado: pendiente de decisión.** El plan F_AA_234A de B evalúa en el Sprint 1 tres alternativas: CKAN, desarrollo propio o enfoque híbrido. La elección se registra como ADR en `docs/adr/` y solo entonces esta carpeta recibe código, configuración y su job de CI.
+**Dirección adoptada para B: arquitectura híbrida CKAN + plataforma propia**, según
+[ADR0009](../docs/adr/0009-arquitectura-hibrida-componente-b.md). La implementación
+sigue pendiente: CKAN será catálogo y portal de datasets; la plataforma propia
+ofrecerá directorio, Company Profiles y analítica, con FastAPI como API especializada.
 
-| Pregunta abierta | Por qué importa |
-| --- | --- |
-| ¿CKAN, propio o híbrido? | CKAN agrega servicios (Solr, Redis) a `docker-compose.yml` |
-| ¿Interfaz propia o páginas dentro del portal del Observatorio? | Define si se usa FragUI |
-| ¿Cómo se publican los metadatos DCAT? | Depende de la alternativa elegida |
+CKAN enlazará exports inmutables por release sin duplicar toda la base analítica.
+La revisión de acuerdos compartidos sigue pendiente; no se instalaron servicios
+ni se creó frontend por esta decisión. PoC y publicación: MB-13–16. El primer
+vertical financiero H1 debe incluir Airflow y dbt, aunque CKAN se integre después.

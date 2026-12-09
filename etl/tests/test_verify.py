@@ -156,14 +156,18 @@ def test_sin_capa_plata_avisa_en_vez_de_decir_que_todo_esta_bien(tmp_path, monke
 
 
 @pytest.fixture
-def consolidado(arbol):
-    expedientes = range(1, 501)
+def consolidado(arbol, monkeypatch):
+    monkeypatch.setattr(config, "PROFILE_PILOT_SIZE", 3)
+    expedientes = range(1, config.PROFILE_PILOT_SIZE + 1)
     referencia = pd.DataFrame([fila(expediente) for expediente in expedientes])
     referencia.to_parquet(config.ruta_oro(2025) / "universo.parquet", index=False)
     referencia.to_parquet(config.ruta_plata(2025) / "ranking.parquet", index=False)
     calidad = config.ruta_plata(2025) / "calidad_ranking.json"
     calidad.write_text(
-        json.dumps(json.loads(calidad.read_text()) | {"filas_crudo": 502, "filas_plata": 500})
+        json.dumps(
+            json.loads(calidad.read_text())
+            | {"filas_crudo": len(referencia) + 2, "filas_plata": len(referencia)}
+        )
     )
     pd.DataFrame(
         {
@@ -190,7 +194,7 @@ def test_valida_el_consolidado_sin_el_archivo_de_presencia(consolidado):
     informe = verify.ejecutar()
     assert informe.fallas == []
     resultados = {r.comprobacion: r.estado for r in informe.resultados if r.capa == "consolidado"}
-    assert resultados["el piloto tiene 500 empresas"] == verify.OK
+    assert resultados[f"el piloto tiene {config.PROFILE_PILOT_SIZE} empresas"] == verify.OK
     assert resultados["pertenencia anual coincide con oro 2025"] == verify.OK
     assert resultados["alerta de empleados y motivo coherentes"] == verify.OK
 

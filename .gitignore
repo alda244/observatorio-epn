@@ -7,5 +7,20 @@ __pycache__/
 .idea/
 .vscode/
 .env
+# Copias locales de evidencia MB-01; no son datasets versionados ni backup externo.
+/artifacts/mb-01/
 [Aa][Gg][Ee][Nn][Tt][Ss].md
 [Aa][Gg][Ee][Nn][Tt].md
+# Estado persistente y secretos locales de infraestructura (MB-05).
+/.local/
+/artifacts/mb-05/
+# Artefactos dbt y entorno independiente; fuente/configuración sí se versionan.
+/analytics/target/
+/analytics/logs/
+/analytics/.venv/
+
+# Entorno único de desarrollo del workspace ETL/API.
+/.venv/
+
+# Datos fuente y productos ETL: deben suministrarse fuera de Git.
+/etl/datos/

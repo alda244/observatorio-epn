@@ -1,0 +1,5870 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Observatorio EPN",
+    "version": "1.5.0"
+  },
+  "paths": {
+    "/v1/empresas": {
+      "get": {
+        "tags": [
+          "datos-abiertos"
+        ],
+        "summary": "List Companies",
+        "operationId": "listarEmpresas",
+        "parameters": [
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "seccion_ciiu",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-U]$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seccion Ciiu"
+            }
+          },
+          {
+            "name": "provincia",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provincia"
+            }
+          },
+          {
+            "name": "tamano",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "micro_pequena",
+                    "mediana",
+                    "grande"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tamano"
+            }
+          },
+          {
+            "name": "nombre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Nombre"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "estado_ficha",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "completa",
+                    "parcial",
+                    "sin_ficha"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado Ficha"
+            }
+          },
+          {
+            "name": "tiene_alerta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tiene Alerta"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "orden",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ventas",
+                "nombre",
+                "empleados"
+              ],
+              "type": "string",
+              "default": "ventas",
+              "title": "Orden"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Parámetro inválido"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/empresas/{expediente}": {
+      "get": {
+        "tags": [
+          "datos-abiertos"
+        ],
+        "summary": "Get Company",
+        "operationId": "obtenerEmpresa",
+        "parameters": [
+          {
+            "name": "expediente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Expediente"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Empresa no encontrada"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Procedencia no disponible"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_v1_datasets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/versiones": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Versions",
+        "operationId": "versions_v1_datasets__dataset__versiones_get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/metadatos": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Metadata",
+        "operationId": "metadata_v1_datasets__dataset__metadatos_get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/versiones/{version}": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Version",
+        "operationId": "version_v1_datasets__dataset__versiones__version__get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/datos": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Data",
+        "operationId": "data_v1_datasets__dataset__datos_get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/versiones/{version}/datos": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Version Data",
+        "operationId": "version_data_v1_datasets__dataset__versiones__version__datos_get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/finanzas": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Finance",
+        "operationId": "finance_v1_datasets__dataset__finanzas_get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/indicadores": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Indicators",
+        "operationId": "indicators_v1_datasets__dataset__indicadores_get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicatorPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/empresas/{expediente}/finanzas": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Company",
+        "operationId": "company_v1_empresas__expediente__finanzas_get",
+        "parameters": [
+          {
+            "name": "expediente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Expediente"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/versiones/{version}/descargas/{formato}": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Download",
+        "operationId": "download_v1_datasets__dataset__versiones__version__descargas__formato__get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csv",
+                "parquet",
+                "dictionary",
+                "methodology"
+              ],
+              "type": "string",
+              "title": "Formato"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.apache.parquet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/versiones/{version}/diccionario": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Dictionary",
+        "operationId": "dictionary_v1_datasets__dataset__versiones__version__diccionario_get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/datasets/{dataset}/versiones/{version}/metodologia": {
+      "get": {
+        "tags": [
+          "releases-publicos"
+        ],
+        "summary": "Methodology",
+        "operationId": "methodology_v1_datasets__dataset__versiones__version__metodologia_get",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_v1_privado_datasets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        },
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ]
+      }
+    },
+    "/v1/privado/datasets/{dataset}/versiones": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Versions",
+        "operationId": "versions_v1_privado_datasets__dataset__versiones_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets/{dataset}/metadatos": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Metadata",
+        "operationId": "metadata_v1_privado_datasets__dataset__metadatos_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets/{dataset}/versiones/{version}": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Version",
+        "operationId": "version_v1_privado_datasets__dataset__versiones__version__get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets/{dataset}/datos": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Data",
+        "operationId": "data_v1_privado_datasets__dataset__datos_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets/{dataset}/versiones/{version}/datos": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Version Data",
+        "operationId": "version_data_v1_privado_datasets__dataset__versiones__version__datos_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets/{dataset}/finanzas": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Finance",
+        "operationId": "finance_v1_privado_datasets__dataset__finanzas_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets/{dataset}/indicadores": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Indicators",
+        "operationId": "indicators_v1_privado_datasets__dataset__indicadores_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicatorPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/empresas/{expediente}/finanzas": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Company",
+        "operationId": "company_v1_privado_empresas__expediente__finanzas_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "expediente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Expediente"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "TEC",
+                    "G",
+                    "C",
+                    "M",
+                    "K"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "name": "en_piloto",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "En Piloto"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets/{dataset}/versiones/{version}/descargas/{formato}": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Download",
+        "operationId": "download_v1_privado_datasets__dataset__versiones__version__descargas__formato__get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "formato",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csv",
+                "parquet",
+                "dictionary",
+                "methodology"
+              ],
+              "type": "string",
+              "title": "Formato"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.apache.parquet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets/{dataset}/versiones/{version}/diccionario": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Dictionary",
+        "operationId": "dictionary_v1_privado_datasets__dataset__versiones__version__diccionario_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/datasets/{dataset}/versiones/{version}/metodologia": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Methodology",
+        "operationId": "methodology_v1_privado_datasets__dataset__versiones__version__metodologia_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,120}$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "default": "2025",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "poblacion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+              "default": "cohort2025",
+              "title": "Poblacion"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/empresas/{expediente}/resumen-financiero": {
+      "get": {
+        "tags": [
+          "releases-privados"
+        ],
+        "summary": "Historical Company",
+        "operationId": "historical_company_v1_privado_empresas__expediente__resumen_financiero_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "expediente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Expediente"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^20(1[2-9]|2[0-6])$",
+              "title": "Periodo"
+            }
+          },
+          {
+            "name": "fuente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "bi",
+                "ranking"
+              ],
+              "type": "string",
+              "default": "bi",
+              "title": "Fuente"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Versión no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Recurso no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/gold/releases/activo": {
+      "get": {
+        "tags": [
+          "gold-privado"
+        ],
+        "summary": "Active Release",
+        "operationId": "active_release_v1_privado_gold_releases_activo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Datos no disponibles",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Servicio no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        },
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ]
+      }
+    },
+    "/v1/privado/gold/datasets": {
+      "get": {
+        "tags": [
+          "gold-privado"
+        ],
+        "summary": "Active Datasets",
+        "operationId": "active_datasets_v1_privado_gold_datasets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro inválido",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "401": {
+            "description": "Credencial requerida",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "404": {
+            "description": "Datos no disponibles",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "503": {
+            "description": "Servicio no disponible",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        },
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ]
+      }
+    },
+    "/v1/privado/gold/datasets/{dataset}/datos": {
+      "get": {
+        "tags": [
+          "gold-privado"
+        ],
+        "summary": "Active Dataset Page",
+        "operationId": "active_dataset_page_v1_privado_gold_datasets__dataset__datos_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldDatasetPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Parámetro inválido"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Credencial requerida"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Datos no disponibles"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Servicio no disponible"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/gold/{huella}/datasets/{dataset}/datos": {
+      "get": {
+        "tags": [
+          "gold-privado"
+        ],
+        "summary": "Pinned Dataset Page",
+        "operationId": "pinned_dataset_page_v1_privado_gold__huella__datasets__dataset__datos_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "huella",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Huella"
+            }
+          },
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "title": "Dataset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldDatasetPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Parámetro inválido"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Credencial requerida"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Datos no disponibles"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Servicio no disponible"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/gold/empresas/{expediente}/indicadores": {
+      "get": {
+        "tags": [
+          "gold-privado"
+        ],
+        "summary": "Active Company Indicators",
+        "operationId": "active_company_indicators_v1_privado_gold_empresas__expediente__indicadores_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "expediente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Expediente"
+            }
+          },
+          {
+            "name": "anio",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Anio"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Parámetro inválido"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Credencial requerida"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Datos no disponibles"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Servicio no disponible"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privado/gold/{huella}/empresas/{expediente}/indicadores": {
+      "get": {
+        "tags": [
+          "gold-privado"
+        ],
+        "summary": "Read Gold Indicators",
+        "operationId": "read_gold_indicators_v1_privado_gold__huella__empresas__expediente__indicadores_get",
+        "security": [
+          {
+            "PrivateReleaseReader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "huella",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Huella"
+            }
+          },
+          {
+            "name": "expediente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Expediente"
+            }
+          },
+          {
+            "name": "anio",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Anio"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Parámetro inválido"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Credencial requerida"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Datos no disponibles"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Servicio no disponible"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnnualFigures": {
+        "properties": {
+          "anio": {
+            "type": "integer",
+            "title": "Anio"
+          },
+          "procedencia": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "empleados": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empleados"
+          },
+          "activo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activo"
+          },
+          "patrimonio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patrimonio"
+          },
+          "ventas": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ventas"
+          },
+          "utilidad_neta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilidad Neta"
+          },
+          "ingreso_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingreso Total"
+          },
+          "tamano": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "micro_pequena",
+                  "mediana",
+                  "grande"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamano"
+          },
+          "tiene_alerta": {
+            "type": "boolean",
+            "title": "Tiene Alerta"
+          },
+          "motivo_alerta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "imposible",
+                  "grande_menos_10",
+                  "fuera_de_rango_division"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Alerta"
+          },
+          "ingreso_total_no_reportado": {
+            "type": "boolean",
+            "title": "Ingreso Total No Reportado"
+          },
+          "utilidad_no_reportada": {
+            "type": "boolean",
+            "title": "Utilidad No Reportada"
+          },
+          "rank_grupo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank Grupo"
+          },
+          "en_universo_ese_anio": {
+            "type": "boolean",
+            "title": "En Universo Ese Anio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "anio",
+          "procedencia",
+          "empleados",
+          "activo",
+          "patrimonio",
+          "ventas",
+          "utilidad_neta",
+          "ingreso_total",
+          "tamano",
+          "tiene_alerta",
+          "motivo_alerta",
+          "ingreso_total_no_reportado",
+          "utilidad_no_reportada",
+          "rank_grupo",
+          "en_universo_ese_anio"
+        ],
+        "title": "AnnualFigures"
+      },
+      "CatalogItem": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "population": {
+            "type": "string",
+            "title": "Population"
+          },
+          "release_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Release Id"
+          },
+          "record_count": {
+            "type": "integer",
+            "title": "Record Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "period",
+          "population",
+          "release_id",
+          "record_count"
+        ],
+        "title": "CatalogItem"
+      },
+      "CatalogPage": {
+        "properties": {
+          "datos": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItem"
+            },
+            "type": "array",
+            "title": "Datos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "datos"
+        ],
+        "title": "CatalogPage"
+      },
+      "CompanyDetail": {
+        "properties": {
+          "expediente": {
+            "type": "integer",
+            "title": "Expediente"
+          },
+          "ruc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{13}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ruc"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "nombre_comercial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre Comercial"
+          },
+          "ciiu": {
+            "type": "string",
+            "title": "Ciiu"
+          },
+          "ciiu_descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciiu Descripcion"
+          },
+          "seccion_ciiu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seccion Ciiu"
+          },
+          "grupo": {
+            "type": "string",
+            "enum": [
+              "TEC",
+              "G",
+              "C",
+              "M",
+              "K"
+            ],
+            "title": "Grupo"
+          },
+          "provincia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provincia"
+          },
+          "ciudad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciudad"
+          },
+          "ventas": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ventas"
+          },
+          "empleados": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empleados"
+          },
+          "tamano": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "micro_pequena",
+                  "mediana",
+                  "grande"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamano"
+          },
+          "tiene_alerta": {
+            "type": "boolean",
+            "title": "Tiene Alerta"
+          },
+          "motivo_alerta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "imposible",
+                  "grande_menos_10",
+                  "fuera_de_rango_division"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Alerta"
+          },
+          "en_piloto": {
+            "type": "boolean",
+            "title": "En Piloto"
+          },
+          "estado_ficha": {
+            "type": "string",
+            "enum": [
+              "completa",
+              "parcial",
+              "sin_ficha"
+            ],
+            "title": "Estado Ficha"
+          },
+          "division_ciiu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Division Ciiu"
+          },
+          "tipo_compania": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Compania"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "es_holding": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Es Holding"
+          },
+          "cifras": {
+            "items": {
+              "$ref": "#/components/schemas/AnnualFigures"
+            },
+            "type": "array",
+            "title": "Cifras"
+          },
+          "ficha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompanyProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "expediente",
+          "nombre",
+          "ciiu",
+          "ciiu_descripcion",
+          "seccion_ciiu",
+          "grupo",
+          "provincia",
+          "ciudad",
+          "ventas",
+          "empleados",
+          "tamano",
+          "tiene_alerta",
+          "motivo_alerta",
+          "en_piloto",
+          "estado_ficha",
+          "division_ciiu",
+          "tipo_compania",
+          "region",
+          "es_holding",
+          "cifras",
+          "ficha"
+        ],
+        "title": "CompanyDetail"
+      },
+      "CompanyPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "datos": {
+            "items": {
+              "$ref": "#/components/schemas/CompanySummary"
+            },
+            "type": "array",
+            "title": "Datos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "datos"
+        ],
+        "title": "CompanyPage"
+      },
+      "CompanyProfile": {
+        "properties": {
+          "url_oficial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url Oficial"
+          },
+          "tagline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "productos_servicios": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Productos Servicios"
+          },
+          "correo_corporativo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correo Corporativo"
+          },
+          "telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefono"
+          },
+          "redes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Redes"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "direccion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direccion"
+          },
+          "fuente_tipo": {
+            "type": "string",
+            "enum": [
+              "web_oficial",
+              "informe_anual_oficial",
+              "catalogo_oficial",
+              "prensa"
+            ],
+            "title": "Fuente Tipo"
+          },
+          "fecha_captura": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Captura"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "completo",
+              "parcial",
+              "pendiente"
+            ],
+            "title": "Estado"
+          },
+          "fuentes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Fuentes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url_oficial",
+          "tagline",
+          "descripcion",
+          "productos_servicios",
+          "correo_corporativo",
+          "telefono",
+          "redes",
+          "logo_url",
+          "direccion",
+          "fuente_tipo",
+          "fecha_captura",
+          "estado",
+          "fuentes"
+        ],
+        "title": "CompanyProfile"
+      },
+      "CompanySummary": {
+        "properties": {
+          "expediente": {
+            "type": "integer",
+            "title": "Expediente"
+          },
+          "ruc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{13}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ruc"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "nombre_comercial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre Comercial"
+          },
+          "ciiu": {
+            "type": "string",
+            "title": "Ciiu"
+          },
+          "ciiu_descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciiu Descripcion"
+          },
+          "seccion_ciiu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seccion Ciiu"
+          },
+          "grupo": {
+            "type": "string",
+            "enum": [
+              "TEC",
+              "G",
+              "C",
+              "M",
+              "K"
+            ],
+            "title": "Grupo"
+          },
+          "provincia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provincia"
+          },
+          "ciudad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciudad"
+          },
+          "ventas": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ventas"
+          },
+          "empleados": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empleados"
+          },
+          "tamano": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "micro_pequena",
+                  "mediana",
+                  "grande"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamano"
+          },
+          "tiene_alerta": {
+            "type": "boolean",
+            "title": "Tiene Alerta"
+          },
+          "motivo_alerta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "imposible",
+                  "grande_menos_10",
+                  "fuera_de_rango_division"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Alerta"
+          },
+          "en_piloto": {
+            "type": "boolean",
+            "title": "En Piloto"
+          },
+          "estado_ficha": {
+            "type": "string",
+            "enum": [
+              "completa",
+              "parcial",
+              "sin_ficha"
+            ],
+            "title": "Estado Ficha"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expediente",
+          "nombre",
+          "ciiu",
+          "ciiu_descripcion",
+          "seccion_ciiu",
+          "grupo",
+          "provincia",
+          "ciudad",
+          "ventas",
+          "empleados",
+          "tamano",
+          "tiene_alerta",
+          "motivo_alerta",
+          "en_piloto",
+          "estado_ficha"
+        ],
+        "title": "CompanySummary"
+      },
+      "DataPage": {
+        "properties": {
+          "release_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Release Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "periodo": {
+            "type": "string",
+            "title": "Periodo"
+          },
+          "poblacion": {
+            "type": "string",
+            "title": "Poblacion"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "datos": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Datos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "release_id",
+          "generation",
+          "dataset_id",
+          "periodo",
+          "poblacion",
+          "total",
+          "limit",
+          "next_cursor",
+          "datos"
+        ],
+        "title": "DataPage"
+      },
+      "Distribution": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "parquet",
+              "dictionary",
+              "methodology"
+            ],
+            "title": "Format"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "bytes",
+          "sha256",
+          "media_type"
+        ],
+        "title": "Distribution"
+      },
+      "FinancialPage": {
+        "properties": {
+          "release_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Release Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "periodo": {
+            "type": "string",
+            "title": "Periodo"
+          },
+          "poblacion": {
+            "type": "string",
+            "title": "Poblacion"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "datos": {
+            "items": {
+              "$ref": "#/components/schemas/FinancialRecord"
+            },
+            "type": "array",
+            "title": "Datos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "release_id",
+          "generation",
+          "dataset_id",
+          "periodo",
+          "poblacion",
+          "total",
+          "limit",
+          "next_cursor",
+          "datos"
+        ],
+        "title": "FinancialPage"
+      },
+      "FinancialRecord": {
+        "properties": {
+          "expediente": {
+            "type": "integer",
+            "title": "Expediente"
+          },
+          "anio": {
+            "type": "integer",
+            "title": "Anio"
+          },
+          "grupo": {
+            "type": "string",
+            "enum": [
+              "TEC",
+              "G",
+              "C",
+              "M",
+              "K"
+            ],
+            "title": "Grupo"
+          },
+          "en_piloto": {
+            "type": "boolean",
+            "title": "En Piloto"
+          },
+          "currency": {
+            "type": "string",
+            "const": "USD",
+            "title": "Currency"
+          },
+          "cuentas": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "type": "object",
+            "title": "Cuentas"
+          },
+          "indicadores": {
+            "$ref": "#/components/schemas/Indicators"
+          },
+          "source_resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Resource Id"
+          },
+          "source_sha256": {
+            "type": "string",
+            "title": "Source Sha256"
+          },
+          "edition_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Edition Id"
+          },
+          "execution_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Execution Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expediente",
+          "anio",
+          "grupo",
+          "en_piloto",
+          "currency",
+          "cuentas",
+          "indicadores",
+          "source_resource_id",
+          "source_sha256",
+          "edition_id",
+          "execution_id"
+        ],
+        "title": "FinancialRecord"
+      },
+      "GoldDatasetPage": {
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "datos": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Datos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fingerprint",
+          "dataset",
+          "total",
+          "limit",
+          "next_cursor",
+          "datos"
+        ],
+        "title": "GoldDatasetPage"
+      },
+      "GoldIndicator": {
+        "properties": {
+          "indicator": {
+            "type": "string",
+            "title": "Indicator"
+          },
+          "formula_version": {
+            "type": "string",
+            "title": "Formula Version"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "value_exact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Exact"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "calculated",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "operand_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Operand Ids"
+          },
+          "artifact_path": {
+            "type": "string",
+            "title": "Artifact Path"
+          },
+          "artifact_row": {
+            "type": "integer",
+            "title": "Artifact Row"
+          }
+        },
+        "type": "object",
+        "required": [
+          "indicator",
+          "formula_version",
+          "unit",
+          "value",
+          "value_exact",
+          "status",
+          "reason",
+          "operand_ids",
+          "artifact_path",
+          "artifact_row"
+        ],
+        "title": "GoldIndicator"
+      },
+      "GoldPage": {
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "expediente": {
+            "type": "integer",
+            "title": "Expediente"
+          },
+          "anio": {
+            "type": "integer",
+            "title": "Anio"
+          },
+          "datos": {
+            "items": {
+              "$ref": "#/components/schemas/GoldIndicator"
+            },
+            "type": "array",
+            "title": "Datos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fingerprint",
+          "expediente",
+          "anio",
+          "datos"
+        ],
+        "title": "GoldPage"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Indicator": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "denominator_missing",
+                  "denominator_zero",
+                  "numerator_missing",
+                  "component_missing"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "ratio",
+              "USD"
+            ],
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "reason",
+          "unit"
+        ],
+        "title": "Indicator"
+      },
+      "IndicatorPage": {
+        "properties": {
+          "release_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Release Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "periodo": {
+            "type": "string",
+            "title": "Periodo"
+          },
+          "poblacion": {
+            "type": "string",
+            "title": "Poblacion"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "datos": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorRecord"
+            },
+            "type": "array",
+            "title": "Datos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "release_id",
+          "generation",
+          "dataset_id",
+          "periodo",
+          "poblacion",
+          "total",
+          "limit",
+          "next_cursor",
+          "datos"
+        ],
+        "title": "IndicatorPage"
+      },
+      "IndicatorRecord": {
+        "properties": {
+          "expediente": {
+            "type": "integer",
+            "title": "Expediente"
+          },
+          "anio": {
+            "type": "integer",
+            "title": "Anio"
+          },
+          "grupo": {
+            "type": "string",
+            "enum": [
+              "TEC",
+              "G",
+              "C",
+              "M",
+              "K"
+            ],
+            "title": "Grupo"
+          },
+          "indicadores": {
+            "$ref": "#/components/schemas/Indicators"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expediente",
+          "anio",
+          "grupo",
+          "indicadores"
+        ],
+        "title": "IndicatorRecord"
+      },
+      "Indicators": {
+        "properties": {
+          "liquidity": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "working_capital": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "leverage": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "net_margin": {
+            "$ref": "#/components/schemas/Indicator"
+          }
+        },
+        "type": "object",
+        "required": [
+          "liquidity",
+          "working_capital",
+          "leverage",
+          "net_margin"
+        ],
+        "title": "Indicators"
+      },
+      "JsonValue": {},
+      "Measure": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "missing",
+              "not_reported",
+              "not_applicable"
+            ],
+            "title": "Status"
+          },
+          "unit": {
+            "type": "string",
+            "const": "USD",
+            "title": "Unit",
+            "default": "USD"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "status"
+        ],
+        "title": "Measure"
+      },
+      "Metadata": {
+        "properties": {
+          "release_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Release Id"
+          },
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "periodo": {
+            "type": "string",
+            "title": "Periodo"
+          },
+          "poblacion": {
+            "type": "string",
+            "title": "Poblacion"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "quality_approved": {
+            "type": "boolean",
+            "title": "Quality Approved"
+          },
+          "publication_eligible": {
+            "type": "boolean",
+            "title": "Publication Eligible"
+          },
+          "provenance": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Provenance"
+          },
+          "distributions": {
+            "items": {
+              "$ref": "#/components/schemas/Distribution"
+            },
+            "type": "array",
+            "title": "Distributions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "release_id",
+          "dataset_id",
+          "periodo",
+          "poblacion",
+          "kind",
+          "rows",
+          "generation",
+          "quality_approved",
+          "publication_eligible",
+          "provenance",
+          "distributions"
+        ],
+        "title": "Metadata"
+      },
+      "Provenance": {
+        "properties": {
+          "fuente_tipo": {
+            "type": "string",
+            "const": "scvs_ranking",
+            "title": "Fuente Tipo",
+            "default": "scvs_ranking"
+          },
+          "fuente_url": {
+            "type": "string",
+            "title": "Fuente Url"
+          },
+          "fecha_corte": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Corte"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fuente_url",
+          "fecha_corte"
+        ],
+        "title": "Provenance"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VersionItem": {
+        "properties": {
+          "release_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Release Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "record_count": {
+            "type": "integer",
+            "title": "Record Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "release_id",
+          "generation",
+          "record_count"
+        ],
+        "title": "VersionItem"
+      },
+      "VersionPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "datos": {
+            "items": {
+              "$ref": "#/components/schemas/VersionItem"
+            },
+            "type": "array",
+            "title": "Datos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "next_cursor",
+          "datos"
+        ],
+        "title": "VersionPage"
+      }
+    },
+    "securitySchemes": {
+      "PrivateReleaseReader": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

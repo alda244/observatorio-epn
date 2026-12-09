@@ -1,0 +1,52 @@
+version: 2
+sources:
+  - name: local_gold
+    schema: public
+    tables:
+      - name: release
+        identifier: gold_release
+      - name: artifact
+        identifier: gold_artifact
+      - name: agregado_cohorte
+        identifier: gold_agregado_cohorte
+      - name: bce_serie
+        identifier: gold_bce_serie
+      - name: catalogo_cuentas
+        identifier: gold_catalogo_cuentas
+      - name: catalogo_diccionario
+        identifier: gold_catalogo_diccionario
+      - name: catalogo_homologacion
+        identifier: gold_catalogo_homologacion
+      - name: cobertura_empresa_anio
+        identifier: gold_cobertura_empresa_anio
+      - name: empresa
+        identifier: gold_empresa
+      - name: empresa_anio
+        identifier: gold_empresa_anio
+      - name: indicador
+        identifier: gold_indicador
+      - name: indicador_categoria
+        identifier: gold_indicador_categoria
+      - name: medida_conciliada
+        identifier: gold_medida_conciliada
+      - name: medida_observada
+        identifier: gold_medida_observada
+      - name: observacion_fuente
+        identifier: gold_observacion_fuente
+      - name: panel_comun_observado
+        identifier: gold_panel_comun_observado
+      - name: panel_comun_variables
+        identifier: gold_panel_comun_variables
+      - name: ratio_oficial
+        identifier: gold_ratio_oficial
+      - name: reem_estadistica
+        identifier: gold_reem_estadistica
+      - name: reem_tabulados_oficiales
+        identifier: gold_reem_tabulados_oficiales
+      - name: referencias_fuentes
+        identifier: gold_referencias_fuentes
+  - name: gold_publication
+    schema: public
+    tables:
+      - name: gold_activation
+        identifier: publication_gold_activation

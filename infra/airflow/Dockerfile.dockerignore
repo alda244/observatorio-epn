@@ -1,0 +1,13 @@
+**
+!pyproject.toml
+!uv.lock
+!api/
+!api/pyproject.toml
+!infra/airflow/
+!infra/airflow/constraints-3.4.0-python3.12.txt
+!infra/airflow/Dockerfile
+!etl/
+!etl/pyproject.toml
+!etl/src/
+!etl/src/**
+**/__pycache__

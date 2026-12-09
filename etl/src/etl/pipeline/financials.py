@@ -39,7 +39,10 @@ CUENTAS = {
     "1": "activo",
     "101": "activo_corriente",
     "10101": "efectivo_equivalentes",
-    "10105": "inventarios",
+    # El codigo 10105 es "activos por impuestos corrientes" en todos los
+    # catalogos oficiales verificados (2012-2025); 10103 es el que declaran
+    # consistentemente como "INVENTARIOS".
+    "10103": "inventarios",
     "102": "activo_no_corriente",
     "2": "pasivo",
     "201": "pasivo_corriente",

@@ -1,20 +1,16 @@
-"""Paso `bd`: carga la capa oro en PostgreSQL.
+"""Load reference attributes, profiles, documents and official sector indicators.
 
-No calcula nada: inserta los archivos que dejó `etl consolidar`, que ya tienen
-la forma de las tablas. Lo único que se lee por año son los documentos, porque
-el texto vive en los HTML de `crudo/web/AAAA/`.
-
-El paso es idempotente: cada tabla se escribe con `INSERT ... ON CONFLICT DO
-UPDATE`, así que repetirlo no duplica filas. Alembic crea las tablas y la API
-consulta las vistas publicadas.
+Gold financial content has its own validated loader. Legacy ranking figures are
+frozen for the shared consumer contract and are never rewritten here.
 """
 
 from __future__ import annotations
 
 import pandas as pd
 import trafilatura
-from sqlalchemy import Table, create_engine, select
+from sqlalchemy import Table, create_engine
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.engine import make_url
 
 from etl import config
 from etl.bd import schema
@@ -23,7 +19,10 @@ from etl.pipeline import profile
 
 
 def motor(url: str | None = None):
-    return create_engine(url or config.database_url())
+    connection = make_url(url or config.database_url())
+    if connection.username != "postgres" or connection.database != "observatorio_local":
+        raise ValueError("La conexión local requiere postgres en observatorio_local")
+    return create_engine(connection)
 
 
 def _vaciar_nulos(df: pd.DataFrame) -> list[dict]:
@@ -99,38 +98,16 @@ def documentos_de(anio: int) -> pd.DataFrame:
     return paginas
 
 
-def ejecutar(
-    anio: int | None = None, url: str | None = None, *, seed: bool = False
-) -> dict[str, int]:
+def ejecutar(anio: int | None = None, url: str | None = None) -> dict[str, int]:
     """Carga el consolidado y, si se indica un año, los documentos de ese año."""
-    if seed:
-        directory = config.ETL / "seed"
-        consolidado = {
-            "empresa": directory / "companies.parquet",
-            "cifras_anuales": directory / "annual-figures.parquet",
-        }
-        ruta_ficha = directory / "profiles.csv"
-    else:
-        consolidado = {
-            "empresa": config.ORO / "empresa.parquet",
-            "cifras_anuales": config.ORO / "cifras_anuales.parquet",
-        }
-        ruta_ficha = config.ORO / "ficha.csv"
-    requeridos = list(consolidado.values())
-    if seed:
-        requeridos.append(ruta_ficha)
-    faltantes = [str(ruta) for ruta in requeridos if not ruta.is_file()]
-    if faltantes:
-        mensaje = "compruebe etl/seed/" if seed else "ejecute antes `etl consolidar`"
-        raise FileNotFoundError(f"Faltan {', '.join(faltantes)}: {mensaje}")
-
-    tablas = {
-        schema.empresa: pd.read_parquet(consolidado["empresa"]),
-        schema.cifras_anuales: pd.read_parquet(consolidado["cifras_anuales"]),
-    }
+    consolidado = {"empresa": config.ORO / "empresa.parquet"}
+    ruta_ficha = config.ORO / "ficha.csv"
+    if not consolidado["empresa"].is_file():
+        raise FileNotFoundError("Company reference attributes are unavailable")
+    tablas = {schema.empresa: pd.read_parquet(consolidado["empresa"])}
     if ruta_ficha.exists():
         tablas[schema.ficha] = pd.read_csv(ruta_ficha)
-    if anio is not None and not seed:
+    if anio is not None:
         documentos = documentos_de(anio)
         if not documentos.empty:
             tablas[schema.documento] = documentos
@@ -140,9 +117,6 @@ def ejecutar(
 
     resumen: dict[str, int] = {}
     with motor(url).begin() as conexion:
-        if seed and conexion.scalar(select(schema.empresa.c.expediente).limit(1)) is not None:
-            log.info("La base ya tiene empresas. Se omite la carga inicial de desarrollo.")
-            return resumen
         for tabla, df in tablas.items():
             resumen[tabla.name] = guardar(conexion, tabla, df)
     log.info("Base de datos: %s", resumen)

@@ -1,4 +1,11 @@
-name: observatorio-local
+name: observatorio
+
+x-business-connection: &business-connection
+  POSTGRES_HOST: db
+  POSTGRES_PUERTO: "5432"
+  POSTGRES_DB: ${POSTGRES_DB:-observatorio_local}
+  POSTGRES_USER: ${POSTGRES_USER:-postgres}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
 
 services:
   db:
@@ -6,7 +13,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-observatorio}
+      POSTGRES_DB: ${POSTGRES_DB:-observatorio_local}
       POSTGRES_CLAVE_ASISTENTE: ${POSTGRES_CLAVE_ASISTENTE:-rol_asistente}
     ports:
       - "127.0.0.1:${POSTGRES_PUERTO:-5432}:5432"
@@ -18,29 +25,71 @@ services:
       interval: 2s
 
   etl:
-    build: ./etl
+    build:
+      context: .
+      dockerfile: etl/Dockerfile
     depends_on:
       db:
         condition: service_healthy
     environment:
-      ETL_BASE_DE_DATOS: postgresql+psycopg://rol_datos:rol_datos@db:5432/${POSTGRES_DB:-observatorio}
+      <<: *business-connection
+      ETL_DATOS_DIR: /app/etl/datos
     volumes:
-      - ./etl/datos:/app/datos:ro
-      - ./etl/seed:/app/seed:ro
-    command: sh -ec "uv run --no-sync alembic upgrade head && uv run --no-sync etl bd --seed"
+      - ${ETL_DATOS_DIR:-./etl/datos}:/app/etl/datos:rw
+      - almacenamiento:/var/lib/observatorio/objects
+    profiles: ["operations"]
+    command: ["uv", "run", "--no-sync", "--package", "etl", "etl", "--help"]
 
   api:
-    build: ./api
+    build:
+      context: .
+      dockerfile: api/Dockerfile
     depends_on:
-      etl:
-        condition: service_completed_successfully
+      db:
+        condition: service_healthy
     environment:
-      API_DATABASE_URL: postgresql+psycopg://rol_api:rol_api@db:5432/${POSTGRES_DB:-observatorio}
-      API_RANKING_MANIFEST: /data/MANIFEST.csv
+      <<: *business-connection
+      API_RELEASE_STORAGE_ROOT: /var/lib/observatorio/objects
+      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:-cambie-este-token}
+      API_CURSOR_SECRET: ${API_CURSOR_SECRET:-cambie-este-secreto}
+      ETL_DATOS_DIR: /app/etl/datos
     volumes:
-      - ./etl/datos/crudo/MANIFEST.csv:/data/MANIFEST.csv:ro
+      - ${ETL_DATOS_DIR:-./etl/datos}:/app/etl/datos:ro
+      - almacenamiento:/var/lib/observatorio/objects
     ports:
       - "127.0.0.1:8001:8001"
 
+  airflow:
+    user: "${OBSERVATORIO_UID:-1000}:0"
+    build:
+      context: .
+      dockerfile: infra/airflow/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *business-connection
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-observatorio_local}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_SCHEMA: airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONNECT_ARGS: observatorio_airflow_settings.SYNC_CONNECT_ARGS
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONNECT_ARGS_ASYNC: observatorio_airflow_settings.ASYNC_CONNECT_ARGS
+      PYTHONPATH: /workspace/infra/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/local-auth-passwords.json
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-cambie-este-secreto}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:-cambie-este-token}
+      AIRFLOW__CORE__DAGS_FOLDER: /workspace/infra/airflow/dags
+    volumes:
+      - .:/workspace:ro
+      - .local/airflow:/run/observatorio:rw
+      - ./.local/airflow/auth-passwords.json:/opt/airflow/local-auth-passwords.json:rw
+      - almacenamiento:/var/lib/observatorio/objects
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: standalone
+
 volumes:
   datos_postgres:
+  almacenamiento:

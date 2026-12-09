@@ -60,7 +60,6 @@ def marcar(plata: pd.DataFrame) -> pd.DataFrame:
 def seleccionar(df: pd.DataFrame) -> pd.DataFrame:
     # No se excluye por "sin_posicion_ranking": esa marca es sobre la
     # posición del ranking, no sobre si la empresa reportó el ejercicio
-    # (docs/universo.md confirma 14.029 incluyéndolas).
     valida = df[df["grupo"].notna()]
     universo = valida[
         (valida["grupo"] == "TEC") | (valida["tamano_derivado"] != "micro_pequena")
