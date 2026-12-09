@@ -157,7 +157,7 @@ El comando coordina el proyecto dbt, entrega el contrato de contenido, crea las 
 DBT_SEND_ANONYMOUS_USAGE_STATS=false uv run python - <<'PY'
 import json
 from dbt.cli.main import dbtRunner
-from etl.warehouse.gold_schema import CONTRACT
+from etl.publicacion.gold_schema import CONTRACT
 result = dbtRunner().invoke([
     "parse", "--project-dir", "analytics", "--profiles-dir", "analytics",
     "--vars", json.dumps({"gold_content_contract": CONTRACT}),
