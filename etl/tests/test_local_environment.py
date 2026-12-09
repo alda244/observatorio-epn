@@ -1,5 +1,6 @@
 """Local configuration migration must preserve A and effective authentication."""
 
+import base64
 import importlib.util
 import json
 from pathlib import Path
@@ -19,7 +20,12 @@ def test_prepare_migrates_credentials_and_is_idempotent(tmp_path):
     env = tmp_path / ".env"
     env.write_text(
         "POSTGRES_CLAVE_DATOS=old\nPOSTGRES_CLAVE_ASISTENTE=preserved\n"
-        "AIRFLOW_WEB_PASSWORD=airflow\nAPI_PRIVATE_TOKEN=" + "t" * 32 + "\n"
+        "AIRFLOW_WEB_PASSWORD=airflow\nAPI_PRIVATE_TOKEN="
+        + "t" * 32
+        + "\n"
+        + "AIRFLOW_FERNET_KEY="
+        + base64.urlsafe_b64encode(b"k" * 32).decode()
+        + "\n"
     )
     runtime = tmp_path / ".local/airflow"
     runtime.mkdir(parents=True)
@@ -82,3 +88,25 @@ def test_connection_uses_root_settings_and_escapes_password(monkeypatch, tmp_pat
 
     with pytest.raises(ValueError, match="requiere postgres"):
         motor("postgresql+psycopg://rol_datos:fixture@localhost/observatorio_local")
+
+
+def test_fresh_fernet_key_is_valid_and_idempotent(tmp_path):
+    result = PREPARE.prepare(tmp_path)
+    first = dotenv_values(tmp_path / ".env")["AIRFLOW_FERNET_KEY"]
+    assert "AIRFLOW_FERNET_KEY" in result["generated_secret_keys"]
+    assert len(base64.urlsafe_b64decode(first)) == 32
+    assert PREPARE.prepare(tmp_path)["generated_secret_keys"] == []
+    assert dotenv_values(tmp_path / ".env")["AIRFLOW_FERNET_KEY"] == first
+
+
+def test_existing_runtime_without_root_fernet_key_fails_closed(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("API_PRIVATE_TOKEN=" + "t" * 32 + "\n")
+    runtime = tmp_path / ".local/airflow"
+    runtime.mkdir(parents=True)
+    (runtime / "auth-passwords.json").write_text('{"admin":"preserved"}')
+    before = env.read_bytes()
+    with pytest.raises(ValueError, match="Import the existing Airflow Fernet key"):
+        PREPARE.prepare(tmp_path)
+    assert env.read_bytes() == before
+    assert (runtime / "auth-passwords.json").read_text() == '{"admin":"preserved"}'

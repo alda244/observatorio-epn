@@ -1,6 +1,7 @@
 """Prepare the single academic-local .env and runtime; never print generated secrets."""
 
 import argparse
+import base64
 import json
 import os
 import secrets
@@ -18,7 +19,7 @@ DEFAULTS = {
     "POSTGRES_PUERTO": "5432",
     "AIRFLOW_WEB_PASSWORD": "airflow",
 }
-SECRET_KEYS = ("API_PRIVATE_TOKEN", "API_CURSOR_SECRET", "AIRFLOW_JWT_SECRET")
+SECRET_KEYS = ("API_PRIVATE_TOKEN", "API_CURSOR_SECRET", "AIRFLOW_JWT_SECRET", "AIRFLOW_FERNET_KEY")
 RETIRED_KEYS = (
     "POSTGRES_CLAVE_DATOS",
     "POSTGRES_CLAVE_API",
@@ -56,13 +57,30 @@ def prepare(root: Path = ROOT) -> dict:
     if merged["POSTGRES_DB"] != "observatorio_local":
         raise ValueError("Only observatorio_local is supported for business data")
     merged.setdefault("OBSERVATORIO_UID", str(os.getuid()))
+    if (
+        not merged.get("AIRFLOW_FERNET_KEY")
+        and (root / ".local/airflow/auth-passwords.json").exists()
+    ):
+        raise ValueError("Import the existing Airflow Fernet key before preparing this runtime")
     generated = []
     for key in SECRET_KEYS:
         if not merged.get(key):
-            merged[key] = secrets.token_hex(32)
+            merged[key] = (
+                base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
+                if key == "AIRFLOW_FERNET_KEY"
+                else secrets.token_hex(32)
+            )
             generated.append(key)
         if len(merged[key]) < 32:
             raise ValueError("Secret requires at least 32 characters: " + key)
+    try:
+        for key in merged["AIRFLOW_FERNET_KEY"].split(","):
+            encoded = key.encode()
+            decoded = base64.b64decode(encoded, altchars=b"-_", validate=True)
+            if len(decoded) != 32 or base64.urlsafe_b64encode(decoded) != encoded:
+                raise ValueError("Invalid Airflow Fernet key")
+    except (ValueError, TypeError) as exc:
+        raise ValueError("Invalid Airflow Fernet key") from exc
     runtime = root / ".local/airflow"
     auth = runtime / "auth-passwords.json"
     if runtime.is_symlink() or any(

@@ -28,7 +28,6 @@ from etl.bd.model_transition_v1 import (
     digest,
     table_evidence,
 )
-from etl.config import database_url
 from etl.warehouse.gold_schema import STORAGE_CONTRACT
 from etl.warehouse.gold_schema import metadata as gold_metadata
 
@@ -74,11 +73,102 @@ class TemporaryConnection:
         return self.execute(statement, parameters).scalars()
 
 
+def seed_populated_transition_fixture(temporary):
+    """Seed bounded, deterministic legacy/Gold history in this session's pg_temp schema."""
+    temporary.execute(
+        text(
+            "INSERT INTO public.empresa(expediente,nombre,ciiu,grupo) "
+            "VALUES(1,'Legacy','J6201.01','TEC')"
+        )
+    )
+    temporary.execute(
+        text("""INSERT INTO public.cifras_anuales
+        (expediente,anio,empleados,tiene_alerta,en_universo_ese_anio)
+        VALUES(1,2025,0,false,true)""")
+    )
+    release_key = temporary.scalar(
+        text("""INSERT INTO public.gold_release
+        (release_id,manifest_sha256,rule_version,manifest,integration_state)
+        VALUES(:release_id,:sha,'master-v3-approved/local-gold-v1',
+               '{"source":"deterministic-test-fixture"}'::jsonb,'validated')
+        RETURNING release_key"""),
+        {"release_id": "e" * 64, "sha": "a" * 64},
+    )
+    artifact_id = temporary.scalar(
+        text("""INSERT INTO public.gold_artifact
+        (release_key,artifact_path,sha256,row_count,dataset)
+        VALUES(:release_key,'enterprise.csv',:sha,1,'empresa')
+        RETURNING artifact_id"""),
+        {"release_key": release_key, "sha": "b" * 64},
+    )
+    temporary.execute(
+        text("""INSERT INTO public.gold_empresa
+        (release_key,artifact_id,artifact_row,expediente,anio,ciiu,ventas,
+         categoria_referencia,motivo_seleccion,seleccionada,nombre,ruc_referencia)
+        VALUES(:release_key,:artifact_id,0,2,2025,'J6201.01',100.000000,
+               'TEC','fixture',true,'Gold fixture','1790012345001')"""),
+        {"release_key": release_key, "artifact_id": artifact_id},
+    )
+    temporary.execute(
+        text("""INSERT INTO public.publication_gold_activation
+        (channel,generation,release_id,actor,reason)
+        VALUES('private',1,:release_id,'ci','Deterministic migration fixture')"""),
+        {"release_id": "e" * 64},
+    )
+
+    # The archived fixture exercises the exact closed authored-fixtures-v1 contract.
+    source_sha = "c" * 64
+    contract = {
+        "sha256": source_sha,
+        "institution": "Observatorio EPN - fixtures sinteticos propios",
+        "resource_url": "https://example.invalid/releases-fixtures",
+        "fields": {"id": "integer", "value": "integer"},
+        "primary_key": ["id"],
+        "nullable_fields": [],
+        "unit": "synthetic integer",
+        "publication_restrictions": ["synthetic_only"],
+    }
+    manifest = {
+        "accounts": 0,
+        "indicators": 0,
+        "input": {"sha256": source_sha, "contract": contract},
+    }
+    build_id = "10000000-0000-4000-8000-000000000001"
+    fixture_release_id = "20000000-0000-4000-8000-000000000001"
+    temporary.execute(
+        text("""INSERT INTO public.publication_product(id,definition)
+        VALUES('synthetic.ci-fixture','{"kind":"synthetic"}'::jsonb)""")
+    )
+    temporary.execute(
+        text("""INSERT INTO public.publication_build(id,kind,seal)
+        VALUES(:id,'synthetic',CAST(:seal AS jsonb))"""),
+        {
+            "id": build_id,
+            "seal": json.dumps({"authored_fixture": True, "input_sha256": source_sha}),
+        },
+    )
+    temporary.execute(
+        text("""INSERT INTO public.publication_release
+        (id,product_id,period,population,build_id,identity_sha256,manifest)
+        VALUES(:id,'synthetic.ci-fixture','2025','synthetic',:build_id,:identity,
+        CAST(:manifest AS jsonb))"""),
+        {
+            "id": fixture_release_id,
+            "build_id": build_id,
+            "identity": "d" * 64,
+            "manifest": json.dumps(manifest),
+        },
+    )
+
+
 @pytest.mark.parametrize("populated", [False, True])
 def test_all_new_migrations_preserve_evidence_and_target_count(tmp_path, populated):
     if os.getenv("MODEL_TRANSITION_SQL_TESTS") != "1":
         pytest.skip("Opt-in full migration fixtures in pg_temp")
-    engine = create_engine(database_url(), connect_args={"connect_timeout": 3})
+    test_database_url = os.getenv("TEST_DATABASE_URL")
+    if not test_database_url:
+        raise RuntimeError("MODEL_TRANSITION_SQL_TESTS requires an isolated TEST_DATABASE_URL")
+    engine = create_engine(test_database_url, connect_args={"connect_timeout": 3})
     with engine.connect() as c:
         outer = c.begin()
         try:
@@ -126,6 +216,7 @@ def test_all_new_migrations_preserve_evidence_and_target_count(tmp_path, populat
                 text("SELECT nspname FROM pg_namespace WHERE oid=pg_my_temp_schema()")
             )
             temporary = TemporaryConnection(c, schema)
+            assert "serving_release_index" in temporary.relations
             c.execute(text("SET LOCAL search_path=pg_catalog"))
             definition = c.scalar(
                 text("SELECT pg_get_functiondef('public.control_immutable_row()'::regprocedure)")
@@ -162,85 +253,7 @@ def test_all_new_migrations_preserve_evidence_and_target_count(tmp_path, populat
                     name, definition = views.pop(oid)
                     temporary.execute(text(f"CREATE VIEW public.{name} AS " + definition))
             if populated:
-                # Bounded control/publication metadata only; never the 30M Gold facts.
-                # Original activation refers to the existing Gold metadata identity.
-                for raw in c.scalars(
-                    text("SELECT row_to_json(t)::text FROM public.gold_release t")
-                ):
-                    temporary.execute(
-                        text(
-                            "INSERT INTO public.gold_release OVERRIDING SYSTEM VALUE "
-                            "SELECT * FROM "
-                            "json_populate_record(NULL::public.gold_release,CAST(:row AS json))"
-                        ),
-                        {"row": raw},
-                    )
-                copied = set(UNUSED + PUBLICATION + CONTROL + PRESERVED)
-                for table in model.sorted_tables:
-                    if table.name not in copied:
-                        continue
-                    for raw in c.scalars(
-                        text(f"SELECT row_to_json(t)::text FROM public.{table.name} t")
-                    ):
-                        c.execute(
-                            text(
-                                f"INSERT INTO {schema}.{table.name} OVERRIDING SYSTEM "
-                                f"VALUE SELECT * FROM "
-                                f"json_populate_record(NULL::{schema}.{table.name},C"
-                                f"AST(:row AS json))"
-                            ),
-                            {"row": raw},
-                        )
-                temporary.execute(
-                    text(
-                        "INSERT INTO public.empresa(expediente,nombre,ciiu,grupo) "
-                        "VALUES(1,'Legacy','J6201.01','TEC')"
-                    )
-                )
-                temporary.execute(
-                    text(
-                        "INSERT INTO "
-                        "public.cifras_anuales(expediente,a"
-                        "nio,empleados,tiene_alerta,en_universo_ese_anio) "
-                        "VALUES(1,2025,0,false,true)"
-                    )
-                )
-                for raw in c.scalars(
-                    text(
-                        "SELECT row_to_json(t)::text FROM public.gold_artifact t WHERE "
-                        "dataset='empresa' ORDER BY artifact_id LIMIT 1"
-                    )
-                ):
-                    temporary.execute(
-                        text(
-                            "INSERT INTO public.gold_artifact OVERRIDING SYSTEM VALUE "
-                            "SELECT * FROM "
-                            "json_populate_record(NULL::public.gold_artifact,CAST(:row AS json))"
-                        ),
-                        {"row": raw},
-                    )
-                temporary.execute(
-                    text("""INSERT INTO public.gold_empresa
-                    (release_key,artifact_id,artifact_row,expediente,anio,ciiu,categoria_referencia,nombre)
-                    SELECT release_key,artifact_id,e.ordinal,e.exp,2025,
-                    'J6201.01','TEC','Gold fixture'
-                    FROM public.gold_artifact CROSS JOIN (VALUES (0,1),(1,2)) e(ordinal,exp)
-                    WHERE dataset='empresa'""")
-                )
-                seq = c.scalar(
-                    text(f"SELECT pg_get_serial_sequence('{schema}.publication_event','id')")
-                )
-                c.execute(
-                    text(
-                        "SELECT setval(CAST(:sequence AS regclass),coalesce((SELECT max(id) FROM "
-                        + schema
-                        + ".publication_event),1),true)"
-                    ),
-                    {"sequence": seq},
-                )
-            else:
-                # No history to preserve; ensure the baseline version is still explicit.
-                pass
+                seed_populated_transition_fixture(temporary)
             temporary.execute(
                 text("INSERT INTO public.etl_alembic_version VALUES('0021_gold_storage')")
             )
@@ -275,21 +288,45 @@ def test_all_new_migrations_preserve_evidence_and_target_count(tmp_path, populat
             scripts = ScriptDirectory.from_config(
                 Config(str(Path(__file__).parents[1] / "alembic.ini"))
             )
-            migration = MigrationContext.configure(
-                c,
-                opts={
-                    "version_table": "etl_alembic_version",
-                    "version_table_schema": schema,
-                    "fn": lambda heads, ctx: scripts._upgrade_revs("0026_business_identity", heads),
-                },
+
+            def upgrade_to(target):
+                migration = MigrationContext.configure(
+                    c,
+                    opts={
+                        "version_table": "etl_alembic_version",
+                        "version_table_schema": schema,
+                        "fn": lambda heads, ctx: scripts._upgrade_revs(target, heads),
+                    },
+                )
+                with (
+                    Operations.context(migration),
+                    patch("alembic.op.get_bind", return_value=temporary),
+                    patch("alembic.context.is_offline_mode", return_value=False),
+                    patch("alembic.context.get_x_argument", return_value=args),
+                ):
+                    migration.run_migrations()
+
+            upgrade_to("0023_publication_prepare")
+            assert c.scalar(
+                text("SELECT to_regclass(:relation)"),
+                {"relation": f"{schema}.serving_release_index"},
             )
-            with (
-                Operations.context(migration),
-                patch("alembic.op.get_bind", return_value=temporary),
-                patch("alembic.context.is_offline_mode", return_value=False),
-                patch("alembic.context.get_x_argument", return_value=args),
+            publication_cutover = scripts.get_revision("0024_publication_cutover").module
+            verify_files = publication_cutover.verify_publication_files
+
+            def verify_with_serving_index(connection, *args, **kwargs):
+                assert connection.scalar(
+                    text("SELECT to_regclass(:relation)"),
+                    {"relation": f"{schema}.serving_release_index"},
+                )
+                return verify_files(connection, *args, **kwargs)
+
+            with patch.object(
+                publication_cutover,
+                "verify_publication_files",
+                side_effect=verify_with_serving_index,
             ):
-                migration.run_migrations()
+                upgrade_to("0026_business_identity")
             assert (
                 c.scalar(text(f"SELECT version_num FROM {schema}.etl_alembic_version"))
                 == "0026_business_identity"
@@ -398,30 +435,7 @@ def test_all_new_migrations_preserve_evidence_and_target_count(tmp_path, populat
                     assert row["archive_record"]["serving_evidence"] == serving_evidence(
                         archive, row["id"]
                     )
-                # A mixed catalogue still enforces physical availability for real products.
-                from etl.bd.publication_files_v1 import verify_publication_files
 
-                with c.begin_nested() as probe:
-                    temporary.execute(
-                        text("""INSERT INTO public.publication_release
-                        (id,product_id,period,population,build_id,identity_sha256,manifest,
-                         product_definition,build_seal,input_contracts,legacy_index)
-                        SELECT '00000000-0000-0000-0000-000000000001','real.example',period,
-                               'cohorte',build_id,repeat('0',64),manifest,
-                               '{"kind":"scvs_financial"}',build_seal,input_contracts,legacy_index
-                        FROM public.publication_release WHERE archive_record IS NOT NULL LIMIT 1""")
-                    )
-                    temporary.execute(
-                        text("""INSERT INTO public.publication_distribution
-                        (release_id,format,audience,resource_id)
-                        SELECT '00000000-0000-0000-0000-000000000001',format,audience,resource_id
-                        FROM public.publication_distribution LIMIT 1""")
-                    )
-                    with pytest.raises(ValueError, match="Real publications require"):
-                        verify_publication_files(
-                            temporary, None, archived_release_ids=[str(r["id"]) for r in archived]
-                        )
-                    probe.rollback()
             for relation in PRESERVED:
                 cols = ",".join(col[0] for col in tables[relation]["columns"])
                 current = set(

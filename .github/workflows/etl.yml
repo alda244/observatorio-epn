@@ -4,14 +4,15 @@ name: etl
 # No descarga datos de la SCVS: las pruebas usan datos de ejemplo.
 on:
   push:
-    branches: ["**"]
-    paths: ["etl/**", "api/**", "contracts/**", "analytics/**", "infra/**", ".github/workflows/etl.yml", "pyproject.toml", "uv.lock", "conftest.py", ".dockerignore", "docker-compose.yml", ".env.example"]
+    branches: [main]
+    paths: ["etl/**", "api/**", "contracts/**", "analytics/**", "infra/**", ".github/workflows/etl.yml", "pyproject.toml", "uv.lock", "conftest.py", ".dockerignore", "docker-compose.yml", ".env.example", "GUIA_OPERATIVA_B.md"]
   pull_request:
-    paths: ["etl/**", "api/**", "contracts/**", "analytics/**", "infra/**", ".github/workflows/etl.yml", "pyproject.toml", "uv.lock", "conftest.py", ".dockerignore", "docker-compose.yml", ".env.example"]
+    branches: [main]
+    paths: ["etl/**", "api/**", "contracts/**", "analytics/**", "infra/**", ".github/workflows/etl.yml", "pyproject.toml", "uv.lock", "conftest.py", ".dockerignore", "docker-compose.yml", ".env.example", "GUIA_OPERATIVA_B.md"]
   workflow_dispatch:
 
 concurrency:
-  group: etl-${{ github.ref }}
+  group: etl-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -134,7 +135,7 @@ jobs:
       - name: Migrar el esquema local como postgres
         run: uv run alembic upgrade 0021_gold_storage
 
-      - name: Validar transición vacía en PostgreSQL temporal
+      - name: Validar transiciones vacía y poblada en PostgreSQL temporal
         env:
           MODEL_TRANSITION_SQL_TESTS: "1"
         run: uv run pytest tests/test_model_transition_sql.py -v
@@ -160,3 +161,96 @@ jobs:
           if not result.success:
               raise SystemExit(1)
           PYDBT
+
+  airflow-fresh-install:
+    name: Migraciones desde cero y runtime Airflow
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: observatorio_local
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: observatorio_local
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PUERTO: "5432"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Instalar dependencias
+        run: uv sync --locked --all-packages --group analytics
+
+      - name: Inicializar PostgreSQL limpio y aplicar toda la cadena Alembic
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$POSTGRES_CONTAINER" bash -s < ../infra/postgres/init/01-esquemas.sh
+          uv run alembic upgrade head
+          test "$(uv run alembic current | tail -n 1)" = "0027_airflow_layout (head)"
+
+      - name: Construir imagen fijada de Airflow
+        run: docker build --tag observatorio-airflow-ci --file ../infra/airflow/Dockerfile ..
+
+      - name: Preparar credenciales descartables de runtime
+        run: |
+          printf '{"admin":"ci-only"}' > "$RUNNER_TEMP/airflow-auth.json"
+          python -c 'import base64, secrets; print("AIRFLOW_CI_FERNET=" + base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())' >> "$GITHUB_ENV"
+          printf 'AIRFLOW_CI_JWT=%s\n' "$(python -c 'import secrets; print(secrets.token_hex(32))')" >> "$GITHUB_ENV"
+
+      - name: Iniciar Airflow aislado y comprobar importación del DAG
+        run: |
+          docker run --detach --name airflow-ci --network host \
+            --volume "$GITHUB_WORKSPACE:/workspace:ro" \
+            --volume "$RUNNER_TEMP/airflow-auth.json:/opt/airflow/local-auth-passwords.json:ro" \
+            --env AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/observatorio_local \
+            --env AIRFLOW__DATABASE__SQL_ALCHEMY_SCHEMA=airflow \
+            --env AIRFLOW__DATABASE__SQL_ALCHEMY_CONNECT_ARGS=observatorio_airflow_settings.SYNC_CONNECT_ARGS \
+            --env AIRFLOW__DATABASE__SQL_ALCHEMY_CONNECT_ARGS_ASYNC=observatorio_airflow_settings.ASYNC_CONNECT_ARGS \
+            --env AIRFLOW__CORE__EXECUTOR=LocalExecutor \
+            --env AIRFLOW__CORE__FERNET_KEY="$AIRFLOW_CI_FERNET" \
+            --env AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE=/opt/airflow/local-auth-passwords.json \
+            --env AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS=admin:admin \
+            --env AIRFLOW__API_AUTH__JWT_SECRET="$AIRFLOW_CI_JWT" \
+            --env AIRFLOW__CORE__LOAD_EXAMPLES=false \
+            --env AIRFLOW__CORE__DAGS_FOLDER=/workspace/infra/airflow/dags \
+            --env PYTHONPATH=/workspace/infra/airflow \
+            observatorio-airflow-ci standalone
+          for attempt in $(seq 1 60); do
+            if ! docker inspect --format '{{.State.Running}}' airflow-ci | grep -q true; then
+              docker logs airflow-ci
+              exit 1
+            fi
+            if docker exec airflow-ci airflow dags list 2>/dev/null | grep -q observatorio_gold_consumption; then
+              break
+            fi
+            sleep 5
+          done
+          docker exec airflow-ci airflow dags list | grep observatorio_gold_consumption
+          docker exec airflow-ci airflow dags list-import-errors
+
+      - name: Probar 0027 sobre fixtures rollback-only contra metadata Airflow real
+        env:
+          AIRFLOW_LAYOUT_SQL_TESTS: "1"
+        run: uv run pytest tests/test_airflow_layout_sql.py -v
+
+      - name: Limpiar runtime efímero
+        if: always()
+        run: |
+          if docker inspect airflow-ci >/dev/null 2>&1; then
+            docker rm --force airflow-ci
+          fi
