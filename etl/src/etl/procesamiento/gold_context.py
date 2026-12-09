@@ -10,7 +10,7 @@ from python_calamine import CalamineWorkbook
 
 from etl import config
 from etl.common import log
-from etl.pipeline.historical.shared import PLATA_HISTORICO, write_parquet
+from etl.procesamiento.shared import PLATA_HISTORICO, write_parquet
 
 
 def context_inputs() -> list[Path]:

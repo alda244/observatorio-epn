@@ -12,8 +12,8 @@ import pyarrow.parquet as pq
 from etl import config
 from etl.common import guardar_json, sha256_archivo
 from etl.contracts.financial_history import BI_MONEY, RATIO_FORMULAS
-from etl.pipeline.historical.audit import profile_matrix, resolve_path
-from etl.pipeline.historical.shared import write_parquet
+from etl.procesamiento.audit import profile_matrix, resolve_path
+from etl.procesamiento.shared import write_parquet
 
 
 def variable_role(name: str, label: str | None = None) -> str:

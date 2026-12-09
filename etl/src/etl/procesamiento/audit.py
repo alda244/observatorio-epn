@@ -10,8 +10,8 @@ import pyarrow.parquet as pq
 
 from etl import config
 from etl.common import guardar_json, log, sha256_archivo
-from etl.pipeline.historical.recovery import DIMENSIONS, QUALITY, STATUS, coverage_matrix
-from etl.pipeline.historical.shared import write_parquet
+from etl.procesamiento.recovery import DIMENSIONS, QUALITY, STATUS, coverage_matrix
+from etl.procesamiento.shared import write_parquet
 
 
 def resolve_path(path: str) -> Path:

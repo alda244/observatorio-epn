@@ -9,8 +9,8 @@ from pathlib import Path
 import polars as pl
 import pyarrow as pa
 
-from etl.pipeline.historical.consolidation import INDICATORS, annual_growth, parse_exact, ratio
-from etl.pipeline.historical.gold_io import RATIO, RowsWriter, stored_decimal
+from etl.procesamiento.consolidation import INDICATORS, annual_growth, parse_exact, ratio
+from etl.procesamiento.gold_io import RATIO, RowsWriter, stored_decimal
 
 INDICATOR = pa.schema(
     [

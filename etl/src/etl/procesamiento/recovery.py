@@ -15,8 +15,8 @@ import pyarrow.parquet as pq
 from etl import config
 from etl.common import guardar_json, log, sha256_archivo
 from etl.contracts.financial_history import BI_MONEY, RATIO_FORMULAS
-from etl.pipeline.historical import financial_statements as fs
-from etl.pipeline.historical.shared import PLATA_HISTORICO, write_parquet
+from etl.fuentes import financial_statements as fs
+from etl.procesamiento.shared import PLATA_HISTORICO, write_parquet
 
 STATUS = {
     0: "faltante",
@@ -329,7 +329,7 @@ def observation_grid(frame: pl.DataFrame, keys: pl.DataFrame, context: dict) -> 
 
 
 def extract_history(cohort: Path, destination: Path) -> dict:
-    from etl.pipeline.historical.selection import category_expr
+    from etl.procesamiento.selection import category_expr
 
     keys = pl.read_parquet(cohort)
     if (

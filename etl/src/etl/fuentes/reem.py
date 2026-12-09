@@ -22,7 +22,7 @@ from pathlib import Path
 import polars as pl
 
 from etl.common import guardar_json, log
-from etl.pipeline.historical.shared import CRUDO_INEC, PLATA_HISTORICO, money_expr
+from etl.procesamiento.shared import CRUDO_INEC, PLATA_HISTORICO, money_expr
 
 DESTINO = PLATA_HISTORICO / "inec" / "reem"
 SCRATCH = DESTINO / "_scratch_utf8"

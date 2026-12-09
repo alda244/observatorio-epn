@@ -22,7 +22,7 @@ import polars as pl
 
 from etl.common import guardar_json, log, sha256_archivo
 from etl.pipeline import ranking
-from etl.pipeline.historical.shared import CRUDO_SCVS, PLATA_HISTORICO, write_parquet
+from etl.procesamiento.shared import CRUDO_SCVS, PLATA_HISTORICO, write_parquet
 
 ANIOS = tuple(range(2012, 2026))
 DESTINO = PLATA_HISTORICO / "scvs" / "rankings"

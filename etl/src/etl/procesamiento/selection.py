@@ -11,7 +11,7 @@ import polars as pl
 
 from etl import config
 from etl.common import guardar_json, sha256_archivo
-from etl.pipeline.historical.shared import PLATA_HISTORICO, write_parquet
+from etl.procesamiento.shared import PLATA_HISTORICO, write_parquet
 
 DESTINO = config.DATOS / "seleccion/cohorte"
 BASELINE_FILE = Path("universo/2025/universo_2025.csv")
@@ -191,7 +191,7 @@ def audit_changes(
 
 def select_cohort(baseline: Path | None = None, destination: Path = DESTINO) -> dict:
     """Materialize approved BI cohort and compact historical membership reference."""
-    from etl.pipeline.historical import attributes
+    from etl.fuentes import attributes
 
     if destination.resolve().is_relative_to(
         config.CRUDO.resolve()

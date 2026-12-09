@@ -9,8 +9,8 @@ from pathlib import Path
 import polars as pl
 import pyarrow as pa
 
-from etl.pipeline.historical.consolidation import parse_exact
-from etl.pipeline.historical.gold_io import RATIO, VALUE, RowsWriter, stored_decimal
+from etl.procesamiento.consolidation import parse_exact
+from etl.procesamiento.gold_io import RATIO, VALUE, RowsWriter, stored_decimal
 
 AGGREGATE = pa.schema(
     [

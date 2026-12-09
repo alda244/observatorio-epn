@@ -19,7 +19,7 @@ import polars as pl
 from python_calamine import CalamineWorkbook
 
 from etl.common import guardar_json, log
-from etl.pipeline.historical.shared import CRUDO_BCE, PLATA_HISTORICO, write_parquet
+from etl.procesamiento.shared import CRUDO_BCE, PLATA_HISTORICO, write_parquet
 
 DESTINO = PLATA_HISTORICO / "bce"
 ORIGEN = CRUDO_BCE / "cuentas_nacionales"

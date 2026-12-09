@@ -16,12 +16,13 @@ import pyarrow.parquet as pq
 from etl import common, config
 from etl.common import guardar_json, log, sha256_archivo
 from etl.contracts import financial_history as history
-from etl.pipeline.historical import consolidation, financial_statements, gold_context
-from etl.pipeline.historical.audit import resolve_path
-from etl.pipeline.historical.gold_aggregates import common_members, materialize_aggregates
-from etl.pipeline.historical.gold_indicators import materialize_indicators
-from etl.pipeline.historical.gold_io import RowsWriter, atomic_json, identity
-from etl.pipeline.historical.gold_measures import (
+from etl.fuentes import financial_statements
+from etl.procesamiento import consolidation, gold_context
+from etl.procesamiento.audit import resolve_path
+from etl.procesamiento.gold_aggregates import common_members, materialize_aggregates
+from etl.procesamiento.gold_indicators import materialize_indicators
+from etl.procesamiento.gold_io import RowsWriter, atomic_json, identity
+from etl.procesamiento.gold_measures import (
     MEASURE,
     OBSERVATION,
     OFFICIAL,
@@ -29,7 +30,7 @@ from etl.pipeline.historical.gold_measures import (
     reconcile_partition,
     source_adapter,
 )
-from etl.pipeline.historical.shared import write_parquet
+from etl.procesamiento.shared import write_parquet
 
 RULE_VERSION = "master-v3-approved/local-gold-v1"
 

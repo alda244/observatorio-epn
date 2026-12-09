@@ -19,7 +19,7 @@ import re
 import polars as pl
 
 from etl.common import guardar_json, log
-from etl.pipeline.historical.shared import CRUDO_INEC, PLATA_HISTORICO, write_parquet
+from etl.procesamiento.shared import CRUDO_INEC, PLATA_HISTORICO, write_parquet
 
 DESTINO = PLATA_HISTORICO / "inec" / "reem_tabulados"
 CARPETA = CRUDO_INEC / "reem" / "tabulados" / "csv" / "Tabulados_REEM_2025"

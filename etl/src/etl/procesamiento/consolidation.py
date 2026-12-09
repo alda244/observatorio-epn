@@ -16,8 +16,8 @@ import polars as pl
 from etl import config
 from etl.common import guardar_json, sha256_archivo
 from etl.contracts.financial_history import BI_MONEY, RATIO_FORMULAS
-from etl.pipeline.historical.financial_statements import CONCEPT_LABELS, VENTAS_PAIR
-from etl.pipeline.historical.shared import write_parquet
+from etl.fuentes.financial_statements import CONCEPT_LABELS, VENTAS_PAIR
+from etl.procesamiento.shared import write_parquet
 
 VERSION = "proposed-2026-12-06"
 BALANCE_MEASURES = frozenset(CONCEPT_LABELS) | frozenset(VENTAS_PAIR.values())
@@ -214,7 +214,7 @@ INDICATORS = {
 
 def feature_coverage(recovery: Path) -> pl.DataFrame:
     """Annual availability of proposed inputs; no value selection or calculation."""
-    from etl.pipeline.historical.audit import resolve_path
+    from etl.procesamiento.audit import resolve_path
 
     manifest = json.loads((recovery / "resumen.json").read_text())
     records = []

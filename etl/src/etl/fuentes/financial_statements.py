@@ -38,7 +38,7 @@ import polars as pl
 
 from etl.common import guardar_json, log
 from etl.pipeline import financials
-from etl.pipeline.historical.shared import (
+from etl.procesamiento.shared import (
     CRUDO_SCVS,
     PLATA_HISTORICO,
     decode_latin1,

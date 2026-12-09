@@ -13,16 +13,16 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from etl.contracts.financial_history import BI_MONEY, RATIO_FORMULAS
-from etl.pipeline.historical import financial_statements as fs
-from etl.pipeline.historical.audit import resolve_path
-from etl.pipeline.historical.consolidation import (
+from etl.fuentes import financial_statements as fs
+from etl.procesamiento.audit import resolve_path
+from etl.procesamiento.consolidation import (
     BALANCE_MEASURES,
     BI_TARGETS,
     Candidate,
     parse_exact,
     reconcile_candidates,
 )
-from etl.pipeline.historical.gold_io import RATIO, VALUE, RowsWriter, identity, stored_decimal
+from etl.procesamiento.gold_io import RATIO, VALUE, RowsWriter, identity, stored_decimal
 
 OBSERVATION = pa.schema(
     [
