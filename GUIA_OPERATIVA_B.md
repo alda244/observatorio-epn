@@ -131,7 +131,10 @@ uv run --package etl etl historico verificar-gold --help
 uv run --package etl etl historico estado-postgres-gold
 uv run --package etl etl historico verificar-proyecciones-gold
 uv run --package etl etl historico verificar-modelo --help
+uv run --package etl etl historico verificar-consumo
 ```
+
+`verificar-consumo` requiere `API_PRIVATE_TOKEN` (del `.env` raíz) y la API accesible; es la misma comprobación que ejecuta el DAG `observatorio_gold_consumption`.
 
 El verificador local necesita `--destino` apuntando a `oro/historico`; el verificador PostgreSQL necesita esa misma ruta y admite `--completo`, que compara todos los registros y puede ser costoso. Úselo solo cuando corresponda a la validación aprobada.
 
@@ -327,5 +330,11 @@ docker compose start
 docker compose restart api
 docker compose restart airflow
 ```
+
+## 13. Reutilización de artefactos y retención
+
+- **Ediciones de fuentes crudas** (SCVS/INEC/BCE): `fuentes/attributes.py::_canonical()` y `fuentes/financial_statements.py::_canonical_edition()` eligen siempre la edición más reciente por fecha en el nombre de archivo, sin reprocesar las anteriores. Antes de borrar una edición superada: compare SHA-256 y cobertura real (no solo tamaño), confirme que ningún archivo activo de un release Gold la referencia por ruta en su `manifest.json["inputs"]`, y anote la comparación (fechas, hashes, conteos) junto al dato en lugar de un documento nuevo. Actualice la nota de `MANIFEST.csv`; no borre la fila.
+- **Releases Gold**: un único `oro/historico/releases/<huella>/` activo por `current.json`. Una nueva materialización crea una carpeta nueva; `activar-gold` mueve el puntero atómicamente. Las carpetas de releases anteriores no se borran automáticamente — antes de eliminar una, confirme que no es la activa (`current.json`) y que no es un release sintético pendiente de un retiro formal (`preparar-retiro-modelo`, dos pasos, nunca ad hoc).
+- **Artefactos de sesión** (`etl/datos/seleccion/*.json`/`*.log` sueltos en la raíz, fuera de `cohorte/`, `auditoria/`, `analisis/`, `historico/`): son capturas de salida de comandos manuales, no insumos del pipeline. Antes de borrar cualquiera, verifique que su ruta no aparezca en `manifest.json["inputs"]` del release Gold activo.
 
 No use `docker compose down -v`, no borre volúmenes y no recree PostgreSQL para resolver errores de aplicación.
