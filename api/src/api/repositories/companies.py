@@ -1,11 +1,12 @@
-from sqlalchemy import column, false, func, select, table, true
+from sqlalchemy import bindparam, case, column, false, func, literal, select, table, true
 from sqlalchemy.engine import RowMapping
 
-from api.db import engine
+from api.db import read_only_connection
+from api.repositories.gold import resolve_release
 from api.schemas.companies import CompanyFilters
 
-COMPANIES = table(
-    "v_empresa",
+LEGACY_COMPANIES = table(
+    "v_empresa_referencia",
     *(
         column(name)
         for name in (
@@ -27,6 +28,53 @@ COMPANIES = table(
         )
     ),
     schema="public",
+)
+# Gold is authoritative for cohort membership and reference identity. Legacy
+# attributes/figures retain their original provenance; new members have nulls.
+GOLD_COMPANIES = table(
+    "v_gold_empresa",
+    *(
+        column(name)
+        for name in (
+            "release_key",
+            "expediente",
+            "ruc_referencia",
+            "nombre",
+            "ciiu",
+            "categoria_referencia",
+        )
+    ),
+    schema="public",
+)
+COMPANIES = (
+    select(
+        GOLD_COMPANIES.c.expediente,
+        GOLD_COMPANIES.c.ruc_referencia.label("ruc"),
+        GOLD_COMPANIES.c.nombre,
+        GOLD_COMPANIES.c.ciiu,
+        GOLD_COMPANIES.c.categoria_referencia.label("grupo"),
+        func.substr(GOLD_COMPANIES.c.ciiu, 1, 1).label("seccion_ciiu"),
+        func.substr(GOLD_COMPANIES.c.ciiu, 1, 3).label("division_ciiu"),
+        func.coalesce(LEGACY_COMPANIES.c.en_piloto, false()).label("en_piloto"),
+        func.coalesce(LEGACY_COMPANIES.c.estado_ficha, literal("sin_ficha")).label("estado_ficha"),
+        case(
+            (GOLD_COMPANIES.c.ciiu == LEGACY_COMPANIES.c.ciiu, LEGACY_COMPANIES.c.ciiu_descripcion),
+            else_=None,
+        ).label("ciiu_descripcion"),
+        LEGACY_COMPANIES.c.provincia,
+        LEGACY_COMPANIES.c.ciudad,
+        LEGACY_COMPANIES.c.tipo_compania,
+        LEGACY_COMPANIES.c.region,
+        LEGACY_COMPANIES.c.es_holding,
+    )
+    .select_from(
+        GOLD_COMPANIES.outerjoin(
+            LEGACY_COMPANIES,
+            GOLD_COMPANIES.c.expediente == LEGACY_COMPANIES.c.expediente,
+        )
+    )
+    .where(GOLD_COMPANIES.c.release_key == bindparam("directory_release_key"))
+    .subquery("directory")
 )
 FIGURES = table(
     "v_cifras_anuales",
@@ -135,11 +183,12 @@ def list_companies(filters: CompanyFilters) -> tuple[int, list[RowMapping]]:
         .limit(filters.limit)
         .offset(filters.offset)
     )
-    with engine().connect().execution_options(isolation_level="REPEATABLE READ") as connection:
-        total = connection.execute(count).scalar_one()
+    with read_only_connection() as connection:
+        bindings = {"directory_release_key": resolve_release(connection)["release_key"]}
+        total = connection.execute(count, bindings).scalar_one()
         if filters.offset >= total:
             return total, []
-        return total, list(connection.execute(page).mappings())
+        return total, list(connection.execute(page, bindings).mappings())
 
 
 def get_company(company_id: int) -> tuple[RowMapping, list[RowMapping], RowMapping | None] | None:
@@ -157,8 +206,9 @@ def get_company(company_id: int) -> tuple[RowMapping, list[RowMapping], RowMappi
         .order_by(FIGURES.c.anio.desc())
     )
     profile_query = select(PROFILES).where(PROFILES.c.expediente == company_id)
-    with engine().connect().execution_options(isolation_level="REPEATABLE READ") as connection:
-        company = connection.execute(company_query).mappings().one_or_none()
+    with read_only_connection() as connection:
+        bindings = {"directory_release_key": resolve_release(connection)["release_key"]}
+        company = connection.execute(company_query, bindings).mappings().one_or_none()
         if company is None:
             return None
         figures = list(connection.execute(figures_query).mappings())

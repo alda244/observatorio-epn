@@ -1,0 +1,16 @@
+[
+  {
+    "family": "bi",
+    "year": 2017,
+    "run_id": "mb19-bi-2017-v6",
+    "state": "success",
+    "controller_seconds": 19.795
+  },
+  {
+    "family": "ranking",
+    "year": 2017,
+    "run_id": "mb19-ranking-2017-v6",
+    "state": "success",
+    "controller_seconds": 13.804
+  }
+]

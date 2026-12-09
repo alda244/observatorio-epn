@@ -1,0 +1,3870 @@
+{
+  "attempts": [
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.237766"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v1",
+      "try_number": 1,
+      "status": "failed",
+      "reason_class": "KeyError",
+      "seconds": "1.590073"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v1",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.221870"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v1",
+      "try_number": 2,
+      "status": "failed",
+      "reason_class": "KeyError",
+      "seconds": "1.248978"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v1",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.225249"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v1",
+      "try_number": 3,
+      "status": "failed",
+      "reason_class": "KeyError",
+      "seconds": "1604.705911"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v2",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.207210"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v2",
+      "try_number": 1,
+      "status": "failed",
+      "reason_class": "ValueError",
+      "seconds": "3.020146"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v2",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.232133"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v2",
+      "try_number": 2,
+      "status": "failed",
+      "reason_class": "ValueError",
+      "seconds": "4.039281"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v2",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.224153"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v2",
+      "try_number": 3,
+      "status": "failed",
+      "reason_class": "ValueError",
+      "seconds": "3.338907"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.225558"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.332496"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.778169"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 1,
+      "status": "failed",
+      "reason_class": "InsufficientPrivilege",
+      "seconds": "5.635724"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.218600"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.004812"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.004437"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 2,
+      "status": "failed",
+      "reason_class": "InsufficientPrivilege",
+      "seconds": "8.110715"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.220168"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.002246"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v3",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.004640"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.222232"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.295953"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.023221"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.488408"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.409603"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 1,
+      "status": "failed",
+      "reason_class": "ProgrammingError",
+      "seconds": "3.480996"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.216448"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.004807"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.005006"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.004760"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.003954"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 2,
+      "status": "failed",
+      "reason_class": "ProgrammingError",
+      "seconds": "3.703676"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.238664"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.004843"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.005088"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.005900"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.002271"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-v4",
+      "try_number": 3,
+      "status": "failed",
+      "reason_class": "ProgrammingError",
+      "seconds": "3.540244"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.217631"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.125144"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.025566"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.528821"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.372160"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "4.255292"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 1,
+      "status": "failed",
+      "reason_class": "IntegrityError",
+      "seconds": "0.678091"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.845554"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.639134"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.632709"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.614480"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.607825"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 2,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.619018"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 2,
+      "status": "failed",
+      "reason_class": "IntegrityError",
+      "seconds": "0.684552"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.227179"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.171797"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.027122"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.315398"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.370176"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "4.156079"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.617798"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.629239"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2017-v5",
+      "try_number": 3,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.313188"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.017828"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.117992"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.354079"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "9.645769"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.610403"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.625948"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.321864"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.038436"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2017-v5",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.021558"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.857208"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.634697"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.614791"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.611842"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.616455"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.628898"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.630060"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.613604"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.630354"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.048558"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.032497"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.027833"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.028550"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.026556"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.026440"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.032271"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.031526"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2017-v6",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.044960"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.228232"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.178000"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.818483"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "10.427726"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.365663"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "4.328406"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.607570"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.644319"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.025023"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.019239"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.028862"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.369223"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "10.735855"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.630866"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.572988"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.306676"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.038159"
+    },
+    {
+      "fiscal_year": 2016,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2016-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.022698"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.220715"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.987600"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.898935"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "10.240342"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.323082"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.908420"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.521923"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.651998"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.021352"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.018812"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.027654"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.338440"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "9.886658"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.617637"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.662595"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.380226"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.052468"
+    },
+    {
+      "fiscal_year": 2015,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2015-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.030510"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.263595"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.790892"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.775218"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "9.116729"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.351929"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.480468"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.973898"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.755836"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.026341"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.019943"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.022487"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.330720"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "8.345597"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.487197"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.674295"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.094451"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.040046"
+    },
+    {
+      "fiscal_year": 2014,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2014-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.019314"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.227853"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.997423"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.624271"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "9.995173"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.250433"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.758197"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.499066"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.618284"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.024400"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.023205"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.910983"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.382592"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "12.329244"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.642722"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.579457"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.291683"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.041768"
+    },
+    {
+      "fiscal_year": 2013,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2013-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.024048"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.228240"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.666292"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.669218"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "9.563993"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.390282"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.521653"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.464835"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.643067"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.023282"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.018900"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.787645"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.309961"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "9.908887"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.554684"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.214726"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.252085"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.031991"
+    },
+    {
+      "fiscal_year": 2012,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2012-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.022362"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.239592"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "5.127307"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.125112"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "15.308505"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.796874"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "5.605744"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.294561"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.684069"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.022349"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.023215"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.256995"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.416843"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "13.970000"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.681073"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.807532"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.366365"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.042715"
+    },
+    {
+      "fiscal_year": 2018,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2018-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.022535"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.226040"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "5.038813"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.276021"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "16.814291"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.755990"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.243860"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.424023"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.664161"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.026851"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.026245"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.413022"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.540786"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "15.364399"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.699524"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.964100"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.396289"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.040098"
+    },
+    {
+      "fiscal_year": 2019,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2019-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.021216"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.214738"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "5.114662"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.288625"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "16.236818"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.706701"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.004933"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.321060"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.637508"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.024476"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.027897"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.531227"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.491174"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "16.875539"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.728300"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.150022"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.432904"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.041408"
+    },
+    {
+      "fiscal_year": 2020,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2020-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.019792"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.220358"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "5.396553"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.441720"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "19.505938"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.754836"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.523791"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.792444"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.636656"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.026167"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.026393"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.625530"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.542344"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "20.244599"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.771530"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.362140"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.483867"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.046519"
+    },
+    {
+      "fiscal_year": 2021,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2021-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.021459"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.213575"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.063517"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.598210"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "22.553655"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.793565"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.907723"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.731657"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.642596"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.018929"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.026055"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.891507"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.602771"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "23.235035"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.938332"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.693934"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.670975"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.049594"
+    },
+    {
+      "fiscal_year": 2022,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2022-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.024152"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.224977"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.479707"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.812766"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "25.298373"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.904590"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "7.569835"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.110998"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.648587"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.027186"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.036457"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.933792"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.739385"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "25.084788"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.870039"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.783204"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.713580"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.054480"
+    },
+    {
+      "fiscal_year": 2023,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2023-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.025392"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.223662"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "6.952287"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.071020"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "32.479095"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.949430"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "7.743089"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.211544"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.639312"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.022915"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.024003"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.025126"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.678899"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "31.012720"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.061660"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.478520"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.921123"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.063670"
+    },
+    {
+      "fiscal_year": 2024,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2024-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.021041"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.228104"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "9.710754"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.525236"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "38.807691"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.227954"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "8.836507"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.926077"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.672062"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.018886"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.027202"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.387006"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.048940"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "39.879545"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.012547"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.241826"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.665843"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.051760"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2025-v1",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.018322"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": null,
+      "step": "bronze",
+      "airflow_run": "mb19-financial-2025-regression",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.192181"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": null,
+      "step": "silver",
+      "airflow_run": "mb19-financial-2025-regression",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "2.136114"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": null,
+      "step": "staging",
+      "airflow_run": "mb19-financial-2025-regression",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "5.213047"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": null,
+      "step": "gold",
+      "airflow_run": "mb19-financial-2025-regression",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "46.978616"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": null,
+      "step": "quality_gate",
+      "airflow_run": "mb19-financial-2025-regression",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "30.607226"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": null,
+      "step": "release",
+      "airflow_run": "mb19-financial-2025-regression",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "33.316519"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": null,
+      "step": "index",
+      "airflow_run": "mb19-financial-2025-regression",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.616340"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": null,
+      "step": "promote_private",
+      "airflow_run": "mb19-financial-2025-regression",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.110435"
+    },
+    {
+      "fiscal_year": 2025,
+      "family": null,
+      "step": "verify_api",
+      "airflow_run": "mb19-financial-2025-regression",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.031969"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-replay",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.816412"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-replay",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.605332"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-replay",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.609698"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-replay",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.635129"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-replay",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.640780"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-replay",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.683480"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2017-replay",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.657550"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2017-replay",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.653772"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2017-replay",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.646202"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.230417"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "3.377706"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.028730"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "16.675860"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.419076"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "4.343547"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.821226"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.691739"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.024448"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "bronze",
+      "airflow_run": "mb19-ranking-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.022988"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "silver",
+      "airflow_run": "mb19-ranking-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.223666"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "staging",
+      "airflow_run": "mb19-ranking-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.025889"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "gold",
+      "airflow_run": "mb19-ranking-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "16.428693"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "quality_gate",
+      "airflow_run": "mb19-ranking-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.671335"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "release",
+      "airflow_run": "mb19-ranking-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "1.690492"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "index",
+      "airflow_run": "mb19-ranking-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.332442"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "promote_private",
+      "airflow_run": "mb19-ranking-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.036410"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "ranking",
+      "step": "verify_api",
+      "airflow_run": "mb19-ranking-2017-final-guards",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.019541"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "bronze",
+      "airflow_run": "mb19-bi-2017-replay-final",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.919670"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "silver",
+      "airflow_run": "mb19-bi-2017-replay-final",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.671116"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "staging",
+      "airflow_run": "mb19-bi-2017-replay-final",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.646787"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "gold",
+      "airflow_run": "mb19-bi-2017-replay-final",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.652222"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "quality_gate",
+      "airflow_run": "mb19-bi-2017-replay-final",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.645666"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "release",
+      "airflow_run": "mb19-bi-2017-replay-final",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.658028"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "index",
+      "airflow_run": "mb19-bi-2017-replay-final",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.642866"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "promote_private",
+      "airflow_run": "mb19-bi-2017-replay-final",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.650645"
+    },
+    {
+      "fiscal_year": 2017,
+      "family": "bi",
+      "step": "verify_api",
+      "airflow_run": "mb19-bi-2017-replay-final",
+      "try_number": 1,
+      "status": "succeeded",
+      "reason_class": null,
+      "seconds": "0.729453"
+    }
+  ],
+  "orphans": [
+    {
+      "area": "artifacts",
+      "key": "history/builds/54739604b253cdcce25c1ad08521b46ac6cbf28d175abf18440063cfd556689f/20261201T190041527632/run_results.json",
+      "sha256": "5b8c377e6685bad80967f994c86c5dbcb9edecb4d6e627ddb1a939320028f446",
+      "bytes": 11208,
+      "action": "retain_for_review_no_delete"
+    },
+    {
+      "area": "artifacts",
+      "key": "history/builds/54739604b253cdcce25c1ad08521b46ac6cbf28d175abf18440063cfd556689f/20261201T190041527632/manifest.json",
+      "sha256": "e733fa384ca06b94fd63fc774c24df5de5a5e7a50dd3d7c14df54e5307187b78",
+      "bytes": 554018,
+      "action": "retain_for_review_no_delete"
+    },
+    {
+      "area": "artifacts",
+      "key": "history/builds/54739604b253cdcce25c1ad08521b46ac6cbf28d175abf18440063cfd556689f/20261201T190025993651/run_results.json",
+      "sha256": "85a870c15c71f42325e5705323dd755d5f2056e46bb40efcfbbc48db2e849de3",
+      "bytes": 11086,
+      "action": "retain_for_review_no_delete"
+    },
+    {
+      "area": "artifacts",
+      "key": "history/builds/54739604b253cdcce25c1ad08521b46ac6cbf28d175abf18440063cfd556689f/20261201T190025993651/manifest.json",
+      "sha256": "387ac291fdca845de56245add4d96e24a15c5a8c8cbde994f5c0018fcc9c0be3",
+      "bytes": 553888,
+      "action": "retain_for_review_no_delete"
+    },
+    {
+      "area": "artifacts",
+      "key": "history/releases/3e487d72-b9f7-5587-8439-4a8a15d2c55e/csv",
+      "sha256": "0b2bd37a01dd81226f59a75468614e20f7a4dee3c4b29ae380b65fb9d453f826",
+      "bytes": 8056713,
+      "action": "retain_for_review_no_delete"
+    },
+    {
+      "area": "artifacts",
+      "key": "history/releases/3e487d72-b9f7-5587-8439-4a8a15d2c55e/manifest",
+      "sha256": "6763091961db5b9c258f5cd2e3efc698a4de99e6ac0c048be3edff7279deceb9",
+      "bytes": 5522,
+      "action": "retain_for_review_no_delete"
+    },
+    {
+      "area": "artifacts",
+      "key": "history/releases/3e487d72-b9f7-5587-8439-4a8a15d2c55e/dictionary",
+      "sha256": "b3b81115a9c4438df6dbc5702d6be27ad5e682d65a98f83f61cbb528d10754a7",
+      "bytes": 23974,
+      "action": "retain_for_review_no_delete"
+    },
+    {
+      "area": "artifacts",
+      "key": "history/releases/3e487d72-b9f7-5587-8439-4a8a15d2c55e/methodology",
+      "sha256": "625c5badc1ff05cf1d279d7957ac247043f2c0ab5ef98cc1838dc07c50ea6497",
+      "bytes": 520,
+      "action": "retain_for_review_no_delete"
+    },
+    {
+      "area": "artifacts",
+      "key": "history/releases/3e487d72-b9f7-5587-8439-4a8a15d2c55e/parquet",
+      "sha256": "43249b1827e1b22140f47872013b33770ef886535a824f115a9a78af98438c0b",
+      "bytes": 633793,
+      "action": "retain_for_review_no_delete"
+    }
+  ],
+  "deleted_objects": false,
+  "filesystem_postgresql_distributed_atomicity": false,
+  "financial_regression": [
+    {
+      "step": "bronze",
+      "result": {
+        "year": 2025,
+        "bytes": 256301139,
+        "sha256": "e41c6fe3fd12449ae3bba0395f5396b241562ef59b0323e58460564731bf4ac5",
+        "contract_version": "1.0.0"
+      }
+    },
+    {
+      "step": "gold",
+      "result": {
+        "build_id": "c36d47c3-ad47-4de6-8806-5b998dfd1c8f",
+        "models_tests_approved": true
+      }
+    },
+    {
+      "step": "index",
+      "result": {
+        "rows": 14029,
+        "indexed": true,
+        "release_id": "148cb8fe-eadb-5881-b8e7-6e72357a594c"
+      }
+    },
+    {
+      "step": "promote_private",
+      "result": {
+        "period": "2025",
+        "changed": true,
+        "channel": "private",
+        "generation": 11,
+        "population": "cohort2025",
+        "product_id": "scvs.financial.cohort",
+        "release_id": "148cb8fe-eadb-5881-b8e7-6e72357a594c",
+        "previous_id": "6d140955-af43-5ecd-bc50-b6cc00f3fbb8",
+        "schema_version": "1.0.0"
+      }
+    },
+    {
+      "step": "quality_gate",
+      "result": {
+        "build_id": "c36d47c3-ad47-4de6-8806-5b998dfd1c8f",
+        "invocation_id": "c36d47c3-ad47-4de6-8806-5b998dfd1c8f",
+        "quality_approved": true
+      }
+    },
+    {
+      "step": "release",
+      "result": {
+        "year": 2025,
+        "private": true,
+        "release_id": "148cb8fe-eadb-5881-b8e7-6e72357a594c"
+      }
+    },
+    {
+      "step": "silver",
+      "result": {
+        "pilot": 500,
+        "cohort": 14029,
+        "status": "succeeded",
+        "outputs": [
+          {
+            "key": "scvs/financial/2025/1.1.0/e9a1711e7ed1a8dee13df61f7c95baad06a09b1d9d2a86b8b398813912bf9ea4.parquet",
+            "kind": "silver",
+            "bytes": 29562569,
+            "sha256": "e9a1711e7ed1a8dee13df61f7c95baad06a09b1d9d2a86b8b398813912bf9ea4",
+            "resource_id": "4a2eed93-5c9e-4168-bd43-e6edae5a7fe4"
+          }
+        ],
+        "accepted": 154904,
+        "withheld": 0,
+        "extracted": 154904,
+        "quarantined": 0,
+        "execution_id": "54207fae-6458-4406-9809-7c10e533455d",
+        "gate_blocked": false
+      }
+    },
+    {
+      "step": "staging",
+      "result": {
+        "rows": 154904,
+        "loaded": false,
+        "resource_id": "4a2eed93-5c9e-4168-bd43-e6edae5a7fe4",
+        "pipeline_execution_id": "54207fae-6458-4406-9809-7c10e533455d",
+        "loaded_from_execution_id": "1f172316-0296-4d7c-98f8-2ef9e7f2e312"
+      }
+    },
+    {
+      "step": "verify_api",
+      "result": {
+        "http": 200,
+        "total": 14029,
+        "accounts": 25,
+        "indicators": 4,
+        "release_id": "148cb8fe-eadb-5881-b8e7-6e72357a594c"
+      }
+    }
+  ]
+}
