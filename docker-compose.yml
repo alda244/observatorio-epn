@@ -33,6 +33,7 @@ services:
         condition: service_healthy
     environment:
       <<: *business-connection
+      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:-cambie-este-token}
       ETL_DATOS_DIR: /app/etl/datos
     volumes:
       - ${ETL_DATOS_DIR:-./etl/datos}:/app/etl/datos:rw
