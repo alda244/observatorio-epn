@@ -1,0 +1,20 @@
+{
+  "preguntas": 50,
+  "modelos": [
+    {
+      "modelo": "Claude Haiku 5.5 (Anthropic)",
+      "id": "claude-haiku-5-5",
+      "citas_validas": 1.0,
+      "rechazo_correcto": 1.0,
+      "respuestas_llm": 39,
+      "errores_llm": 0,
+      "errores_tipo": {},
+      "latencia_p50_ms": 3474,
+      "latencia_p95_ms": 5100,
+      "tokens_entrada_prom": 1737,
+      "tokens_salida_prom": 538,
+      "costo_10k_consultas_usd": 4.43
+    }
+  ],
+  "omitidos": []
+}

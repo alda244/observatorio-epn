@@ -9,12 +9,21 @@
     "precio_salida": 0
   },
   {
-    "nombre": "Claude Haiku 4.5 (Anthropic)",
+    "nombre": "Claude Haiku 5.5 (Anthropic)",
     "base_url": "https://api.anthropic.com/v1",
-    "modelo": "claude-haiku-4-5",
+    "modelo": "claude-haiku-5-5",
     "clave_env": "ANTHROPIC_API_KEY",
-    "precio_entrada": 1.00,
-    "precio_salida": 5.00
+    "temperatura": null,
+    "precio_entrada": 0.1,
+    "precio_salida": 0.5
+  },
+  {
+    "nombre": "DeepSeek Flash (DeepSeek)",
+    "base_url": "https://api.deepseek.com/v1",
+    "modelo": "deepseek-flash",
+    "clave_env": "DEEPSEEK_API_KEY",
+    "precio_entrada": 0.3,
+    "precio_salida": 1.2
   },
   {
     "nombre": "GPT-6 Luna (OpenAI)",
@@ -22,8 +31,8 @@
     "modelo": "gpt-6-luna",
     "clave_env": "OPENAI_API_KEY",
     "temperatura": null,
-    "precio_entrada": 0.10,
-    "precio_salida": 0.50
+    "precio_entrada": 0.1,
+    "precio_salida": 0.5
   },
   {
     "nombre": "Gemini 3.1 Flash-Lite (Google)",
@@ -31,15 +40,15 @@
     "modelo": "gemini-3.1-flash-lite",
     "clave_env": "GEMINI_API_KEY",
     "precio_entrada": 0.25,
-    "precio_salida": 1.50
+    "precio_salida": 1.5
   },
   {
     "nombre": "Gemini 3.5 Flash-Lite (Google)",
     "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
     "modelo": "gemini-3.5-flash-lite",
     "clave_env": "GEMINI_API_KEY",
-    "precio_entrada": 0.30,
-    "precio_salida": 2.50
+    "precio_entrada": 0.3,
+    "precio_salida": 2.5
   },
   {
     "nombre": "Amazon Nova Lite (Bedrock)",
@@ -50,11 +59,12 @@
     "precio_salida": 0.24
   },
   {
-    "nombre": "Claude Haiku 4.5 (Bedrock)",
+    "nombre": "Claude Haiku 5.5 (Bedrock)",
     "base_url": "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
     "modelo": "COMPLETAR",
     "clave_env": "BEDROCK_API_KEY",
-    "precio_entrada": 1.00,
-    "precio_salida": 5.00
+    "precio_entrada": 1.0,
+    "precio_salida": 5.0,
+    "temperatura": null
   }
 ]

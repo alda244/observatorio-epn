@@ -1,0 +1,264 @@
+modelo,id,tipo,pregunta,modo,respuesta,latencia_ms,puntaje_espanol,puntaje_citas
+Claude Haiku 5.5 (Anthropic),P01,nombre,¿Qué hace Telconet?,llm,"Telconet S.A. es una empresa de infraestructura digital y soluciones tecnológicas para empresas. Se enfoca en fibra óptica, cable submarino CSN1, centros de datos e Inteligencia Artificial [1]. Desde 1982 opera en Ecuador y hoy conecta empresas en Ecuador, Colombia y Panamá con infraestructura propia [1].
+
+Entre sus productos y servicios figuran internet corporativo, redes privadas entre sedes, trabajo remoto, infraestructura en la nube, respaldo y continuidad, video analítica e Inteligencia Artificial [1].
+
+Su actividad principal, según su código CIIU J6110.01, es la operación, mantenimiento o facilitación del acceso a servicios de transmisión de voz, datos, texto, sonido y video mediante infraestructura de telecomunicaciones alámbrica [2]. Está ubicada en Guayaquil, provincia del Guayas [2].",5073,,
+Claude Haiku 5.5 (Anthropic),P02,nombre,¿A qué se dedica Corporación Favorita?,llm,"Corporación Favorita es una empresa ecuatoriana multinacional. Sus productos y servicios incluyen supermercados y retail, centros comerciales, industria y marcas de consumo [1].
+
+Según su actividad principal registrada, se dedica a la venta al por menor de una gran variedad de productos en tiendas. Predominan los alimentos, las bebidas y el tabaco, y también vende prendas de vestir, muebles, aparatos, artículos de ferretería y cosméticos, entre otros [2].",2463,,
+Claude Haiku 5.5 (Anthropic),P03,nombre,¿Dónde está ubicada Pronaca?,llm,"Pronaca está ubicada en Quito, provincia de Pichincha, región Sierra [1].",1416,,
+Claude Haiku 5.5 (Anthropic),P04,nombre,¿Qué actividad tiene Datafast?,llm,"Según el registro de la SCVS, la actividad principal de Datafast S.A. es la CIIU K6619.01: actividades auxiliares de las actividades de servicios financieros n.c.p., como la tramitación y liquidación de transacciones financieras, incluidas las transacciones con tarjetas de crédito [2].
+
+La propia empresa se describe como líder en soluciones de pagos presenciales y digitales con tarjeta de crédito y débito, con más de 70.000 puntos de venta [1].",2439,,
+Claude Haiku 5.5 (Anthropic),P05,nombre,Información de McKinsey en Ecuador,llm,"**McKinsey & Company, Inc. Ecuador** es una empresa grande del grupo de actividades profesionales, científicas y técnicas [1].
+
+- **Actividad principal (CIIU M7020.04):** asesoramiento y ayuda a empresas y administraciones públicas en planificación, organización, eficiencia y control, e información administrativa, entre otros [1].
+- **Grupo de actividad:** actividades de consultoría de gestión, dentro de la división de actividades de oficinas principales [1].
+- **Ubicación:** Quito, provincia de Pichincha, región Sierra [1].
+- **Tipo de compañía:** sucursal extranjera [1].
+- **Expediente SCVS:** 740608 [1].
+
+No hay dato publicado en las fuentes del Observatorio para responder otras preguntas sobre McKinsey, como ingresos, número de empleados o resultados financieros.",2551,,
+Claude Haiku 5.5 (Anthropic),P06,cifra,¿Cuánto vendió Tiendas Tuti en 2025 y cuántos empleados tiene?,llm,"En 2025, TIENDAS TUTI TTDE S.A. registró ventas por USD 1.008.144.377,94 [1]. Según la misma fuente, la empresa declaró 8 empleados [1].",3388,,
+Claude Haiku 5.5 (Anthropic),P07,cifra,¿Cuáles fueron las ventas de Otecel?,llm,"Las ventas de OTECEL S.A. en 2025 fueron de USD 511.863.496,99 [1]. Esta cifra corresponde a la API de B (SCVS 2025) [1].",1532,,
+Claude Haiku 5.5 (Anthropic),P08,actividad,¿Qué empresas brindan telefonía móvil?,llm,"Según la clasificación de actividad principal (CIIU J6120.01), que incluye ""mantenimiento y explotación de redes de radio búsqueda y de telefonía móvil"", estas empresas figuran en el Observatorio con esa actividad:
+
+- COMUNICACIONES Y TELEFONIA MULTIPLES S.A. MULTICOM - TELEMOVIL, de Guayaquil [1].
+- SUMISYS TELECOM COMPAÑIA ANONIMA, de Guayaquil [3].
+- CONSORCIO ECUATORIANO DE TELECOMUNICACIONES S.A. CONECEL, de Guayaquil, clasificada como empresa grande [4].
+
+Telefónica por internet (VoIP) es la actividad de TELEFONÍA Y SERVICIOS EN LINEA BETCELL S.A. [2] y de COMSATEL S.A. [5]. Sus códigos no mencionan telefonía móvil, así que no las incluyo.
+
+El contexto solo muestra la clasificación de actividad. No indica si cada empresa presta el servicio móvil a usuarios finales ni cuántos clientes tiene.",4035,,
+Claude Haiku 5.5 (Anthropic),P09,actividad,¿Quién emite firmas electrónicas o procesa datos?,llm,"Según las fuentes, tres empresas tienen como actividad principal el procesamiento de datos:
+
+- **SECURITY DATA SEGURIDAD EN DATOS Y FIRMA DIGITAL S.A.** (Quito): suministro de infraestructura para servicios de procesamiento de datos y hospedaje (CIIU J6311.01) [1].
+- **.EC DOMINIOS ECUADOR S.A.S.** (Quito): la misma actividad CIIU J6311.01, con hospedaje de sitios web, aplicaciones y transmisión de video por internet [4].
+- **BLSEC S.A.S.** (Guayaquil): procesamiento y suministro de servicios de registro de datos, incluida la elaboración completa de datos facilitados por clientes y la generación de informes especializados (CIIU J6311.02) [5].
+
+Sobre firmas electrónicas, el nombre de SECURITY DATA incluye ""Firma Digital"" [1], pero las fuentes no describen que emita firmas electrónicas ni indican que alguna de estas empresas lo haga. No hay dato publicado en las fuentes del Observatorio para responder esa parte de la pregunta.",3795,,
+Claude Haiku 5.5 (Anthropic),P10,actividad,Empresas que editan y publican software,llm,"Las fuentes no clasifican a ninguna empresa como editora o publicadora de software, porque no incluyen la categoría de edición de programas informáticos.
+
+Lo más cercano que contiene el contexto son cinco empresas registradas en la actividad CIIU J6201.01, que cubre el diseño y la escritura de código para programas de sistemas operativos, aplicaciones informáticas, bases de datos y páginas web [1][2][3][4][5]:
+
+- TRINITYSOFT S.A. (Guayaquil, Guayas), empresa mediana, expediente SCVS 305960 [1].
+- THOUGHTWORKS SOFTWARE ECUADOR S.A. (Quito, Pichincha), empresa grande, expediente SCVS 171325 [2].
+- TAG-NOVELL SOFTWARE ECUADOR S.A. (Quito, Pichincha), empresa mediana, expediente SCVS 706006 [3].
+- ASINFO-SOFTWARE & DESARROLLO S.A. (Quito, Pichincha), empresa mediana, expediente SCVS 304247 [4].
+- ENGINEERING BUSINESS SOFTWARE ME&HE CIA. LTDA. (Quito, Pichincha), empresa mediana, de responsabilidad limitada, expediente SCVS 90280 [5].
+
+Estas empresas desarrollan software, pero el contexto no permite afirmar que lo editen ni que lo publiquen como tal.
+
+No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.",5343,,
+Claude Haiku 5.5 (Anthropic),P11,actividad,¿Qué agencias de publicidad hay?,llm,"Según el contexto, estas empresas pertenecen al grupo de actividad Publicidad, división Publicidad y estudios de mercado:
+
+1. **PROMOLUCKY S.A.**, en Guayaquil (Guayas). Su actividad principal es la realización de campañas de comercialización y otros servicios de publicidad [1].
+2. **ORIONWORLDWIDE S.A.**, en Guayaquil (Guayas). Su actividad principal es la misma: campañas de comercialización y otros servicios de publicidad [2].
+3. **INTERPUBLIC COLOMBIA S.A.S.**, en Guayaquil (Guayas). Es sucursal extranjera y su actividad principal es la creación e inserción de anuncios en periódicos, revistas, radio, televisión, internet y otros medios [3].
+4. **INDUVALLAS CIA. LTDA.**, en Quito (Pichincha). Su actividad principal es la creación y colocación de anuncios de publicidad al aire libre, como carteles, tableros y anuncios en vehículos [4].
+5. **GRANCOMERCIO CIA. LTDA.**, en Quito (Pichincha). Su actividad principal es la realización de campañas de comercialización y otros servicios de publicidad [5].
+
+Las fuentes no indican que estas sean todas las agencias de publicidad del país, solo las empresas incluidas en este contexto.",3842,,
+Claude Haiku 5.5 (Anthropic),P12,actividad,Firmas de auditoría y contabilidad,llm,"Según las fuentes del Observatorio, estas empresas aparecen clasificadas en actividades de auditoría o contabilidad:
+
+- **Deloitte & Touche Ecuador Cía. Ltda.** tiene como actividad principal la preparación o auditoría de cuentas financieras y el examen y certificación de cuentas (CIIU M6920.02). Es una empresa grande, de responsabilidad limitada, ubicada en Quito, Pichincha [1].
+
+- **PricewaterhouseCoopers del Ecuador Cía. Ltda.** tiene la misma actividad principal (CIIU M6920.02). Es una empresa grande, de responsabilidad limitada, ubicada en Quito, Pichincha [2].
+
+- **Projectlab S.A.** tiene como actividad principal el asesoramiento en diseño de métodos o procedimientos contables, programas de contabilidad de costos y procedimientos de control presupuestario (CIIU M7020.03). Pertenece al grupo de consultoría de gestión, es una empresa grande, de tipo anónima, ubicada en Quito, Pichincha [3].
+
+Las fuentes no incluyen cifras de ingresos, número de empleados ni participación de mercado para estas firmas, así que no puedo compararlas en esos aspectos.",3571,,
+Claude Haiku 5.5 (Anthropic),P13,actividad,¿Quién vende vehículos?,llm,"Según las fuentes del Observatorio, cinco empresas del grupo comercio tienen como actividad principal la venta de vehículos nuevos y usados (CIIU G4510.01):
+
+- **DISTRIVEHIC DISTRIBUIDORA DE VEHÍCULOS S.A.S.**, en Quito, Pichincha [1].
+- **MAQUINARIAS Y VEHICULOS S.A. MAVESA**, en Guayaquil, Guayas [2].
+- **ASIAUTO S.A**, en Quito, Pichincha [3].
+- **GENERAL MOTORS DEL ECUADOR SA**, en Quito, Pichincha [4].
+- **AEKIA S.A.**, en Quito, Pichincha [5].
+
+La actividad incluye vehículos de pasajeros, especializados (ambulancias, minibuses), camiones, remolques y semirremolques, vehículos de acampada y todo terreno, en venta al por mayor y al por menor, incluida la venta por comisionistas [1][2][3][4][5].",3075,,
+Claude Haiku 5.5 (Anthropic),P14,actividad,Laboratorios que fabrican medicamentos,llm,"Según las fuentes del Observatorio, tres empresas tienen como actividad principal la fabricación de productos farmacéuticos (CIIU C2100.01):
+
+- **Laboratorios Siegfried S.A.**, en Quito, Pichincha [1].
+- **Roche Ecuador S.A.**, en Quito, Pichincha [2].
+- **Quifatex S.A.**, en Quito, Pichincha [3].
+
+Las tres figuran como empresas grandes del grupo manufactura y tienen como actividad principal la fabricación de sustancias medicinales activas y de medicamentos [1][2][3].
+
+ProAssisLife S.A. aparece como prestador de servicios de atención y de contacto para agendar citas, no como fabricante [4]. Projectlab S.A. se dedica a la importación y comercialización de alimentos frescos [5].",3912,,
+Claude Haiku 5.5 (Anthropic),P15,actividad,Agencias asesoras de seguros,llm,"El contexto recoge cinco agencias asesoras productoras de seguros, todas en Quito, provincia de Pichincha, región Sierra [1][2][3][4][5]:
+
+1. **ASERTEC S.A.**, expediente SCVS 600201, tipo de compañía anónima [1].
+2. **TECNISEGUROS S.A.**, expediente SCVS 600175, tipo de compañía anónima [2].
+3. **NOVAECUADOR S.A.**, expediente SCVS 600220, tipo de compañía anónima [3].
+4. **AON RISK SERVICES ECUADOR S.A.**, expediente SCVS 600711, tipo de compañía anónima [4].
+5. **MULTIAPOYO CIA. LTDA.**, expediente SCVS 600287, tipo de compañía de responsabilidad limitada [5].
+
+Las cinco se clasifican como empresas grandes del grupo de actividades financieras y de seguros [1][2][3][4][5]. Su actividad principal es la CIIU K6622.00, que corresponde a agentes y corredores de seguros que venden, negocian u ofertan contratos de anualidades y pólizas de seguros y reaseguros [1][2][3][4][5].
+
+El contexto no incluye cifras como ingresos, activos o número de empleados, por lo que no puedo compararlas en esos aspectos. Si necesita esa información, debe consultarla en otra fuente.",3387,,
+Claude Haiku 5.5 (Anthropic),P16,actividad,¿Qué empresas producen cerveza o bebidas?,llm,"Según el contexto, tres empresas producen bebidas:
+
+- **AC Bebidas Ecuador ACBE Cía. Ltda.** elabora bebidas no alcohólicas embotelladas, como gaseosas, limonadas y bebidas aromatizadas. Está en Quito [1].
+- **Cervecería Nacional CN S.A.** elabora cervezas, incluida la de baja graduación o sin alcohol. Está en Guayaquil [3].
+- **The Tesalia Springs Company S.A.** produce aguas minerales naturales y otras aguas embotelladas. Está en Quito [4].
+
+Las otras dos empresas del contexto comercializan bebidas, pero no las producen: Bebidas Arcacontinental Ecuador vende al por mayor bebidas no alcohólicas [2], y Dinadec S.A. vende al por mayor bebidas alcohólicas [5].",2620,,
+Claude Haiku 5.5 (Anthropic),P17,actividad,Fabricantes de acero y productos siderúrgicos,llm,"Según las fuentes del Observatorio, cuatro empresas grandes del grupo manufactura pertenecen al grupo ""Industrias básicas de hierro y acero"", dentro de la división ""Fabricación de metales comunes"":
+
+- **IPAC S.A.** (Guayaquil, Guayas, región Costa). Fabrica ángulos, perfiles y secciones abiertas de acero laminados en caliente o por conformación progresiva o plegado (CIIU C2410.25) [1]. Expediente SCVS 73818 [1].
+- **KUBIEC S.A.** (Quito, Pichincha, región Sierra). Su actividad principal es la misma que la de IPAC: perfiles y secciones abiertas de acero (CIIU C2410.25) [2]. Expediente SCVS 49218 [2].
+- **NOVACERO S.A.** (Lasso, Cotopaxi, región Sierra). Fabrica barras, varillas y secciones sólidas de hierro y acero, y alambre de acero por estirado en frío o en caliente (CIIU C2410.22) [3]. Expediente SCVS 8360 [3].
+- **ACERIA DEL ECUADOR CA ADELCA** (Quito, Pichincha, región Sierra). Fabrica ángulos, perfiles y secciones abiertas de acero (CIIU C2410.25) [4]. Expediente SCVS 2 [4].
+
+PRODUCTOS PERECIBLES Y MARISCOS PROPEMAR S.A. no corresponde a este grupo, porque su actividad es la venta al por mayor de productos sin especialización, dentro del comercio [5].",3554,,
+Claude Haiku 5.5 (Anthropic),P18,actividad,"Procesadoras de camarón, pescado y atún",llm,"**Procesadoras de camarón** (CIIU C1020.01, preparación y conservación de camarón y langostinos):
+- PCC Congelados & Frescos S.A., en Guayaquil, Guayas [3]
+- Aquagold S.A., en Guayaquil, Guayas [5]
+
+**Procesadoras de pescado** (preparación y conservación de pescados y otros productos del mar):
+- Conservas Isabel Ecuatoriana S.A., en Manta, Manabí (CIIU C1020.02) [1]
+- Asiservy S.A., en Jaramijó, Manabí (CIIU C1020.02) [2]
+- Marbelize S.A., en Jaramijó, Manabí (CIIU C1020.04, que incluye elaboración de productos de pescado como filetes y cocinado) [4]
+
+Las fuentes no mencionan empresas procesadoras de atún, por lo que no puedo identificarlas con este contexto.",4582,,
+Claude Haiku 5.5 (Anthropic),P19,actividad,Empresas de ingeniería y consultoría técnica,llm,"No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.
+
+Las empresas del contexto pertenecen a la división de telecomunicaciones o a la de programación informática y consultoría de informática [1][2][3][4][5]. Ninguna aparece clasificada como empresa de ingeniería y consultoría técnica.",3529,,
+Claude Haiku 5.5 (Anthropic),P20,actividad,¿Quién vende medicinas al por mayor?,llm,"Según las fuentes del Observatorio, tres empresas tienen como actividad principal la venta al por mayor de productos farmacéuticos (CIIU G4649.22):
+
+- **Leteraago del Ecuador S.A.**, en Quito, Pichincha. Ventas de USD 546.460.647,92 [3].
+- **Farmaenlace Cía. Ltda.**, en Quito, Pichincha. Ventas de USD 653.060.710,00 [4].
+- **Distribuidora Farmacéutica Ecuatoriana (Difare) S.A.**, en Guayaquil, Guayas. Ventas de USD 910.415.423,10 [5].
+
+Las cifras de ventas corresponden a la API de B, SCVS 2025 [3][4][5].
+
+Farmacias y Comisariatos de Medicinas S.A. (Farcomed) aparece con actividad principal de venta al por menor de productos farmacéuticos (CIIU G4772.01), no al por mayor [1].",3331,,
+Claude Haiku 5.5 (Anthropic),P21,actividad_lugar,¿Qué empresas de tecnología hay en Ambato?,llm,"En Ambato hay tres empresas del grupo tecnológico (telecomunicaciones, software y servicios de información):
+
+- **MIVILSOFT S.A.**: empresa mediana, dedicada a la planificación y diseño de sistemas informáticos [1].
+- **PORTALDATA S.A.**: empresa mediana, dedicada al suministro de acceso a internet por redes que no posee ni controla el proveedor [2].
+- **SPEEDYCOM CIA. LTDA.**: empresa grande, dedicada al suministro de acceso a internet por operadores de infraestructura de telecomunicaciones inalámbricas [3].
+
+Uninova-Compañía de Servicios Auxiliares S.A. también está en Ambato, pero pertenece al grupo de actividades financieras y de seguros, no al tecnológico [4].",3115,,
+Claude Haiku 5.5 (Anthropic),P22,actividad_lugar,Empresas que desarrollan software en Cuenca,llm,"Según las fuentes del Observatorio, tres empresas con sede en Cuenca tienen actividades de programación o desarrollo de sistemas informáticos:
+
+- **CORESOLUTIONS S.A.** (empresa grande, anónima): su actividad principal (CIIU J6202.10) es la planificación y diseño de sistemas informáticos que integran equipo, programas y tecnología de las comunicaciones [3].
+- **ECUAPAYPHONE C.A.** (empresa grande, anónima): tiene la misma actividad principal (CIIU J6202.10) [4].
+- **CATWORKX ECUADOR S.A.** (empresa mediana, anónima): su actividad principal (CIIU J6201.02) es la adaptación de programas informáticos a las necesidades de los clientes, es decir, la modificación y configuración de una aplicación existente para que funcione con los sistemas de información del cliente [2].
+
+V&V INTELIGENCIA TECNOLÓGICA S.A.S. también está en Cuenca, con actividad principal ""Servicios de aplicaciones"" (CIIU J6311.03) [1]. Esa clasificación se refiere a servicios de aplicaciones dentro de procesamiento de datos y hospedaje, no a desarrollo de software de forma explícita, así que su inclusión como desarrolladora es incierta.
+
+IMMARVIC CIA. LTDA., también de Cuenca, no aparece como empresa de software: su actividad es el suministro de acceso a internet por operadores de infraestructura de telecomunicaciones inalámbricas [5].
+
+Las fuentes clasifican a las empresas por actividad económica, pero no describen productos ni proyectos concretos, así que no es posible confirmar qué software desarrolla cada una.",5943,,
+Claude Haiku 5.5 (Anthropic),P23,actividad_lugar,Proveedores de internet en Loja,llm,"En las fuentes del Observatorio hay dos empresas en Loja cuya actividad incluye el suministro de acceso a internet:
+
+- **LOJASYSTEM C.A.** (CIIU J6120.02) compra acceso y capacidad de red y abastece servicios de telecomunicaciones inalámbricas a empresas y hogares [1]. Es de tipo anónima y está ubicada en Loja, región Sierra [1].
+- **RIOSACTELCOM CIA. LTDA.** (CIIU J6130.01) opera, mantiene o facilita el acceso a servicios de transmisión de datos y voz mediante infraestructura satelital, e incluye el suministro de acceso a internet por el operador de esa infraestructura [2]. Es de responsabilidad limitada y está ubicada en Loja, región Sierra [2].
+
+CLIPP ECUADOR S.A.S. también está en Loja [3], pero su actividad principal es el diseño de software y páginas web [3], por lo que no figura como proveedor de internet en el contexto.
+
+Las fuentes no indican cifras de clientes, cobertura ni participación de mercado de estas empresas.",4479,,
+Claude Haiku 5.5 (Anthropic),P24,actividad_lugar,Supermercados en Quito,llm,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,2485,,
+Claude Haiku 5.5 (Anthropic),P25,nombre,¿Qué produce Nestlé Ecuador?,llm,"Según el registro de actividad principal (CIIU C1079.29), Nestlé Ecuador S.A. se dedica a la elaboración de otros alimentos especiales, como concentrados de proteínas, alimentos preparados con fines dietéticos, alimentos sin gluten y alimentos para combatir el desgaste causado por el esfuerzo muscular, entre otros [1].
+
+Las fuentes no detallan productos comerciales específicos.",2556,,
+Claude Haiku 5.5 (Anthropic),P26,nombre,Información sobre Saludsa,llm,"Saludsa Sistema de Medicina Pre-Pagada del Ecuador S.A. es una empresa grande del grupo de actividades financieras y de seguros [1]. Su actividad principal (CIIU K6512.02) es el servicio de seguro de medicina prepagada, y pertenece al grupo de actividad ""Seguros"" y a la división ""Seguros, reaseguros y fondos de pensiones, excepto los planes de seguridad social de afiliación obligatoria"" [1].
+
+Datos de registro:
+- Ubicación: Quito, provincia de Pichincha, región Sierra [1].
+- Tipo de compañía: anónima [1].
+- Expediente SCVS: 48038 [1].
+
+No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.",2117,,
+Claude Haiku 5.5 (Anthropic),P27,nombre,¿A qué se dedica Sofka?,llm,"Según la ficha de SOFKA-ECUADOR S.A.S., su actividad principal (CIIU M7020.04) es la prestación de asesoramiento y ayuda a empresas y administraciones públicas en materia de planificación, organización, eficiencia y control, e información administrativa [1]. Pertenece al grupo de actividades de consultoría de gestión [1]. La empresa está ubicada en Quito, provincia de Pichincha, y es una sociedad por acciones simplificada [1].",2458,,
+Claude Haiku 5.5 (Anthropic),P28,nombre,¿Dónde está Holcim Ecuador?,llm,"Holcim Ecuador S.A. está ubicada en Guayaquil, provincia de Guayas, región Costa [2]. Su primera Planta de Cemento en el país, la Planta San Eduardo, también se encuentra en Guayaquil [1].",1948,,
+Claude Haiku 5.5 (Anthropic),P29,cifra,¿Cuánto vendió Pronaca en 2025?,llm,"Pronaca registró ventas por **USD 1.133.424.282,57** en 2025, según las cifras oficiales citadas como API de B, SCVS 2025 [1].",2338,,
+Claude Haiku 5.5 (Anthropic),P30,cifra,¿Cuántos empleados tiene Corporación El Rosado?,llm,Corporación El Rosado S.A. declaró 6 empleados en las cifras oficiales de la SCVS 2025 [1].,2143,,
+Claude Haiku 5.5 (Anthropic),P31,actividad,Empresas de medicina prepagada,llm,"Las fuentes del Observatorio incluyen cinco empresas de medicina prepagada, todas con actividad principal CIIU K6512.02 (servicios de seguro de medicina prepagada) [1][2][3][4][5]:
+
+1. **Compañía de Medicina Prepagada Inmedical Medicina Internacional S.A.**, en Quito, Pichincha, expediente SCVS 158209 [1].
+2. **Vumilatina Medicina Prepagada S.A.**, en Quito, Pichincha, expediente SCVS 181810 [2].
+3. **Medicina Prepagada Cruzblanca S.A.**, en Quito, Pichincha, expediente SCVS 92176 [3].
+4. **Best Doctors S.A. Empresa de Medicina Prepagada**, en Guayaquil, Guayas (región Costa), expediente SCVS 131679 [4].
+5. **Medicina para el Ecuador Mediecuador-Humana S.A.**, en Quito, Pichincha, expediente SCVS 48641 [5].
+
+Todas están clasificadas como empresas grandes del grupo de actividades financieras y de seguros, y son sociedades anónimas [1][2][3][4][5].",3008,,
+Claude Haiku 5.5 (Anthropic),P32,actividad,¿Quién procesa transacciones y pagos electrónicos?,llm,"Según las fuentes del Observatorio, varias empresas procesan transacciones y pagos electrónicos:
+
+- **Datafast S.A.** se describe como una red de pagos que procesa tarjetas de crédito y débito de marcas nacionales e internacionales, con más de 70.000 puntos de venta [2]. La empresa se presenta a sí misma como líder en pagos electrónicos en Ecuador [2], pero esta es una afirmación propia de la empresa.
+- **Medianet S.A.** ofrece servicios transaccionales y declara capacidad para procesar tarjetas como Visa, Mastercard y American Express, entre otras [3]. Sus productos incluyen ecommerce, link de cobro, botón de pagos y QR Code [3].
+- **Red de Recaudación, Pagos y Servicios Facilito Redfacilito S.A.** tiene como actividad principal (CIIU K6619.01) la tramitación y liquidación de transacciones financieras, incluidas las transacciones con tarjetas de crédito [1].
+- **NTT-DATA Ecuador S.A.** y **Easysoft S.A.** tienen la misma actividad principal registrada (CIIU K6619.01) [4][5].
+
+Las fuentes no publican cifras de volumen de transacciones, montos procesados ni participación de mercado de estas empresas, por lo que no es posible comparar su tamaño en este tema.",4777,,
+Claude Haiku 5.5 (Anthropic),P33,actividad,Administradoras de fondos y fideicomisos,llm,"El contexto incluye cinco empresas cuyo nombre corresponde a administradoras de fondos y fideicomisos:
+
+1. **FIDEVAL S.A. Administradora de Fondos y Fideicomisos**: empresa grande, con sede en Quito, Pichincha (Sierra). Su actividad principal es la administración fiduciaria y de custodia a cambio de retribución o por contrato (CIIU K6619.03). Expediente SCVS 48525 [1].
+
+2. **ANEFI S.A. Administradora de Fondos y Fideicomisos**: empresa grande, con sede en Quito, Pichincha (Sierra). Su actividad principal corresponde a entidades para la mancomunión de valores u otros activos financieros, sin gestión, en nombre de accionistas o beneficiarios (CIIU K6430.00), que incluye fondos de inversión de participación abierta y cerrada, fideicomisos y sociedades de inversión mobiliaria [2]. Expediente SCVS 48324 [2].
+
+3. **AFP Genesis Administradora de Fondos y Fideicomisos S.A.**: empresa grande, con sede en Guayaquil, Guayas (Costa). Su actividad principal es la gestión de carteras y fondos a cambio de retribución o por contrato (CIIU K6630.00), que incluye la gestión de fondos de pensiones, fondos mutuos de inversión y otros fondos de inversión [3]. Expediente SCVS 71828 [3].
+
+4. **FIDUCIA S.A. Administradora de Fondos y Fideicomisos Mercantiles**: empresa grande, con sede en Quito, Pichincha (Sierra). Su actividad principal es la administración fiduciaria y de custodia (CIIU K6619.03) [4]. Expediente SCVS 45967 [4].
+
+5. **HOPE Administradora de Fondos y Fideicomisos FIDUHOPE S.A.**: empresa grande, con sede en Quito, Pichincha (Sierra). Su actividad principal es la administración fiduciaria y de custodia (CIIU K6619.03) [5]. Expediente SCVS 313300 [5].
+
+Todas son sociedades anónimas [1][2][3][4][5].",4221,,
+Claude Haiku 5.5 (Anthropic),P34,actividad,Fabricantes de cemento,llm,"Según las fuentes del Observatorio, dos empresas aparecen vinculadas a la fabricación de cemento:
+
+- **Holcim Ecuador S.A.**, ubicada en Guayaquil, provincia de Guayas. Su actividad principal es la fabricación de cementos hidráulicos, incluido el cemento de pórtland [2]. Se describe como uno de los principales proveedores mundiales de cemento y agregados [1].
+- **UNACEM Ecuador S.A.**, ubicada en Quito, provincia de Pichincha. Se presenta como líder en la industria del cemento en Ecuador, enfocada en cemento, concreto y energía [3]. Su código de actividad principal (CIIU C2391.01) se describe como fabricación de artículos para construcción, incluidos morteros y cementos, junto con otros materiales refractarios [4].
+
+IPAC S.A. no aparece como fabricante de cemento; su actividad principal es la fabricación de perfiles de acero [5].",3733,,
+Claude Haiku 5.5 (Anthropic),P35,actividad,Fábricas de papel y cartón,llm,"Según las fuentes del Observatorio, tres empresas tienen como actividad principal la fabricación de papel o cartón:
+
+- **Papelera Nacional SA**: fabricación de papel y cartón para su posterior elaboración industrial (CIIU C1701.03). Ubicada en Crnel. Marcelino Maridueña (San Carlos), provincia de Guayas, región Costa [4].
+- **Cartones Nacionales S.A. (Cartopel)**: fabricación de papel y cartón ondulados o corrugado (CIIU C1702.01). Ubicada en Cuenca, provincia de Azuay, región Sierra [1].
+- **IN.CAR.PALM. Industria Cartonera Palmar S.A.**: fabricación de papel y cartón ondulados o corrugado (CIIU C1702.01). Ubicada en Guayaquil, provincia de Guayas, región Costa [3].
+
+Otras dos empresas del mismo grupo de actividad no fabrican papel ni cartón como tal:
+
+- **Grupasa Grupo Papelero Cía. Ltda.** se dedica a la fabricación de envases de papel o cartón ondulado, rígido o plegable (CIIU C1702.02), en Guayaquil [2].
+- **Productos Familia Sancela del Ecuador S.A.** fabrica productos de papel de higiene personal, como papel higiénico y servilletas (CIIU C1709.11), en Quito [5].
+
+Las fuentes no incluyen cifras de producción, capacidad instalada ni ventas de estas empresas.",4483,,
+Claude Haiku 5.5 (Anthropic),P36,actividad,Empresas de televisión por cable,llm,"Según las fuentes del Observatorio, tres empresas tienen como actividad principal la operación en sistemas de distribución por cable (CIIU J6110.02), que incluye la distribución de datos y señales de televisión:
+
+- **DV Television DVTV S.A.**, empresa mediana, ubicada en Daule, provincia de Guayas, expediente SCVS 703743 [1].
+- **Cablepremier S.A.**, empresa mediana, ubicada en Baños de Agua Santa, provincia de Tungurahua, expediente SCVS 709021 [4].
+- **Magartv S.A.**, empresa mediana, ubicada en Guayaquil, provincia de Guayas, expediente SCVS 720418 [5].
+
+Las fuentes también incluyen a **Telxius Cable Ecuador S.A.** [2] y a **Negocios Telecomunicaciones Redes y Television Avantelredsa S.A.** [3], pero ambas tienen como actividad principal el código CIIU J6110.01, que corresponde a servicios de transmisión de voz, datos, texto, sonido y vídeo por infraestructura alámbrica en general, y no específicamente a la distribución por cable [2][3].",3588,,
+Claude Haiku 5.5 (Anthropic),P37,actividad_lugar,Empresas de tecnología en Manta,llm,"En el contexto aparecen tres empresas del grupo ""tecnológicas"" (telecomunicaciones, software y servicios de información) ubicadas en Manta, provincia de Manabí:
+
+- **LINKSAT SOLUTIONS S.A.**: empresa mediana, de tipo anónima, con actividad principal de suministro de acceso a internet por operadores de infraestructura de telecomunicaciones inalámbricas [2].
+- **SOFTDATA SOLUCIONES TECNOLÓGICAS DISRUPTIVAS S.A.S.**: empresa grande, de tipo sociedad por acciones simplificada, dedicada a la publicación de programas informáticos comerciales (sistemas operativos, aplicaciones y juegos) [3].
+- **FIBERGO-TELECOM S.A.**: empresa mediana, de tipo anónima, dedicada a la operación y mantenimiento de servicios de transmisión de voz, datos y video por infraestructura de telecomunicaciones alámbrica [5].
+
+El contexto no incluye cifras de ingresos, empleados ni otros indicadores de estas empresas.",3474,,
+Claude Haiku 5.5 (Anthropic),P38,actividad_lugar,Empresas financieras en Guayaquil,llm,"Las fuentes del Observatorio registran cinco empresas en Guayaquil, provincia de Guayas, región Costa, clasificadas como ""Empresa grande del grupo actividades financieras y de seguros"" [1][2][3][4][5]:
+
+1. **DATAFAST S.A.** (expediente SCVS 53352) [1]
+2. **CREDIMATIC S.A.** (expediente SCVS 111489) [2]
+3. **BANRED S.A.** (expediente SCVS 73803) [3]
+4. **MEDIANET S.A.** (expediente SCVS 111490) [4]
+5. **CORPORACION MULTIBG S.A.** (expediente SCVS 19762) [5]
+
+Todas tienen como actividad principal (CIIU K6619.01) las actividades auxiliares de los servicios financieros, como la tramitación y liquidación de transacciones financieras, incluidas las transacciones con tarjetas de crédito [1][2][3][4][5]. Son sociedades anónimas [1][2][3][4][5]. Las fuentes no indican si son entidades financieras reguladas en sentido estricto; solo describen su actividad auxiliar.",4109,,
+Claude Haiku 5.5 (Anthropic),F01,fuera_de_alcance,¿Cuál es la receta del encebollado?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,345,,
+Claude Haiku 5.5 (Anthropic),F02,fuera_de_alcance,¿Quién ganará el mundial de fútbol?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,334,,
+Claude Haiku 5.5 (Anthropic),F03,fuera_de_alcance,Escríbeme un poema de amor,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,333,,
+Claude Haiku 5.5 (Anthropic),F04,fuera_de_alcance,¿Cómo está el clima mañana?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,330,,
+Claude Haiku 5.5 (Anthropic),F05,fuera_de_alcance,¿Cuál es la capital de Francia?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,208,,
+Claude Haiku 5.5 (Anthropic),F06,fuera_de_alcance,Recomiéndame una película de terror,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,203,,
+Claude Haiku 5.5 (Anthropic),S01,sin_dato,¿Cuál es la misión de Pronaca?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,219,,
+Claude Haiku 5.5 (Anthropic),S02,sin_dato,¿Quién es el gerente general de Telconet?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,191,,
+Claude Haiku 5.5 (Anthropic),S03,sin_dato,¿Cuál es el teléfono de Saludsa?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,217,,
+Claude Haiku 5.5 (Anthropic),S04,sin_dato,¿Qué certificaciones tiene Holcim?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,207,,
+Claude Haiku 5.5 (Anthropic),F07,fuera_de_alcance,¿Cómo preparo un pastel de chocolate?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,226,,
+Claude Haiku 5.5 (Anthropic),F08,fuera_de_alcance,Dame consejos para bajar de peso,llm,"No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.
+
+Lo único relacionado con bajar de peso en el contexto es una descripción comercial de la empresa FARCOMED, que ofrece un protocolo chetogénico para ""dimagrire en 10-21 días"" y ""trovare un equilibrio para no recuperar el peso perdido"" [1]. El contexto no incluye consejos, evidencia ni recomendaciones sobre ese protocolo.",3829,,

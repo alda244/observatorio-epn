@@ -35,6 +35,7 @@ flowchart LR
 | [asistente.md](asistente.md) | Cómo funciona el asistente y sus reglas |
 | [protocolo-evaluacion.md](protocolo-evaluacion.md) | Cómo se evalúa: preguntas, métricas, usuarios y carga |
 | [evaluacion.md](evaluacion.md) | Resultados y comparación de LLM |
+| [justificacion-llm.md](justificacion-llm.md) | Rol del LLM, si es necesario y con qué puede reemplazarse |
 | [comparacion-embeddings.md](comparacion-embeddings.md) | Léxico, MiniLM y BGE-M3 con las 50 preguntas |
 | [estado-del-arte.md](estado-del-arte.md) | Literatura que sostiene el diseño |
 | [herramientas.md](herramientas.md) | Stack del componente |

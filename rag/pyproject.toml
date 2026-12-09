@@ -13,6 +13,9 @@ dependencies = [
 embeddings = ["sentence-transformers>=3.0"]
 pgvector = ["psycopg[binary]>=3.2"]
 dev = ["pytest>=7.4", "ruff>=0.5"]
+# RAGAS va en un entorno aparte (rag/.venv-ragas): sus dependencias chocan con
+# las de Anaconda. Uso en docs/componente-a/evaluacion.md.
+ragas = ["ragas>=0.4.4", "langchain-anthropic>=1.9", "sentence-transformers>=3.0"]
 
 [project.scripts]
 rag = "rag.__main__:main"

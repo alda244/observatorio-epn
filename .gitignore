@@ -6,6 +6,7 @@ rag/.env
 __pycache__/
 .pytest_cache/
 .venv/
+.venv-ragas/
 .idea/
 .vscode/
 .env

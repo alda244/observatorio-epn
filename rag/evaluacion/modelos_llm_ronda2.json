@@ -1,0 +1,28 @@
+[
+  {
+    "nombre": "Claude Haiku 5.5 (Anthropic)",
+    "base_url": "https://api.anthropic.com/v1",
+    "modelo": "claude-haiku-5-5",
+    "clave_env": "ANTHROPIC_API_KEY",
+    "temperatura": null,
+    "precio_entrada": 0.1,
+    "precio_salida": 0.5
+  },
+  {
+    "nombre": "DeepSeek Flash (DeepSeek)",
+    "base_url": "https://api.deepseek.com/v1",
+    "modelo": "deepseek-flash",
+    "clave_env": "DEEPSEEK_API_KEY",
+    "precio_entrada": 0.3,
+    "precio_salida": 1.2
+  },
+  {
+    "nombre": "GPT-6 Luna (OpenAI)",
+    "base_url": "https://api.openai.com/v1",
+    "modelo": "gpt-6-luna",
+    "clave_env": "OPENAI_API_KEY",
+    "temperatura": null,
+    "precio_entrada": 0.1,
+    "precio_salida": 0.5
+  }
+]

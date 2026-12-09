@@ -86,7 +86,6 @@ El 01-dic-2026 se levantó la API de B en local (`docker compose up -d --build`)
 | H28 | La API de B entrega lo mismo que los archivos del repositorio, con mejor procedencia | `RAG_FUENTE_B=http` pasa a ser la fuente de referencia; el cliente de archivo queda para la CI |
 | H29 | En la respuesta, la cifra de ventas se cita con el número de la ficha recuperada. Si esa ficha es del Company Profile, la cifra queda citada con la web de la empresa y no con la SCVS | Las cifras llevan su propia cita al ranking del ejercicio |
 | H30 | La respuesta extractiva cortaba el texto de las fichas a 160 caracteres, a mitad de palabra | Corregido: usa el lema o la descripción, en una línea y sin cortar palabras |
-| H31 | En Windows, la base de Docker no arranca: Git convierte `01-esquemas.sh` a CRLF. Además, el puerto 5432 choca con un PostgreSQL local | La regla `*.sh text eol=lf` debe llegar a `main`; el puerto se cambia con `POSTGRES_PUERTO` |
 
 Evidencias: [`ingesta_api_b.json`](../../rag/evidencias/ingesta_api_b.json), [`eval50_bge_m3_api_b.json`](../../rag/evidencias/eval50_bge_m3_api_b.json) y [`consulta_api_b.txt`](../../rag/evidencias/consulta_api_b.txt).
 
@@ -148,7 +147,7 @@ Primera evaluación ([`preguntas_prototipo.json`](../../rag/evaluacion/preguntas
 
 Se comparan varios modelos con las mismas preguntas antes de elegir uno. El modelo elegido se registra en un ADR que completa el [ADR 0004](../adr/0004-llm-interfaz-openai.md).
 
-La primera ronda usa OpenAI y Google en la nube, y Ollama en local. Claude Haiku 4.5 queda como referencia sin correr: su costo en el pico (USD 50 al mes) es diez veces el de GPT-6 Luna. Las entradas de Bedrock se corren cuando la cuenta AWS de la EPN esté habilitada. El 24-nov-2026, `--listar` confirmó los ids `gpt-6-luna`, `gemini-3.1-flash-lite` y `gemini-3.5-flash-lite`. Todos se llaman por la interfaz compatible con OpenAI ([ADR 0004](../adr/0004-llm-interfaz-openai.md)); Anthropic, mediante su capa de compatibilidad con OpenAI.
+La primera ronda usa OpenAI y Google en la nube, y Ollama en local. Claude Haiku 4.5 quedó como referencia sin correr: su costo en el pico (USD 50 al mes) era diez veces el de GPT-6 Luna. En la segunda ronda lo reemplaza Claude Haiku 5.5, con el mismo precio que GPT-6 Luna. Las entradas de Bedrock se corren cuando la cuenta AWS de la EPN esté habilitada. El 24-nov-2026, `--listar` confirmó los ids `gpt-6-luna`, `gemini-3.1-flash-lite` y `gemini-3.5-flash-lite`. Todos se llaman por la interfaz compatible con OpenAI ([ADR 0004](../adr/0004-llm-interfaz-openai.md)); Anthropic, mediante su capa de compatibilidad con OpenAI.
 
 | Paso | Comando |
 | --- | --- |
@@ -170,14 +169,15 @@ El comando omite los modelos sin id o sin clave, y escribe `llm.json` con las m�
 | Modelo | Proveedor | Id | Entrada (USD / 1M tokens) | Salida (USD / 1M tokens) | Costo mensual en el pico |
 | --- | --- | --- | --- | --- | --- |
 | Qwen2.5 7B | Ollama (local) | `qwen2.5:7b` | 0 | 0 | 0 (solo desarrollo) |
-| Claude Haiku 4.5 | Anthropic | `claude-haiku-4-5` | 1,00 | 5,00 | 50,00 |
+| Claude Haiku 5.5 | Anthropic | `claude-haiku-5-5` | 0,10 | 0,50 | 5,00 |
+| DeepSeek Flash | DeepSeek | `deepseek-flash` | 0,30 (pico) | 1,20 (pico) | 13,80 |
 | GPT-6 Luna | OpenAI | `gpt-6-luna` | 0,10 | 0,50 | 5,00 |
 | Gemini 3.1 Flash-Lite | Google | `gemini-3.1-flash-lite` | 0,25 | 1,50 | 13,50 |
 | Gemini 3.5 Flash-Lite | Google | `gemini-3.5-flash-lite` | 0,30 | 2,50 | 19,00 |
 | Amazon Nova Lite | Bedrock | Por completar | 0,06 | 0,24 | 2,76 |
-| Claude Haiku 4.5 | Bedrock | Por completar | 1,00 | 5,00 | 50,00 |
+| Claude Haiku 5.5 | Bedrock | Por completar | Por confirmar | Por confirmar | Por confirmar |
 
-El precio y el id de Claude Haiku 4.5 se confirmaron en la documentación oficial de Anthropic el 24-nov-2026; los de OpenAI y Google, consultados el 03-nov-2026, se confirman con `--listar` y en las páginas oficiales antes de contratar. El pico supone 10.000 consultas al mes, con unos 3.000 tokens de entrada y 400 de salida por consulta.
+El id de Claude Haiku 5.5 se confirmó con una llamada el 08-dic-2026 y su precio, en la documentación de Anthropic (corte 03-nov-2026). El precio de DeepSeek Flash sale de fuentes de terceros que no coinciden entre sí y se confirma en la página oficial; se usa la tarifa de horario pico. Los de OpenAI y Google, consultados el 03-nov-2026, se confirman con `--listar` y en las páginas oficiales antes de contratar. El pico supone 10.000 consultas al mes, con unos 3.000 tokens de entrada y 400 de salida por consulta.
 
 Ollama corre en el equipo de desarrollo (Ryzen 9 6900HS, 28 GB de RAM y RTX 3050 de 4 GB). Con el driver NVIDIA 546.92, la librería CUDA de Ollama 0.40 falla al cargar el modelo ("device kernel image is invalid"), así que el modelo corre solo en CPU con [`Modelfile.qwen2.5-cpu`](../../rag/evaluacion/ollama/Modelfile.qwen2.5-cpu): tarda de 40 a 60 s por pregunta, y por eso tiene `"timeout": 300` en `modelos_llm.json`. Su latencia no es comparable con la de un servicio en la nube. Sirve para medir citas y rechazos sin costo, no para el despliegue. En dos preguntas de prueba, Qwen2.5 7B respondió sin citas `[n]` válidas y el motor descartó las respuestas.
 
@@ -224,6 +224,36 @@ Las 50 preguntas, con BGE-M3 calibrado y las 54 fichas en el índice. Ningún mo
 Límites de esta ronda: es una sola corrida; GPT-6 Luna usa la temperatura por defecto porque no acepta 0, mientras los demás usan 0; y falta medir la fidelidad (35 % del puntaje) y revisar 20 respuestas a mano. La fila de Ollama en `llm.json` es de antes de descargar el modelo (HTTP 404 en todas las llamadas); la corrida válida de Ollama está en `llm_ollama.json`.
 
 Evidencias: [`llm.json`](../../rag/evidencias/llm.json) y [`llm.csv`](../../rag/evidencias/llm.csv) (GPT y Gemini), [`llm_ollama.json`](../../rag/evidencias/llm_ollama.json) y [`llm_ollama.csv`](../../rag/evidencias/llm_ollama.csv).
+
+### Segunda ronda (08-dic-2026)
+
+Misma configuración que la primera ronda: 50 preguntas, BGE-M3 calibrado (0,40 / 0,70) y 554 documentos en el índice. Los modelos de la ronda están en [`modelos_llm_ronda2.json`](../../rag/evaluacion/modelos_llm_ronda2.json). Claude Haiku 5.5 corrió dos veces, la segunda con la corrección de H39. GPT-6 Luna y DeepSeek Flash corrieron una vez, ya con esa corrección, después de renovar sus claves (la de OpenAI había expirado y la de DeepSeek era inválida). Con esto, GPT-6 Luna suma dos corridas: la de esta ronda y la del 24-nov-2026.
+
+| Métrica | Haiku 5.5, corrida 1 | Haiku 5.5, corrida 2 | DeepSeek Flash | GPT-6 Luna, segunda ronda | GPT-6 Luna, primera ronda |
+| --- | --- | --- | --- | --- | --- |
+| Citas válidas | **1,000** (39/39) | **1,000** (39/39) | **1,000** (39/39) | **1,000** (39/39) | **1,000** (39/39) |
+| Rechazo correcto | **1,000** (12/12) | 0,917 (11/12) | **1,000** (12/12) | **1,000** (12/12) | **1,000** (12/12) |
+| Errores de llamada | 0 | 0 | 0 | 0 | 0 |
+| Latencia p50 / p95 | 3,5 s / 5,1 s | 3,7 s / 5,5 s | 2,6 s / 5,3 s | **2,3 s / 3,6 s** | 2,3 s / 4,2 s |
+| Tokens de entrada / salida | 1.737 / 538 | 1.737 / 583 | 1.121 / 420 | 962 / 137 | 962 / 142 |
+| Largo de la respuesta (mediana) | 707 caracteres | 813 caracteres | 464 caracteres | 235 caracteres | 241 caracteres |
+| Costo mensual en el pico | USD 4,43 | USD 4,65 | USD 8,40 | **USD 1,65** | USD 1,67 |
+
+| Nº | Hallazgo | Qué se hace |
+| --- | --- | --- |
+| H37 | Claude Haiku 5.5 empata con GPT-6 Luna en lo medido sin RAGAS: cita siempre y rechaza todo lo que debe | La elección se decide con fidelidad, pertinencia y la revisión manual |
+| H38 | Con el mismo precio por token, Haiku 5.5 cuesta 2,7 veces más al mes: su tokenizador cuenta 1,8 veces más tokens de entrada para el mismo contexto, y produce casi cuatro veces más tokens de salida. Sus respuestas son tres veces más largas y la diferencia restante es, probablemente, razonamiento interno facturado como salida | Sigue muy por debajo del tope de USD 150. Si se elige, se prueba un límite de largo en la instrucción y un esfuerzo de razonamiento menor, y se vuelve a medir |
+| H39 | En F08 ("consejos para bajar de peso"), Haiku 5.5 responde "no hay dato publicado", pero luego describe el protocolo de la ficha de Farcomed. El rechazo cuenta como correcto porque la respuesta empieza con la frase de rechazo | Corregido el 08-dic-2026: si la respuesta empieza con la frase de rechazo, el motor descarta el resto del texto y lo registra en las advertencias de la traza (prueba `test_llm_texto_tras_rechazo_se_descarta`). Confirma que H16 se corrige en la recuperación |
+| H40 | Las respuestas de Haiku 5.5 son más completas: en P12 explica la actividad y la clasificación CIIU de cada firma, y en P19 explica por qué el contexto no responde | Se valora en la revisión manual (español y utilidad), no en estas métricas |
+| H41 | Haiku 5.5 no responde igual dos veces. En la corrida 2, F08 empieza con el protocolo de Farcomed, citado, y deja la frase de rechazo al final; la corrección de H39 no lo detecta porque solo revisa el comienzo, y la pregunta cuenta como rechazo fallido. El modelo no acepta temperatura 0, así que no se puede fijar | El rechazo de F08 depende del azar del modelo: se corrige H16 en la recuperación, para que la pregunta no llegue al LLM. Cada modelo se corre al menos dos veces y se informa el peor resultado |
+| H42 | En la corrida 2, P10 ("editan y publican software") termina en "no hay dato publicado"; en la corrida 1 tuvo respuesta. La recuperación de P10 ya fallaba (H3, H23) | No cambia el rechazo correcto, porque P10 sí tiene respuesta. Se resuelve en la recuperación |
+| H43 | GPT-6 Luna repite la primera ronda: mismas citas y rechazos, el mismo costo y una latencia p95 algo menor. Es el único modelo con dos corridas sin una sola falla | Sigue como candidato provisional; falta RAGAS y la revisión manual |
+| H44 | DeepSeek Flash cita y rechaza todo, pero es el más caro de la ronda: USD 8,40 al mes en horario pico (USD 4,20 en valle), cinco veces GPT-6 Luna. Produce 420 tokens de salida para respuestas de unos 460 caracteres, así que la mayor parte es, probablemente, razonamiento interno facturado. Además, su API procesa los datos fuera del país y fuera de AWS | No mejora a GPT-6 Luna en nada de lo medido. Queda como referencia; antes de usarlo en producción se consulta la jurisdicción de los datos con el director |
+| H45 | GPT-6 Luna y DeepSeek Flash responden "no hay dato publicado" en las mismas tres preguntas: P10, P24 y F08 | Las tres son fallas de la recuperación (H3, H14, H16), no del LLM: se corrigen ahí |
+
+Límites: DeepSeek Flash tiene una sola corrida, y ninguna métrica mide todavía la fidelidad ni la pertinencia. El precio de DeepSeek Flash es de terceros y falta confirmarlo en la página oficial.
+
+Evidencias: [`llm_haiku55.json`](../../rag/evidencias/llm_haiku55.json) y [`llm_haiku55.csv`](../../rag/evidencias/llm_haiku55.csv) (corrida 1), [`llm_haiku55_repeticion.json`](../../rag/evidencias/llm_haiku55_repeticion.json) y [`llm_haiku55_repeticion.csv`](../../rag/evidencias/llm_haiku55_repeticion.csv) (corrida 2), [`llm_ronda2.json`](../../rag/evidencias/llm_ronda2.json) y [`llm_ronda2.csv`](../../rag/evidencias/llm_ronda2.csv) (DeepSeek Flash y GPT-6 Luna).
 
 | Criterio | Peso | Medición |
 | --- | --- | --- |

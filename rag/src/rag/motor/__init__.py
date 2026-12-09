@@ -256,6 +256,11 @@ class Motor:
         if self.cfg.llm_activo:
             try:
                 generado, uso = self._llm(pregunta, resultados, cifras)
+                if generado.strip() != SIN_DATO and generado.strip().startswith(SIN_DATO.rstrip(".")):
+                    # H39: tras la frase de rechazo, el modelo puede seguir con el texto
+                    # que acaba de declarar insuficiente. Solo queda la frase.
+                    generado = SIN_DATO
+                    advertencias.append("texto del LLM posterior al rechazo descartado")
                 if self._citas_validas(generado, len(resultados)):
                     modo, texto = "llm", generado
                 else:

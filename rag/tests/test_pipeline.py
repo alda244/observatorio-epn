@@ -137,6 +137,17 @@ def test_llm_sin_citas_se_descarta(cfg: Config, monkeypatch: pytest.MonkeyPatch)
     assert (r.modo, r.tokens_entrada, r.tokens_salida) == ("llm", 900, 40)
 
 
+def test_llm_texto_tras_rechazo_se_descarta(cfg: Config, monkeypatch: pytest.MonkeyPatch):
+    """H39: si el LLM empieza con la frase de rechazo, el resto no llega al usuario."""
+    ingerir(cfg)
+    cfg_llm = Config(**{**cfg.__dict__, "llm_base_url": "http://llm.invalido", "llm_modelo": "m"})
+    motor = Motor(cfg_llm, embedder=EmbedderHash(512))
+    monkeypatch.setattr(motor, "_llm", lambda *a: (SIN_DATO + "\n\nLo único relacionado es una dieta [1].", {}))
+    r = motor.responder("¿Qué hace Telconet?")
+    assert r.respuesta == SIN_DATO
+    assert "texto del LLM posterior al rechazo descartado" in r.advertencias
+
+
 def test_campo_sin_respaldo_se_rechaza(cfg: Config):
     """Si se pide la misión o el teléfono y ninguna fuente los tiene, no se responde con la ficha."""
     ingerir(cfg)

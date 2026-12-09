@@ -1,0 +1,34 @@
+{
+  "preguntas": 50,
+  "modelos": [
+    {
+      "modelo": "DeepSeek Flash (DeepSeek)",
+      "id": "deepseek-flash",
+      "citas_validas": 1.0,
+      "rechazo_correcto": 1.0,
+      "respuestas_llm": 39,
+      "errores_llm": 0,
+      "errores_tipo": {},
+      "latencia_p50_ms": 2591,
+      "latencia_p95_ms": 5341,
+      "tokens_entrada_prom": 1121,
+      "tokens_salida_prom": 420,
+      "costo_10k_consultas_usd": 8.4
+    },
+    {
+      "modelo": "GPT-6 Luna (OpenAI)",
+      "id": "gpt-6-luna",
+      "citas_validas": 1.0,
+      "rechazo_correcto": 1.0,
+      "respuestas_llm": 39,
+      "errores_llm": 0,
+      "errores_tipo": {},
+      "latencia_p50_ms": 2280,
+      "latencia_p95_ms": 3581,
+      "tokens_entrada_prom": 962,
+      "tokens_salida_prom": 137,
+      "costo_10k_consultas_usd": 1.65
+    }
+  ],
+  "omitidos": []
+}

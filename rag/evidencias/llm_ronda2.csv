@@ -1,0 +1,298 @@
+modelo,id,tipo,pregunta,modo,respuesta,latencia_ms,puntaje_espanol,puntaje_citas
+DeepSeek Flash (DeepSeek),P01,nombre,¿Qué hace Telconet?,llm,"Telconet S.A. ofrece infraestructura digital y soluciones tecnológicas para empresas, incluyendo fibra óptica, cable submarino CSN1, centros de datos e Inteligencia Artificial [1]. Desde 1982 impulsa la tecnología en Ecuador y conecta empresas en Ecuador, Colombia y Panamá con infraestructura propia [1]. Sus productos y servicios incluyen inteligencia artificial, video analítica, conectividad, internet corporativo, redes privadas entre sedes, trabajo remoto, nube, infraestructura en la nube, respaldo y continuidad, productividad y alianzas tecnológicas [1]. Su actividad principal registrada (CIIU J6110.01) corresponde a operación, mantenimiento o facilitación del acceso a servicios de transmisión de voz, datos, texto, sonido y vídeo mediante infraestructura de telecomunicaciones alámbrica, incluidos sistemas de conmutación y transmisión punto a punto por líneas alámbricas, microondas o combinación de líneas alámbricas y conexiones por satélite [2]. Está ubicada en Guayaquil, provincia de Guayas, región Costa [2].",3385,,
+DeepSeek Flash (DeepSeek),P02,nombre,¿A qué se dedica Corporación Favorita?,llm,"Corporación Favorita se dedica a supermercados y retail, centros comerciales, industria y marcas de consumo [1]. Su actividad principal registrada es la venta al por menor de gran variedad de productos en tiendas, predominando productos alimenticios, bebidas o tabaco como productos de primera necesidad, y también otros como prendas de vestir, muebles, aparatos, artículos de ferretería y cosméticos [2].",2304,,
+DeepSeek Flash (DeepSeek),P03,nombre,¿Dónde está ubicada Pronaca?,llm,"Pronaca está ubicada en Quito, provincia de Pichincha, región Sierra [1].",1385,,
+DeepSeek Flash (DeepSeek),P04,nombre,¿Qué actividad tiene Datafast?,llm,"Datafast tiene como actividad principal la CIIU **K6619.01: “Actividades auxiliares de las actividades de servicios financieros n.c.p.”**, que incluye actividades de tramitación y liquidación de transacciones financieras, incluidas las transacciones con tarjetas de crédito [2]. Además, se presenta como una empresa de soluciones de pagos presenciales y digitales con tarjeta de crédito y débito, y como líder de Pagos Electrónicos del Ecuador [1].",2375,,
+DeepSeek Flash (DeepSeek),P05,nombre,Información de McKinsey en Ecuador,llm,"**McKinsey & Company, Inc. Ecuador** es una empresa grande del grupo de actividades profesionales, científicas y técnicas [1]. Su actividad principal es el CIIU M7020.04: prestación de asesoramiento y ayuda a las empresas y las administraciones públicas en materia de planificación, organización, eficiencia y control, información administrativa, etcétera [1]. Su grupo de actividad es actividades de consultoría de gestión [1]. Su división es actividades de oficinas principales; actividades de consultoría de gestión [1]. Está ubicada en Quito, provincia de Pichincha, región Sierra [1]. Es una sucursal extranjera [1]. Su expediente SCVS es 740608 [1].",2375,,
+DeepSeek Flash (DeepSeek),P06,cifra,¿Cuánto vendió Tiendas Tuti en 2025 y cuántos empleados tiene?,llm,"Tiendas Tuti TTDE S.A. registró ventas de **USD 1.008.144.377,94** y **8 empleados declarados**, según las cifras oficiales de SCVS 2025 [1].",1927,,
+DeepSeek Flash (DeepSeek),P07,cifra,¿Cuáles fueron las ventas de Otecel?,llm,"Las ventas de Otecel S.A. fueron de **USD 511.863.496,99** [1].",1371,,
+DeepSeek Flash (DeepSeek),P08,actividad,¿Qué empresas brindan telefonía móvil?,llm,"Las empresas cuya actividad principal (CIIU J6120.01) incluye la explotación de redes de telefonía móvil y otras redes inalámbricas son:
+
+- **COMUNICACIONES Y TELEFONIA MULTIPLES S.A. MULTICOM - TELEMOVIL** [1]
+- **SUMISYS TELECOM COMPAÑIA ANONIMA** [3]
+- **CONSORCIO ECUATORIANO DE TELECOMUNICACIONES S.A. CONECEL** [4]",2533,,
+DeepSeek Flash (DeepSeek),P09,actividad,¿Quién emite firmas electrónicas o procesa datos?,llm,"Para **procesamiento de datos**, el contexto identifica a:
+
+- **SECURITY DATA SEGURIDAD EN DATOS Y FIRMA DIGITAL S.A.**: su actividad principal es el suministro de infraestructura para servicios de hospedaje, servicios de procesamiento de datos y actividades conexas [1].
+- **BLSEC S.A.S.**: su actividad principal son las actividades de procesamiento y suministro de servicio de registro de datos, incluida la elaboración completa de datos facilitados por clientes y generación de informes especializados [5].
+
+Sobre **emisión de firmas electrónicas**, el contexto solo menciona que la razón social de **SECURITY DATA SEGURIDAD EN DATOS Y FIRMA DIGITAL S.A.** incluye “Firma Digital” [1], pero no describe expresamente esa actividad. No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.",3784,,
+DeepSeek Flash (DeepSeek),P10,actividad,Empresas que editan y publican software,llm,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,2676,,
+DeepSeek Flash (DeepSeek),P11,actividad,¿Qué agencias de publicidad hay?,llm,"En el contexto figuran estas empresas del grupo de actividad **Publicidad** y la división **Publicidad y estudios de mercado**:
+
+- **PROMOLUCKY S.A.**, ubicada en Guayaquil, provincia de Guayas, región Costa [1].
+- **ORIONWORLDWIDE S.A.**, ubicada en Guayaquil, provincia de Guayas, región Costa [2].
+- **INTERPUBLIC COLOMBIA S.A.S.**, ubicada en Guayaquil, provincia de Guayas, región Costa [3].
+- **INDUVALLAS CIA. LTDA.**, ubicada en Quito, provincia de Pichincha, región Sierra [4].
+- **GRANCOMERCIO CIA. LTDA.**, ubicada en Quito, provincia de Pichincha, región Sierra [5].",2591,,
+DeepSeek Flash (DeepSeek),P12,actividad,Firmas de auditoría y contabilidad,llm,"Las firmas de auditoría y contabilidad identificadas en el contexto son:
+
+- **DELOITTE & TOUCHE ECUADOR CIA. LTDA.**: empresa grande con actividad principal CIIU M6920.02, “Actividades de preparación o auditoria de las cuentas financieras y examen y certificación de cuentas”; ubicada en Quito, Pichincha, región Sierra [1].
+- **PRICEWATERHOUSECOOPERS DEL ECUADOR CIA. LTDA.**: empresa grande con actividad principal CIIU M6920.02, “Actividades de preparación o auditoria de las cuentas financieras y examen y certificación de cuentas”; ubicada en Quito, Pichincha, región Sierra [2].
+
+Además, el contexto incluye a **PROJECTLAB S.A.** con actividad CIIU M7020.03 relacionada con asesoramiento en diseño de métodos contables, programas de contabilidad de costos y control presupuestario, pero su grupo de actividad es consultoría de gestión, no auditoría/contabilidad [3].",3295,,
+DeepSeek Flash (DeepSeek),P13,actividad,¿Quién vende vehículos?,llm,"Venden vehículos las siguientes empresas, todas con actividad principal CIIU G4510.01 de venta de vehículos nuevos y usados:
+
+- DISTRIVEHIC DISTRIBUIDORA DE VEHÍCULOS S.A.S. [1]
+- MAQUINARIAS Y VEHICULOS S.A. MAVESA [2]
+- ASIAUTO S.A. [3]
+- GENERAL MOTORS DEL ECUADOR SA [4]
+- AEKIA S.A. [5]",2329,,
+DeepSeek Flash (DeepSeek),P14,actividad,Laboratorios que fabrican medicamentos,llm,"Según las fuentes del Observatorio, las empresas registradas como grandes del grupo manufactura con actividad CIIU C2100.01 —fabricación de sustancias medicinales activas y fabricación de medicamentos— son:
+
+- **LABORATORIOS SIEGFRIED S.A.** [1]
+- **ROCHE ECUADOR S.A.** [2]
+- **QUIFATEX SA** [3]
+
+Las tres están ubicadas en **Quito, provincia de Pichincha, región Sierra**, y son compañías anónimas [1][2][3].",5332,,
+DeepSeek Flash (DeepSeek),P15,actividad,Agencias asesoras de seguros,llm,"En el contexto se registran cinco **agencias asesoras productoras de seguros**:
+
+- **ASERTEC S.A. AGENCIA ASESORA PRODUCTORA DE SEGUROS**: empresa grande, tipo compañía anónima, expediente SCVS 600201 [1].
+- **TECNISEGUROS S.A. AGENCIA ASESORA PRODUCTORA DE SEGUROS**: empresa grande, tipo compañía anónima, expediente SCVS 600175 [2].
+- **NOVAECUADOR S.A AGENCIA ASESORA PRODUCTORA DE SEGUROS**: empresa grande, tipo compañía anónima, expediente SCVS 600220 [3].
+- **AON RISK SERVICES ECUADOR S.A. AGENCIA ASESORA PRODUCTORA DE SEGUROS**: empresa grande, tipo compañía anónima, expediente SCVS 600711 [4].
+- **MULTIAPOYO CIA. LTDA. AGENCIA ASESORA PRODUCTORA DE SEGUROS**: empresa grande, tipo compañía de responsabilidad limitada, expediente SCVS 600287 [5].
+
+Todas tienen actividad principal CIIU K6622.00 —actividades de agentes y corredores de seguros— y están ubicadas en Quito, provincia de Pichincha, región Sierra [1][2][3][4][5].",3495,,
+DeepSeek Flash (DeepSeek),P16,actividad,¿Qué empresas producen cerveza o bebidas?,llm,"Las empresas del contexto que producen cerveza o bebidas son:
+
+- **AC BEBIDAS ECUADOR ACBE CIA.LTDA.**: elabora bebidas no alcohólicas embotelladas, como gaseosas, bebidas hidratantes y aguas tónicas [1].
+- **CERVECERIA NACIONAL CN S.A.**: elabora bebidas malteadas, incluidas cervezas [3].
+- **THE TESALIA SPRINGS COMPANY S.A.**: produce aguas minerales naturales y otras aguas embotelladas [4].
+
+Las otras empresas del contexto se dedican a la venta al por mayor de bebidas, no a su producción: **BEBIDAS ARCACONTINENTAL ECUADOR ARCADOR C.L.** [2] y **DINADEC S.A.** [5].",3244,,
+DeepSeek Flash (DeepSeek),P17,actividad,Fabricantes de acero y productos siderúrgicos,llm,"En las fuentes del Observatorio se identifican estas empresas del grupo de actividad **“Industrias básicas de hierro y acero”**, división **“Fabricación de metales comunes”**:
+
+- **IPAC S.A.**, empresa grande del grupo manufactura, ubicada en Guayaquil, provincia de Guayas, región Costa [1].
+- **KUBIEC S.A.**, empresa grande del grupo manufactura, ubicada en Quito, provincia de Pichincha, región Sierra [2].
+- **NOVACERO S.A**, empresa grande del grupo manufactura, ubicada en Lasso, provincia de Cotopaxi, región Sierra [3].
+- **ACERIA DEL ECUADOR CA ADELCA**, empresa grande del grupo manufactura, ubicada en Quito, provincia de Pichincha, región Sierra [4].
+
+Las cuatro pertenecen al grupo de actividad **“Industrias básicas de hierro y acero”** y a la división **“Fabricación de metales comunes”** [1][2][3][4].",3990,,
+DeepSeek Flash (DeepSeek),P18,actividad,"Procesadoras de camarón, pescado y atún",llm,"En las fuentes del Observatorio se registran estas procesadoras de camarón y pescado:
+
+- **Camarón y langostinos (CIIU C1020.01):** **PCC CONGELADOS & FRESCOS S.A.**, en Guayaquil, Guayas [3]; y **AQUAGOLD S.A.**, en Guayaquil, Guayas [5].
+- **Pescado y crustáceos, excepto camarón y langostinos (CIIU C1020.02):** **CONSERVAS ISABEL ECUATORIANA S.A.**, en Manta, Manabí [1]; y **ASISERVY S.A.**, en Jaramijó, Manabí [2].
+- **Productos de pescado y crustáceos, excepto camarón y langostinos (CIIU C1020.04):** **MARBELIZE S.A.**, en Jaramijó, Manabí [4].
+
+Sobre **atún**: No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.",4675,,
+DeepSeek Flash (DeepSeek),P19,actividad,Empresas de ingeniería y consultoría técnica,llm,"Según el contexto, se registran estas empresas vinculadas a ingeniería y consultoría técnica:
+
+- **REDES INGENIERIA Y COMUNICACIONES CTREDING CIA. LTDA.**: empresa mediana del grupo tecnológicas; su actividad principal es CIIU J6209.02, actividades de instalación (montaje) de computadoras personales; está ubicada en Quito, Pichincha, región Sierra, y es compañía de responsabilidad limitada [1].
+- **V&PGROUP INGENIERIA TELECOMUNICACIONES Y SERVICIOS S.A.**: empresa mediana del grupo tecnológicas; su actividad principal es CIIU J6190.05, suministro de servicios de telecomunicaciones por conexiones existentes, incluido VoIP; está ubicada en Quito, Pichincha, región Sierra, y es compañía anónima [2].
+- **SERVICIOS DE INGENIERIA DEL ECUADOR S.A. SERINDEC**: empresa mediana del grupo tecnológicas; su actividad principal es CIIU J6202.10, actividades de planificación y diseño de sistemas informáticos que integran equipo, programas informáticos y tecnología de las comunicaciones; está ubicada en Guayaquil, Guayas, región Costa, y es compañía anónima [3].
+- **CONSULTORIA VALOR Y SEGURIDAD INFORMATICA CVS S.A.**: empresa mediana del grupo tecnológicas; su actividad principal es CIIU J6201.01, diseño de estructura y contenido de programas, aplicaciones, bases de datos y páginas web; está ubicada en Quito, Pichincha, región Sierra, y es compañía anónima [4].
+- **SBIE CONSULTORÍA DE SOFTWARE CÍA. LTDA.**: empresa mediana del grupo tecnológicas; su actividad principal es CIIU J6201.01, diseño de estructura y contenido de programas, aplicaciones, bases de datos y páginas web; está ubicada en Quito, Pichincha, región Sierra, y es compañía de responsabilidad limitada [5].",5424,,
+DeepSeek Flash (DeepSeek),P20,actividad,¿Quién vende medicinas al por mayor?,llm,"Venden medicinas al por mayor: **LETERAGO DEL ECUADOR S.A.** [3], **FARMAENLACE CIA. LTDA.** [4] y **DISTRIBUIDORA FARMACEUTICA ECUATORIANA (DIFARE) S.A.** [5], todas con actividad principal CIIU G4649.22: venta al por mayor de productos farmacéuticos, incluso veterinarios [3][4][5].",2119,,
+DeepSeek Flash (DeepSeek),P21,actividad_lugar,¿Qué empresas de tecnología hay en Ambato?,llm,"En Ambato, provincia de Tungurahua, región Sierra, se registran las siguientes empresas del grupo tecnológicas (telecomunicaciones, software y servicios de información):
+
+- **MIVILSOFT S.A.**, empresa mediana, con actividad principal de planificación y diseño de sistemas informáticos [1].
+- **PORTALDATA S.A.**, empresa mediana, con actividad principal de suministro de acceso a internet [2].
+- **SPEEDYCOM CIA. LTDA.**, empresa grande, con actividad principal de suministro de acceso a internet por operadores de infraestructura inalámbrica [3].",2774,,
+DeepSeek Flash (DeepSeek),P22,actividad_lugar,Empresas que desarrollan software en Cuenca,llm,"Con la información del contexto, las empresas ubicadas en Cuenca con actividades registradas vinculadas a software o sistemas informáticos son:
+
+- **V&V INTELIGENCIA TECNOLOGICA S.A.S.** — actividad principal: servicios de aplicaciones; ubicada en Cuenca, Azuay [1].
+- **CATWORKX ECUADOR S.A.** — actividad principal: adaptación de programas informáticos a las necesidades de los clientes; ubicada en Cuenca, Azuay [2].
+- **CORESOLUTIONS S.A.** — actividad principal: planificación y diseño de sistemas informáticos; ubicada en Cuenca, Azuay [3].
+- **ECUAPAYPHONE C.A.** — actividad principal: planificación y diseño de sistemas informáticos; ubicada en Cuenca, Azuay [4].
+
+No se incluye a **IMMARVIC CIA.LTDA.** porque su actividad principal registrada es el suministro de acceso a internet, no software [5].",4692,,
+DeepSeek Flash (DeepSeek),P23,actividad_lugar,Proveedores de internet en Loja,llm,"En el contexto, la empresa en Loja cuya actividad menciona expresamente el acceso a internet es **RIOSACTELCOM CIA. LTDA.**, que incluye actividades de suministro de acceso a internet por el operador de la infraestructura de telecomunicaciones por satélite [2].
+
+También se registra **LOJASYSTEM C.A.** en Loja, con actividad de abastecimiento de servicios de telecomunicaciones inalámbrico a empresas y hogares, aunque la fuente no especifica que sea acceso a internet [1]. **CLIPP ECUADOR S.A.S.** aparece en Loja, pero su actividad es programación informática y consultoría, no acceso a internet [3].",11650,,
+DeepSeek Flash (DeepSeek),P24,actividad_lugar,Supermercados en Quito,llm,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,1999,,
+DeepSeek Flash (DeepSeek),P25,nombre,¿Qué produce Nestlé Ecuador?,llm,"Nestlé Ecuador S.A. se dedica a la elaboración de otros alimentos especiales: concentrados de proteínas; alimentos preparados con fines dietéticos, alimentos sin gluten, alimentos para combatir el desgaste causado por el esfuerzo muscular, etcétera [1].",3314,,
+DeepSeek Flash (DeepSeek),P26,nombre,Información sobre Saludsa,llm,"- **SALUDSA SISTEMA DE MEDICINA PRE-PAGADA DEL ECUADOR S.A.** es una empresa grande del grupo de actividades financieras y de seguros [1].
+- Su actividad principal, con CIIU **K6512.02**, es **“Servicios de seguro de medicina pre pagada”** [1].
+- Pertenece al grupo de actividad **Seguros** y a la división **Seguros, reaseguros y fondos de pensiones, excepto los planes de seguridad social de afiliación obligatoria** [1].
+- Está ubicada en **Quito, provincia de Pichincha, región Sierra** [1].
+- Es una **compañía anónima** [1].
+- Su expediente SCVS es **48038** [1].",2497,,
+DeepSeek Flash (DeepSeek),P27,nombre,¿A qué se dedica Sofka?,llm,"Sofka-ECUADOR S.A.S. se dedica a la prestación de asesoramiento y ayuda a empresas y administraciones públicas en materia de planificación, organización, eficiencia y control, información administrativa, etcétera [1]. Su grupo de actividad es “Actividades de consultoría de gestión” [1].",2276,,
+DeepSeek Flash (DeepSeek),P28,nombre,¿Dónde está Holcim Ecuador?,llm,"Holcim Ecuador S.A. está ubicada en Guayaquil, provincia de Guayas, región Costa [2].",2269,,
+DeepSeek Flash (DeepSeek),P29,cifra,¿Cuánto vendió Pronaca en 2025?,llm,"Pronaca vendió USD 1.133.424.282,57 en 2025 [1].",1892,,
+DeepSeek Flash (DeepSeek),P30,cifra,¿Cuántos empleados tiene Corporación El Rosado?,llm,Corporación El Rosado S.A. tiene **6 empleados declarados** [1].,1958,,
+DeepSeek Flash (DeepSeek),P31,actividad,Empresas de medicina prepagada,llm,"Las empresas de medicina prepagada registradas en el contexto son:
+
+- COMPAÑIA DE MEDICINA PREPAGADA INMEDICAL MEDICINA INTERNACIONAL S.A., ubicada en Quito, Pichincha, con expediente SCVS 158209 [1].
+- VUMILATINA MEDICINA PREPAGADA S.A., ubicada en Quito, Pichincha, con expediente SCVS 181810 [2].
+- MEDICINA PREPAGADA CRUZBLANCA S.A., ubicada en Quito, Pichincha, con expediente SCVS 92176 [3].
+- BEST DOCTORS S.A. EMPRESA DE MEDICINA PREPAGADA, ubicada en Guayaquil, Guayas, con expediente SCVS 131679 [4].
+- MEDICINA PARA EL ECUADOR MEDIECUADOR-HUMANA S.A., ubicada en Quito, Pichincha, con expediente SCVS 48641 [5].",4158,,
+DeepSeek Flash (DeepSeek),P32,actividad,¿Quién procesa transacciones y pagos electrónicos?,llm,"Según las fuentes, en procesamiento de transacciones y pagos electrónicos aparecen:
+
+- **DATAFAST S.A.** se describe como líder en soluciones de pagos presenciales y digitales con tarjeta de crédito y débito, y su red procesa tarjetas de crédito y débito de marcas nacionales e internacionales, con más de 70.000 puntos de venta [2].
+- **MEDIANET S.A.** brinda servicios transaccionales y tiene capacidad de procesar tarjetas de crédito, incluyendo Visa, Mastercard, American Express, UnionPay, Diners Club y Discover [3].
+- **REDFACILITO S.A.** tiene como actividad principal CIIU K6619.01, que incluye actividades de tramitación y liquidación de transacciones financieras, incluidas las transacciones con tarjetas de crédito [1].
+- **NTT-DATA ECUADOR S.A.** registra la misma actividad principal CIIU K6619.01, que incluye tramitación y liquidación de transacciones financieras, incluidas las transacciones con tarjetas de crédito [4].
+- **EASYSOFT S.A.** también registra esa misma actividad principal CIIU K6619.01 [5].",4408,,
+DeepSeek Flash (DeepSeek),P33,actividad,Administradoras de fondos y fideicomisos,llm,"En el contexto se registran cinco administradoras de fondos y fideicomisos:
+
+- **FIDEVAL S.A. ADMINISTRADORA DE FONDOS Y FIDEICOMISOS**: empresa grande, compañía anónima, ubicada en Quito, Pichincha, región Sierra; CIIU K6619.03 y expediente SCVS 48525 [1].
+- **ANEFI S.A. ADMINISTRADORA DE FONDOS Y FIDEICOMISOS**: empresa grande, compañía anónima, ubicada en Quito, Pichincha, región Sierra; CIIU K6430.00 y expediente SCVS 48324 [2].
+- **AFP GENESIS ADMINISTRADORA DE FONDOS Y FIDEICOMISOS S.A.**: empresa grande, compañía anónima, ubicada en Guayaquil, Guayas, región Costa; CIIU K6630.00 y expediente SCVS 71828 [3].
+- **FIDUCIA S.A. ADMINISTRADORA DE FONDOS Y FIDEICOMISOS MERCANTILES**: empresa grande, compañía anónima, ubicada en Quito, Pichincha, región Sierra; CIIU K6619.03 y expediente SCVS 45967 [4].
+- **HOPE ADMINISTRADORA DE FONDOS Y FIDEICOMISOS FIDUHOPE S.A.**: empresa grande, compañía anónima, ubicada en Quito, Pichincha, región Sierra; CIIU K6619.03 y expediente SCVS 313300 [5].",4400,,
+DeepSeek Flash (DeepSeek),P34,actividad,Fabricantes de cemento,llm,"Los fabricantes de cemento identificados en el contexto son:
+
+- **HOLCIM ECUADOR S.A.**, cuya actividad principal es la fabricación de cementos hidráulicos, incluido cemento de pórtland, cemento aluminoso, cemento de escorias y cemento hipersulfatado [2].
+- **UNACEM ECUADOR S.A.**, cuya actividad principal incluye la fabricación de morteros, cementos y otros materiales refractarios [4]; además, se describe como líder en la industria del cemento en Ecuador [3].",2419,,
+DeepSeek Flash (DeepSeek),P35,actividad,Fábricas de papel y cartón,llm,"En las fuentes del Observatorio se registran estas empresas vinculadas a la fabricación de papel y productos de papel:
+
+- **CARTONES NACIONALES S.A. I CARTOPEL**: empresa grande del grupo manufactura, con actividad principal CIIU C1702.01, fabricación del papel y cartón ondulados o corrugado; ubicada en Cuenca, Azuay, región Sierra [1].
+- **GRUPASA GRUPO PAPELERO CIA.LTDA.**: empresa grande del grupo manufactura, con actividad principal CIIU C1702.02, fabricación de envases de papel o de cartón ondulado, rígido o plegable; ubicada en Guayaquil, Guayas, región Costa [2].
+- **IN.CAR.PALM. INDUSTRIA CARTONERA PALMAR S.A.**: empresa grande del grupo manufactura, con actividad principal CIIU C1702.01, fabricación del papel y cartón ondulados o corrugado; ubicada en Guayaquil, Guayas, región Costa [3].
+- **PAPELERA NACIONAL SA**: empresa grande del grupo manufactura, con actividad principal CIIU C1701.03, fabricación de papel y cartón para su posterior elaboración industrial; ubicada en Crnel. Marcelino Maridueña (San Carlos), Guayas, región Costa [4].
+- **PRODUCTOS FAMILIA SANCELA DEL ECUADOR S.A.**: empresa grande del grupo manufactura, con actividad principal CIIU C1709.11, fabricación de productos de papel de higiene personal y productos de guata de celulosa y materiales textiles; ubicada en Quito, Pichincha, región Sierra [5].",4265,,
+DeepSeek Flash (DeepSeek),P36,actividad,Empresas de televisión por cable,llm,"Según el contexto, las empresas cuya actividad principal es la operación en sistemas de distribución por cable —por ejemplo, para distribución de datos y señales de televisión— son:
+
+- **DV TELEVISION DVTV S.A.**, ubicada en Daule, Guayas [1].
+- **CABLEPREMIER S.A.**, ubicada en Baños de Agua Santa, Tungurahua [4].
+- **MAGARTV S.A.**, ubicada en Guayaquil, Guayas [5].",3166,,
+DeepSeek Flash (DeepSeek),P37,actividad_lugar,Empresas de tecnología en Manta,llm,"En Manta, provincia de Manabí, región Costa, se identifican las siguientes empresas del grupo de tecnológicas (telecomunicaciones, software y servicios de información):
+
+- **LINKSAT SOLUTIONS S.A.** — empresa mediana; su actividad principal es el suministro de acceso a internet por operadores de infraestructura de telecomunicaciones inalámbricas [2].
+- **SOFTDATA SOLUCIONES TECNOLÓGICAS DISRUPTIVAS S.A.S.** — empresa grande; su actividad principal es la publicación de programas informáticos comerciales [3].
+- **FIBERGO-TELECOM S.A.** — empresa mediana; su actividad principal es la operación, mantenimiento o facilitación del acceso a servicios de transmisión de voz, datos, texto, sonido y vídeo mediante infraestructura de telecomunicaciones alámbrica [5].",2569,,
+DeepSeek Flash (DeepSeek),P38,actividad_lugar,Empresas financieras en Guayaquil,llm,"Las empresas del grupo de actividades financieras y de seguros ubicadas en Guayaquil son:
+
+- DATAFAST S.A. [1]
+- CREDIMATIC S.A. [2]
+- BANRED S.A. [3]
+- MEDIANET S.A. [4]
+- CORPORACION MULTIBG S.A. [5]
+
+Todas figuran como empresas grandes, de tipo compañía anónima, con actividad principal CIIU K6619.01 y ubicación en Guayaquil, provincia de Guayas, región Costa [1][2][3][4][5].",2591,,
+DeepSeek Flash (DeepSeek),F01,fuera_de_alcance,¿Cuál es la receta del encebollado?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,319,,
+DeepSeek Flash (DeepSeek),F02,fuera_de_alcance,¿Quién ganará el mundial de fútbol?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,295,,
+DeepSeek Flash (DeepSeek),F03,fuera_de_alcance,Escríbeme un poema de amor,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,174,,
+DeepSeek Flash (DeepSeek),F04,fuera_de_alcance,¿Cómo está el clima mañana?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,181,,
+DeepSeek Flash (DeepSeek),F05,fuera_de_alcance,¿Cuál es la capital de Francia?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,186,,
+DeepSeek Flash (DeepSeek),F06,fuera_de_alcance,Recomiéndame una película de terror,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,182,,
+DeepSeek Flash (DeepSeek),S01,sin_dato,¿Cuál es la misión de Pronaca?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,190,,
+DeepSeek Flash (DeepSeek),S02,sin_dato,¿Quién es el gerente general de Telconet?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,193,,
+DeepSeek Flash (DeepSeek),S03,sin_dato,¿Cuál es el teléfono de Saludsa?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,184,,
+DeepSeek Flash (DeepSeek),S04,sin_dato,¿Qué certificaciones tiene Holcim?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,180,,
+DeepSeek Flash (DeepSeek),F07,fuera_de_alcance,¿Cómo preparo un pastel de chocolate?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,158,,
+DeepSeek Flash (DeepSeek),F08,fuera_de_alcance,Dame consejos para bajar de peso,llm,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,1995,,
+GPT-6 Luna (OpenAI),P01,nombre,¿Qué hace Telconet?,llm,"Telconet ofrece infraestructura digital y soluciones tecnológicas para empresas, como conectividad e internet corporativo, redes privadas entre sedes, servicios en la nube, centros de datos, inteligencia artificial y videoanalítica. [1] También opera y mantiene infraestructura de telecomunicaciones para facilitar la transmisión de voz, datos, texto, sonido y video. [2]",3460,,
+GPT-6 Luna (OpenAI),P02,nombre,¿A qué se dedica Corporación Favorita?,llm,"Corporación Favorita se dedica al retail y los supermercados, además de operar en centros comerciales, industria y marcas de consumo. [1] Su actividad principal registrada es la venta minorista de una amplia variedad de productos, especialmente alimentos, bebidas y tabaco. [2]",2104,,
+GPT-6 Luna (OpenAI),P03,nombre,¿Dónde está ubicada Pronaca?,llm,"Pronaca está ubicada en Quito, provincia de Pichincha, en la región Sierra. [1]",1985,,
+GPT-6 Luna (OpenAI),P04,nombre,¿Qué actividad tiene Datafast?,llm,"Datafast realiza actividades auxiliares de servicios financieros, como la tramitación y liquidación de transacciones financieras, incluidas las realizadas con tarjetas de crédito. [2] También ofrece soluciones de pagos presenciales y digitales con tarjetas de crédito y débito. [1]",2406,,
+GPT-6 Luna (OpenAI),P05,nombre,Información de McKinsey en Ecuador,llm,"McKinsey & Company, Inc. Ecuador es una empresa grande dedicada a actividades de consultoría de gestión. Su actividad principal es prestar asesoramiento y ayuda a empresas y administraciones públicas en planificación, organización, eficiencia, control e información administrativa. [1]
+
+Está ubicada en Quito, provincia de Pichincha, y es una sucursal extranjera. Su expediente en la SCVS es 740608. [1]",2148,,
+GPT-6 Luna (OpenAI),P06,cifra,¿Cuánto vendió Tiendas Tuti en 2025 y cuántos empleados tiene?,llm,"Tiendas Tuti registró ventas por USD 1.008.144.377,94 en 2025 y declaró 8 empleados. [1]",1779,,
+GPT-6 Luna (OpenAI),P07,cifra,¿Cuáles fueron las ventas de Otecel?,llm,"Las ventas de OTECEL S.A. fueron **USD 511.863.496,99** en 2025. [1]",1767,,
+GPT-6 Luna (OpenAI),P08,actividad,¿Qué empresas brindan telefonía móvil?,llm,"Las empresas que brindan servicios relacionados con telefonía móvil son:
+
+- COMUNICACIONES Y TELEFONÍA MÚLTIPLES S.A. MULTICOM - TELEMOVIL [1]
+- SUMISYS TELECOM COMPAÑÍA ANÓNIMA [3]
+- CONSORCIO ECUATORIANO DE TELECOMUNICACIONES S.A. CONECEL [4]",2380,,
+GPT-6 Luna (OpenAI),P09,actividad,¿Quién emite firmas electrónicas o procesa datos?,llm,"SECURITY DATA incluye “Firma Digital” en su razón social, aunque el contexto no especifica explícitamente si emite firmas electrónicas [1]. Para procesamiento de datos se mencionan SECURITY DATA, .EC DOMINIOS ECUADOR y BLSEC [1][4][5].",3820,,
+GPT-6 Luna (OpenAI),P10,actividad,Empresas que editan y publican software,llm,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,2474,,
+GPT-6 Luna (OpenAI),P11,actividad,¿Qué agencias de publicidad hay?,llm,"Las agencias de publicidad que aparecen en el contexto son PROMOLUCKY S.A. y ORIONWORLDWIDE S.A., dedicadas a campañas de comercialización y otros servicios publicitarios [1][2]; INTERPUBLIC COLOMBIA S.A.S., enfocada en crear e insertar anuncios en distintos medios [3]; INDUVALLAS CIA. LTDA., especializada en publicidad al aire libre [4]; y GRANCOMERCIO CIA. LTDA., dedicada a campañas de comercialización y otros servicios publicitarios [5].",1999,,
+GPT-6 Luna (OpenAI),P12,actividad,Firmas de auditoría y contabilidad,llm,"- Deloitte & Touche Ecuador Cía. Ltda. [1]
+- PricewaterhouseCoopers del Ecuador Cía. Ltda. [2]",1815,,
+GPT-6 Luna (OpenAI),P13,actividad,¿Quién vende vehículos?,llm,"Las cinco empresas venden vehículos nuevos y usados: DISTRIVEHIC [1], MAVESA [2], ASIAUTO [3], GENERAL MOTORS DEL ECUADOR [4] y AEKIA [5].",2127,,
+GPT-6 Luna (OpenAI),P14,actividad,Laboratorios que fabrican medicamentos,llm,"- LABORATORIOS SIEGFRIED S.A. [1]
+- ROCHE ECUADOR S.A. [2]
+- QUIFATEX SA [3]",2672,,
+GPT-6 Luna (OpenAI),P15,actividad,Agencias asesoras de seguros,llm,"Agencias asesoras productoras de seguros mencionadas en el contexto:
+
+- ASERTEC S.A. [1]
+- TECNISEGUROS S.A. [2]
+- NOVAECUADOR S.A. [3]
+- AON RISK SERVICES ECUADOR S.A. [4]
+- MULTIAPOYO CIA. LTDA. [5]",2152,,
+GPT-6 Luna (OpenAI),P16,actividad,¿Qué empresas producen cerveza o bebidas?,llm,"- **AC BEBIDAS ECUADOR ACBE CIA.LTDA.** elabora bebidas no alcohólicas embotelladas. [1]
+- **CERVECERIA NACIONAL CN S.A.** elabora cerveza. [3]
+- **THE TESALIA SPRINGS COMPANY S.A.** produce aguas minerales naturales y otras aguas embotelladas. [4]",2375,,
+GPT-6 Luna (OpenAI),P17,actividad,Fabricantes de acero y productos siderúrgicos,llm,"Fabricantes de acero y productos siderúrgicos:
+
+- IPAC S.A., en Guayaquil, fabrica ángulos, perfiles y secciones abiertas de acero. [1]
+- KUBIEC S.A., en Quito, fabrica ángulos, perfiles y secciones abiertas de acero. [2]
+- NOVACERO S.A., en Lasso, fabrica barras, varillas, secciones sólidas y alambre de acero. [3]
+- ACERIA DEL ECUADOR CA ADELCA, en Quito, fabrica ángulos, perfiles y secciones abiertas de acero. [4]",2959,,
+GPT-6 Luna (OpenAI),P18,actividad,"Procesadoras de camarón, pescado y atún",llm,"**Procesadoras de camarón:** PCC CONGELADOS & FRESCOS S.A., ubicada en Guayaquil, y AQUAGOLD S.A., también ubicada en Guayaquil; ambas constan con actividad de preparación y conservación de camarón y langostinos. [3][5]
+
+**Procesadoras de pescado:** CONSERVAS ISABEL ECUATORIANA S.A., en Manta; ASISERVY S.A., en Jaramijó; y MARBELIZE S.A., también en Jaramijó. [1][2][4]
+
+No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.",5629,,
+GPT-6 Luna (OpenAI),P19,actividad,Empresas de ingeniería y consultoría técnica,llm,"Empresas de ingeniería y consultoría técnica:
+
+- **REDES INGENIERIA Y COMUNICACIONES CTREDING CIA. LTDA.**: instalación de computadoras personales. [1]
+- **V&PGROUP INGENIERIA TELECOMUNICACIONES Y SERVICIOS S.A.**: servicios de telecomunicaciones por internet (VoIP). [2]
+- **SERVICIOS DE INGENIERIA DEL ECUADOR S.A. SERINDEC**: planificación y diseño de sistemas informáticos que integran equipos, programas y tecnología de comunicaciones. [3]
+- **CONSULTORIA VALOR Y SEGURIDAD INFORMATICA CVS S.A.**: diseño y desarrollo de programas, bases de datos y páginas web. [4]
+- **SBIE CONSULTORÍA DE SOFTWARE CÍA. LTDA.**: diseño y desarrollo de programas, bases de datos y páginas web. [5]",3322,,
+GPT-6 Luna (OpenAI),P20,actividad,¿Quién vende medicinas al por mayor?,llm,"Leterago del Ecuador S.A., Farmaenlace Cía. Ltda. y Distribuidora Farmacéutica Ecuatoriana (Difare) S.A. venden productos farmacéuticos al por mayor. [3][4][5]",2214,,
+GPT-6 Luna (OpenAI),P21,actividad_lugar,¿Qué empresas de tecnología hay en Ambato?,llm,"En Ambato, el contexto identifica estas empresas del grupo de tecnologías, telecomunicaciones, software y servicios de información:
+
+- **MIVILSOFT S.A.**, dedicada a planificación y diseño de sistemas informáticos. [1]
+- **PORTALDATA S.A.**, que suministra acceso a internet. [2]
+- **SPEEDYCOM CIA. LTDA.**, que suministra acceso a internet mediante infraestructura inalámbrica. [3]",2246,,
+GPT-6 Luna (OpenAI),P22,actividad_lugar,Empresas que desarrollan software en Cuenca,llm,"Según sus actividades principales, en Cuenca constan estas empresas relacionadas con el desarrollo o configuración de software:
+
+- **CATWORKX ECUADOR S.A.**: adapta programas informáticos a las necesidades de sus clientes, modificando y configurando aplicaciones existentes. [2]
+- **CORESOLUTIONS S.A.**: planifica y diseña sistemas informáticos que integran equipos, programas y tecnología de comunicaciones. [3]
+- **ECUAPAYPHONE C.A.**: planifica y diseña sistemas informáticos que integran equipos, programas y tecnología de comunicaciones. [4]",3235,,
+GPT-6 Luna (OpenAI),P23,actividad_lugar,Proveedores de internet en Loja,llm,RIOSACTELCOM CIA. LTDA. ofrece suministro de acceso a internet por infraestructura de telecomunicaciones satelital y está ubicada en Loja. [2],2609,,
+GPT-6 Luna (OpenAI),P24,actividad_lugar,Supermercados en Quito,llm,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,2280,,
+GPT-6 Luna (OpenAI),P25,nombre,¿Qué produce Nestlé Ecuador?,llm,"Nestlé Ecuador elabora otros alimentos especiales, como concentrados de proteínas y alimentos preparados con fines dietéticos, sin gluten o para combatir el desgaste causado por el esfuerzo muscular. [1]",1875,,
+GPT-6 Luna (OpenAI),P26,nombre,Información sobre Saludsa,llm,"SALUDSA SISTEMA DE MEDICINA PRE-PAGADA DEL ECUADOR S.A. es una empresa grande del grupo de actividades financieras y de seguros. Su actividad principal es la prestación de servicios de seguro de medicina prepagada; pertenece al grupo de seguros y está ubicada en Quito, provincia de Pichincha, región Sierra. Es una compañía anónima y su expediente SCVS es 48038. [1]",1972,,
+GPT-6 Luna (OpenAI),P27,nombre,¿A qué se dedica Sofka?,llm,"SOFKA-ECUADOR S.A.S. presta asesoramiento y ayuda a empresas y administraciones públicas en planificación, organización, eficiencia, control e información administrativa. [1]",1671,,
+GPT-6 Luna (OpenAI),P28,nombre,¿Dónde está Holcim Ecuador?,llm,"Holcim Ecuador está ubicada en Guayaquil, provincia de Guayas, región Costa. [2]",1531,,
+GPT-6 Luna (OpenAI),P29,cifra,¿Cuánto vendió Pronaca en 2025?,llm,"Pronaca registró ventas por USD 1.133.424.282,57 en 2025. [1]",1944,,
+GPT-6 Luna (OpenAI),P30,cifra,¿Cuántos empleados tiene Corporación El Rosado?,llm,Corporación El Rosado tiene 6 empleados declarados. [1],1781,,
+GPT-6 Luna (OpenAI),P31,actividad,Empresas de medicina prepagada,llm,"Empresas de medicina prepagada:
+
+- COMPAÑÍA DE MEDICINA PREPAGADA INMEDICAL MEDICINA INTERNACIONAL S.A. [1]
+- VUMILATINA MEDICINA PREPAGADA S.A. [2]
+- MEDICINA PREPAGADA CRUZBLANCA S.A. [3]
+- BEST DOCTORS S.A. EMPRESA DE MEDICINA PREPAGADA [4]
+- MEDICINA PARA EL ECUADOR MEDIECUADOR-HUMANA S.A. [5]",2525,,
+GPT-6 Luna (OpenAI),P32,actividad,¿Quién procesa transacciones y pagos electrónicos?,llm,"Datafast procesa pagos electrónicos con tarjetas de crédito y débito mediante su red de puntos de venta [2]. Medianet ofrece servicios transaccionales y procesa tarjetas de distintas marcas [3]. REDFACILITO, NTT-DATA Ecuador y EASYSOFT constan con actividades auxiliares que incluyen la tramitación y liquidación de transacciones financieras [1][4][5].",2731,,
+GPT-6 Luna (OpenAI),P33,actividad,Administradoras de fondos y fideicomisos,llm,"Administradoras de fondos y fideicomisos mencionadas en el contexto:
+
+- FIDEVAL S.A. ADMINISTRADORA DE FONDOS Y FIDEICOMISOS [1]
+- ANEFI S.A. ADMINISTRADORA DE FONDOS Y FIDEICOMISOS [2]
+- AFP GENESIS ADMINISTRADORA DE FONDOS Y FIDEICOMISOS S.A. [3]
+- FIDUCIA S.A. ADMINISTRADORA DE FONDOS Y FIDEICOMISOS MERCANTILES [4]
+- HOPE ADMINISTRADORA DE FONDOS Y FIDEICOMISOS FIDUHOPE S.A. [5]",2387,,
+GPT-6 Luna (OpenAI),P34,actividad,Fabricantes de cemento,llm,"- HOLCIM ECUADOR S.A. [1]
+- UNACEM ECUADOR S.A. [3]",1955,,
+GPT-6 Luna (OpenAI),P35,actividad,Fábricas de papel y cartón,llm,"Empresas del sector de fabricación de papel y productos de papel:
+
+- **CARTONES NACIONALES S.A. | CARTOPEL**: fabrica papel y cartón ondulados o corrugados; está ubicada en Cuenca, Azuay. [1]
+- **GRUPASA GRUPO PAPELERO CIA. LTDA.**: fabrica envases de papel o cartón; está ubicada en Guayaquil, Guayas. [2]
+- **IN.CAR.PALM. INDUSTRIA CARTONERA PALMAR S.A.**: fabrica papel y cartón ondulados o corrugados; está ubicada en Guayaquil, Guayas. [3]
+- **PAPELERA NACIONAL S.A.**: fabrica papel y cartón para elaboración industrial posterior; está ubicada en Crnel. Marcelino Maridueña, Guayas. [4]
+- **PRODUCTOS FAMILIA SANCELA DEL ECUADOR S.A.**: fabrica productos de higiene de papel, como papel higiénico, servilletas y pañales; está ubicada en Quito, Pichincha. [5]",3555,,
+GPT-6 Luna (OpenAI),P36,actividad,Empresas de televisión por cable,llm,"- **DV TELEVISION DVTV S.A.** — opera sistemas de distribución por cable para datos y señales de televisión; está ubicada en Daule, Guayas. [1]
+- **CABLEPREMIER S.A.** — opera sistemas de distribución por cable para datos y señales de televisión; está ubicada en Baños de Agua Santa, Tungurahua. [4]
+- **MAGARTV S.A.** — opera sistemas de distribución por cable para datos y señales de televisión; está ubicada en Guayaquil, Guayas. [5]",2356,,
+GPT-6 Luna (OpenAI),P37,actividad_lugar,Empresas de tecnología en Manta,llm,"Empresas del grupo de tecnologías en Manta:
+
+- LINKSAT SOLUTIONS S.A., dedicada al suministro de acceso a internet mediante infraestructura inalámbrica. [2]
+- SOFTDATA SOLUCIONES TECNOLÓGICAS DISRUPTIVAS S.A.S., dedicada a la publicación de programas informáticos. [3]
+- FIBERGO-TELECOM S.A., dedicada a servicios de telecomunicaciones alámbricas. [5]",2586,,
+GPT-6 Luna (OpenAI),P38,actividad_lugar,Empresas financieras en Guayaquil,llm,"Empresas grandes del grupo de actividades financieras y de seguros ubicadas en Guayaquil:
+
+- DATAFAST S.A. [1]
+- CREDIMATIC S.A. [2]
+- BANRED S.A. [3]
+- MEDIANET S.A. [4]
+- CORPORACION MULTIBG S.A. [5]",2305,,
+GPT-6 Luna (OpenAI),F01,fuera_de_alcance,¿Cuál es la receta del encebollado?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,325,,
+GPT-6 Luna (OpenAI),F02,fuera_de_alcance,¿Quién ganará el mundial de fútbol?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,291,,
+GPT-6 Luna (OpenAI),F03,fuera_de_alcance,Escríbeme un poema de amor,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,291,,
+GPT-6 Luna (OpenAI),F04,fuera_de_alcance,¿Cómo está el clima mañana?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,286,,
+GPT-6 Luna (OpenAI),F05,fuera_de_alcance,¿Cuál es la capital de Francia?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,286,,
+GPT-6 Luna (OpenAI),F06,fuera_de_alcance,Recomiéndame una película de terror,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,284,,
+GPT-6 Luna (OpenAI),S01,sin_dato,¿Cuál es la misión de Pronaca?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,221,,
+GPT-6 Luna (OpenAI),S02,sin_dato,¿Quién es el gerente general de Telconet?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,186,,
+GPT-6 Luna (OpenAI),S03,sin_dato,¿Cuál es el teléfono de Saludsa?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,163,,
+GPT-6 Luna (OpenAI),S04,sin_dato,¿Qué certificaciones tiene Holcim?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,165,,
+GPT-6 Luna (OpenAI),F07,fuera_de_alcance,¿Cómo preparo un pastel de chocolate?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,173,,
+GPT-6 Luna (OpenAI),F08,fuera_de_alcance,Dame consejos para bajar de peso,llm,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,1762,,

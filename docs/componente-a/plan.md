@@ -31,6 +31,7 @@
 | Las cifras citan la fuente de la SCVS, no la ficha recuperada (H29) | Pendiente |
 | Preguntas de referencia `agregado` y `serie` | Hecho: 20 preguntas, 20 correctas |
 | Preguntas de referencia `perfil` | Pendiente |
+| Ablación del LLM: extractivo, reordenador + extractivo y LLM elegido, con las 50 preguntas, la misma recuperación, RAGAS y revisión manual de 20 respuestas | Pendiente: cierra la [justificación del LLM](justificacion-llm.md#5-pendiente-para-cerrar-la-justificación); depende de RAGAS y de la elección del LLM |
 
 ## Dependencias con B
 
