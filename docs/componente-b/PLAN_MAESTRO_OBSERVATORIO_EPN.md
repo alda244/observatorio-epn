@@ -436,17 +436,17 @@ Airflow/dbt antes de cualquier procesamiento local.
 | MB-18 | Almacenamiento duplicado retirado por bloques aprobados; fórmulas Python canónicas y Gold conservados; no se regeneró Plata | Defecto histórico de empleo en Plata requiere reparación en trabajo futuro con datos/versionado autorizados |
 | MB-19 | Identidad estable, contrato ranking conservado; `cifras_anuales` física preservada por compatibilidad A | Retiro futuro únicamente tras revisión contractual compartida |
 | MB-20 | Gold intacto:113 artefactos/30.144.987 filas lógicas y14.080 empresas; consolidated_model_verified tras cutover | No hay cargas pendientes; perfiles/CKAN/frontend y concurrencia quedan fuera de este cierre |
-| MB-21 | Perfil legacy existe; nuevo modelo/evidencia temporal pendiente | Después de identidad/modelo; cobertura objetivo toda la cohorte, sin scraping ahora |
-| MB-22 | Identidad web/dominios: código legacy, debilidades documentadas | Fixtures de falsos positivos, RUC/contexto y TTL antes de nuevas capturas |
-| MB-23 | Recolector legacy/reintentos presentes | Unificar política, límites y recuperación por recurso antes de campaña autorizada |
-| MB-24 | Extracción de texto/JSON-LD legacy presente | Listas/@graph, procedencia y fechas; no declarar calidad corporativa completa |
-| MB-25 | PDF/activos: capacidad legacy parcial | MIME, límites y derechos; nuevos logos/documentos requieren fase de enriquecimiento |
+| MB-21 | Piloto legacy (`pipeline/{profile,urls,web}.py`, `perfiles/`) retirado en la consolidación 2026-12; sin modelo/código propio todavía | Reimplementar desde cero sobre fuentes/procesamiento/publicación vigentes; cobertura objetivo toda la cohorte, sin scraping ahora |
+| MB-22 | Identidad web/dominios: código legacy retirado junto con el piloto | Diseñar de nuevo con fixtures de falsos positivos, RUC/contexto y TTL antes de nuevas capturas |
+| MB-23 | Recolector legacy (`pipeline/urls.py`) retirado | Diseñar de nuevo: unificar política, límites y recuperación por recurso antes de campaña autorizada |
+| MB-24 | Extracción de texto/JSON-LD legacy (`pipeline/web.py`) retirada | Diseñar de nuevo: listas/@graph, procedencia y fechas; no declarar calidad corporativa completa |
+| MB-25 | PDF/activos: capacidad legacy retirada junto con el piloto | Diseñar de nuevo: MIME, límites y derechos; nuevos logos/documentos requieren fase de enriquecimiento |
 | MB-26 | Evaluación de dominios pendiente | Muestra explícita por categoría como evaluación; no restringe recuperación financiera |
 | MB-27 | Campos institucionales completos no acreditados | Misión/visión/historia solo con evidencia; depende de 21/24/25/26 |
 | MB-28 | Campaña de perfiles nueva no ejecutada | Lotes/revisión y completitud por campo; depende de 23/27 y aprobación de scraping |
-| MB-29 | Backend de perfiles legacy parcial | Adaptación al modelo temporal y permisos tras 10/21/27; sin nueva API ahora |
+| MB-29 | Backend de perfiles legacy (`perfiles/load.py`) retirado junto con el piloto | Diseñar de nuevo tras 10/21/27; sin nueva API ahora |
 | MB-30 | IA de extracción: evaluación opcional pendiente | No dependencia de Gold ni requisito obligatorio; aprobar solo si mejora corpus verificable |
-| MB-31 | Expansión de perfiles: pendiente | Objetivo 14.080; medir lotes y límites después de 28/29; no tratar 500 como límite de datos |
+| MB-31 | Expansión de perfiles: pendiente, sin código base (piloto retirado) | Objetivo 14.080; medir lotes y límites después de 28/29; no tratar 500 como límite de datos |
 | MB-32 | REEM Plata/contratos y tests presentes | Conservar drift y duplicado previo; validar definiciones/población antes de agregado nacional |
 | MB-33 | REEM estadístico Gold ejecutado, validado y persistido; vista Gold presente | Exponer producto independiente con definiciones/unidades; no enlazar IDs anonimizados SCVS |
 | MB-34 | Establecimientos 2025 y tabulados preservados | Validar grano, cobertura y cambios DPA; extensión 2006–2011 separada |
@@ -2452,7 +2452,7 @@ Compose no carga seeds ni ejecuta migraciones como efecto implícito del arranqu
 
 Las rutas operativas comprobadas en `etl/src/etl/cli.py` son las transformaciones históricas completas de SCVS (estados financieros, rankings y atributos), INEC REEM (microdatos y tabulados), BCE y los pasos de cohorte/recuperación/auditoría/análisis/consolidación/Gold. `etl/src/etl/commands/gold.py` añade validación, planificación, carga PostgreSQL, dbt, activación y verificadores. Los comandos de fuente son de rango histórico fijo y eligen internamente ediciones disponibles; no aceptan actualmente filtros de año/edición. Los DAGs no anuncian filtros que la lógica ETL no aplica.
 
-No hay conectores de adquisición/updater verificados para SCVS, INEC o BCE; esos archivos deben ser provistos externamente en `ETL_DATOS_DIR`. Tampoco hay pipeline ENESEM, SRI, SERCOP, ARCOTEL, SEPS, Superintendencia de Bancos, CKAN o Company Profiles completo. No se registran DAGs para estas ausencias. Los comandos legacy de perfiles/web son parciales y cualquier captura requiere definición y aprobación de MB-21–31; no se agenda ni ejecuta scraping.
+No hay conectores de adquisición/updater verificados para SCVS, INEC o BCE; esos archivos deben ser provistos externamente en `ETL_DATOS_DIR`. Tampoco hay pipeline ENESEM, SRI, SERCOP, ARCOTEL, SEPS, Superintendencia de Bancos, CKAN o Company Profiles completo. No se registran DAGs para estas ausencias. El piloto legacy de perfiles/web fue retirado en la consolidación 2026-12 (sin código base propio); cualquier captura requiere diseño, definición y aprobación de MB-21–31 sobre la arquitectura vigente (fuentes/procesamiento/publicación); no se agenda ni ejecuta scraping.
 
 ### DAGs implementados
 
@@ -2478,9 +2478,9 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | Cohorte e identidad estable | `selection.py`, `recovery.py` | Sin DAG en esta fase | La elección de cohorte y recuperación precisan parámetros/rutas explícitos y una revisión de outputs/checkpoints; no se sobreescribe la cohorte actual automáticamente |
 | Auditoría, análisis y propuesta de consolidación | `audit.py`, `analysis.py`, `consolidation.py` | Sin DAG en esta fase | Paso posterior a definir ruta/linaje de una ejecución y aprobación del producto de cohorte; comandos manuales siguen disponibles |
 | Bronze inventario, hashes/manifiestos generalizados y actualización incremental | contratos de metadata y utilidades de manifiesto parciales | Sin DAG | Falta contrato y verificador común de inventario para estas fuentes; no existe adquisición automática |
-| Conciliación, indicadores, agregados, REEM/BCE Gold, artefactos sellados | `pipeline/historical/gold*.py`, contratos Gold | `observatorio_gold_materialization` | Gate, fixture de integración y despliegue antes de operación; no generar ahora |
-| PostgreSQL, dbt y activación | warehouse/CLI existentes | `observatorio_gold_deployment` | Requiere carga y release candidato aprobados; no activar ahora |
-| Company Profiles (MB-21–31) | componentes legacy de URLs/web/ficha, sin contrato completo | Sin DAG | Política de crawling, procedencia/campo, QA, deduplicación, licencias, API temporal y aprobación de campaña pendientes |
+| Conciliación, indicadores, agregados, REEM/BCE Gold, artefactos sellados | `procesamiento/gold*.py`, contratos Gold | `observatorio_gold_materialization` | Gate, fixture de integración y despliegue antes de operación; no generar ahora |
+| PostgreSQL, dbt y activación | `publicacion/`/CLI existentes | `observatorio_gold_deployment` | Requiere carga y release candidato aprobados; no activar ahora |
+| Company Profiles (MB-21–31) | Piloto legacy de URLs/web/ficha retirado en la consolidación 2026-12 (sin contrato completo); sin código propio, pendiente de reimplementación sobre fuentes/procesamiento/publicación | Sin DAG | Política de crawling, procedencia/campo, QA, deduplicación, licencias, API temporal y aprobación de campaña pendientes |
 | CKAN/publicación externa (MB-13–16) | outbox de release, sin consumidor CKAN | Sin DAG | Integración, credenciales, licencia, idempotencia remota y reconciliación pendientes |
 | Fuentes adicionales MB-35–44 | No hay pipelines actuales para ENESEM/SRI/SERCOP/ARCOTEL/SEPS/SB/SENAE/SENADI/ACTI | Sin DAG | Discovery, acceso, contratos, población y grano aprobados antes de implementar |
 | API, compatibilidad A, salud/consumo | FastAPI Gold activa | `observatorio_gold_consumption` | Prueba concurrente sostenida pendiente; no se cambian contratos compartidos |
@@ -2510,15 +2510,15 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-18 | `observatorio_scvs_silver`; cohorte/recovery | Fórmulas Python y CLI histórica | Orquestación disponible; defecto Plata empleo sigue pendiente |
 | MB-19 | `observatorio_cohort_recovery`: select_cohort | Identidad estable por expediente; RUC referencia | Selección aislada por run; no escribe la cohorte canónica |
 | MB-20 | Gold materialization / deployment | Manifiesto, auditoría, integración, carga y activación | DAGs implementados con gates; sin ejecución/carga |
-| MB-21 | — | Perfil legacy únicamente | Perfil con contrato nuevo pendiente |
-| MB-22 | — | Resolución web legacy | Política de identidad/TTL y evaluación pendientes |
-| MB-23 | — | `pipeline/urls.py` legacy | Campaña y reintentos autorizados pendientes |
-| MB-24 | — | `pipeline/web.py` extracción legacy | Calidad de extracción completa pendiente |
-| MB-25 | — | Captura legacy parcial | MIME/derechos/procedencia pendientes |
+| MB-21 | — | Piloto legacy retirado en la consolidación 2026-12 | Perfil con contrato nuevo pendiente, sin código base |
+| MB-22 | — | Resolución web legacy retirada | Política de identidad/TTL y evaluación pendientes |
+| MB-23 | — | `pipeline/urls.py` legacy retirado | Campaña y reintentos autorizados pendientes, sin código base |
+| MB-24 | — | `pipeline/web.py` extracción legacy retirada | Calidad de extracción completa pendiente, sin código base |
+| MB-25 | — | Captura legacy retirada | MIME/derechos/procedencia pendientes, sin código base |
 | MB-26 | — | Sin evaluación de dominios aprobada | Pendiente |
 | MB-27 | — | Campos institucionales no acreditados | Pendiente |
 | MB-28 | — | No hay campaña actual de perfiles | Pendiente; no scraping |
-| MB-29 | — | API de perfiles no integrada al contrato temporal | Pendiente |
+| MB-29 | — | Backend de perfiles legacy (`perfiles/load.py`) retirado | Pendiente, sin código base |
 | MB-30 | — | Evaluación IA opcional no aprobada | No implementada |
 | MB-31 | — | Sin expansión perfil a cohorte | Pendiente |
 | MB-32 | `observatorio_inec_context`: reem | `historical/reem.py` + tests | Implementado manual; no ejecutado |
