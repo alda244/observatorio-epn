@@ -82,8 +82,11 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:-cambie-este-token}
       AIRFLOW__CORE__DAGS_FOLDER: /workspace/infra/airflow/dags
+      ETL_DATOS_DIR: /var/lib/observatorio/datos
+      ETL_ALMACENAMIENTO: /var/lib/observatorio/objects
     volumes:
       - .:/workspace:ro
+      - ${ETL_DATOS_DIR:-./etl/datos}:/var/lib/observatorio/datos:rw
       - .local/airflow:/run/observatorio:rw
       - ./.local/airflow/auth-passwords.json:/opt/airflow/local-auth-passwords.json:rw
       - almacenamiento:/var/lib/observatorio/objects

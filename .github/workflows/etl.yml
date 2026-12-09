@@ -85,8 +85,11 @@ jobs:
 
       - name: Revisar DAGs de Airflow
         run: |
-          uv run ruff check ../infra/airflow/dags
-          uv run ruff format --check ../infra/airflow/dags
+          uv run ruff check ../infra/airflow/dags ../infra/airflow/verify_dags.py ../infra/airflow/tests
+          uv run ruff format --check ../infra/airflow/dags ../infra/airflow/verify_dags.py ../infra/airflow/tests
+
+      - name: Pruebas fixture del puente ETL de Airflow
+        run: uv run pytest ../infra/airflow/tests -q
 
       - name: Pruebas
         run: uv run pytest --cov=etl --cov-report=term-missing
@@ -242,6 +245,9 @@ jobs:
           done
           docker exec airflow-ci airflow dags list | grep observatorio_gold_consumption
           docker exec airflow-ci airflow dags list-import-errors
+          docker exec airflow-ci airflow pools set etl_io 2 "I/O and bounded verification"
+          docker exec airflow-ci airflow pools set etl_heavy 1 "Memory and disk intensive ETL"
+          docker exec airflow-ci python /workspace/infra/airflow/verify_dags.py
 
       - name: Probar 0027 sobre fixtures rollback-only contra metadata Airflow real
         env:
