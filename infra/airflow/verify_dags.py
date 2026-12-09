@@ -6,7 +6,7 @@ import json
 import os
 import sys
 
-from airflow.models.dagbag import DagBag
+from airflow.dag_processing.dagbag import DagBag
 
 EXPECTED = {
     "observatorio_gold_consumption": {"verify"},
