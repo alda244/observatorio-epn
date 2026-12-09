@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from etl.warehouse.gold_release import local_fingerprint
+from etl.publicacion.gold_release import local_fingerprint
 
 
 def test_resolve_atomic_pointer_and_explicit_override(tmp_path):
@@ -27,7 +27,7 @@ def test_activation_reuse_and_stale_generation_in_same_database():
     from sqlalchemy import create_engine, text
 
     from etl import config
-    from etl.warehouse.gold_release import activate
+    from etl.publicacion.gold_release import activate
 
     if os.getenv("GOLD_POSTGRES_TESTS") != "1":
         pytest.skip("Opt-in same-database activation probe with outer rollback")

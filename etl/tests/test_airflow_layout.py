@@ -47,7 +47,7 @@ def test_obsolete_cross_database_transfer_is_unavailable():
 
 
 def test_gold_consumption_rejects_mixed_public_metadata(monkeypatch):
-    from etl.orchestration import gold
+    from etl.publicacion import consumption as gold
 
     monkeypatch.setattr(
         gold,

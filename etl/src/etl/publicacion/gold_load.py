@@ -14,10 +14,10 @@ from sqlalchemy import func, insert, select, text, update
 
 from etl.bd.connection import require_local_postgres
 from etl.common import log
-from etl.warehouse.gold import dataset_name, integration_plan, iter_artifact_batches
-from etl.warehouse.gold_audit import audit_semantics
-from etl.warehouse.gold_monitor import LoadGuard
-from etl.warehouse.gold_schema import artifact, metadata, release, tables
+from etl.publicacion.gold import dataset_name, integration_plan, iter_artifact_batches
+from etl.publicacion.gold_audit import audit_semantics
+from etl.publicacion.gold_monitor import LoadGuard
+from etl.publicacion.gold_schema import artifact, metadata, release, tables
 
 
 def copy_rows(connection, table, batches, *, schema="public", guard=None):
@@ -158,7 +158,7 @@ def load_gold(
                     {"name": "public." + table.name},
                 )
                 if kind == "v":
-                    from etl.warehouse.gold_schema import STORAGE_CONTRACT
+                    from etl.publicacion.gold_schema import STORAGE_CONTRACT
 
                     if (
                         table.name.removeprefix("gold_")

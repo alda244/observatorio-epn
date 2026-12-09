@@ -13,8 +13,8 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.schema import CreateTable
 
 from etl.bd.connection import require_local_postgres
-from etl.warehouse.gold_load import copy_rows, reuse_existing
-from etl.warehouse.gold_schema import artifact, metadata, release, tables
+from etl.publicacion.gold_load import copy_rows, reuse_existing
+from etl.publicacion.gold_schema import artifact, metadata, release, tables
 
 
 def probe_gold(engine):

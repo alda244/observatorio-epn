@@ -9,8 +9,8 @@ from pathlib import Path
 
 from sqlalchemy import text
 
-from etl.releases.build import validate_artifacts
-from etl.warehouse.gold_schema import CONTRACT
+from etl.publicacion.build import validate_artifacts
+from etl.publicacion.gold_schema import CONTRACT
 
 
 def build_views(engine, fingerprint: str, root: Path, *, run_only: bool = False):

@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from etl.warehouse import gold_monitor
-from etl.warehouse.gold_verify import compare_batch, equal_value
+from etl.publicacion import gold_monitor
+from etl.publicacion.gold_verify import compare_batch, equal_value
 
 
 def test_disk_guard_cancels_only_its_driver(monkeypatch):

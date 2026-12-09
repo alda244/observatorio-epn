@@ -28,8 +28,8 @@ from etl.bd.model_transition_v1 import (
     digest,
     table_evidence,
 )
-from etl.warehouse.gold_schema import STORAGE_CONTRACT
-from etl.warehouse.gold_schema import metadata as gold_metadata
+from etl.publicacion.gold_schema import STORAGE_CONTRACT
+from etl.publicacion.gold_schema import metadata as gold_metadata
 
 
 class TemporaryConnection:

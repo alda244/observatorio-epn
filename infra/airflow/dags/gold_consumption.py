@@ -22,7 +22,7 @@ def gold_consumption():
     @task(pool="etl_io", retries=1, retry_delay=timedelta(seconds=5))
     def verify():
         result = subprocess.run(
-            ["/opt/runtimes/etl-env/bin/python", "-m", "etl.orchestration.gold"],
+            ["/opt/runtimes/etl-env/bin/python", "-m", "etl.publicacion.consumption"],
             env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
             capture_output=True,
             text=True,

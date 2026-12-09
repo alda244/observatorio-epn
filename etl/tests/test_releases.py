@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from etl.releases.build import validate_artifacts
+from etl.publicacion.build import validate_artifacts
 
 
 def artifacts():

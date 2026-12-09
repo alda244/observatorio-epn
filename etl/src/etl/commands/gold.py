@@ -42,7 +42,7 @@ def historico_auditar_semantica_gold(
     huella: Annotated[str | None, typer.Option()] = None,
 ) -> None:
     """Audita valores almacenados, cobertura, alertas y operandos; no regenera Gold."""
-    from etl.warehouse.gold_audit import audit_semantics
+    from etl.publicacion.gold_audit import audit_semantics
 
     typer.echo(json.dumps(audit_semantics(destino, huella), ensure_ascii=False, indent=2))
 
@@ -53,7 +53,7 @@ def historico_plan_integracion_gold(
     medicion: Annotated[Path | None, typer.Option(exists=True, dir_okay=False)] = None,
 ) -> None:
     """Verifica el contrato relacional y prepara conteos; sin conexiones SQL."""
-    from etl.warehouse.gold import integration_plan
+    from etl.publicacion.gold import integration_plan
 
     typer.echo(
         json.dumps(integration_plan(destino, huella, medicion), ensure_ascii=False, indent=2)
@@ -64,7 +64,7 @@ def historico_probar_integracion_gold() -> None:
     """Fixtures en pg_temp de observatorio_local; siempre rollback, no aplica 0016."""
     from sqlalchemy import create_engine
 
-    from etl.warehouse.gold_probe import probe_gold
+    from etl.publicacion.gold_probe import probe_gold
 
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     try:
@@ -80,7 +80,7 @@ def historico_medir_almacenamiento_gold(
     """Muestreo acotado en pg_temp y rollback; no aplica 0016 ni carga Gold real."""
     from sqlalchemy import create_engine
 
-    from etl.warehouse.gold_storage import measure_storage
+    from etl.publicacion.gold_storage import measure_storage
 
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     try:
@@ -111,8 +111,8 @@ def historico_cargar_gold(
     """Carga REAL: usar solo después de aprobar y aplicar la migración Gold."""
     from sqlalchemy import create_engine
 
-    from etl.warehouse.gold_load import load_gold
-    from etl.warehouse.gold_release import local_fingerprint
+    from etl.publicacion.gold_load import load_gold
+    from etl.publicacion.gold_release import local_fingerprint
 
     huella = local_fingerprint(destino, huella)
 
@@ -144,7 +144,7 @@ def historico_estado_postgres_gold(
 
     from sqlalchemy import create_engine
 
-    from etl.warehouse.gold_monitor import database_snapshot
+    from etl.publicacion.gold_monitor import database_snapshot
 
     engine = create_engine(
         config.database_url(),
@@ -172,8 +172,8 @@ def historico_verificar_postgres_gold(
     """Verifica esquema, conteos y linaje; --completo compara todas las filas con Parquet."""
     from sqlalchemy import create_engine
 
-    from etl.warehouse.gold_release import local_fingerprint
-    from etl.warehouse.gold_verify import verify_database
+    from etl.publicacion.gold_release import local_fingerprint
+    from etl.publicacion.gold_verify import verify_database
 
     huella = local_fingerprint(destino, huella)
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
@@ -191,8 +191,8 @@ def historico_construir_vistas_gold(
     """dbt build y tests del único proyecto, fijados al release Gold cargado."""
     from sqlalchemy import create_engine
 
-    from etl.warehouse.gold_dbt import build_views
-    from etl.warehouse.gold_release import local_fingerprint
+    from etl.publicacion.gold_dbt import build_views
+    from etl.publicacion.gold_release import local_fingerprint
 
     huella = local_fingerprint(config.ORO / "historico", huella)
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
@@ -213,7 +213,7 @@ def historico_activar_gold(
     """Activa explícitamente un Gold validado; sin copiar datos ni elegir por fecha."""
     from sqlalchemy import create_engine
 
-    from etl.warehouse.gold_release import activate, local_fingerprint
+    from etl.publicacion.gold_release import activate, local_fingerprint
 
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     try:
@@ -248,7 +248,7 @@ def historico_verificar_modelo(
     """Comprueba el modelo final, Gold, Airflow y publicaciones preservadas."""
     from sqlalchemy import create_engine
 
-    from etl.releases.integrity import verify_model
+    from etl.publicacion.integrity import verify_model
 
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     try:
@@ -276,7 +276,7 @@ def historico_verificar_proyecciones_gold() -> None:
     """Compara las dos proyecciones con tablas originales; SQL de solo lectura."""
     from sqlalchemy import create_engine, text
 
-    from etl.warehouse.gold_projection import validate_projections
+    from etl.publicacion.gold_projection import validate_projections
 
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     try:

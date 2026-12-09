@@ -5,9 +5,9 @@ import json
 import pytest
 
 from etl.procesamiento.gold import materialize_gold, plan_gold
-from etl.warehouse.gold import integration_plan
-from etl.warehouse.gold_schema import layout_signature, tables
-from etl.warehouse.gold_storage import sample_artifacts
+from etl.publicacion.gold import integration_plan
+from etl.publicacion.gold_schema import layout_signature, tables
+from etl.publicacion.gold_storage import sample_artifacts
 
 pytest_plugins = ["test_historical_gold"]
 
@@ -31,7 +31,7 @@ def test_reference_normalization_keeps_native_keys():
 
 
 def test_stale_measurement_cannot_reduce_space_gate(monkeypatch, tmp_path):
-    from etl.warehouse import gold
+    from etl.publicacion import gold
 
     release = tmp_path / "releases" / ("a" * 64)
     release.mkdir(parents=True)

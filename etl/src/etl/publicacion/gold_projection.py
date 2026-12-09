@@ -9,8 +9,8 @@ from importlib.resources import files
 
 from sqlalchemy import text
 
-from etl.warehouse.gold_schema import STORAGE_CONTRACT as STORAGE
-from etl.warehouse.gold_schema import tables
+from etl.publicacion.gold_schema import STORAGE_CONTRACT as STORAGE
+from etl.publicacion.gold_schema import tables
 
 
 def projection_query(dataset):

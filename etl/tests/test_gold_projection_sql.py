@@ -9,8 +9,8 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateTable
 
 from etl.config import database_url
-from etl.warehouse.gold_projection import _query_signature
-from etl.warehouse.gold_schema import artifact, metadata, release, tables
+from etl.publicacion.gold_projection import _query_signature
+from etl.publicacion.gold_schema import artifact, metadata, release, tables
 
 
 def test_fresh_and_existing_gold_storage_cutover_rolls_back():

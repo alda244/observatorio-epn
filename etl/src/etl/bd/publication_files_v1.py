@@ -6,7 +6,7 @@ from io import BytesIO
 import pyarrow.parquet as pq
 from sqlalchemy import text
 
-from etl.releases.build import read_checked
+from etl.publicacion.build import read_checked
 
 
 def exact(value):

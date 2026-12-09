@@ -8,9 +8,9 @@ from sqlalchemy import select, text, tuple_
 from sqlalchemy.dialects import postgresql
 
 from etl.common import log
-from etl.warehouse.gold import dataset_name, integration_plan, iter_artifact_batches
-from etl.warehouse.gold_load import reuse_existing
-from etl.warehouse.gold_schema import STORAGE_CONTRACT, artifact, metadata, release, tables
+from etl.publicacion.gold import dataset_name, integration_plan, iter_artifact_batches
+from etl.publicacion.gold_load import reuse_existing
+from etl.publicacion.gold_schema import STORAGE_CONTRACT, artifact, metadata, release, tables
 
 
 def equal_value(left, right):

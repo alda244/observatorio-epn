@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from jinja2 import Environment, StrictUndefined
 
-from etl.warehouse.gold_projection import STORAGE, projection_query, validate_projections
-from etl.warehouse.gold_schema import CONTENT_CONTRACT
+from etl.publicacion.gold_projection import STORAGE, projection_query, validate_projections
+from etl.publicacion.gold_schema import CONTENT_CONTRACT
 
 
 def test_storage_contract_does_not_replace_content_contract():
@@ -59,7 +59,9 @@ class Connection:
 
 
 def test_equivalence_gate_rejects_missing_extra_and_unknown_rule(monkeypatch):
-    monkeypatch.setattr("etl.warehouse.gold_projection.validate_projection_types", lambda *_: None)
+    monkeypatch.setattr(
+        "etl.publicacion.gold_projection.validate_projection_types", lambda *_: None
+    )
     for missing, extra in [(1, 0), (0, 1)]:
         with pytest.raises(ValueError, match="projection differs"):
             validate_projections(
@@ -80,7 +82,7 @@ def test_period_contract_is_explicit_and_frozen():
 
 
 def test_native_type_gate_rejects_column_or_typmod_change(monkeypatch):
-    from etl.warehouse import gold_projection
+    from etl.publicacion import gold_projection
 
     signatures = iter([[("anio", 21, -1)], [("anio", 23, -1)]])
     monkeypatch.setattr(gold_projection, "_query_signature", lambda *_: next(signatures))

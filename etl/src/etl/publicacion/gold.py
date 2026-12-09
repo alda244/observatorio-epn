@@ -9,7 +9,7 @@ import pyarrow.parquet as pq
 
 from etl.common import sha256_archivo
 from etl.procesamiento.gold import verify_current
-from etl.warehouse.gold_schema import (
+from etl.publicacion.gold_schema import (
     CONTRACT,
     STORAGE_CONTRACT,
     layout_signature,
@@ -32,7 +32,7 @@ def checked_path(release: Path, relative: str) -> Path:
 
 
 def validate_schema(path: Path, name: str) -> None:
-    from etl.warehouse.gold_schema import column_type
+    from etl.publicacion.gold_schema import column_type
 
     schema = pq.read_schema(path).remove_metadata()
     fields = CONTRACT["tables"][name]["fields"]

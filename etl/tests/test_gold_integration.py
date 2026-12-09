@@ -12,9 +12,9 @@ from sqlalchemy.schema import CreateTable
 
 from etl.common import sha256_archivo
 from etl.procesamiento.gold import materialize_gold, plan_gold
-from etl.warehouse.gold import checked_path, iter_artifact_batches, validate_schema
-from etl.warehouse.gold_audit import audit_semantics
-from etl.warehouse.gold_schema import CONTRACT, metadata, tables
+from etl.publicacion.gold import checked_path, iter_artifact_batches, validate_schema
+from etl.publicacion.gold_audit import audit_semantics
+from etl.publicacion.gold_schema import CONTRACT, metadata, tables
 
 pytest_plugins = ["test_historical_gold"]
 
@@ -112,7 +112,7 @@ def test_no_new_formula_engine_in_dbt_projections():
 
 
 def test_count_gate_rejects_partial_database():
-    from etl.warehouse.gold_load import validate_counts
+    from etl.publicacion.gold_load import validate_counts
 
     class Connection:
         def scalar(self, statement):
@@ -135,7 +135,7 @@ class ProbeEngine:
 
 
 def test_loader_refuses_insufficient_space_before_copy_or_audit(monkeypatch, tmp_path):
-    from etl.warehouse import gold_load
+    from etl.publicacion import gold_load
 
     monkeypatch.setattr(
         gold_load,
@@ -150,7 +150,7 @@ def test_loader_refuses_insufficient_space_before_copy_or_audit(monkeypatch, tmp
 
 
 def test_existing_release_does_not_require_space_for_second_copy(monkeypatch, tmp_path):
-    from etl.warehouse import gold_load
+    from etl.publicacion import gold_load
 
     monkeypatch.setattr(
         gold_load,

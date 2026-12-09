@@ -2,7 +2,7 @@
 
 import pytest
 
-from etl.orchestration import gold
+from etl.publicacion import consumption as gold
 
 
 @pytest.fixture

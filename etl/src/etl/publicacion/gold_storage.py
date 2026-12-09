@@ -14,9 +14,9 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateTable
 
 from etl.procesamiento.gold import verify_current
-from etl.warehouse.gold import dataset_name
-from etl.warehouse.gold_load import copy_rows
-from etl.warehouse.gold_schema import CONTRACT, column_type, layout_signature, tables
+from etl.publicacion.gold import dataset_name
+from etl.publicacion.gold_load import copy_rows
+from etl.publicacion.gold_schema import CONTRACT, column_type, layout_signature, tables
 
 
 def logical_redundancy(directory):
