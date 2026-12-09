@@ -15,10 +15,11 @@ from airflow.sdk import dag, task
     start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
     catchup=False,
     max_active_runs=1,
+    default_args={"execution_timeout": timedelta(minutes=5)},
     tags=["private", "gold"],
 )
 def gold_consumption():
-    @task(retries=1, retry_delay=timedelta(seconds=5))
+    @task(pool="etl_io", retries=1, retry_delay=timedelta(seconds=5))
     def verify():
         result = subprocess.run(
             ["/opt/runtimes/etl-env/bin/python", "-m", "etl.orchestration.gold"],
