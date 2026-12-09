@@ -11,7 +11,7 @@ El flujo de B es **fuentes ecuatorianas → ETL Python → Parquet/Gold → Post
 - `analytics/`: el único proyecto dbt y su perfil PostgreSQL.
 - `api/src/api/`: FastAPI, repositorios y rutas por dominio.
 - `infra/postgres/init/`: inicialización de roles/esquemas al crear un volumen PostgreSQL nuevo; no vuelve a ejecutarse en un volumen existente.
-- `infra/airflow/`: imagen, configuración de conexión y DAG `observatorio_gold_consumption`.
+- `infra/airflow/`: imagen/runtime aislado, DAGs TaskFlow del ETL disponible y verificador de importación/grafo para CI.
 - `infra/scripts/prepare_environment.py`: preparación del `.env` raíz y autenticación local de Airflow.
 - `docker-compose.yml`: único Compose; servicios `db`, `api`, `airflow` y ETL bajo el perfil `operations`.
 - `.local/`: configuración privada, datos locales y almacenamiento de publicaciones; está excluida de Git.
@@ -195,13 +195,88 @@ docker compose exec airflow airflow dags list
 docker compose exec airflow airflow dags list-import-errors
 ```
 
-El DAG existente `observatorio_gold_consumption` es manual y verifica consumo de Gold; requiere Gold activo. Para ejecutarlo deliberadamente:
+Los DAGs del Componente B son manuales (`schedule=None`). `observatorio_gold_consumption` es de solo lectura y verifica el consumo del Gold ya activo. Los DAGs SCVS, INEC y BCE reprocesan los rangos completos configurados por el ETL; hoy no ofrecen selección por año o edición. Los DAGs de materialización, carga y activación están separados para que una ejecución no publique implícitamente un producto. El montaje de `ETL_DATOS_DIR` se comparte con el worker Airflow, que necesita permiso de escritura para los reprocesamientos autorizados.
+
+Antes de operar por primera vez, aprovisione los pools dentro de la metadata Airflow existente:
+
+```bash
+docker compose exec airflow airflow pools set etl_io 2 "I/O and bounded verification"
+docker compose exec airflow airflow pools set etl_heavy 1 "Memory and disk intensive ETL"
+```
+
+Verifique inventario y errores de importación:
+
+```bash
+docker compose exec airflow airflow dags list
+docker compose exec airflow airflow dags list-import-errors
+```
+
+Corridas de fuentes: reemplace operador y motivo por valores reales. La puerta falla cerrada si no se entrega aprobación. Estas operaciones escriben Plata y requieren que los archivos oficiales externos estén preparados y que exista espacio.
+
+```bash
+docker compose exec airflow airflow dags trigger observatorio_scvs_silver \
+  --conf '{"approve_reprocessing":true,"approved_by":"Nombre del operador","reason":"Reprocesamiento SCVS autorizado y revisado"}'
+docker compose exec airflow airflow dags trigger observatorio_inec_context \
+  --conf '{"approve_reprocessing":true,"approved_by":"Nombre del operador","reason":"Reprocesamiento REEM autorizado y revisado"}'
+docker compose exec airflow airflow dags trigger observatorio_bce_context \
+  --conf '{"approve_reprocessing":true,"approved_by":"Nombre del operador","reason":"Reprocesamiento BCE autorizado y revisado"}'
+```
+
+Los tres DAGs anteriores requieren todos los insumos que esperan sus comandos ETL. SCVS valida Plata al terminar estados, rankings y atributos. INEC ejecuta microdatos y tabulados en paralelo; sus salidas son productos separados. No se descarga ninguna fuente.
+
+El DAG de cohorte crea su salida en un directorio aislado por `run_id`, sin reemplazar la cohorte canónica. Requiere el baseline externo, los productos Plata actuales y espacio real suficiente para la recuperación histórica completa:
+
+```bash
+docker compose exec airflow airflow dags trigger observatorio_cohort_recovery \
+  --conf '{"approve_cohort_selection":true,"approve_extraction":true,"approved_by":"Nombre del operador","reason":"Cohorte y recuperación autorizadas luego de revisar el baseline","baseline_file":"/var/lib/observatorio/datos/universo/2025/universo_2025.csv"}'
+```
+
+La puerta de extracción compara el espacio libre que reporta el plan con el espacio real del volumen montado. La recuperación se escribe bajo un directorio exclusivo de la corrida. La salida final es una propuesta de consolidación para revisión; el DAG no materializa Gold.
+
+La materialización Gold requiere archivos de cohorte, recuperación, auditoría y propuesta ya generados y revisados, y una aprobación expresa. La ruta de Gold es la ruta canónica de datos montada en el contenedor:
+
+```bash
+docker compose exec airflow airflow dags trigger observatorio_gold_materialization \
+  --conf '{"approve_materialization":true,"approved_by":"Nombre del operador","reason":"Materialización autorizada tras revisar recuperación y propuesta","cohort_run_id":"<run_id exitoso de observatorio_cohort_recovery>","include_context":true}'
+```
+
+Primero debe terminar correctamente `observatorio_cohort_recovery`; el DAG comprueba ese `run_id` en metadata Airflow y deriva de él las rutas. Revise la propuesta resultante antes de autorizar esta segunda corrida. El DAG materializa el release local y verifica manifiesto, hashes y semántica; no lo carga ni activa.
+
+La carga y activación usan otro DAG. Antes de iniciarlo, mida el espacio libre del volumen PostgreSQL y el filesystem del worker ETL; use como `available_storage_bytes` el menor valor de ambos. La tarea compara esa cifra con la planificación y el cargador repite la comprobación en su filesystem local. Las mediciones no reservan capacidad; ejecute la carga solo inmediatamente después de comprobarlas:
+
+```bash
+docker compose exec db df -B1 --output=avail /var/lib/postgresql/data
+docker compose exec airflow df -B1 --output=avail /
+```
+
+Consulte también la generación actual del release activo por la ruta privada API, con el token cargado en el entorno sin imprimirlo:
+
+```bash
+set -a
+. ./.env
+set +a
+curl -fsS -H "Authorization: Bearer ${API_PRIVATE_TOKEN}" \
+  http://127.0.0.1:8001/v1/privado/gold/releases/activo
+```
+
+Si la base no tiene release activo todavía, la generación esperada inicial es `0`; si ya existe, use el `generation` devuelto por API.
+
+```bash
+docker compose exec airflow airflow dags trigger observatorio_gold_deployment \
+  --conf '{"approve_load":true,"approve_activation":true,"approved_by":"Nombre del operador","reason":"Carga y activación autorizadas luego de revisar el candidato","available_storage_bytes":0,"capacity_path":"/","generation_expected":0,"release_actor":"Nombre del operador","release_reason":"Motivo contractual de publicación","expected_release_id":"<64-caracteres-hex-del-release-sellado>","materialization_run_id":"<run_id exitoso de observatorio_gold_materialization>"}'
+```
+
+Sustituya `available_storage_bytes`, `generation_expected`, `expected_release_id` y `materialization_run_id` por valores vigentes verificados. No use los valores de ejemplo. El DAG confirma la corrida exitosa de materialización, planifica esa huella explícita, compara espacio, carga, verifica SQL, construye dbt para la misma huella y solo después pasa por la puerta de activación. Una corrección o discrepancia debe detener la corrida y atenderse antes de reintentar.
+
+Para el DAG de consumo previamente validado:
 
 ```bash
 docker compose exec airflow airflow dags trigger observatorio_gold_consumption \
   --run-id "manual-$(date -u +%Y%m%dT%H%M%SZ)"
 docker compose logs --tail=100 airflow
 ```
+
+El DAG `observatorio_gold_consumption` no reconstituye datos. Los DAGs históricos pausados son metadata retenida y no se consideran procesos operativos. No hay DAGs de adquisición automática, SRI/SERCOP/ARCOTEL/SEPS/SB/ENESEM, Company Profiles completos ni CKAN: sus implementaciones y contratos siguen pendientes. No simule ejecuciones de esos procesos.
 
 Revise el estado en la UI o con el comando Airflow de listados disponible en esa versión. No lance ejecuciones repetidas si una está en curso. El DAG no reconstruye Gold.
 
@@ -212,6 +287,9 @@ Desde la raíz:
 ```bash
 uv run --no-sync ruff check etl api infra/scripts/prepare_environment.py infra/airflow/dags
 uv run --no-sync ruff format --check etl api infra/scripts/prepare_environment.py infra/airflow/dags
+uv run --no-sync ruff check infra/airflow/verify_dags.py infra/airflow/tests
+uv run --no-sync ruff format --check infra/airflow/verify_dags.py infra/airflow/tests
+(cd etl && uv run --no-sync pytest ../infra/airflow/tests -q)
 (cd etl && uv run --no-sync pytest --cov=etl --cov-report=term-missing)
 (cd api && uv run --no-sync pytest tests -q)
 uv run --no-sync etl --help
