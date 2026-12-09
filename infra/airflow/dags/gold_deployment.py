@@ -4,7 +4,6 @@ from datetime import timedelta
 
 import pendulum
 from airflow.sdk import Param, dag, task
-
 from etl_tasks import require_approval, require_successful_dag_run, run_etl
 
 PARAMS = {

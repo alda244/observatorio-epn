@@ -4,7 +4,6 @@ from datetime import timedelta
 
 import pendulum
 from airflow.sdk import Param, dag, task
-
 from etl_tasks import (
     require_approval,
     require_successful_dag_run,
@@ -44,9 +43,7 @@ def gold_materialization():
         from airflow.sdk import get_current_context
 
         run_id = get_current_context()["params"]["cohort_run_id"]
-        approval = require_approval(
-            get_current_context()["params"], "approve_materialization"
-        )
+        approval = require_approval(get_current_context()["params"], "approve_materialization")
         return {**approval, "cohort_run": {"run_id": run_id, "run_key": safe_run_key(run_id)}}
 
     @task(pool="etl_heavy", execution_timeout=timedelta(hours=12))

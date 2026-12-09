@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 
 from airflow.models.dagbag import DagBag
-
 
 EXPECTED = {
     "observatorio_gold_consumption": {"verify"},
@@ -51,7 +51,12 @@ EXPECTED = {
 
 def main() -> None:
     folder = os.environ.get("AIRFLOW__CORE__DAGS_FOLDER", "/workspace/infra/airflow/dags")
-    bag = DagBag(dag_folder=folder, include_examples=False, safe_mode=True)
+    # The real DagFileProcessor adds each DAG file's own directory to sys.path before
+    # exec'ing it, which lets sibling modules (e.g. etl_tasks.py) be imported. A bare
+    # DagBag() call in a standalone script does not do this, so replicate it here.
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    bag = DagBag(dag_folder=folder, safe_mode=True)
     if bag.import_errors:
         raise SystemExit(f"DAG import errors: {bag.import_errors}")
     if set(bag.dags) != set(EXPECTED):
@@ -76,9 +81,10 @@ def main() -> None:
             }:
                 raise SystemExit("SCVS validation must depend on all three source transformations")
         if dag_id == "observatorio_gold_deployment":
-            if "verify_materialization_run" not in current.get_task(
-                "plan_integration"
-            ).upstream_task_ids:
+            if (
+                "verify_materialization_run"
+                not in current.get_task("plan_integration").upstream_task_ids
+            ):
                 raise SystemExit(
                     "Gold deployment must depend on a successful materialization DAG run"
                 )
@@ -92,9 +98,10 @@ def main() -> None:
             if current.get_task("select_cohort").downstream_task_ids != {"plan_extraction"}:
                 raise SystemExit("Cohort selection must feed its measured extraction plan")
         if dag_id == "observatorio_gold_materialization":
-            if "verify_cohort_run" not in current.get_task(
-                "authorize_materialization"
-            ).upstream_task_ids:
+            if (
+                "verify_cohort_run"
+                not in current.get_task("authorize_materialization").upstream_task_ids
+            ):
                 raise SystemExit("Gold materialization must depend on a successful cohort DAG run")
             if "authorize_materialization" not in current.get_task("materialize").upstream_task_ids:
                 raise SystemExit("Gold materialization must require its human approval task")
