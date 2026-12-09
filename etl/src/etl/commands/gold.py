@@ -21,7 +21,7 @@ def historico_gold(
     contexto: Annotated[bool, typer.Option("--contexto/--sin-contexto")] = True,
 ) -> None:
     """Materializa Gold local aprobado y publica un release validado atómicamente."""
-    from etl.pipeline.historical.gold import materialize_gold, plan_gold
+    from etl.procesamiento.gold import materialize_gold, plan_gold
 
     specification = plan_gold(recuperacion, cohorte, auditoria, propuesta, destino, contexto)
     result = specification if plan else materialize_gold(specification)
@@ -32,7 +32,7 @@ def historico_verificar_gold(
     destino: Annotated[Path, typer.Option(exists=True, file_okay=False)],
 ) -> None:
     """Verifica el puntero, manifiesto y todos los hashes/conteos del release vigente."""
-    from etl.pipeline.historical.gold import verify_current
+    from etl.procesamiento.gold import verify_current
 
     typer.echo(json.dumps(verify_current(destino), ensure_ascii=False, indent=2))
 

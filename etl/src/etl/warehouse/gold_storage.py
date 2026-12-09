@@ -13,7 +13,7 @@ from sqlalchemy import BigInteger, Column, MetaData, Table, Text, text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateTable
 
-from etl.pipeline.historical.gold import verify_current
+from etl.procesamiento.gold import verify_current
 from etl.warehouse.gold import dataset_name
 from etl.warehouse.gold_load import copy_rows
 from etl.warehouse.gold_schema import CONTRACT, column_type, layout_signature, tables

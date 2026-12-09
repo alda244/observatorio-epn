@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from etl.pipeline.historical.gold import materialize_gold, plan_gold
+from etl.procesamiento.gold import materialize_gold, plan_gold
 from etl.warehouse.gold import integration_plan
 from etl.warehouse.gold_schema import layout_signature, tables
 from etl.warehouse.gold_storage import sample_artifacts

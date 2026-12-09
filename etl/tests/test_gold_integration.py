@@ -11,7 +11,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateTable
 
 from etl.common import sha256_archivo
-from etl.pipeline.historical.gold import materialize_gold, plan_gold
+from etl.procesamiento.gold import materialize_gold, plan_gold
 from etl.warehouse.gold import checked_path, iter_artifact_batches, validate_schema
 from etl.warehouse.gold_audit import audit_semantics
 from etl.warehouse.gold_schema import CONTRACT, metadata, tables
@@ -46,7 +46,7 @@ def test_batches_preserve_decimal_null_zero_and_lineage(tmp_path):
     directory = tmp_path / "medida_observada"
     directory.mkdir()
     path = directory / "2012.parquet"
-    from etl.pipeline.historical.gold_measures import MEASURE
+    from etl.procesamiento.gold_measures import MEASURE
 
     rows = []
     for index, value in enumerate([Decimal("0.000000"), None, Decimal("12.123456")]):
@@ -76,7 +76,7 @@ def test_batches_preserve_decimal_null_zero_and_lineage(tmp_path):
 def test_paths_and_float_money_are_rejected(tmp_path):
     with pytest.raises(ValueError, match="outside"):
         checked_path(tmp_path, "../escape.parquet")
-    from etl.pipeline.historical.gold_measures import RECONCILED
+    from etl.procesamiento.gold_measures import RECONCILED
 
     schema = pa.schema(
         [(f.name, pa.float64() if f.name == "value" else f.type) for f in RECONCILED]

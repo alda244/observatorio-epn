@@ -1,7 +1,7 @@
 import polars as pl
 
-from etl.pipeline.historical import financial_statements as fs
-from etl.pipeline.historical.validation import source_samples
+from etl.fuentes import financial_statements as fs
+from etl.procesamiento.validation import source_samples
 
 
 def test_bronze_sample_detects_loss_even_when_alias_is_unchanged(tmp_path):

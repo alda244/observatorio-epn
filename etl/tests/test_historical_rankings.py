@@ -6,7 +6,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from etl.pipeline.historical import rankings as rk
+from etl.fuentes import rankings as rk
 
 
 @pytest.fixture

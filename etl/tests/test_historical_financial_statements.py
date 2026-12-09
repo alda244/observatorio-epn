@@ -5,7 +5,7 @@ from decimal import Decimal
 import polars as pl
 import pytest
 
-from etl.pipeline.historical import financial_statements as fs
+from etl.fuentes import financial_statements as fs
 
 
 def _write_ramo(tmp_path, anio, ramo, filas, cuentas):

@@ -7,8 +7,8 @@ import polars as pl
 
 from etl.common import sha256_archivo
 from etl.contracts.financial_history import RATIO_FORMULAS
-from etl.pipeline.historical.consolidation import INDICATORS
-from etl.pipeline.historical.gold import validate_stage, verify_current
+from etl.procesamiento.consolidation import INDICATORS
+from etl.procesamiento.gold import validate_stage, verify_current
 
 
 def audit_semantics(destination: Path, fingerprint: str | None = None) -> dict:

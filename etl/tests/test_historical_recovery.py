@@ -4,8 +4,8 @@ import polars as pl
 import pyarrow.parquet as pq
 import pytest
 
-from etl.pipeline.historical import recovery as rec
-from etl.pipeline.historical.shared import write_parquet
+from etl.procesamiento import recovery as rec
+from etl.procesamiento.shared import write_parquet
 
 
 def test_coverage_distinguishes_zero_missing_invalid_and_derived_without_changing_values():

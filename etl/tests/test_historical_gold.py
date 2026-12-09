@@ -6,10 +6,10 @@ import polars as pl
 import pytest
 
 from etl.common import sha256_archivo
-from etl.pipeline.historical import audit, gold, recovery
-from etl.pipeline.historical import financial_statements as fs
-from etl.pipeline.historical.consolidation import plan_consolidation
-from etl.pipeline.historical.shared import write_parquet
+from etl.fuentes import financial_statements as fs
+from etl.procesamiento import audit, gold, recovery
+from etl.procesamiento.consolidation import plan_consolidation
+from etl.procesamiento.shared import write_parquet
 
 
 @pytest.fixture
@@ -156,8 +156,8 @@ def test_input_hash_change_blocks_generation(gold_inputs):
 def test_archived_key_absent_from_latest_panel_is_not_resurrected(tmp_path):
     import pyarrow.parquet as pq
 
-    from etl.pipeline.historical.gold_io import RowsWriter
-    from etl.pipeline.historical.gold_measures import MEASURE, reconcile_partition, source_adapter
+    from etl.procesamiento.gold_io import RowsWriter
+    from etl.procesamiento.gold_measures import MEASURE, reconcile_partition, source_adapter
 
     items = []
     for day, exp in [("2026-11-11", 2), ("2026-12-05", 1)]:
@@ -207,7 +207,7 @@ def test_current_verifier_detects_output_corruption(gold_inputs):
 
 @pytest.mark.parametrize("bad", ["raw_expediente", "raw_anio", "source_edition"])
 def test_original_employment_requires_matching_identity_year_and_edition(tmp_path, bad):
-    from etl.pipeline.historical.gold_measures import source_adapter
+    from etl.procesamiento.gold_measures import source_adapter
 
     row = {
         "expediente": [2],
@@ -240,7 +240,7 @@ def test_original_employment_requires_matching_identity_year_and_edition(tmp_pat
     ],
 )
 def test_publication_dates_never_use_unverified_label_order(label, expected):
-    from etl.pipeline.historical.gold_measures import edition_date
+    from etl.procesamiento.gold_measures import edition_date
 
     assert edition_date(label) == expected
 
@@ -249,7 +249,7 @@ def test_publication_dates_never_use_unverified_label_order(label, expected):
     "sales,expected", [(["25", "75"], Decimal(".625")), (["0", "0"], None), (["-10", "10"], None)]
 )
 def test_hhi_cohort_denominators_and_null_aggregates(tmp_path, sales, expected):
-    from etl.pipeline.historical.gold_aggregates import materialize_aggregates
+    from etl.procesamiento.gold_aggregates import materialize_aggregates
 
     stage = tmp_path / "stage"
     rows = pl.DataFrame(

@@ -2,9 +2,9 @@ from decimal import Decimal
 
 import pytest
 
-from etl.pipeline.historical.consolidation import INDICATORS
-from etl.pipeline.historical.gold_indicators import Operand, calculate
-from etl.pipeline.historical.gold_io import stored_decimal
+from etl.procesamiento.consolidation import INDICATORS
+from etl.procesamiento.gold_indicators import Operand, calculate
+from etl.procesamiento.gold_io import stored_decimal
 
 
 def operands():

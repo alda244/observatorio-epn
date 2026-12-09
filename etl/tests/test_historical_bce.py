@@ -1,6 +1,6 @@
 """Deteccion de forma (periodo en filas vs. en columnas) de las hojas BCE."""
 
-from etl.pipeline.historical import bce
+from etl.fuentes import bce
 
 
 def test_hoja_con_periodo_en_filas_se_vuelve_larga():

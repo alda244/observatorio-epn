@@ -8,7 +8,7 @@ from pathlib import Path
 import pyarrow.parquet as pq
 
 from etl.common import sha256_archivo
-from etl.pipeline.historical.gold import verify_current
+from etl.procesamiento.gold import verify_current
 from etl.warehouse.gold_schema import (
     CONTRACT,
     STORAGE_CONTRACT,

@@ -1,6 +1,6 @@
 """Parseo de los cuadros REEM: punto de millar, coma decimal, notas al pie."""
 
-from etl.pipeline.historical import reem_tabulados as rt
+from etl.fuentes import reem_tabulados as rt
 
 
 def test_parse_valor_separa_millar_decimal_y_porcentaje():

@@ -4,7 +4,7 @@ from decimal import Decimal
 import polars as pl
 import pytest
 
-from etl.pipeline.historical.consolidation import (
+from etl.procesamiento.consolidation import (
     Candidate,
     annual_growth,
     parse_exact,
@@ -99,8 +99,8 @@ def test_planner_records_proposal_without_generating_gold(tmp_path, monkeypatch)
     import json
 
     from etl.common import sha256_archivo
-    from etl.pipeline.historical import consolidation
-    from etl.pipeline.historical.consolidation import plan_consolidation
+    from etl.procesamiento import consolidation
+    from etl.procesamiento.consolidation import plan_consolidation
 
     monkeypatch.setattr(
         consolidation, "feature_coverage", lambda _: pl.DataFrame({"available": [0]})
@@ -130,7 +130,7 @@ def test_edition_priority_requires_iso_dates():
 def test_feature_coverage_retains_years_zero_and_missing(tmp_path):
     import json
 
-    from etl.pipeline.historical.consolidation import feature_coverage
+    from etl.procesamiento.consolidation import feature_coverage
 
     matrix = tmp_path / "matrix.parquet"
     pl.DataFrame({"anio": [2012, 2012, 2013], "ingresos_ventas": [1, 0, 2]}).write_parquet(matrix)

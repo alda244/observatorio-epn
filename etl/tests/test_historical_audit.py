@@ -3,9 +3,9 @@ from pathlib import Path
 
 import polars as pl
 
-from etl.pipeline.historical import audit, recovery
-from etl.pipeline.historical.analysis import compare_measures
-from etl.pipeline.historical.shared import write_parquet
+from etl.procesamiento import audit, recovery
+from etl.procesamiento.analysis import compare_measures
+from etl.procesamiento.shared import write_parquet
 
 
 def test_panel_deduplicates_sources_and_editions_without_snapshot_years():

@@ -3,7 +3,7 @@ from decimal import Decimal
 import polars as pl
 import pytest
 
-from etl.pipeline.historical.selection import classify, reconcile
+from etl.procesamiento.selection import classify, reconcile
 
 
 def test_selection_original_scope_and_exact_sales_boundary():
@@ -102,8 +102,8 @@ def test_conflicting_identity_must_not_choose_arbitrary_row():
 
 
 def test_extract_history_keeps_source_values_years_and_historical_ciiu(tmp_path, monkeypatch):
-    from etl.pipeline.historical import recovery as selection
-    from etl.pipeline.historical.shared import write_parquet
+    from etl.procesamiento import recovery as selection
+    from etl.procesamiento.shared import write_parquet
 
     silver = tmp_path / "silver"
     source = silver / "scvs/atributos/bi_ranking.parquet"
@@ -132,7 +132,7 @@ def test_extract_history_keeps_source_values_years_and_historical_ciiu(tmp_path,
 
 
 def test_audit_each_delta_checks_bronze_tokens_and_preserves_previous_edition():
-    from etl.pipeline.historical.selection import audit_changes
+    from etl.procesamiento.selection import audit_changes
 
     old = pl.DataFrame(
         {"expediente": [1], "ciiu": ["G1"], "grupo": ["G"], "ventas": [Decimal("2000000")]}

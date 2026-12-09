@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import polars as pl
 import pytest
 
-from etl.pipeline.historical import gold_context
+from etl.procesamiento import gold_context
 
 
 def test_reem_population_counts_zero_and_null_stay_independent():
@@ -60,7 +60,7 @@ def test_definitions_require_verified_nominal_units(monkeypatch, tmp_path):
 
 
 def test_context_materialization_uses_only_verified_nominal_bce_sheets(tmp_path, monkeypatch):
-    from etl.pipeline.historical.shared import write_parquet
+    from etl.procesamiento.shared import write_parquet
 
     silver = tmp_path / "silver"
     monkeypatch.setattr(gold_context, "PLATA_HISTORICO", silver)

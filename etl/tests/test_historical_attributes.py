@@ -5,7 +5,7 @@ from decimal import Decimal
 import polars as pl
 import pytest
 
-from etl.pipeline.historical import attributes as at
+from etl.fuentes import attributes as at
 
 
 @pytest.fixture
@@ -79,7 +79,7 @@ def test_bi_compania_valida_formato_de_ruc_sin_descartar_la_fila(atributos):
 
 
 def test_employment_decimal_integer_tokens_are_not_missing_or_rounded():
-    from etl.pipeline.historical.attributes import employment_expr
+    from etl.fuentes.attributes import employment_expr
 
     raw = pl.DataFrame({"n_empleados": ["9.00", "0", "9.000001", "-1", " +12.000 ", None]})
     assert raw.select(employment_expr())["n_empleados"].to_list() == [9, 0, None, None, 12, None]

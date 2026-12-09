@@ -213,7 +213,7 @@ def todo(
 @historico_app.command("financieros")
 def historico_financieros() -> None:
     """Estados financieros SCVS 2012-2025 (todas las cuentas, todos los ramos)."""
-    from etl.pipeline.historical import financial_statements as paso
+    from etl.fuentes import financial_statements as paso
 
     for resultado in paso.run():
         typer.echo(paso.result_dict(resultado))
@@ -222,7 +222,7 @@ def historico_financieros() -> None:
 @historico_app.command("validar-plata")
 def historico_validar_plata() -> None:
     """Audita Parquet financieros existentes y cobertura BI sin regenerar."""
-    from etl.pipeline.historical import validation
+    from etl.procesamiento import validation
 
     result = validation.run()
     typer.echo(json.dumps(result, ensure_ascii=False, default=str, indent=2))
@@ -233,7 +233,7 @@ def historico_validar_plata() -> None:
 @historico_app.command("ranking")
 def historico_ranking() -> None:
     """Ranking SCVS 2012-2025."""
-    from etl.pipeline.historical import rankings as paso
+    from etl.fuentes import rankings as paso
 
     for resultado in paso.run():
         typer.echo(paso.result_dict(resultado))
@@ -245,7 +245,7 @@ def historico_seleccionar(
     destino: Annotated[Path, typer.Option()] = config.DATOS / "seleccion/cohorte",
 ) -> None:
     """Adopta BI 2025 tras validar diferencias; referencia anterior desde Git o CSV."""
-    from etl.pipeline.historical.selection import select_cohort
+    from etl.procesamiento.selection import select_cohort
 
     typer.echo(json.dumps(select_cohort(anterior, destino), ensure_ascii=False, indent=2))
 
@@ -257,7 +257,7 @@ def historico_recuperar_cohorte(
     plan: Annotated[bool, typer.Option(help="Muestra entradas y espacio sin procesar.")] = False,
 ) -> None:
     """Recupera todas las columnas por fuente 2012–2025, sin consolidarlas."""
-    from etl.pipeline.historical.recovery import extract_history, plan_recovery
+    from etl.procesamiento.recovery import extract_history, plan_recovery
 
     result = plan_recovery(cohorte, destino) if plan else extract_history(cohorte, destino)
     typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
@@ -270,7 +270,7 @@ def historico_auditar_recuperacion(
     destino: Annotated[Path, typer.Option()],
 ) -> None:
     """Audita hashes, claves, cobertura y todas las variables sin generar Gold."""
-    from etl.pipeline.historical.audit import audit_recovery
+    from etl.procesamiento.audit import audit_recovery
 
     result = audit_recovery(recuperacion, cohorte, destino)
     typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
@@ -285,7 +285,7 @@ def historico_analizar_variables(
     destino: Annotated[Path, typer.Option()],
 ) -> None:
     """Perfila todas las variables por ramo y compara fuentes; no genera Gold."""
-    from etl.pipeline.historical.analysis import analyze_variables
+    from etl.procesamiento.analysis import analyze_variables
 
     typer.echo(
         json.dumps(
@@ -302,7 +302,7 @@ def historico_plan_consolidacion(
     destino: Annotated[Path, typer.Option()],
 ) -> None:
     """Prepara contratos y reglas propuestas; no escribe Gold ni ejecuta SQL."""
-    from etl.pipeline.historical.consolidation import plan_consolidation
+    from etl.procesamiento.consolidation import plan_consolidation
 
     result = plan_consolidation(recuperacion, auditoria, analisis, destino)
     typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
@@ -311,7 +311,7 @@ def historico_plan_consolidacion(
 @historico_app.command("atributos")
 def historico_atributos() -> None:
     """bi_ranking, bi_compania, bi_ciiu, bi_segmento, indicadores_sector."""
-    from etl.pipeline.historical import attributes as paso
+    from etl.fuentes import attributes as paso
 
     typer.echo(paso.run())
 
@@ -319,7 +319,7 @@ def historico_atributos() -> None:
 @historico_app.command("bce")
 def historico_bce() -> None:
     """Cuentas nacionales del BCE (6 xlsx), formato largo."""
-    from etl.pipeline.historical import bce as paso
+    from etl.fuentes import bce as paso
 
     typer.echo(paso.run())
 
@@ -327,7 +327,7 @@ def historico_bce() -> None:
 @historico_app.command("reem")
 def historico_reem() -> None:
     """Microdatos INEC REEM (empresas 2006-2025, establecimientos 2025), streaming."""
-    from etl.pipeline.historical import reem as paso
+    from etl.fuentes import reem as paso
 
     typer.echo(paso.run())
 
@@ -335,7 +335,7 @@ def historico_reem() -> None:
 @historico_app.command("reem-tabulados")
 def historico_reem_tabulados() -> None:
     """Cuadros pre-agregados del INEC REEM (contexto, no sustituye los microdatos)."""
-    from etl.pipeline.historical import reem_tabulados as paso
+    from etl.fuentes import reem_tabulados as paso
 
     typer.echo(paso.run())
 
@@ -343,14 +343,8 @@ def historico_reem_tabulados() -> None:
 @historico_app.command("todo")
 def historico_todo() -> None:
     """Corre los seis pasos anteriores en orden."""
-    from etl.pipeline.historical import (
-        attributes,
-        bce,
-        financial_statements,
-        reem,
-        reem_tabulados,
-    )
-    from etl.pipeline.historical import rankings as ranking_hist
+    from etl.fuentes import attributes, bce, financial_statements, reem, reem_tabulados
+    from etl.fuentes import rankings as ranking_hist
 
     financial_statements.run()
     ranking_hist.run()

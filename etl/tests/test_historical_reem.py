@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import polars as pl
 
-from etl.pipeline.historical import reem
+from etl.fuentes import reem
 
 
 def _write_csv(path, header, filas):
