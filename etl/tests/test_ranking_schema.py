@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from etl.pipeline import ranking
+from etl.fuentes import ranking_schema as ranking
 
 
 @pytest.fixture
