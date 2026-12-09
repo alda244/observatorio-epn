@@ -25,7 +25,7 @@
   "captured_on": "2026-11-11",
   "cutoff_on": "2026-10-30",
   "provenance_ref": "etl/datos/crudo/MANIFEST.csv#2025/balances_2025_1.txt",
-  "quality_rules": ["unique:expediente,anio", "period:2025", "finite:accounts", "pandera:etl.pipeline.financials.ESQUEMA_without_derived_gasto_personal", "balance_tolerance_usd:1"],
+  "quality_rules": ["unique:expediente,anio", "period:2025", "finite:accounts", "pandera:etl.fuentes.financial_schema.ESQUEMA_without_derived_gasto_personal", "balance_tolerance_usd:1"],
   "license_id": null,
   "license_url": null,
   "reuse_status": "pending",

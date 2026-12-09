@@ -1731,7 +1731,7 @@ uv run python infra/scripts/prepare_environment.py
 docker compose build api airflow
 docker compose up -d --no-deps api airflow
 docker compose exec -T api uv run --no-sync --package observatorio-api python -m api.gold_smoke
-docker compose exec -T airflow /opt/runtimes/etl-env/bin/python -m etl.orchestration.gold
+docker compose exec -T airflow /opt/runtimes/etl-env/bin/etl historico verificar-consumo
 docker compose exec -T airflow airflow dags list-import-errors
 uv run --directory etl etl historico estado-conexiones
 ```
@@ -2464,7 +2464,7 @@ No hay conectores de adquisición/updater verificados para SCVS, INEC o BCE; eso
 | MB-17–20; cohorte y trazabilidad de recuperación | `observatorio_cohort_recovery` | aprobación → crear cohorte en directorio exclusivo del run → plan de espacio → aprobación de extracción → recuperar → auditar → analizar → preparar propuesta | CLI `seleccionar`, `recuperar-cohorte`, `auditar-recuperacion`, `analizar-variables`, `plan-consolidacion` | Implementado; no ejecutado; no pisa la cohorte canónica |
 | MB-17, MB-20; materialización Gold | `observatorio_gold_materialization` | aprobación → materializar → verificar manifiesto/hashes → auditar semántica | CLI existente `gold`, `verificar-gold`, `auditar-semantica-gold` | Implementado; no ejecutado |
 | MB-08–10, MB-20; despliegue Gold | `observatorio_gold_deployment` | planificar capacidad → aprobación de carga y bytes disponibles → cargar → verificar PostgreSQL → dbt → aprobación separada → activar release | CLI existente `plan-integracion-gold`, `cargar-gold`, `verificar-postgres-gold`, `construir-vistas-gold`, `activar-gold` | Implementado; no ejecutado |
-| MB-10, MB-17, MB-45; consumo | `observatorio_gold_consumption` | smoke read-only PostgreSQL/HTTP/anonimato/API | `etl.orchestration.gold` | Ejecutado previamente con éxito; el DAG continúa manual |
+| MB-10, MB-17, MB-45; consumo | `observatorio_gold_consumption` | smoke read-only PostgreSQL/HTTP/anonimato/API | CLI `historico verificar-consumo` (vía `etl_tasks.run_etl`, igual que los otros seis DAGs) | Ejecutado con éxito contra el stack real (`gold_consumption_verified`); el DAG continúa manual |
 
 Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG. SCVS/REEM/BCE, selección de cohorte, materialización Gold requieren `approve_*`, `approved_by` y motivo; recuperación además compara el espacio real del volumen con el plan. Carga exige release esperado y compara capacidad declarada con planificación. Activación tiene una segunda aprobación y actor/motivo, generación esperada y la misma huella Gold validada. Gold materialization consulta metadata Airflow de solo lectura para exigir una corrida de cohorte exitosa; despliegue exige una corrida de materialización exitosa. ETL corre mediante binario fijo del runtime ETL; XCom se limita a estados, rutas de run y resumen de plan. Pools `etl_heavy` (1 slot) y `etl_io` (2 slots) deben aprovisionarse en la instancia existente, sin crear servicios o bases. Compose comparte el directorio de datos configurado con Airflow worker y ETL.
 
