@@ -294,6 +294,28 @@ def historico_verificar_proyecciones_gold() -> None:
     typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
 
 
+def historico_verificar_consumo() -> None:
+    """Verifica el release Gold activo en SQL contra lo que expone la API. Solo lectura."""
+    import os
+
+    from dotenv import dotenv_values
+    from sqlalchemy import create_engine
+
+    from etl.publicacion.consumption import verify_consumption
+
+    token = os.environ.get("API_PRIVATE_TOKEN") or dotenv_values(config.RAIZ / ".env").get(
+        "API_PRIVATE_TOKEN"
+    )
+    if not token or len(token) < 32:
+        raise ValueError("API_PRIVATE_TOKEN requires at least 32 characters")
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    try:
+        result = verify_consumption(engine, os.getenv("API_BASE_URL", "http://api:8001"), token)
+    finally:
+        engine.dispose()
+    typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
+
+
 def register(app: typer.Typer) -> None:
     """Keep one CLI entrypoint and the established command names."""
     app.command("gold")(historico_gold)
@@ -311,3 +333,4 @@ def register(app: typer.Typer) -> None:
     app.command("verificar-modelo")(historico_verificar_modelo)
     app.command("estado-conexiones")(historico_estado_conexiones)
     app.command("verificar-proyecciones-gold")(historico_verificar_proyecciones_gold)
+    app.command("verificar-consumo")(historico_verificar_consumo)

@@ -1,12 +1,10 @@
 """Read-only check of the integrated release; transformation is owned by ETL Python."""
 
-import json
-import os
-import subprocess
 from datetime import timedelta
 
 import pendulum
 from airflow.sdk import dag, task
+from etl_tasks import run_etl
 
 
 @dag(
@@ -21,16 +19,7 @@ from airflow.sdk import dag, task
 def gold_consumption():
     @task(pool="etl_io", retries=1, retry_delay=timedelta(seconds=5))
     def verify():
-        result = subprocess.run(
-            ["/opt/runtimes/etl-env/bin/python", "-m", "etl.publicacion.consumption"],
-            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if result.returncode:
-            raise RuntimeError("Gold consumption check failed; review private worker logs")
-        return json.loads(result.stdout)
+        return run_etl(["historico", "verificar-consumo"], timeout=300, parse_json=True)
 
     verify()
 
