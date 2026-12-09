@@ -1,0 +1,1066 @@
+[
+  {
+    "product": "scvs.history.bi",
+    "year": "2012",
+    "release_id": "a67013af-3269-5f8d-92d2-d06c5e4c4c55",
+    "build_id": "bb020074-ac91-4564-9a3b-314cfa78e5cd",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 4666,
+      "sha256": "0558318c4636064a397792fb84387de1e23888ee946f2b6205b0a0e4b82f8d8f"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2012",
+    "release_id": "5e18cd42-d33c-5066-aa5d-0e5c2bfe72ca",
+    "build_id": "f947d089-0bb7-4f88-9c13-1fe0ab679c48",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 4623,
+      "sha256": "d969b52c677c1b3e6659d24a4862132b53d43f6292ed1e1fe5e90f5436e661a7"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2013",
+    "release_id": "7e00ec73-d2bd-55d5-acfe-ca6fee637461",
+    "build_id": "3519dcf2-b62b-48f7-a608-c7963fa256b0",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 4979,
+      "sha256": "ef3ef0d42fcbe4520a975c505ef215092d59f2351068ae225af15d4190bdda17"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2013",
+    "release_id": "47d1e57c-daef-5407-84f7-8277869a0318",
+    "build_id": "b0b49183-c33a-4fd9-8e21-4c9a2772a7fb",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 4934,
+      "sha256": "313d9aa067a516b17c46b40eacce530664ae04ec588ff9b4fa2b31c8ac5952db"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2014",
+    "release_id": "4b81ac97-804d-5a75-8dd0-354f5c84d0f1",
+    "build_id": "e8c9cc7b-f06d-444d-8100-98ffcda0e030",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 874,
+      "sha256": "7563c10b921b6483ae991211122e78d2bdc002cfd18e6ed09356fb2316771336"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2014",
+    "release_id": "f2e937c9-7435-50cc-a724-860110b7a6a2",
+    "build_id": "1a6f26c0-e400-43c9-b792-388b22872f07",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 828,
+      "sha256": "c222f542b18183e4ad88576fa015248dd11d18d956a44bcc670fc081bb3a15fd"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2015",
+    "release_id": "4d10d87d-7ba8-56bc-868e-a2c3fdacaf11",
+    "build_id": "e40a115c-0148-403f-950f-7b97a80906d9",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 5813,
+      "sha256": "2f6570ac0b3eda1b0958067e7fb2afbc61f87e6083ce0d4fe7030248eccd3958"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2015",
+    "release_id": "6ef9e602-b439-5699-82bc-01e352fc78d7",
+    "build_id": "e0efc72a-bb18-486d-bba9-5727112a1921",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 5810,
+      "sha256": "d59a9a1dba17fef905174f1a178ef2ff14b81be97988e3900b7b1c091df7eef9"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2016",
+    "release_id": "cb2832d2-f6c9-5ad7-bda4-6447a68933e0",
+    "build_id": "9d513209-bce8-41c2-8aa4-8b46623aabc9",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 6194,
+      "sha256": "88e5eb6750b0056b160b46b95d918d0f44e20b8c5e66be062729bc42993ff865"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2016",
+    "release_id": "c38935be-bb97-54b4-bdf1-52b57d320047",
+    "build_id": "2cf3271c-c11f-4fae-a546-736118775e7f",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 6192,
+      "sha256": "81ff499e6bb897bf3fef67c967b3c54b47115ed6b69b5fd670a72a1992ad852a"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2017",
+    "release_id": "099ce42b-0d51-520d-a5ee-97aea0a38a01",
+    "build_id": "34a7544d-e898-4f5b-98e5-dc800edc15c6",
+    "code_sha256": "844524f1050a5df45d5d0d59ddc0126628dc8b84c81fb974521c19b2631f180d",
+    "signature": {
+      "rows": 6669,
+      "sha256": "8228fb7221b29bbfe260b853944e1fa1b4cddf0b3414b6fb6bc08ac23f07fbbc"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2017",
+    "release_id": "7c6e8aa9-1b0e-575a-9d38-797ca80435e6",
+    "build_id": "07f6a8f0-6b32-4f17-8e27-2860603f482a",
+    "code_sha256": "844524f1050a5df45d5d0d59ddc0126628dc8b84c81fb974521c19b2631f180d",
+    "signature": {
+      "rows": 6657,
+      "sha256": "570bbf4348543289a52d2a81fb42c6196e89b7a402ae6ba1f3d514541bc27f31"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2018",
+    "release_id": "b78a2bb1-4d6f-58f0-9a7e-1e378135bb6d",
+    "build_id": "d06b3c6c-ef60-451b-8910-81539b3a067e",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 7209,
+      "sha256": "d41b5b15cc9ac2cf2aae487e41af046752dcc6971ad2808e6735c5b6f2eccc92"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2018",
+    "release_id": "becdc4a7-b35a-5409-8676-ecdda25d7111",
+    "build_id": "46632ab7-4752-4000-afc3-3aa2cf6cf3d2",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 7153,
+      "sha256": "b0b9a5cc82762e9debdab0c61d98cc637588402644bfdbb800ebfb6bde7e7d06"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2019",
+    "release_id": "2bf797be-ee03-5529-91b7-79543cb6dde0",
+    "build_id": "d0d87db0-2b8f-4338-9611-cb71401d101f",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 8437,
+      "sha256": "548e30a71776e991b4ada6752b0491edce60a11ad11c52278d62625ce369ac2c"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2019",
+    "release_id": "644bb450-aafc-51c3-ab48-e560d7b8bc38",
+    "build_id": "32f953fc-495c-4c17-99fc-7d8ce55714c3",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 8436,
+      "sha256": "8da63608fe4610bca97395c3db7a3e8a0f33fa1f9e4ecf7c9764d8b7371b4e94"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2020",
+    "release_id": "1d9abdb3-6012-58a2-8072-b27d8a07e264",
+    "build_id": "8cff4da1-88b3-48b5-8bb5-c3d15f1c014d",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 9155,
+      "sha256": "f13030c2b191856807e4c499225424c7535e2a14e32c0ec5b6498f0a36374e17"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2020",
+    "release_id": "df90d0d5-94ca-503d-8dda-e806b61475b2",
+    "build_id": "f817e80c-41f1-4310-a1dd-fdd980ebb564",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 9154,
+      "sha256": "244ace6721732fb45210a7c915ee66a62c0663c2c786d5e8a02a9e47612aea42"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2021",
+    "release_id": "c31999f3-e119-594e-bb9d-a69eb9591da3",
+    "build_id": "5a550bc9-4355-4445-8b3e-c6f2a11ee640",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 10147,
+      "sha256": "4165b3a8a71687377dda6a9f389dbe3519834bfac76d37bff9f309447383b7a1"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2021",
+    "release_id": "da8a0f56-6ced-57ac-a666-8e0669f85302",
+    "build_id": "d3d637c2-3a5a-4a17-ba76-5acee393954d",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 10146,
+      "sha256": "c567a2913640818d1a41e8c2ee4912543d35812dfea0c1a7fa40d4e2a49c0a51"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2022",
+    "release_id": "8cdbee58-4d96-5d8b-9680-0184eab9f0aa",
+    "build_id": "bb84a4ee-ac3a-4d36-a3c9-ff6170c11570",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 11189,
+      "sha256": "648f432c134aca282fc7a9055f06220c272e78a10a04647b7f2307a47a954891"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2022",
+    "release_id": "771d5701-b845-5460-856b-42063d2108b7",
+    "build_id": "e5bf890d-d96f-412b-8afb-2bb702335796",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 11188,
+      "sha256": "05621817d16d9b84766a77b2a1d6685e58adcec6ba747cae1a0a1cbcc2ac0a61"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2023",
+    "release_id": "2ab21c16-7f5f-5d92-b5ae-0acf312ba35d",
+    "build_id": "3e5188e1-5e61-4ef0-b2c1-2092e88cf12f",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 12151,
+      "sha256": "e75eb8ac993427f313c2a4cf5df794ce61927fb67291478c38f51638d8a0d3ab"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2023",
+    "release_id": "6ca0c4b1-968d-5f92-be5a-e05295f4893e",
+    "build_id": "1720f920-a555-455c-852b-160f7243184b",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 12150,
+      "sha256": "2b4b5bc0b6e0757787efc1a394ef38721b9d99e2749236b02b99c08be9599bd9"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2024",
+    "release_id": "277a74de-0635-54d0-b899-f83c827120b1",
+    "build_id": "27a67dd1-d819-406d-8e7c-29fd09f6a3f0",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 12967,
+      "sha256": "5ad0e5096b5241ad80520aa2bd280049ffe1a90e0c946726bccc9818d7ccc361"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2024",
+    "release_id": "7b8431c2-2e6f-5ffe-95c1-cccef4e01e66",
+    "build_id": "0bcbbb6b-2e0d-479c-81d5-e3d10de5f705",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 12966,
+      "sha256": "b0ca69653873125c39e1970b36ec1cb4a5c1652089d1af3d42b8445454b9c4e6"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.bi",
+    "year": "2025",
+    "release_id": "add577a2-0bab-5fd5-90d3-95d4f23b50bb",
+    "build_id": "45945600-8f97-45f4-a775-db93bced5fff",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 14029,
+      "sha256": "3959006a6987e64ed508e25ae131cdec11e534ecd0d89120946c645847489f55"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  },
+  {
+    "product": "scvs.history.ranking",
+    "year": "2025",
+    "release_id": "9d87ade8-50c7-5744-ae91-4448d35062bd",
+    "build_id": "e4477b11-a079-4bc2-a3cc-bdf76d3699ce",
+    "code_sha256": "43347c0ec4172f0ffda5ab89ba845e540bb4a380b60756d54e56d4ef780397e9",
+    "signature": {
+      "rows": 14028,
+      "sha256": "f5db4ede0e68ea8f8976ca8b8241a69ab640dca6d666eb11ebd852f0e0146339"
+    },
+    "results": [
+      {
+        "node": "model.observatorio_historical.history_gold",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_reconciliation",
+        "status": "pass",
+        "failures": 0
+      },
+      {
+        "node": "model.observatorio_historical.history_category",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "model.observatorio_historical.history_growth",
+        "status": "success",
+        "failures": null
+      },
+      {
+        "node": "test.observatorio_historical.history_ratios",
+        "status": "pass",
+        "failures": 0
+      }
+    ]
+  }
+]

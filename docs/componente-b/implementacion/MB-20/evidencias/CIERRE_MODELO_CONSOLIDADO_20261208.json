@@ -1,0 +1,119 @@
+{
+  "fecha": "2026-12-08",
+  "estado": "ejecutado_y_validado_segun_reporte_operativo_confirmado",
+  "migraciones": {
+    "alembic_head": "0027_airflow_layout"
+  },
+  "postgresql": {
+    "database": "observatorio_local",
+    "physical_tables": {
+      "public": 30,
+      "airflow": 60,
+      "total": 90
+    },
+    "component_b_tables_before": 70,
+    "component_b_tables_after": 30,
+    "airflow_objects": {
+      "tables": 60,
+      "sequences": 18,
+      "indexes": 152,
+      "constraints": 148,
+      "triggers": 260
+    }
+  },
+  "dbt": {
+    "status": "gold_dbt_build_passed",
+    "models": 21,
+    "tests": 3,
+    "invocation_id": "b49204ed-6f34-49f1-967b-03234a3b3662"
+  },
+  "fastapi": {
+    "version": "1.6.0",
+    "smoke": "gold_postgres_http_smoke_passed",
+    "datasets": 19,
+    "companies": 14080,
+    "decimal_precision_verified": true,
+    "lineage_verified": true,
+    "anonymous_status": 401
+  },
+  "airflow": {
+    "sync_connection_verified": true,
+    "async_connection_verified": true,
+    "dag_id": "observatorio_gold_consumption",
+    "run_id": "consumo_gold_20261208T192614Z",
+    "run_state": "success",
+    "verify_task_state": "success"
+  },
+  "preservation": {
+    "gold_artifacts": 113,
+    "gold_logical_rows": 30144987,
+    "ranking_contract_preserved": true,
+    "fixtures_archived": 51,
+    "fixture_distributions": 315,
+    "serving_rows_preserved_in_evidence": 12,
+    "archived_fixture_active_or_advertised": 0,
+    "consolidated_model_verified": true
+  },
+  "previous_paused_dags": {
+    "read_only_runtime_sql": [
+      {
+        "dag_id": "observatorio_enterprise",
+        "paused": true,
+        "source_file_present_in_airflow_container": false,
+        "dag_versions": 1,
+        "dag_runs": 0,
+        "dag_code_row": true
+      },
+      {
+        "dag_id": "observatorio_historical",
+        "paused": true,
+        "source_file_present_in_airflow_container": false,
+        "dag_versions": 1,
+        "dag_runs": 0,
+        "dag_code_row": true
+      },
+      {
+        "dag_id": "observatorio_identity_verify",
+        "paused": true,
+        "source_file_present_in_airflow_container": false,
+        "dag_versions": 1,
+        "dag_runs": 0,
+        "dag_code_row": true
+      }
+    ],
+    "only_dag_file_present": "gold_consumption.py",
+    "classification": "metadata histórica pausada; airflow.dag_code conserva el código para metadata, pero no hay archivos parseables de esos DAGs en el filesystem inspeccionado",
+    "execution_history_changed": false,
+    "execution_runs_found": 0,
+    "version_rows_per_dag": 1
+  },
+  "github_prepublication": {
+    "local_branch": "fix-implementacion-airflow",
+    "local_head": "8435f6915ddea1af193125b7787fd0b1ea995a9f",
+    "commits_ahead_of_origin_main": 13,
+    "commits_behind_origin_main": 0,
+    "github_main_head": "f5dc1fdc72d00afc87f2401b64500d101464e520",
+    "remote_work_branch_exists": false,
+    "local_changes_uncommitted": true,
+    "head_paths_under_datasets_and_evidence": 563,
+    "origin_main_paths_under_datasets_and_evidence": 164,
+    "largest_tracked_blob_bytes": 6488560476,
+    "packed_git_size": "~1.30 GiB",
+    "secret_value_scan_of_history": "not performed",
+    "publication_ready": false,
+    "reason": "large source/microdata/csv/parquet and coverage files are already tracked in origin/main history; .gitignore cannot remove existing blobs; history rewrite or a separate repository requires coordination and approval",
+    "exclusive_blobs_over_10mb": 67,
+    "origin_main_blobs_over_10mb": 1,
+    "origin_main_largest_tracked_blob_bytes": 18087337,
+    "remote_repository_size_kib": 26553,
+    "risk": "pushing current branch would publish 13 commits and 67 blobs over 10 MB absent from origin/main; origin/main already contains an 18 MB SCVS ranking workbook"
+  },
+  "no_actions_repeated": [
+    "Alembic migrations",
+    "dbt build",
+    "API deployment",
+    "Airflow restart",
+    "DAG execution",
+    "Gold load or regeneration"
+  ]
+}

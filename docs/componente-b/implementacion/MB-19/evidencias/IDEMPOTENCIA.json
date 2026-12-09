@@ -1,0 +1,478 @@
+{
+  "run": {
+    "family": "bi",
+    "year": 2017,
+    "run_id": "mb19-bi-2017-replay-final",
+    "state": "success",
+    "controller_seconds": 20.222
+  },
+  "before": {
+    "counts": {
+      "silver": 237990,
+      "gold": 228744,
+      "releases": 31,
+      "serving": 248739
+    },
+    "years": [
+      {
+        "family": "bi",
+        "fiscal_year": 2012,
+        "rows": "4666",
+        "accepted": "4666",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2013,
+        "rows": "4979",
+        "accepted": "4979",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2014,
+        "rows": "5377",
+        "accepted": "874",
+        "rejected": "4503",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2015,
+        "rows": "5815",
+        "accepted": "5813",
+        "rejected": "2",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2016,
+        "rows": "6196",
+        "accepted": "6194",
+        "rejected": "2",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2017,
+        "rows": "6673",
+        "accepted": "6669",
+        "rejected": "4",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2018,
+        "rows": "7211",
+        "accepted": "7209",
+        "rejected": "2",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2019,
+        "rows": "8456",
+        "accepted": "8437",
+        "rejected": "19",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2020,
+        "rows": "9163",
+        "accepted": "9155",
+        "rejected": "8",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2021,
+        "rows": "10150",
+        "accepted": "10147",
+        "rejected": "3",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2022,
+        "rows": "11189",
+        "accepted": "11189",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2023,
+        "rows": "12151",
+        "accepted": "12151",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2024,
+        "rows": "12967",
+        "accepted": "12967",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2025,
+        "rows": "14029",
+        "accepted": "14029",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2012,
+        "rows": "4631",
+        "accepted": "4631",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2013,
+        "rows": "4942",
+        "accepted": "4942",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2014,
+        "rows": "5340",
+        "accepted": "829",
+        "rejected": "4509",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2015,
+        "rows": "5822",
+        "accepted": "5818",
+        "rejected": "2",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2016,
+        "rows": "6205",
+        "accepted": "6201",
+        "rejected": "2",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2017,
+        "rows": "6673",
+        "accepted": "6667",
+        "rejected": "4",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2018,
+        "rows": "7167",
+        "accepted": "7163",
+        "rejected": "2",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2019,
+        "rows": "8468",
+        "accepted": "8447",
+        "rejected": "19",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2020,
+        "rows": "9175",
+        "accepted": "9165",
+        "rejected": "8",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2021,
+        "rows": "10162",
+        "accepted": "10157",
+        "rejected": "3",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2022,
+        "rows": "11201",
+        "accepted": "11199",
+        "rejected": "0",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2023,
+        "rows": "12163",
+        "accepted": "12161",
+        "rejected": "0",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2024,
+        "rows": "12978",
+        "accepted": "12976",
+        "rejected": "0",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2025,
+        "rows": "14041",
+        "accepted": "14039",
+        "rejected": "0",
+        "retained": "2"
+      }
+    ]
+  },
+  "after": {
+    "counts": {
+      "silver": 237990,
+      "gold": 228744,
+      "releases": 31,
+      "serving": 248739
+    },
+    "years": [
+      {
+        "family": "bi",
+        "fiscal_year": 2012,
+        "rows": "4666",
+        "accepted": "4666",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2013,
+        "rows": "4979",
+        "accepted": "4979",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2014,
+        "rows": "5377",
+        "accepted": "874",
+        "rejected": "4503",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2015,
+        "rows": "5815",
+        "accepted": "5813",
+        "rejected": "2",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2016,
+        "rows": "6196",
+        "accepted": "6194",
+        "rejected": "2",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2017,
+        "rows": "6673",
+        "accepted": "6669",
+        "rejected": "4",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2018,
+        "rows": "7211",
+        "accepted": "7209",
+        "rejected": "2",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2019,
+        "rows": "8456",
+        "accepted": "8437",
+        "rejected": "19",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2020,
+        "rows": "9163",
+        "accepted": "9155",
+        "rejected": "8",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2021,
+        "rows": "10150",
+        "accepted": "10147",
+        "rejected": "3",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2022,
+        "rows": "11189",
+        "accepted": "11189",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2023,
+        "rows": "12151",
+        "accepted": "12151",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2024,
+        "rows": "12967",
+        "accepted": "12967",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "bi",
+        "fiscal_year": 2025,
+        "rows": "14029",
+        "accepted": "14029",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2012,
+        "rows": "4631",
+        "accepted": "4631",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2013,
+        "rows": "4942",
+        "accepted": "4942",
+        "rejected": "0",
+        "retained": "0"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2014,
+        "rows": "5340",
+        "accepted": "829",
+        "rejected": "4509",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2015,
+        "rows": "5822",
+        "accepted": "5818",
+        "rejected": "2",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2016,
+        "rows": "6205",
+        "accepted": "6201",
+        "rejected": "2",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2017,
+        "rows": "6673",
+        "accepted": "6667",
+        "rejected": "4",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2018,
+        "rows": "7167",
+        "accepted": "7163",
+        "rejected": "2",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2019,
+        "rows": "8468",
+        "accepted": "8447",
+        "rejected": "19",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2020,
+        "rows": "9175",
+        "accepted": "9165",
+        "rejected": "8",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2021,
+        "rows": "10162",
+        "accepted": "10157",
+        "rejected": "3",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2022,
+        "rows": "11201",
+        "accepted": "11199",
+        "rejected": "0",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2023,
+        "rows": "12163",
+        "accepted": "12161",
+        "rejected": "0",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2024,
+        "rows": "12978",
+        "accepted": "12976",
+        "rejected": "0",
+        "retained": "2"
+      },
+      {
+        "family": "ranking",
+        "fiscal_year": 2025,
+        "rows": "14041",
+        "accepted": "14039",
+        "rejected": "0",
+        "retained": "2"
+      }
+    ]
+  },
+  "unchanged": true
+}

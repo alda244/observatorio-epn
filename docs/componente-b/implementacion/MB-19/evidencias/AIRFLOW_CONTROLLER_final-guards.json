@@ -1,0 +1,16 @@
+[
+  {
+    "family": "bi",
+    "year": 2017,
+    "run_id": "mb19-bi-2017-final-guards",
+    "state": "success",
+    "controller_seconds": 41.484
+  },
+  {
+    "family": "ranking",
+    "year": 2017,
+    "run_id": "mb19-ranking-2017-final-guards",
+    "state": "success",
+    "controller_seconds": 33.033
+  }
+]
