@@ -3,13 +3,7 @@
 import hashlib
 import json
 
-from sqlalchemy import text
-
 from etl.storage import ObjectInfo
-
-
-def canonical(value):
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
 
 
 def sha(body):
@@ -35,10 +29,6 @@ def validate_artifacts(manifest_bytes, results_bytes):
     return graph, invocation
 
 
-def object_dict(info):
-    return {"area": info.area, "key": info.key, "size": info.size, "sha256": info.sha256}
-
-
 def read_checked(store, info):
     expected = ObjectInfo(**info)
     if store.stat(expected.area, expected.key) != expected:
@@ -48,22 +38,3 @@ def read_checked(store, info):
     if sha(body) != expected.sha256:
         raise ValueError("Objeto cambió durante lectura")
     return body
-
-
-def register_object(c, info):
-    c.execute(
-        text("""INSERT INTO public.control_resource(area,object_key,sha256,bytes)
-      VALUES(:area,:key,:sha,:size) ON CONFLICT(area,object_key) DO NOTHING"""),
-        dict(area=info.area, key=info.key, sha=info.sha256, size=info.size),
-    )
-    resource = (
-        c.execute(
-            text("SELECT * FROM public.control_resource WHERE area=:area AND object_key=:key"),
-            dict(area=info.area, key=info.key),
-        )
-        .mappings()
-        .one()
-    )
-    if (resource["sha256"], resource["bytes"]) != (info.sha256, info.size):
-        raise ValueError("Referencia SQL incompatible con objeto")
-    return str(resource["id"])

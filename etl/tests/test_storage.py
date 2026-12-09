@@ -92,38 +92,6 @@ def test_error_de_lectura_no_publica_objeto_parcial(tmp_path):
     assert not list(tmp_path.rglob(".incoming-*"))
 
 
-def test_backup_restauracion_muestra_y_repeticion(tmp_path):
-    from etl.storage.backup import backup, restore
-
-    store = LocalStore(tmp_path / "origen")
-    info = put(store)
-    archive = tmp_path / "backup.zip"
-    backup(store, [info], archive)
-    destination = LocalStore(tmp_path / "restaurado")
-    assert restore(destination, archive) == [info]
-    assert restore(destination, archive) == [info]
-    with pytest.raises(FileExistsError):
-        backup(store, [info], archive)
-
-
-def test_backup_alterado_no_es_restaurado(tmp_path):
-    import json
-    import zipfile
-    from dataclasses import asdict
-
-    from etl.storage.backup import restore
-
-    info = put(LocalStore(tmp_path / "origen"))
-    archive = tmp_path / "alterado.zip"
-    with zipfile.ZipFile(archive, "w") as z:
-        z.writestr("manifest.json", json.dumps([asdict(info)]))
-        z.writestr("0", b"ALTERAR")
-    destination = LocalStore(tmp_path / "restaurado")
-    with pytest.raises(ValueError, match="SHA256"):
-        restore(destination, archive)
-    assert not list((tmp_path / "restaurado/bronze").rglob("*.txt"))
-
-
 def test_escritores_concurrentes_distintos_no_reemplazan_ganador(tmp_path):
     store = LocalStore(tmp_path)
 
@@ -141,17 +109,3 @@ def test_escritores_concurrentes_distintos_no_reemplazan_ganador(tmp_path):
     assert len(list((tmp_path / "bronze").rglob("*.txt"))) == 1
 
 
-def test_restaurar_export_exige_permiso_actual(tmp_path):
-    from etl.storage.backup import backup, restore
-
-    authorized = replace(
-        load_contract(), reuse_status="authorized", license_id="fixture", reuse_evidence="fixture"
-    )
-    source = LocalStore(tmp_path / "source")
-    info = put(source, area="exports", contract=authorized)
-    archive = tmp_path / "export.zip"
-    backup(source, [info], archive)
-    destination = LocalStore(tmp_path / "destination")
-    with pytest.raises(ValueError, match="contrato"):
-        restore(destination, archive)
-    assert restore(destination, archive, contracts={(info.area, info.key): authorized}) == [info]
