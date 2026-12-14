@@ -252,8 +252,27 @@ def materialize_context(stage: Path, provenance: dict) -> dict:
         rows = workbook.get_sheet_by_name(sheet).to_python()
         if any("millones de usd" in str(v).lower() for row in rows[:3] for v in row):
             verified_sheets.add(sheet)
+    retro_source = PLATA_HISTORICO / "bce" / "retropolacion_1965_2024p.parquet"
+    retro_original = config.CRUDO / "bce/cuentas_nacionales/retropolacion_1965_2024p.xlsx"
+    retro_sheet = "Retro PIB nominal"
+    retro_extension = None
+    if retro_original.is_file():
+        index_rows = (
+            CalamineWorkbook.from_path(str(retro_original)).get_sheet_by_name("Indice").to_python()
+        )
+        index_text = " ".join(str(v).lower() for row in index_rows for v in row if v)
+        if "producto interno bruto" in index_text and "millones de usd" in index_text:
+            retro_extension = retro_sheet
+        else:
+            deferred.append(
+                {
+                    "source": str(retro_source),
+                    "sheet": retro_sheet,
+                    "reason": "unit_not_verified_in_indice_sheet",
+                }
+            )
     for source in sorted((PLATA_HISTORICO / "bce").glob("*.parquet")):
-        if source.stem != "bam_pib_2018_2024p":
+        if source.stem not in ("bam_pib_2018_2024p", "retropolacion_1965_2024p"):
             deferred.append(
                 {
                     "source": str(source),
@@ -263,13 +282,38 @@ def materialize_context(stage: Path, provenance: dict) -> dict:
             )
             continue
         frame = pl.read_parquet(source).with_row_index("source_record")
-        selected = frame.filter(pl.col("hoja").is_in(verified_sheets)).with_columns(
-            pl.col("periodo").str.extract(r"^(\d{4})", 1).cast(pl.Int64).alias("anio"),
-            pl.lit("million_USD_nominal").alias("unit"),
-            pl.lit("current_prices").alias("price_basis"),
-            pl.lit("national_accounts").alias("population"),
-        )
-        selected = selected.filter(pl.col("anio").is_between(2012, 2025))
+        if source.stem == "retropolacion_1965_2024p":
+            if retro_extension is None:
+                continue
+            selected = (
+                frame.filter(pl.col("hoja") == retro_extension)
+                .rename({"serie": "Variable"})
+                .with_columns(
+                    pl.col("periodo").str.extract(r"^(\d{4})", 1).cast(pl.Int64).alias("anio"),
+                    pl.lit("million_USD_nominal").alias("unit"),
+                    pl.lit("current_prices").alias("price_basis"),
+                    pl.lit("national_accounts").alias("population"),
+                )
+            )
+            # bam_pib_2018_2024p stays canonical for 2018-2025; retropolacion only fills
+            # the 2012-2017 gap it has and bam_pib does not (verified equal on overlap:
+            # both report 107478.961/107595.83/... for 2018-2024, same BCE nominal PIB).
+            selected = selected.filter(pl.col("anio").is_between(2012, 2017))
+            other = set(frame["hoja"].unique().to_list()) - {retro_extension}
+            defer_reason = "price_basis_or_frequency_not_approved_for_nominal_product"
+        else:
+            selected = frame.filter(pl.col("hoja").is_in(verified_sheets)).with_columns(
+                pl.col("periodo").str.extract(r"^(\d{4})", 1).cast(pl.Int64).alias("anio"),
+                pl.lit("million_USD_nominal").alias("unit"),
+                pl.lit("current_prices").alias("price_basis"),
+                pl.lit("national_accounts").alias("population"),
+            )
+            selected = selected.filter(pl.col("anio").is_between(2012, 2025))
+            other = set(frame["hoja"].unique().to_list()) - verified_sheets
+            defer_reason = "price_basis_not_approved_for_nominal_product"
+        # `hoja` alone identifies the source file unambiguously ("Retro PIB nominal" only
+        # exists in retropolacion_1965_2024p.xlsx); no extra column needed, so the Gold
+        # schema fixed by the applied 0016 migration does not have to change.
         selected = selected.with_columns(
             pl.concat_str("hoja", "Variable", separator="|").alias("series_id")
         ).with_columns(
@@ -282,29 +326,29 @@ def materialize_context(stage: Path, provenance: dict) -> dict:
                 & pl.col("valor").is_not_null()
             ).alias("statistical_eligible")
         )
+        destination = stage / "bce_serie/pib_nominal.parquet"
+        if source.stem == "retropolacion_1965_2024p" and destination.is_file():
+            selected = pl.concat([pl.read_parquet(destination), selected], how="vertical_relaxed")
         write_parquet(
             selected,
-            stage / "bce_serie/pib_nominal.parquet",
+            destination,
             {
                 **provenance,
                 "source": str(source),
-                "unit_evidence": str(original),
+                "unit_evidence": str(
+                    original if source.stem != "retropolacion_1965_2024p" else retro_original
+                ),
                 "aggregation": "none; published totals and components remain separate",
             },
         )
-        other = set(frame["hoja"].unique().to_list()) - verified_sheets
         deferred.extend(
-            {
-                "source": str(source),
-                "sheet": s,
-                "reason": "price_basis_not_approved_for_nominal_product",
-            }
-            for s in sorted(other)
+            {"source": str(source), "sheet": s, "reason": defer_reason} for s in sorted(other)
         )
     return {
         "enabled": True,
         "reem_definitions": definitions_report,
         "bce_verified_sheets": sorted(verified_sheets),
+        "bce_retropolacion_extension": retro_extension,
         "deferred_context": deferred,
         "identity_join_with_scvs": False,
         "real_company_amounts_generated": False,

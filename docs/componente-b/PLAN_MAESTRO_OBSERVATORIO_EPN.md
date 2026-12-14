@@ -453,7 +453,7 @@ Airflow/dbt antes de cualquier procesamiento local.
 | MB-35 | ENESEM: investigación histórica, sin pipeline actual acreditado | Discovery/contrato y diseño muestral antes de integrar; no bloquea SCVS |
 | MB-36 | Estimación ENESEM pendiente | Depende de 35, ponderadores y reproducción de tabla oficial; población separada |
 | MB-37 | SRI: pendiente de pipeline vigente verificado | Contrato/esquemas y agregados; fuente opcional no bloquea Gold actual |
-| MB-38 | PIB nominal BCE Gold ejecutado/validado/persistido y vista presente; SQL 14-12-2026 confirma cobertura 2018-2024/475 filas, por diseño: `gold_context.py` solo toma `bam_pib_2018_2024p.xlsx`. `retropolacion_1965_2024p.xlsx` ya está en Plata (13.589 filas, 1965-2024, cubre 2012-2017) pero no alimenta Gold todavía | Otras series/puentes/deflactor pendientes; mantener nominal; `retropolacion` es la fuente natural para extender la cobertura a 2012-2017 cuando se apruebe |
+| MB-38 | PIB nominal BCE Gold ejecutado/validado/persistido y vista presente. 14-12-2026: `gold_context.py::materialize_context()` ahora también integra `retropolacion_1965_2024p.xlsx` (hoja "Retro PIB nominal", unidad verificada contra su propia hoja "Indice": "Producto Interno Bruto (millones de USD)") para 2012-2017 -- el hueco que dejaba `bam_pib_2018_2024p.xlsx`. Verificado: los valores 2018-2024 de ambas fuentes coinciden exactamente (107478.961/.../123802.374), confirmando que es la misma serie oficial, no una aproximación. `bam_pib` sigue siendo la fuente de 2018-2025; no se sustituye. Prueba nueva `test_context_materialization_fills_bce_gap_from_retropolacion` (6/6 en el módulo) y verificación directa contra los datos Plata reales: 481 filas, 2012-2025 sin huecos, mismo esquema que la tabla `gold.bce_serie` ya migrada (sin columna nueva; `hoja` ya distingue el origen). No se regeneró el release Gold activo -- el cambio vive en el código de materialización, pendiente de una nueva materialización autorizada para que el PIB 2012-2017 llegue a Postgres | Otras series/puentes/deflactor pendientes; mantener nominal. Próximo paso real: autorizar una materialización/activación Gold para publicar el PIB 2012-2017 |
 | MB-39 | SERCOP: integración histórica por edición pendiente | RUC y grano contrato/proveedor; acceso/fuentes comprobables antes de sumar montos |
 | MB-40 | ARCOTEL: discovery/conector pendiente | Verificar recurso/periodicidad/actividad; dlt no es requisito del pipeline local |
 | MB-41 | SEPS: integración y catálogo pendiente | Régimen/cuentas/periodos propios; no homologar por código con SCVS |
@@ -2527,7 +2527,7 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-35 | — | Investigación ENESEM sin ETL | Bloqueo: no existe transformación/conector |
 | MB-36 | — | Sin estimador o reproducción ENESEM | Bloqueado por MB-35 y diseño muestral |
 | MB-37 | — | Sin pipeline SRI | Pendiente contrato/datos |
-| MB-38 | `observatorio_bce_context`: process; Gold deployment | `fuentes/bce.py`, BCE Gold | Implementado manual; extensiones pendientes |
+| MB-38 | `observatorio_bce_context`: process; Gold deployment | `fuentes/bce.py`, `procesamiento/gold_context.py` (retropolacion 2012-2017 añadido 14-12-2026) | Implementado manual; cobertura 2012-2025 lista en código, pendiente de materialización Gold autorizada |
 | MB-39 | — | Sin pipeline SERCOP | Acceso/grano/contrato pendientes |
 | MB-40 | — | Sin pipeline ARCOTEL | Discovery pendiente |
 | MB-41 | — | Sin pipeline SEPS | Catálogo y régimen pendientes |
