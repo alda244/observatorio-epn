@@ -8,7 +8,7 @@ from api.releases.router import make_router
 from api.releases.security import ReleaseError
 from api.routers import companies, gold
 
-app = FastAPI(title="Observatorio EPN", version="1.6.0")
+app = FastAPI(title="Observatorio EPN", version="1.7.0")
 app.include_router(companies.router)
 app.include_router(make_router())
 app.include_router(make_router(private=True))

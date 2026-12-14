@@ -7,7 +7,85 @@ from etl.procesamiento import company_profiles as extract
 
 
 def _no_crawl_delay_robots():
-    return SimpleNamespace(crawl_delay=lambda agent: None)
+    return SimpleNamespace(crawl_delay=lambda agent: None, can_fetch=lambda agent, url: True)
+
+
+RAZON_SOCIAL = "PROCESADORA NACIONAL DE ALIMENTOS C.A. PRONACA"
+RUC = "1790319857001"
+
+
+def test_discover_candidate_domains_never_queries_a_search_engine():
+    candidates = capture.discover_candidate_domains(RAZON_SOCIAL)
+    assert candidates[:3] == ["pronaca.com.ec", "pronaca.ec", "pronaca.com"]
+    assert len(candidates) <= capture.MAX_DOMAIN_CANDIDATES
+
+
+def test_classify_domain_evidence_ruc_is_the_strongest_signal():
+    estado, evidencia = capture.classify_domain_evidence(
+        RAZON_SOCIAL, RUC, f"Bienvenido a PRONACA, RUC {RUC}, lider en alimentos"
+    )
+    assert (estado, evidencia) == ("verificado", "ruc_en_pagina")
+
+
+def test_classify_domain_evidence_trade_name_without_ruc_is_also_verified():
+    estado, evidencia = capture.classify_domain_evidence(
+        RAZON_SOCIAL, RUC, "PRONACA es una empresa ecuatoriana de alimentos"
+    )
+    assert (estado, evidencia) == ("verificado", "nombre_comercial_en_pagina")
+
+
+def test_classify_domain_evidence_partial_token_is_ambiguous():
+    estado, evidencia = capture.classify_domain_evidence(
+        RAZON_SOCIAL, RUC, "Empresa dedicada a procesar alimentos variados en Sudamerica"
+    )
+    assert estado == "ambiguo"
+
+
+def test_classify_domain_evidence_unrelated_page_is_not_found():
+    estado, evidencia = capture.classify_domain_evidence(RAZON_SOCIAL, RUC, "Pagina sin relacion")
+    assert (estado, evidencia) == ("no_encontrado", "sin_coincidencia")
+
+
+def test_classify_domain_evidence_never_fabricates_from_empty_page():
+    assert capture.classify_domain_evidence(RAZON_SOCIAL, RUC, "") == (
+        "no_encontrado",
+        "sin_contenido",
+    )
+
+
+def test_discover_and_validate_domain_stops_at_first_verified_candidate(monkeypatch):
+    seen_domains = []
+
+    def fake_fetch(url):
+        seen_domains.append(url)
+        if url == "https://pronaca.com.ec/":
+            return 200, f"PRONACA RUC {RUC}".encode(), "text/html"
+        return 200, b"nada que ver aqui", "text/html"
+
+    monkeypatch.setattr(capture, "fetch", fake_fetch)
+    monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
+    result = capture.discover_and_validate_domain(RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0))
+    assert result["dominio"] == "pronaca.com.ec"
+    assert result["estado"] == "verificado"
+    assert seen_domains == ["https://pronaca.com.ec/"]
+
+
+def test_discover_and_validate_domain_reports_no_encontrado_when_nothing_matches(monkeypatch):
+    monkeypatch.setattr(capture, "fetch", lambda url: (200, b"nada que ver", "text/html"))
+    monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
+    result = capture.discover_and_validate_domain(RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0))
+    assert result["estado"] == "no_encontrado"
+    assert len(result["intentos"]) == capture.MAX_DOMAIN_CANDIDATES
+
+
+def test_discover_and_validate_domain_never_invents_a_domain_when_all_fail(monkeypatch):
+    monkeypatch.setattr(
+        capture, "fetch", lambda url: (_ for _ in ()).throw(urllib.error.URLError("x"))
+    )
+    monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
+    result = capture.discover_and_validate_domain(RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0))
+    assert result["dominio"] is None
+    assert result["estado"] == "no_encontrado"
 
 
 def test_select_pilot_universe_binds_year_and_limit():
@@ -62,6 +140,45 @@ def test_domain_throttle_respects_a_longer_declared_crawl_delay(monkeypatch):
     clock[0] = 1.0
     throttle.wait("lento.ec", 10.0)
     assert slept == [9.0]
+
+
+def test_domain_throttle_caps_a_misdeclared_crawl_delay(monkeypatch):
+    """A robots.txt declaring Crawl-delay: 86400 must never stall the whole run."""
+    clock = [0.0]
+    slept = []
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(time, "sleep", lambda s: slept.append(s))
+
+    throttle = capture.DomainThrottle(min_interval=3.0, max_interval=10.0)
+    throttle.wait("malconfigurado.ec", 86400.0)
+    clock[0] = 1.0
+    throttle.wait("malconfigurado.ec", 86400.0)
+    assert slept == [9.0]
+
+
+def test_read_robots_uses_our_bounded_fetch_not_the_unbounded_stdlib_one(monkeypatch):
+    """RobotFileParser.read() has no timeout of its own; a slow server could hang forever."""
+    monkeypatch.setattr(
+        capture, "fetch", lambda url: (200, b"User-agent: *\nDisallow: /privado\n", "text/plain")
+    )
+    parser = capture.read_robots("empresa.ec")
+    assert parser.can_fetch(capture.USER_AGENT, "https://empresa.ec/") is True
+    assert parser.can_fetch(capture.USER_AGENT, "https://empresa.ec/privado") is False
+
+
+def test_read_robots_never_hangs_on_a_fetch_error():
+    def fail(url):
+        raise urllib.error.URLError("timeout")
+
+    import etl.fuentes.company_profiles as module
+
+    original = module.fetch
+    module.fetch = fail
+    try:
+        parser = capture.read_robots("caido.ec")
+    finally:
+        module.fetch = original
+    assert parser.can_fetch(capture.USER_AGENT, "https://caido.ec/") is True
 
 
 def test_discover_pages_filters_by_hints_and_robots_disallow():

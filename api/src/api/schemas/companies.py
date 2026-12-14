@@ -102,6 +102,32 @@ class CompanyProfile(BaseModel):
     sources: dict[str, str] = Field(alias="fuentes")
 
 
+class CompanyProfilePilot(BaseModel):
+    """Piloto de perfiles corporativos con descubrimiento propio de dominio, independiente de
+    `ficha_vigente`."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    domain: str = Field(alias="dominio")
+    discovery_status: Literal["verificado", "ambiguo", "no_encontrado"] = Field(
+        alias="estado_descubrimiento"
+    )
+    discovery_evidence: str | None = Field(default=None, alias="evidencia_descubrimiento")
+    trade_name: str | None = Field(default=None, alias="nombre_comercial")
+    logo_url: str | None = Field(default=None, alias="logo")
+    description: str | None = Field(default=None, alias="descripcion")
+    mission: str | None = Field(default=None, alias="mision")
+    vision: str | None = Field(default=None, alias="vision")
+    products: str | None = Field(default=None, alias="productos")
+    services: str | None = Field(default=None, alias="servicios")
+    address: str | None = Field(default=None, alias="ubicacion")
+    website: str | None = Field(default=None, alias="sitio_web")
+    status: Literal["completo", "parcial", "sin_evidencia"] = Field(alias="estado_verificacion")
+    sources: dict[str, str] = Field(alias="fuentes")
+    captured_at: str = Field(alias="capturado_en")
+    updated_at: str = Field(alias="actualizado_en")
+
+
 class CompanyDetail(CompanySummary):
     model_config = ConfigDict(populate_by_name=True)
 

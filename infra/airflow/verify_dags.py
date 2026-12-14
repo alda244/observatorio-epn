@@ -46,6 +46,14 @@ EXPECTED = {
         "authorize_activation",
         "activate",
     },
+    "observatorio_company_profiles": {
+        "authorize_pilot",
+        "select_universe",
+        "discover_domains",
+        "capture",
+        "extract",
+        "load",
+    },
 }
 
 
@@ -105,6 +113,18 @@ def main() -> None:
                 raise SystemExit("Gold materialization must depend on a successful cohort DAG run")
             if "authorize_materialization" not in current.get_task("materialize").upstream_task_ids:
                 raise SystemExit("Gold materialization must require its human approval task")
+        if dag_id == "observatorio_company_profiles":
+            chain = [
+                "authorize_pilot",
+                "select_universe",
+                "discover_domains",
+                "capture",
+                "extract",
+                "load",
+            ]
+            for upstream, downstream in zip(chain, chain[1:], strict=False):
+                if upstream not in current.get_task(downstream).upstream_task_ids:
+                    raise SystemExit(f"Company profiles: {downstream} must depend on {upstream}")
         report[dag_id] = sorted(tasks)
     print(json.dumps({"status": "airflow_dags_verified", "dags": report}, sort_keys=True))
 

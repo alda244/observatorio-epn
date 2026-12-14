@@ -1,4 +1,4 @@
-from sqlalchemy import bindparam, case, column, false, func, literal, select, table, true
+from sqlalchemy import bindparam, case, column, false, func, literal, select, table, text, true
 from sqlalchemy.engine import RowMapping
 
 from api.db import read_only_connection
@@ -216,3 +216,47 @@ def get_company(company_id: int) -> tuple[RowMapping, list[RowMapping], RowMappi
         if company["en_piloto"]:
             profile = connection.execute(profile_query).mappings().one_or_none()
         return company, figures, profile
+
+
+_PROFILE_PILOT_COLUMNS = (
+    "dominio",
+    "estado_descubrimiento",
+    "evidencia_descubrimiento",
+    "nombre_comercial",
+    "nombre_comercial_fuente",
+    "logo",
+    "logo_fuente",
+    "descripcion",
+    "descripcion_fuente",
+    "mision",
+    "mision_fuente",
+    "vision",
+    "vision_fuente",
+    "productos",
+    "productos_fuente",
+    "servicios",
+    "servicios_fuente",
+    "ubicacion",
+    "ubicacion_fuente",
+    "sitio_web",
+    "estado_verificacion",
+    "capturado_en",
+    "actualizado_en",
+)
+
+
+def get_company_profile_pilot(expediente: int) -> RowMapping | None:
+    """Tabla propia `perfil_empresa` del piloto de perfiles corporativos; independiente de
+    `ficha_vigente`."""
+    with read_only_connection() as connection:
+        return (
+            connection.execute(
+                text(
+                    f"SELECT {','.join(_PROFILE_PILOT_COLUMNS)} "
+                    "FROM public.perfil_empresa WHERE expediente=:expediente"
+                ),
+                {"expediente": expediente},
+            )
+            .mappings()
+            .one_or_none()
+        )

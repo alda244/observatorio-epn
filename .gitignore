@@ -23,7 +23,7 @@ __pycache__/
 /.venv/
 
 # Datos fuente y productos ETL: deben suministrarse fuera de Git.
-/etl/datos/
+/etl/datos
 
 # Archivo binario de cobertura de pruebas; no debe versionarse.
 .coverage
