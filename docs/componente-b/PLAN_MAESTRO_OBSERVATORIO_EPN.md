@@ -428,7 +428,7 @@ Airflow/dbt antes de cualquier procesamiento local.
 | MB-10 | FastAPI1.6 desplegada; smoke Gold HTTP:19 datasets/14.080 empresas, Decimal/linaje y anonimato401 (§22) | Pruebas de carga concurrente sostenida siguen pendientes |
 | MB-11 | Frontend financiero: diferido | Depende de API/Gold disponibles; portal contiene documentación, no producto validado |
 | MB-12 | Runtime 0027 y DAG `observatorio_gold_consumption` ejecutado con éxito en `consumo_gold_20261208T192614Z`; seis DAGs operativos adicionales implementados, todos manuales, con verificación de inventario/grafo incorporada a CI | DAGs nuevos implementados, no ejecutados; CI remoto posterior al cambio pendiente. Integraciones sin código/fuente aprobada permanecen pendientes (§23) |
-| MB-13 | CKAN: pendiente de integración comprobada | Compatibilidad y servicio solo después de datos/publicación autorizados |
+| MB-13 | CKAN: pendiente de integración comprobada. Viabilidad local investigada 14-12-2026 (sin desplegar nada): técnicamente factible en Docker dentro del mismo `docker-compose.yml` -- la pila oficial agrega CKAN + Solr (índice) + Redis (caché/cola), ningún servicio nuevo necesita una BD propia distinta: CKAN puede usar un esquema propio en `observatorio_local` (mismo patrón que el esquema `airflow`, rol dedicado), no una base nueva | Compatibilidad y servicio solo después de datos/publicación autorizados. Bloqueo real no es técnico: ADR0009 (arquitectura híbrida CKAN + plataforma propia) sigue como borrador suspendido sin acuerdos aprobados -- no se decide ni se implementa unilateralmente sin esa revisión compartida |
 | MB-14 | Metadata/licencias CKAN: diseño pendiente | Depende de contratos, licencias y 13; poblaciones/unidades por distribución |
 | MB-15 | Outbox de releases existe; sincronización CKAN no acreditada | Depende de 09/14; no confundir evento SQL con publicación CKAN completa |
 | MB-16 | Integración visual CKAN: diferida | Depende de catálogo/API; no bloquea Gold |
@@ -452,12 +452,12 @@ Airflow/dbt antes de cualquier procesamiento local.
 | MB-34 | Establecimientos 2025 y tabulados preservados | Validar grano, cobertura y cambios DPA; extensión 2006–2011 separada |
 | MB-35 | ENESEM: investigación histórica, sin pipeline actual acreditado | Discovery/contrato y diseño muestral antes de integrar; no bloquea SCVS |
 | MB-36 | Estimación ENESEM pendiente | Depende de 35, ponderadores y reproducción de tabla oficial; población separada |
-| MB-37 | SRI: pendiente de pipeline vigente verificado | Contrato/esquemas y agregados; fuente opcional no bloquea Gold actual |
+| MB-37 | SRI: pendiente de pipeline vigente verificado. Discovery 14-12-2026: portal de datos abiertos propio desde nov-2025 (`sri.gob.ec/datasets`) con catastro RUC, facturación electrónica/física, vehículos y recaudación en CSV, acceso gratuito sin permisos especiales; no se confirmó una API REST documentada | Contrato/esquemas y agregados; fuente opcional no bloquea Gold actual. Falta verificar directamente el portal (estructura real de archivos, cobertura histórica, diccionario de campos) antes de diseñar un conector |
 | MB-38 | PIB nominal BCE Gold ejecutado/validado/persistido y vista presente. 14-12-2026: `gold_context.py::materialize_context()` ahora también integra `retropolacion_1965_2024p.xlsx` (hoja "Retro PIB nominal", unidad verificada contra su propia hoja "Indice": "Producto Interno Bruto (millones de USD)") para 2012-2017 -- el hueco que dejaba `bam_pib_2018_2024p.xlsx`. Verificado: los valores 2018-2024 de ambas fuentes coinciden exactamente (107478.961/.../123802.374), confirmando que es la misma serie oficial, no una aproximación. `bam_pib` sigue siendo la fuente de 2018-2025; no se sustituye. Prueba nueva `test_context_materialization_fills_bce_gap_from_retropolacion` (6/6 en el módulo) y verificación directa contra los datos Plata reales: 481 filas, 2012-2025 sin huecos, mismo esquema que la tabla `gold.bce_serie` ya migrada (sin columna nueva; `hoja` ya distingue el origen). No se regeneró el release Gold activo -- el cambio vive en el código de materialización, pendiente de una nueva materialización autorizada para que el PIB 2012-2017 llegue a Postgres | Otras series/puentes/deflactor pendientes; mantener nominal. Próximo paso real: autorizar una materialización/activación Gold para publicar el PIB 2012-2017 |
-| MB-39 | SERCOP: integración histórica por edición pendiente | RUC y grano contrato/proveedor; acceso/fuentes comprobables antes de sumar montos |
-| MB-40 | ARCOTEL: discovery/conector pendiente | Verificar recurso/periodicidad/actividad; dlt no es requisito del pipeline local |
-| MB-41 | SEPS: integración y catálogo pendiente | Régimen/cuentas/periodos propios; no homologar por código con SCVS |
-| MB-42 | Acceso SB: solicitud externa histórica | Revisar respuesta cuando exista; no bloquea otras fuentes ni esta aprobación |
+| MB-39 | SERCOP: integración histórica por edición pendiente. Discovery 14-12-2026: SERCOP publica contratación pública en formato OCDS vía su Plataforma de Contrataciones Abiertas Ecuador (convenio con Open Contracting Partnership, actualización mensual); no se confirmó en 2026 la URL/autenticación exacta de la API | RUC y grano contrato/proveedor; acceso/fuentes comprobables antes de sumar montos. Falta visitar el portal directamente para confirmar endpoints, límites y cobertura histórica |
+| MB-40 | ARCOTEL: discovery/conector pendiente. Discovery 14-12-2026: no se encontró portal de datos abiertos ni dataset descargable (CSV/API); solo boletines estadísticos mensuales/trimestrales en PDF, con equipo de datos abiertos bajo el Acuerdo Ministerial 035-2020 y solicitudes gratuitas vía gob.ec | Verificar recurso/periodicidad/actividad; dlt no es requisito del pipeline local. Sin fuente máquina-legible confirmada, no corresponde diseñar un conector todavía |
+| MB-41 | SEPS: integración y catálogo pendiente. Discovery 14-12-2026: portal de estadísticas (`estadisticas.seps.gob.ec`) y tablero de datos (`data.seps.gob.ec`) con boletines financieros y bases de datos del sector financiero popular y solidario (cooperativas), régimen distinto de SCVS | Régimen/cuentas/periodos propios; no homologar por código con SCVS. Falta confirmar formato de descarga, cobertura histórica y diccionario de cuentas |
+| MB-42 | Acceso SB: solicitud externa histórica. Discovery 14-12-2026: no se encontró API ni portal de datos abiertos oficial de la SB; ASOBANCA DataLab es una herramienta privada de la banca, no un servicio oficial de la SB -- confirma que la solicitud formal sigue siendo la vía correcta | Revisar respuesta cuando exista; no bloquea otras fuentes ni esta aprobación |
 | MB-43 | SB: integración condicionada a acceso/contratos | Depende de 42; incorporar solo periodos realmente obtenidos |
 | MB-44 | SENAE/SENADI/ACTI: discovery pendiente | Go/no-go por identificadores, licencia, grano y valor; sin ampliar alcance por defecto |
 | MB-45 | Consumo privado de 19 productos y directorio público con membresía Gold, mismo contrato | Finanzas públicas Gold/multifuente requieren revisión contractual/licencias; sin cruce REEM–SCVS |
@@ -2502,7 +2502,7 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-10 | `observatorio_gold_consumption`: verify | API Gold + `etl/publicacion/consumption.py` (CLI `historico verificar-consumo`) | Ejecutado con éxito vía el DAG enrutado por `etl_tasks.run_etl` (`gold_consumption_verified`) |
 | MB-11 | — | Frontend diferido | No hay proceso orquestable |
 | MB-12 | Todos los DAGs de §23 | Configuración Airflow, Compose y run exitoso histórico; `observatorio_gold_consumption` re-verificado tras enrutarse por `etl_tasks.run_etl` | Implementado; el resto de los DAGs nuevos no se ha ejecutado |
-| MB-13 | — | Sin cliente CKAN | Pendiente de integración |
+| MB-13 | — | Sin cliente CKAN; viabilidad local confirmada (14-12-2026), sin desplegar | Pendiente de integración; bloqueado por ADR0009 (borrador suspendido), no por disponibilidad técnica |
 | MB-14 | — | Contratos/metadatos disponibles parcialmente | Licencias y distribución CKAN pendientes |
 | MB-15 | — | Outbox de releases sin consumidor CKAN | Sin DAG de sync ficticio |
 | MB-16 | — | Portal/dashboard diferido | Sin tarea publicadora vigente |
@@ -2526,12 +2526,12 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-34 | `observatorio_inec_context`: tabulations | `fuentes/reem_tabulados.py` | Implementado manual; no ejecutado |
 | MB-35 | — | Investigación ENESEM sin ETL | Bloqueo: no existe transformación/conector |
 | MB-36 | — | Sin estimador o reproducción ENESEM | Bloqueado por MB-35 y diseño muestral |
-| MB-37 | — | Sin pipeline SRI | Pendiente contrato/datos |
+| MB-37 | — | Sin pipeline SRI; portal `sri.gob.ec/datasets` identificado (14-12-2026), sin API confirmada | Pendiente contrato/datos; verificar portal directamente |
 | MB-38 | `observatorio_bce_context`: process; Gold deployment | `fuentes/bce.py`, `procesamiento/gold_context.py` (retropolacion 2012-2017 añadido 14-12-2026) | Implementado manual; cobertura 2012-2025 lista en código, pendiente de materialización Gold autorizada |
-| MB-39 | — | Sin pipeline SERCOP | Acceso/grano/contrato pendientes |
-| MB-40 | — | Sin pipeline ARCOTEL | Discovery pendiente |
-| MB-41 | — | Sin pipeline SEPS | Catálogo y régimen pendientes |
-| MB-42 | — | Solicitud de acceso SB, fuera de ETL | Respuesta externa pendiente |
+| MB-39 | — | Sin pipeline SERCOP; OCDS vía Plataforma de Contrataciones Abiertas Ecuador identificado (14-12-2026), endpoint no confirmado | Acceso/grano/contrato pendientes; verificar portal directamente |
+| MB-40 | — | Sin pipeline ARCOTEL; solo boletines PDF identificados (14-12-2026), sin dataset máquina-legible | Discovery pendiente; sin fuente confirmada no corresponde diseñar conector |
+| MB-41 | — | Sin pipeline SEPS; `estadisticas.seps.gob.ec`/`data.seps.gob.ec` identificados (14-12-2026) | Catálogo y régimen pendientes; verificar formato de descarga |
+| MB-42 | — | Solicitud de acceso SB, fuera de ETL; sin API/portal oficial confirmado (14-12-2026) | Respuesta externa pendiente |
 | MB-43 | — | Sin integración SB | Bloqueado por acceso y contrato |
 | MB-44 | — | Discovery SENAE/SENADI/ACTI pendiente | No crear DAG hasta go/no-go |
 | MB-45 | `observatorio_gold_consumption`: verify | Directorio Gold y API privada/pública | Integrado; carga sostenida pendiente |
