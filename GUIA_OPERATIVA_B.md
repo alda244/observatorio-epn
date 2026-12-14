@@ -336,5 +336,15 @@ docker compose restart airflow
 - **Ediciones de fuentes crudas** (SCVS/INEC/BCE): `fuentes/attributes.py::_canonical()` y `fuentes/financial_statements.py::_canonical_edition()` eligen siempre la edición más reciente por fecha en el nombre de archivo, sin reprocesar las anteriores. Antes de borrar una edición superada: compare SHA-256 y cobertura real (no solo tamaño), confirme que ningún archivo activo de un release Gold la referencia por ruta en su `manifest.json["inputs"]`, y anote la comparación (fechas, hashes, conteos) junto al dato en lugar de un documento nuevo. Actualice la nota de `MANIFEST.csv`; no borre la fila.
 - **Releases Gold**: un único `oro/historico/releases/<huella>/` activo por `current.json`. Una nueva materialización crea una carpeta nueva; `activar-gold` mueve el puntero atómicamente. Las carpetas de releases anteriores no se borran automáticamente — antes de eliminar una, confirme que no es la activa (`current.json`) y que no es un release sintético pendiente de un retiro formal (`preparar-retiro-modelo`, dos pasos, nunca ad hoc).
 - **Artefactos de sesión** (`etl/datos/seleccion/*.json`/`*.log` sueltos en la raíz, fuera de `cohorte/`, `auditoria/`, `analisis/`, `historico/`): son capturas de salida de comandos manuales, no insumos del pipeline. Antes de borrar cualquiera, verifique que su ruta no aparezca en `manifest.json["inputs"]` del release Gold activo.
+- **Ejecuciones de Airflow**: todos los DAG son `schedule=None` (solo manuales), así que `dag_run`/`task_instance`/`log` crecen únicamente cuando alguien dispara una corrida. La retención usa el comando nativo de Airflow, sin tablas ni scripts propios:
+
+  ```bash
+  # primero en seco, para ver cuántas filas tocaría
+  docker compose exec -T airflow airflow db clean --clean-before-timestamp "$(date -d '90 days ago' --iso-8601=seconds)" --dry-run
+  # con --skip-archive ausente (por defecto), lo purgado queda en tablas _archive, no se pierde
+  docker compose exec -T airflow airflow db clean --clean-before-timestamp "$(date -d '90 days ago' --iso-8601=seconds)" -y
+  ```
+
+  No reduzca la ventana por debajo de lo que necesite para auditar una corrida ya cerrada; no use `--skip-archive` salvo que el espacio sea crítico y ya haya exportado lo necesario.
 
 No use `docker compose down -v`, no borre volúmenes y no recree PostgreSQL para resolver errores de aplicación.

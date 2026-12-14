@@ -2472,9 +2472,9 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 
 | Alcance del plan | Código/proceso disponible | DAG/tarea | Pendiente o bloqueo comprobable |
 |---|---|---|---|
-| SCVS rankings, BI compañía/bi ranking, financieros, CIIU, segmentos e indicadores | `pipeline/historical/{rankings,attributes,financial_statements}.py` | `observatorio_scvs_silver` | Descarga/actualizador, selección de año/edición y controles explícitos del inventario Bronze aún no implementados |
-| INEC REEM, establecimientos, tabulados | `historical/reem.py`, `reem_tabulados.py` | `observatorio_inec_context` | Ediciones adicionales/ENESEM sin pipeline; REEM se ejecuta sobre rango definido por módulo |
-| BCE cuentas nacionales | `historical/bce.py` | `observatorio_bce_context` | Adquisición de fuentes y series/deflactores adicionales pendientes |
+| SCVS rankings, BI compañía/bi ranking, financieros, CIIU, segmentos e indicadores | `fuentes/{rankings,attributes,financial_statements}.py` | `observatorio_scvs_silver` | Descarga/actualizador, selección de año/edición y controles explícitos del inventario Bronze aún no implementados |
+| INEC REEM, establecimientos, tabulados | `fuentes/reem.py`, `fuentes/reem_tabulados.py` | `observatorio_inec_context` | Ediciones adicionales/ENESEM sin pipeline; REEM se ejecuta sobre rango definido por módulo |
+| BCE cuentas nacionales | `fuentes/bce.py` | `observatorio_bce_context` | Adquisición de fuentes y series/deflactores adicionales pendientes |
 | Cohorte e identidad estable | `selection.py`, `recovery.py` | Sin DAG en esta fase | La elección de cohorte y recuperación precisan parámetros/rutas explícitos y una revisión de outputs/checkpoints; no se sobreescribe la cohorte actual automáticamente |
 | Auditoría, análisis y propuesta de consolidación | `audit.py`, `analysis.py`, `consolidation.py` | Sin DAG en esta fase | Paso posterior a definir ruta/linaje de una ejecución y aprobación del producto de cohorte; comandos manuales siguen disponibles |
 | Bronze inventario, hashes/manifiestos generalizados y actualización incremental | contratos de metadata y utilidades de manifiesto parciales | Sin DAG | Falta contrato y verificador común de inventario para estas fuentes; no existe adquisición automática |
@@ -2497,16 +2497,16 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-05 | — | `docker-compose.yml`, una instancia y montaje externo | Compose validado; instalación limpia integral pendiente |
 | MB-06 | — | Alembic head 0027 y modelo validado previamente | Sin nueva migración |
 | MB-07 | `observatorio_scvs_silver`: financial_statements, validate_silver | CLI históricos SCVS y fixtures ETL | DAG implementado; no ejecutado aquí |
-| MB-08 | `observatorio_gold_deployment`: build_dbt | `warehouse/gold_dbt.py`, CLI dbt | DAG implementado; CI remota pendiente |
+| MB-08 | `observatorio_gold_deployment`: build_dbt | `publicacion/gold_dbt.py`, CLI dbt | DAG implementado; CI remota pendiente |
 | MB-09 | — | `etl/releases/*`, archive fixtures | DAGs no interactúan con fixtures; evidencia preservada |
-| MB-10 | `observatorio_gold_consumption`: verify | API Gold + `etl/orchestration/gold.py` | Ejecutado previamente; DAG nuevo no fue disparado |
+| MB-10 | `observatorio_gold_consumption`: verify | API Gold + `etl/publicacion/consumption.py` (CLI `historico verificar-consumo`) | Ejecutado con éxito vía el DAG enrutado por `etl_tasks.run_etl` (`gold_consumption_verified`) |
 | MB-11 | — | Frontend diferido | No hay proceso orquestable |
-| MB-12 | Todos los DAGs de §23 | Configuración Airflow, Compose y run exitoso histórico | Implementado; DAGs nuevos no ejecutados |
+| MB-12 | Todos los DAGs de §23 | Configuración Airflow, Compose y run exitoso histórico; `observatorio_gold_consumption` re-verificado tras enrutarse por `etl_tasks.run_etl` | Implementado; el resto de los DAGs nuevos no se ha ejecutado |
 | MB-13 | — | Sin cliente CKAN | Pendiente de integración |
 | MB-14 | — | Contratos/metadatos disponibles parcialmente | Licencias y distribución CKAN pendientes |
 | MB-15 | — | Outbox de releases sin consumidor CKAN | Sin DAG de sync ficticio |
 | MB-16 | — | Portal/dashboard diferido | Sin tarea publicadora vigente |
-| MB-17 | `observatorio_cohort_recovery`: select_cohort; `observatorio_gold_materialization` | `historical/selection.py`, `gold.py` | Flujo implementado en DAG; no ejecutado |
+| MB-17 | `observatorio_cohort_recovery`: select_cohort; `observatorio_gold_materialization` | `procesamiento/selection.py`, `procesamiento/gold.py` | Flujo implementado en DAG; no ejecutado |
 | MB-18 | `observatorio_scvs_silver`; cohorte/recovery | Fórmulas Python y CLI histórica | Orquestación disponible; defecto Plata empleo sigue pendiente |
 | MB-19 | `observatorio_cohort_recovery`: select_cohort | Identidad estable por expediente; RUC referencia | Selección aislada por run; no escribe la cohorte canónica |
 | MB-20 | Gold materialization / deployment | Manifiesto, auditoría, integración, carga y activación | DAGs implementados con gates; sin ejecución/carga |
@@ -2521,13 +2521,13 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-29 | — | Backend de perfiles legacy (`perfiles/load.py`) retirado | Pendiente, sin código base |
 | MB-30 | — | Evaluación IA opcional no aprobada | No implementada |
 | MB-31 | — | Sin expansión perfil a cohorte | Pendiente |
-| MB-32 | `observatorio_inec_context`: reem | `historical/reem.py` + tests | Implementado manual; no ejecutado |
+| MB-32 | `observatorio_inec_context`: reem | `fuentes/reem.py` + tests | Implementado manual; no ejecutado |
 | MB-33 | INEC context; Gold materialization/deployment | REEM estadísticas y Gold persistido | DAGs disponibles; no reejecutados |
-| MB-34 | `observatorio_inec_context`: tabulations | `historical/reem_tabulados.py` | Implementado manual; no ejecutado |
+| MB-34 | `observatorio_inec_context`: tabulations | `fuentes/reem_tabulados.py` | Implementado manual; no ejecutado |
 | MB-35 | — | Investigación ENESEM sin ETL | Bloqueo: no existe transformación/conector |
 | MB-36 | — | Sin estimador o reproducción ENESEM | Bloqueado por MB-35 y diseño muestral |
 | MB-37 | — | Sin pipeline SRI | Pendiente contrato/datos |
-| MB-38 | `observatorio_bce_context`: process; Gold deployment | `historical/bce.py`, BCE Gold | Implementado manual; extensiones pendientes |
+| MB-38 | `observatorio_bce_context`: process; Gold deployment | `fuentes/bce.py`, BCE Gold | Implementado manual; extensiones pendientes |
 | MB-39 | — | Sin pipeline SERCOP | Acceso/grano/contrato pendientes |
 | MB-40 | — | Sin pipeline ARCOTEL | Discovery pendiente |
 | MB-41 | — | Sin pipeline SEPS | Catálogo y régimen pendientes |
