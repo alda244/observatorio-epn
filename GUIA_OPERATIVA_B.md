@@ -347,4 +347,9 @@ docker compose restart airflow
 
   No reduzca la ventana por debajo de lo que necesite para auditar una corrida ya cerrada; no use `--skip-archive` salvo que el espacio sea crítico y ya haya exportado lo necesario.
 
+- **Archivos generados por las ejecuciones** (`.local/datos/ejecuciones/<run_id>/`, uno por corrida de `observatorio_cohort_recovery`/`observatorio_gold_materialization`): son datos reales (cohorte, recuperación, auditoría, análisis, propuesta), distintos de los metadatos de Airflow de arriba — `airflow db clean` no los toca. Antes de borrar el directorio de una corrida:
+  1. Confirme en Airflow (`airflow dags list-runs observatorio_gold_materialization -o json` / `observatorio_gold_deployment`) que ningún `cohort_run_id`/`materialization_run_id` de una corrida **exitosa** posterior apunta a ese `run_id`.
+  2. Confirme que su ruta no aparece en `manifest.json["inputs"]` del release Gold activo.
+  3. Conserve por defecto las corridas más recientes (p. ej. las últimas 3) de cada DAG; borre el resto con los pasos 1-2 ya verificados.
+
 No use `docker compose down -v`, no borre volúmenes y no recree PostgreSQL para resolver errores de aplicación.
