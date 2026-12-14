@@ -41,13 +41,14 @@ Un solo flujo, organizado por responsabilidad:
 - `fuentes/` — lectura de SCVS, INEC (REEM) y BCE hacia Plata histórica
   (`rankings.py`, `financial_statements.py`, `attributes.py`, `bce.py`,
   `reem.py`, `reem_tabulados.py`), más los catálogos/esquemas compartidos
-  (`ranking_schema.py`, `financial_schema.py`).
+  (`ranking_schema.py`, `financial_schema.py`) y el recolector ético del
+  piloto de Company Profile (`company_profiles.py`: robots.txt, sitemap,
+  ritmo por dominio).
 - `procesamiento/` — cohorte, recuperación, conciliación, indicadores y Gold
   (`selection.py`, `recovery.py`, `audit.py`, `analysis.py`,
-  `consolidation.py`, `validation.py`, `gold*.py`).
-- `perfiles_empresa/` — pendiente: el piloto de Company Profile (MB-21–31) se
-  retiró en la consolidación 2026-12 y se reimplementará sobre esta
-  arquitectura, no sobre el layout por año anterior.
+  `consolidation.py`, `validation.py`, `gold*.py`), más la extracción de
+  campos del piloto de Company Profile (`company_profiles.py`: JSON-LD,
+  meta, secciones Misión/Visión/Productos/Servicios).
 - `bd/` — esquema relacional, conexiones y preparación de PostgreSQL.
 - `publicacion/` — carga/activación/verificación de Gold en PostgreSQL,
   validación de artefactos dbt e integridad de evidencia histórica.
@@ -55,7 +56,6 @@ Un solo flujo, organizado por responsabilidad:
   reglas usadas por fuentes/procesamiento/publicación.
 - `commands/`, `cli.py`, `common.py`, `config.py` — entrada Typer única
   (`etl historico ...`), utilidades compartidas y rutas/variables de entorno.
-
-Los notebooks conservan sus celdas de código, pero no publican resultados de
-ejecuciones locales. Necesitan las mismas fuentes externas que el ETL; no son
-parte del flujo operativo ni del conjunto de pruebas.
+  `commands/company_profiles.py` expone el piloto de Company Profile
+  (MB-21–31): `seleccionar-piloto-perfiles`, `capturar-perfiles`,
+  `extraer-perfiles`; ninguno busca ni adivina un dominio.

@@ -436,17 +436,17 @@ Airflow/dbt antes de cualquier procesamiento local.
 | MB-18 | Almacenamiento duplicado retirado por bloques aprobados; fórmulas Python canónicas y Gold conservados; no se regeneró Plata. SQL 14-12-2026: el defecto de empleo cuantificado — `gasto_personal`/`remuneraciones_otros_trabajadores`/`participacion_trabajadores` faltan en 123.302 observaciones cada una (de 5.238.661 en `gold_medida_conciliada`); confirmado como ausencia en el balance original, no error de cómputo | Defecto histórico de empleo en Plata requiere reparación en trabajo futuro con datos/versionado autorizados |
 | MB-19 | Identidad estable, contrato ranking conservado; `cifras_anuales` física preservada por compatibilidad A | Retiro futuro únicamente tras revisión contractual compartida |
 | MB-20 | Gold intacto:113 artefactos/30.144.987 filas lógicas y14.080 empresas; consolidated_model_verified tras cutover | No hay cargas pendientes; perfiles/CKAN/frontend y concurrencia quedan fuera de este cierre |
-| MB-21 | Piloto legacy (`pipeline/{profile,urls,web}.py`, `perfiles/`) retirado en la consolidación 2026-12; sin modelo/código propio todavía | Reimplementar desde cero sobre fuentes/procesamiento/publicación vigentes; cobertura objetivo toda la cohorte, sin scraping ahora |
-| MB-22 | Identidad web/dominios: código legacy retirado junto con el piloto | Diseñar de nuevo con fixtures de falsos positivos, RUC/contexto y TTL antes de nuevas capturas |
-| MB-23 | Recolector legacy (`pipeline/urls.py`) retirado | Diseñar de nuevo: unificar política, límites y recuperación por recurso antes de campaña autorizada |
-| MB-24 | Extracción de texto/JSON-LD legacy (`pipeline/web.py`) retirada | Diseñar de nuevo: listas/@graph, procedencia y fechas; no declarar calidad corporativa completa |
-| MB-25 | PDF/activos: capacidad legacy retirada junto con el piloto | Diseñar de nuevo: MIME, límites y derechos; nuevos logos/documentos requieren fase de enriquecimiento |
-| MB-26 | Evaluación de dominios pendiente | Muestra explícita por categoría como evaluación; no restringe recuperación financiera |
-| MB-27 | Campos institucionales completos no acreditados | Misión/visión/historia solo con evidencia; depende de 21/24/25/26 |
-| MB-28 | Campaña de perfiles nueva no ejecutada | Lotes/revisión y completitud por campo; depende de 23/27 y aprobación de scraping |
-| MB-29 | Backend de perfiles legacy (`perfiles/load.py`) retirado junto con el piloto | Diseñar de nuevo tras 10/21/27; sin nueva API ahora |
+| MB-21 | Piloto nuevo implementado 14-12-2026 sobre `fuentes/company_profiles.py` + `procesamiento/company_profiles.py` + 3 comandos CLI (`seleccionar-piloto-perfiles`, `capturar-perfiles`, `extraer-perfiles`); universo real de 50 empresas (10/categoría) ya seleccionado por SQL contra Gold activo, sin tocar el pipeline antiguo | Capturar sobre dominios verificados por un humano (aún no suministrados); cobertura objetivo toda la cohorte queda para después del piloto |
+| MB-22 | Identidad de dominio resuelta por política, no por código: `seleccionar-piloto-perfiles` deja `dominio_verificado` vacío a propósito; `capturar-perfiles` nunca busca ni adivina, solo captura lo que un humano ya llenó en ese CSV | Falta la verificación humana real de los 50 dominios antes de la primera captura |
+| MB-23 | Recolector nuevo (`fuentes/company_profiles.py::capture_domain`/`capture_pilot`): robots.txt + `Crawl-delay`, páginas candidatas solo desde el sitemap declarado (filtradas por "nosotros"/"productos"/"servicios", nunca rutas adivinadas), 3s mínimo por dominio, máximo 3 dominios a la vez, reintento silencioso ausente (un fallo de red se registra, no se reintenta solo) | Probado con fixtures locales (7 pruebas); falta la primera corrida real contra dominios verificados |
+| MB-24 | Extracción nueva (`procesamiento/company_profiles.py::extract_fields`): JSON-LD Organization primero, meta `og:*`/`description`/`<title>` después, secciones "Misión"/"Visión"/"Productos"/"Servicios" al final; cada campo recuerda su fuente, nunca se completa sin evidencia | Probado con fixtures locales (3 pruebas); falta extraer sobre HTML real de las 50 empresas |
+| MB-25 | PDF/activos: capacidad legacy retirada; `extract_fields` toma la URL del logo (JSON-LD/`og:image`/favicon) pero no descarga ni almacena el archivo todavía | Diseñar de nuevo: MIME, límites y derechos; nuevos logos/documentos requieren fase de enriquecimiento |
+| MB-26 | Muestra por categoría implementada: `select_pilot_universe()` toma las 10 empresas de mayor venta 2025 por cada `categoria_referencia` (TEC/G/C/M/K), verificado contra Gold real (50/50) | No restringe recuperación financiera; evaluación de qué dominios resultan verificables sigue pendiente de la revisión humana |
+| MB-27 | Campos institucionales: `mision`/`vision` se extraen solo de secciones de texto con encabezado literal ("Misión"/"Visión"); sin esas palabras, el campo queda `null` -- nunca se infiere de otro texto | Depende de 21/24/25/26; falta medir cobertura real sobre las 50 empresas capturadas |
+| MB-28 | Campaña de perfiles nueva no ejecutada contra dominios reales (solo fixtures) | Lotes/revisión y completitud por campo; depende de que se completen los 50 `dominio_verificado` |
+| MB-29 | Backend nuevo: `consolidate_profile()` fusiona las páginas capturadas en un registro por empresa con `estado_verificacion` (`completo`/`parcial`/`sin_evidencia`) y hash de contenido para detectar cambios; sin API ni tabla Gold todavía | Diseñar la publicación (API/Postgres) tras validar el piloto con captura real |
 | MB-30 | IA de extracción: evaluación opcional pendiente | No dependencia de Gold ni requisito obligatorio; aprobar solo si mejora corpus verificable |
-| MB-31 | Expansión de perfiles: pendiente, sin código base (piloto retirado) | Objetivo 14.080; medir lotes y límites después de 28/29; no tratar 500 como límite de datos |
+| MB-31 | Expansión de perfiles: pendiente; el piloto de 50 (10/categoría) ya tiene universo real seleccionado, base para medir antes de escalar | Objetivo 14.080; medir lotes y límites después de revisar el piloto; no tratar 50 como límite de datos |
 | MB-32 | REEM Plata/contratos y tests presentes | Conservar drift y duplicado previo; validar definiciones/población antes de agregado nacional |
 | MB-33 | REEM estadístico Gold ejecutado, validado y persistido; vista Gold presente; SQL 14-12-2026: 33.256 filas, 2012-2025 completo | Exponer producto independiente con definiciones/unidades; no enlazar IDs anonimizados SCVS |
 | MB-34 | Establecimientos 2025 y tabulados preservados | Validar grano, cobertura y cambios DPA; extensión 2006–2011 separada |
@@ -2452,7 +2452,7 @@ Compose no carga seeds ni ejecuta migraciones como efecto implícito del arranqu
 
 Las rutas operativas comprobadas en `etl/src/etl/cli.py` son las transformaciones históricas completas de SCVS (estados financieros, rankings y atributos), INEC REEM (microdatos y tabulados), BCE y los pasos de cohorte/recuperación/auditoría/análisis/consolidación/Gold. `etl/src/etl/commands/gold.py` añade validación, planificación, carga PostgreSQL, dbt, activación y verificadores. Los comandos de fuente son de rango histórico fijo y eligen internamente ediciones disponibles; no aceptan actualmente filtros de año/edición. Los DAGs no anuncian filtros que la lógica ETL no aplica.
 
-No hay conectores de adquisición/updater verificados para SCVS, INEC o BCE; esos archivos deben ser provistos externamente en `ETL_DATOS_DIR`. Tampoco hay pipeline ENESEM, SRI, SERCOP, ARCOTEL, SEPS, Superintendencia de Bancos, CKAN o Company Profiles completo. No se registran DAGs para estas ausencias. El piloto legacy de perfiles/web fue retirado en la consolidación 2026-12 (sin código base propio); cualquier captura requiere diseño, definición y aprobación de MB-21–31 sobre la arquitectura vigente (fuentes/procesamiento/publicación); no se agenda ni ejecuta scraping.
+No hay conectores de adquisición/updater verificados para SCVS, INEC o BCE; esos archivos deben ser provistos externamente en `ETL_DATOS_DIR`. Tampoco hay pipeline ENESEM, SRI, SERCOP, ARCOTEL, SEPS, Superintendencia de Bancos, CKAN o Company Profiles completo. No se registran DAGs para estas ausencias. El piloto legacy de perfiles/web fue retirado en la consolidación 2026-12; el 14-12-2026 se implementó un piloto nuevo (50 empresas, 10/categoría) sobre `fuentes/`+`procesamiento/company_profiles.py`, con universo real seleccionado -- pero ninguna captura real se ha ejecutado todavía: requiere que un humano complete `dominio_verificado` para cada empresa antes de la primera corrida.
 
 ### DAGs implementados
 
@@ -2480,7 +2480,7 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | Bronze inventario, hashes/manifiestos generalizados y actualización incremental | contratos de metadata y utilidades de manifiesto parciales | Sin DAG | Falta contrato y verificador común de inventario para estas fuentes; no existe adquisición automática |
 | Conciliación, indicadores, agregados, REEM/BCE Gold, artefactos sellados | `procesamiento/gold*.py`, contratos Gold | `observatorio_gold_materialization` | Gate, fixture de integración y despliegue antes de operación; no generar ahora |
 | PostgreSQL, dbt y activación | `publicacion/`/CLI existentes | `observatorio_gold_deployment` | Requiere carga y release candidato aprobados; no activar ahora |
-| Company Profiles (MB-21–31) | Piloto legacy de URLs/web/ficha retirado en la consolidación 2026-12 (sin contrato completo); sin código propio, pendiente de reimplementación sobre fuentes/procesamiento/publicación | Sin DAG | Política de crawling, procedencia/campo, QA, deduplicación, licencias, API temporal y aprobación de campaña pendientes |
+| Company Profiles (MB-21–31) | Piloto nuevo implementado 14-12-2026 sobre `fuentes/`+`procesamiento/company_profiles.py`: política de crawling (robots.txt, sitemap, 3s/dominio, 3 dominios simultáneos), extracción con procedencia por campo (JSON-LD > meta > secciones), deduplicación por hash, universo real de 50 empresas (10/categoría) seleccionado | Sin DAG | Falta la verificación humana de los 50 dominios y la primera captura real; publicación (API/Postgres) y escalar a la cohorte completa quedan para después |
 | CKAN/publicación externa (MB-13–16) | outbox de release, sin consumidor CKAN | Sin DAG | Integración, credenciales, licencia, idempotencia remota y reconciliación pendientes |
 | Fuentes adicionales MB-35–44 | No hay pipelines actuales para ENESEM/SRI/SERCOP/ARCOTEL/SEPS/SB/SENAE/SENADI/ACTI | Sin DAG | Discovery, acceso, contratos, población y grano aprobados antes de implementar |
 | API, compatibilidad A, salud/consumo | FastAPI Gold activa | `observatorio_gold_consumption` | Prueba concurrente sostenida pendiente; no se cambian contratos compartidos |
@@ -2510,17 +2510,17 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-18 | `observatorio_scvs_silver`; cohorte/recovery | Fórmulas Python y CLI histórica | Orquestación disponible; defecto Plata empleo sigue pendiente |
 | MB-19 | `observatorio_cohort_recovery`: select_cohort | Identidad estable por expediente; RUC referencia | Selección aislada por run; no escribe la cohorte canónica |
 | MB-20 | Gold materialization / deployment | Manifiesto, auditoría, integración, carga y activación | DAGs implementados con gates; sin ejecución/carga |
-| MB-21 | — | Piloto legacy retirado en la consolidación 2026-12 | Perfil con contrato nuevo pendiente, sin código base |
-| MB-22 | — | Resolución web legacy retirada | Política de identidad/TTL y evaluación pendientes |
-| MB-23 | — | `pipeline/urls.py` legacy retirado | Campaña y reintentos autorizados pendientes, sin código base |
-| MB-24 | — | `pipeline/web.py` extracción legacy retirada | Calidad de extracción completa pendiente, sin código base |
-| MB-25 | — | Captura legacy retirada | MIME/derechos/procedencia pendientes, sin código base |
-| MB-26 | — | Sin evaluación de dominios aprobada | Pendiente |
-| MB-27 | — | Campos institucionales no acreditados | Pendiente |
-| MB-28 | — | No hay campaña actual de perfiles | Pendiente; no scraping |
-| MB-29 | — | Backend de perfiles legacy (`perfiles/load.py`) retirado | Pendiente, sin código base |
+| MB-21 | Sin DAG | `fuentes/company_profiles.py`, `procesamiento/company_profiles.py`, `commands/company_profiles.py` | Código e infraestructura implementados 14-12-2026; universo de 50 seleccionado; falta captura real |
+| MB-22 | Sin DAG | `dominio_verificado` manual en `seleccionar-piloto-perfiles` | Política resuelta (verificación humana, no algorítmica); falta llenar los 50 dominios |
+| MB-23 | Sin DAG | `fuentes/company_profiles.py::capture_domain`/`capture_pilot` | Implementado y probado con fixtures; sin corrida real |
+| MB-24 | Sin DAG | `procesamiento/company_profiles.py::extract_fields` | Implementado y probado con fixtures; sin HTML real |
+| MB-25 | Sin DAG | Captura legacy retirada; solo URL de logo, sin descarga de archivo | MIME/derechos/procedencia pendientes, sin código base |
+| MB-26 | Sin DAG | `fuentes/company_profiles.py::select_pilot_universe` | Implementado; 50/50 verificado contra Gold real |
+| MB-27 | Sin DAG | `procesamiento/company_profiles.py::extract_fields` (misión/visión) | Implementado; cobertura real pendiente de medir |
+| MB-28 | Sin DAG | No hay campaña actual contra dominios reales | Pendiente; no scraping hasta completar dominio_verificado |
+| MB-29 | Sin DAG | `procesamiento/company_profiles.py::consolidate_profile` | Implementado; sin publicación API/Postgres todavía |
 | MB-30 | — | Evaluación IA opcional no aprobada | No implementada |
-| MB-31 | — | Sin expansión perfil a cohorte | Pendiente |
+| MB-31 | Sin DAG | Universo piloto de 50 ya seleccionado como base | Pendiente escalar a 14.080 tras revisar el piloto |
 | MB-32 | `observatorio_inec_context`: reem | `fuentes/reem.py` + tests | Implementado manual; no ejecutado |
 | MB-33 | INEC context; Gold materialization/deployment | REEM estadísticas y Gold persistido | DAGs disponibles; no reejecutados |
 | MB-34 | `observatorio_inec_context`: tabulations | `fuentes/reem_tabulados.py` | Implementado manual; no ejecutado |

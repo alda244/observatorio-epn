@@ -13,6 +13,7 @@ from typing import Annotated
 import typer
 
 from etl import config
+from etl.commands.company_profiles import register as register_profile_commands
 from etl.commands.gold import register as register_gold_commands
 from etl.common import configurar_registro
 
@@ -28,6 +29,7 @@ historico_app = typer.Typer(
     ),
 )
 register_gold_commands(historico_app)
+register_profile_commands(historico_app)
 app.add_typer(historico_app, name="historico")
 
 OpcionDetalle = typer.Option(False, "--detallado", "-d", help="Registro detallado.")

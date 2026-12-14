@@ -1,0 +1,270 @@
+"""Extract Company Profile fields from captured HTML; never invent a missing field.
+
+Evidencia, en orden de confianza (cada campo final recuerda cual se usó):
+1. JSON-LD `<script type="application/ld+json">` con `@type` Organization/
+   Corporation/LocalBusiness: texto que la propia empresa publica para ser
+   leido por maquinas, la fuente mas confiable.
+2. Metaetiquetas `og:*`/`description`/`<title>`.
+3. Secciones de texto visible cuyo encabezado dice literalmente "Misión",
+   "Visión", "Productos" o "Servicios" -- heurística, puede no encontrar
+   nada; un campo sin evidencia queda en `None`, nunca se completa a ciegas.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from html.parser import HTMLParser
+from pathlib import Path
+
+from etl.common import sha256_bytes
+
+_ORGANIZATION_TYPES = {"organization", "corporation", "localbusiness"}
+_SKIP_TEXT_TAGS = {"script", "style", "noscript", "template"}
+_SECTION_LABELS = {
+    "mision": r"misi[oó]n",
+    "vision": r"visi[oó]n",
+    "productos": r"productos",
+    "servicios": r"servicios",
+}
+
+
+@dataclass
+class FieldEvidence:
+    value: str | None = None
+    source: str | None = None  # "json_ld" | "meta" | "heading_section" | None
+
+
+@dataclass
+class CompanyProfileFields:
+    nombre_comercial: FieldEvidence = field(default_factory=FieldEvidence)
+    logo: FieldEvidence = field(default_factory=FieldEvidence)
+    descripcion: FieldEvidence = field(default_factory=FieldEvidence)
+    mision: FieldEvidence = field(default_factory=FieldEvidence)
+    vision: FieldEvidence = field(default_factory=FieldEvidence)
+    productos: FieldEvidence = field(default_factory=FieldEvidence)
+    servicios: FieldEvidence = field(default_factory=FieldEvidence)
+    sitio_web: FieldEvidence = field(default_factory=FieldEvidence)
+    ubicacion: FieldEvidence = field(default_factory=FieldEvidence)
+
+
+class _HtmlExtractor(HTMLParser):
+    """Collects title, meta tags, JSON-LD blocks, favicon href and flat visible text."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.title: str | None = None
+        self.meta: dict[str, str] = {}
+        self.json_ld: list[dict] = []
+        self.icon_href: str | None = None
+        self.text_parts: list[str] = []
+        self._in_title = False
+        self._script_ld_buffer: list[str] | None = None
+        self._skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attrs_d = dict(attrs)
+        if tag == "title":
+            self._in_title = True
+        elif tag == "meta":
+            name = attrs_d.get("name") or attrs_d.get("property")
+            content = attrs_d.get("content")
+            if name and content:
+                self.meta[name.strip().lower()] = content
+        elif tag == "link" and (attrs_d.get("rel") or "").lower() in (
+            "icon",
+            "shortcut icon",
+            "apple-touch-icon",
+        ):
+            self.icon_href = attrs_d.get("href")
+        elif tag == "script" and (attrs_d.get("type") or "").lower() == "application/ld+json":
+            self._script_ld_buffer = []
+        elif tag in _SKIP_TEXT_TAGS:
+            self._skip_depth += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self._in_title = False
+        elif tag == "script" and self._script_ld_buffer is not None:
+            text = "".join(self._script_ld_buffer).strip()
+            self._script_ld_buffer = None
+            try:
+                data = json.loads(text)
+            except (json.JSONDecodeError, ValueError):
+                return
+            self.json_ld.extend(data if isinstance(data, list) else [data])
+        elif tag in _SKIP_TEXT_TAGS and self._skip_depth > 0:
+            self._skip_depth -= 1
+        elif tag in ("p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6", "br"):
+            self.text_parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if self._in_title:
+            self.title = (self.title or "") + data
+        if self._script_ld_buffer is not None:
+            self._script_ld_buffer.append(data)
+        elif self._skip_depth == 0:
+            self.text_parts.append(data)
+
+    @property
+    def visible_text(self) -> str:
+        return re.sub(r"[ \t]+", " ", re.sub(r"\n{2,}", "\n", "".join(self.text_parts))).strip()
+
+
+def _organization_node(json_ld: list[dict]) -> dict | None:
+    for entry in json_ld:
+        node_type = entry.get("@type")
+        types = (
+            {node_type.lower()}
+            if isinstance(node_type, str)
+            else {str(t).lower() for t in (node_type or [])}
+        )
+        if types & _ORGANIZATION_TYPES:
+            return entry
+        graph = entry.get("@graph")
+        if isinstance(graph, list):
+            nested = _organization_node(graph)
+            if nested:
+                return nested
+    return None
+
+
+def _address_text(address: object) -> str | None:
+    if isinstance(address, str):
+        return address.strip() or None
+    if isinstance(address, dict):
+        parts = [
+            address.get(key)
+            for key in ("streetAddress", "addressLocality", "addressRegion", "addressCountry")
+        ]
+        text = ", ".join(str(p) for p in parts if p)
+        return text or None
+    return None
+
+
+def _section_after_label(text: str, pattern: str) -> str | None:
+    match = re.search(
+        rf"(?:{pattern})\s*[:\-]?\s*\n*(.{{20,500}}?)(?=\n[A-ZÁÉÍÓÚ][a-záéíóú]+\s*[:\-]?\n|\Z)",
+        text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if not match:
+        return None
+    candidate = " ".join(match.group(1).split())
+    return candidate or None
+
+
+def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
+    parser = _HtmlExtractor()
+    parser.feed(html.decode("utf-8", errors="replace"))
+    fields = CompanyProfileFields()
+    organization = _organization_node(parser.json_ld)
+
+    def set_field(attr: str, value: object, source: str) -> None:
+        current: FieldEvidence = getattr(fields, attr)
+        if current.value is None and value:
+            setattr(fields, attr, FieldEvidence(value=str(value).strip(), source=source))
+
+    if organization:
+        set_field("nombre_comercial", organization.get("name"), "json_ld")
+        logo = organization.get("logo")
+        set_field("logo", logo.get("url") if isinstance(logo, dict) else logo, "json_ld")
+        set_field("descripcion", organization.get("description"), "json_ld")
+        set_field("sitio_web", organization.get("url"), "json_ld")
+        set_field("ubicacion", _address_text(organization.get("address")), "json_ld")
+
+    set_field("nombre_comercial", parser.meta.get("og:site_name"), "meta")
+    set_field("nombre_comercial", parser.meta.get("og:title"), "meta")
+    set_field("nombre_comercial", parser.title, "meta")
+    set_field("descripcion", parser.meta.get("og:description"), "meta")
+    set_field("descripcion", parser.meta.get("description"), "meta")
+    set_field("logo", parser.meta.get("og:image"), "meta")
+    set_field("logo", parser.icon_href, "meta")
+    set_field("sitio_web", parser.meta.get("og:url"), "meta")
+
+    text = parser.visible_text
+    set_field("mision", _section_after_label(text, _SECTION_LABELS["mision"]), "heading_section")
+    set_field("vision", _section_after_label(text, _SECTION_LABELS["vision"]), "heading_section")
+    set_field(
+        "productos", _section_after_label(text, _SECTION_LABELS["productos"]), "heading_section"
+    )
+    set_field(
+        "servicios", _section_after_label(text, _SECTION_LABELS["servicios"]), "heading_section"
+    )
+    return fields
+
+
+def consolidate_profile(
+    expediente: int, ruc_referencia: str, nombre: str, dominio: str, captures: list[dict]
+) -> dict:
+    """Merge per-page extractions into one profile; first non-empty evidence per field wins."""
+    merged = CompanyProfileFields()
+    pages_used = []
+    for capture in captures:
+        path = capture.get("path")
+        if capture.get("status") != 200 or not path:
+            continue
+        html = Path(path).read_bytes()
+        fields = extract_fields(html, page_url=capture["url"])
+        used_this_page = False
+        for attr in vars(merged):
+            current: FieldEvidence = getattr(merged, attr)
+            incoming: FieldEvidence = getattr(fields, attr)
+            if current.value is None and incoming.value is not None:
+                setattr(merged, attr, incoming)
+                used_this_page = True
+        if used_this_page:
+            pages_used.append({"url": capture["url"], "sha256": capture.get("sha256")})
+    record = {
+        "expediente": expediente,
+        "ruc_referencia": ruc_referencia,
+        "nombre": nombre,
+        "dominio": dominio,
+        "sitio_web": merged.sitio_web.value or f"https://{dominio}",
+    }
+    for attr in (
+        "nombre_comercial",
+        "logo",
+        "descripcion",
+        "mision",
+        "vision",
+        "productos",
+        "servicios",
+        "ubicacion",
+    ):
+        evidence: FieldEvidence = getattr(merged, attr)
+        record[attr] = evidence.value
+        record[f"{attr}_fuente"] = evidence.source
+    record["paginas_usadas"] = pages_used
+    record["estado_verificacion"] = (
+        "completo"
+        if all(
+            record[attr] is not None
+            for attr in (
+                "nombre_comercial",
+                "descripcion",
+                "mision",
+                "vision",
+                "productos",
+                "servicios",
+            )
+        )
+        else "parcial"
+        if any(
+            record[attr] is not None
+            for attr in (
+                "nombre_comercial",
+                "descripcion",
+                "mision",
+                "vision",
+                "productos",
+                "servicios",
+            )
+        )
+        else "sin_evidencia"
+    )
+    record["content_sha256"] = sha256_bytes(
+        json.dumps(record, sort_keys=True, default=str).encode()
+    )
+    return record
