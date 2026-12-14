@@ -422,7 +422,7 @@ Airflow/dbt antes de cualquier procesamiento local.
 | MB-04 | 518 pass/17 skip en pruebas aisladas; despliegue manual 0022–0027 y verificaciones finales registrados en §22; PR #4 tuvo CI verde en run #19 antes de este cambio | Verificación ampliada de DAGs incorporada al workflow; ejecución remota posterior a este cambio pendiente; skips no cuentan como éxitos |
 | MB-05 | Compose/env/volumen único; public30/airflow60; reinicio controlado completado según cierre §22 | Prueba de instalación vacía integral pendiente; no recrear la base existente |
 | MB-06 | Alembic 0027 head; 90 tablas, identidad estable y retiros aprobados ejecutados | Revisiones futuras/compatibilidad contractual A de cifras_anuales siguen sujeta a acuerdo; persistencia conservada |
-| MB-07 | Plata financiera completa ejecutada y auditada | Conservar alertas y cuentas; parser futuro de empleo corregido sin regeneración |
+| MB-07 | Plata financiera completa ejecutada y auditada; SQL 14-12-2026: 350 empresa-años con `balance_descuadrado` (de 123.439, 0,28%), 648 con `source_discrepancy`, ambos conservados como flag, no corregidos ni descartados | Conservar alertas y cuentas; parser futuro de empleo corregido sin regeneración |
 | MB-08 | dbt build real: 21 modelos/3 pruebas aprobados; invocation `b49204ed-6f34-49f1-967b-03234a3b3662` (§22) | Próximos cambios analíticos requieren nuevas pruebas; sin reconstruir Gold |
 | MB-09 | authored-fixtures-v1 aplicada: 51 archivados/315 distribuciones; 12 filas Serving preservadas en evidencia; cero activables/descargables | Retención histórica de metadata según política; publicaciones reales mantienen integridad física |
 | MB-10 | FastAPI1.6 desplegada; smoke Gold HTTP:19 datasets/14.080 empresas, Decimal/linaje y anonimato401 (§22) | Pruebas de carga concurrente sostenida siguen pendientes |
@@ -433,7 +433,7 @@ Airflow/dbt antes de cualquier procesamiento local.
 | MB-15 | Outbox de releases existe; sincronización CKAN no acreditada | Depende de 09/14; no confundir evento SQL con publicación CKAN completa |
 | MB-16 | Integración visual CKAN: diferida | Depende de catálogo/API; no bloquea Gold |
 | MB-17 | Directorio permanente consume identidad Gold activa en public; catálogo completo A–U incorporado | Tecnología sigue J61/J62/J63/J582; agregado J es Información y comunicación; temporalidad conservada |
-| MB-18 | Almacenamiento duplicado retirado por bloques aprobados; fórmulas Python canónicas y Gold conservados; no se regeneró Plata | Defecto histórico de empleo en Plata requiere reparación en trabajo futuro con datos/versionado autorizados |
+| MB-18 | Almacenamiento duplicado retirado por bloques aprobados; fórmulas Python canónicas y Gold conservados; no se regeneró Plata. SQL 14-12-2026: el defecto de empleo cuantificado — `gasto_personal`/`remuneraciones_otros_trabajadores`/`participacion_trabajadores` faltan en 123.302 observaciones cada una (de 5.238.661 en `gold_medida_conciliada`); confirmado como ausencia en el balance original, no error de cómputo | Defecto histórico de empleo en Plata requiere reparación en trabajo futuro con datos/versionado autorizados |
 | MB-19 | Identidad estable, contrato ranking conservado; `cifras_anuales` física preservada por compatibilidad A | Retiro futuro únicamente tras revisión contractual compartida |
 | MB-20 | Gold intacto:113 artefactos/30.144.987 filas lógicas y14.080 empresas; consolidated_model_verified tras cutover | No hay cargas pendientes; perfiles/CKAN/frontend y concurrencia quedan fuera de este cierre |
 | MB-21 | Piloto legacy (`pipeline/{profile,urls,web}.py`, `perfiles/`) retirado en la consolidación 2026-12; sin modelo/código propio todavía | Reimplementar desde cero sobre fuentes/procesamiento/publicación vigentes; cobertura objetivo toda la cohorte, sin scraping ahora |
@@ -448,12 +448,12 @@ Airflow/dbt antes de cualquier procesamiento local.
 | MB-30 | IA de extracción: evaluación opcional pendiente | No dependencia de Gold ni requisito obligatorio; aprobar solo si mejora corpus verificable |
 | MB-31 | Expansión de perfiles: pendiente, sin código base (piloto retirado) | Objetivo 14.080; medir lotes y límites después de 28/29; no tratar 500 como límite de datos |
 | MB-32 | REEM Plata/contratos y tests presentes | Conservar drift y duplicado previo; validar definiciones/población antes de agregado nacional |
-| MB-33 | REEM estadístico Gold ejecutado, validado y persistido; vista Gold presente | Exponer producto independiente con definiciones/unidades; no enlazar IDs anonimizados SCVS |
+| MB-33 | REEM estadístico Gold ejecutado, validado y persistido; vista Gold presente; SQL 14-12-2026: 33.256 filas, 2012-2025 completo | Exponer producto independiente con definiciones/unidades; no enlazar IDs anonimizados SCVS |
 | MB-34 | Establecimientos 2025 y tabulados preservados | Validar grano, cobertura y cambios DPA; extensión 2006–2011 separada |
 | MB-35 | ENESEM: investigación histórica, sin pipeline actual acreditado | Discovery/contrato y diseño muestral antes de integrar; no bloquea SCVS |
 | MB-36 | Estimación ENESEM pendiente | Depende de 35, ponderadores y reproducción de tabla oficial; población separada |
 | MB-37 | SRI: pendiente de pipeline vigente verificado | Contrato/esquemas y agregados; fuente opcional no bloquea Gold actual |
-| MB-38 | PIB nominal BCE Gold ejecutado/validado/persistido y vista presente | Otras series/puentes/deflactor pendientes; mantener nominal |
+| MB-38 | PIB nominal BCE Gold ejecutado/validado/persistido y vista presente; SQL 14-12-2026 confirma cobertura 2018-2024/475 filas, por diseño: `gold_context.py` solo toma `bam_pib_2018_2024p.xlsx`. `retropolacion_1965_2024p.xlsx` ya está en Plata (13.589 filas, 1965-2024, cubre 2012-2017) pero no alimenta Gold todavía | Otras series/puentes/deflactor pendientes; mantener nominal; `retropolacion` es la fuente natural para extender la cobertura a 2012-2017 cuando se apruebe |
 | MB-39 | SERCOP: integración histórica por edición pendiente | RUC y grano contrato/proveedor; acceso/fuentes comprobables antes de sumar montos |
 | MB-40 | ARCOTEL: discovery/conector pendiente | Verificar recurso/periodicidad/actividad; dlt no es requisito del pipeline local |
 | MB-41 | SEPS: integración y catálogo pendiente | Régimen/cuentas/periodos propios; no homologar por código con SCVS |
