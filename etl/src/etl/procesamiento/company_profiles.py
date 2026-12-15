@@ -65,6 +65,8 @@ class _HtmlExtractor(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attrs_d = dict(attrs)
+        if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
+            self.text_parts.append("\n")
         if tag == "title":
             self._in_title = True
         elif tag == "meta":
@@ -114,6 +116,8 @@ class _HtmlExtractor(HTMLParser):
 
 def _organization_node(json_ld: list[dict]) -> dict | None:
     for entry in json_ld:
+        if not isinstance(entry, dict):
+            continue
         node_type = entry.get("@type")
         types = (
             {node_type.lower()}
@@ -145,9 +149,9 @@ def _address_text(address: object) -> str | None:
 
 def _section_after_label(text: str, pattern: str) -> str | None:
     match = re.search(
-        rf"(?:{pattern})\s*[:\-]?\s*\n*(.{{20,500}}?)(?=\n[A-ZÁÉÍÓÚ][a-záéíóú]+\s*[:\-]?\n|\Z)",
+        rf"^[ \t]*(?:{pattern})[ \t]*[:\-]?[ \t]*\n+[ \t]*([^\n]{{20,500}})$",
         text,
-        flags=re.IGNORECASE | re.DOTALL,
+        flags=re.IGNORECASE | re.MULTILINE,
     )
     if not match:
         return None
@@ -179,8 +183,6 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
     set_field("nombre_comercial", parser.title, "meta")
     set_field("descripcion", parser.meta.get("og:description"), "meta")
     set_field("descripcion", parser.meta.get("description"), "meta")
-    set_field("logo", parser.meta.get("og:image"), "meta")
-    set_field("logo", parser.icon_href, "meta")
     set_field("sitio_web", parser.meta.get("og:url"), "meta")
 
     text = parser.visible_text

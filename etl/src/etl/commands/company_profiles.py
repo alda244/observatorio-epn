@@ -1,18 +1,4 @@
-"""Company Profiles pilot CLI commands: selection, discovery, capture, extraction.
-
-Cuatro pasos separados, cada uno auditable antes de seguir al siguiente:
-1. `seleccionar-piloto-perfiles`: lee Gold, elige N empresas por categoría.
-2. `descubrir-dominios-perfiles`: genera candidatos de dominio solo a partir
-   de razón social/RUC (nunca un motor de búsqueda) y los clasifica como
-   `verificado`/`ambiguo`/`no_encontrado` con evidencia real. Deja
-   `dominio_verificado` vacío para que un humano revise solo los casos
-   ambiguos o no encontrados.
-3. `capturar-perfiles`: captura los dominios verificados automáticamente o
-   confirmados a mano en `dominio_verificado`; respeta robots.txt y el
-   ritmo por dominio.
-4. `extraer-perfiles`: consolida las páginas capturadas en un registro por
-   empresa; cualquier campo sin evidencia queda en `null`.
-"""
+"""Selección, cruce por RUC, validación web, captura y carga de perfiles."""
 
 import csv
 import json
@@ -26,6 +12,8 @@ from etl import config
 CAMPOS_UNIVERSO = ["categoria_referencia", "expediente", "nombre", "ruc_referencia", "ventas"]
 CAMPOS_DESCUBRIMIENTO = [
     *CAMPOS_UNIVERSO,
+    "url_historica",
+    "intentos",
     "dominio_descubierto",
     "estado_descubrimiento",
     "evidencia",
@@ -71,15 +59,23 @@ def historico_seleccionar_piloto_perfiles(
 
 def historico_descubrir_dominios_perfiles(
     universo: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    fuentes: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
     destino: Annotated[Path, typer.Option()] = config.DATOS
     / "seleccion/perfiles/universo_con_dominios.csv",
 ) -> None:
     """Descubre y clasifica dominios desde razón social/RUC; nunca un motor de búsqueda."""
-    from etl.fuentes.company_profiles import discover_pilot_domains
+    from etl.fuentes.company_profiles import discover_pilot_domains, domain_sources
 
     with universo.open(encoding="utf-8") as f:
         companies = list(csv.DictReader(f))
-    results = discover_pilot_domains(companies)
+    with fuentes.open(encoding="utf-8") as f:
+        sources = domain_sources(csv.DictReader(f))
+    historical = {}
+    previous = config.ETL / "seed/profiles.csv"
+    if previous.is_file():
+        with previous.open(encoding="utf-8") as f:
+            historical = {row["expediente"]: row["url_oficial"] for row in csv.DictReader(f)}
+    results = discover_pilot_domains(companies, sources)
     destino.parent.mkdir(parents=True, exist_ok=True)
     with destino.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=CAMPOS_DESCUBRIMIENTO)
@@ -88,6 +84,8 @@ def historico_descubrir_dominios_perfiles(
             writer.writerow(
                 {
                     **{k: row.get(k, "") for k in CAMPOS_UNIVERSO},
+                    "url_historica": historical.get(row["expediente"], ""),
+                    "intentos": json.dumps(row["intentos"], ensure_ascii=False),
                     "dominio_descubierto": row.get("dominio") or "",
                     "estado_descubrimiento": row.get("estado"),
                     "evidencia": row.get("evidencia"),
@@ -104,7 +102,7 @@ def historico_descubrir_dominios_perfiles(
                 "empresas": len(results),
                 "estado_descubrimiento": by_status,
                 "destino": str(destino),
-                "nota": "revise manualmente solo ambiguo/no_encontrado en dominio_verificado",
+                "nota": "revise manualmente solo ambiguo en dominio_verificado",
             },
             ensure_ascii=False,
             indent=2,
@@ -190,6 +188,7 @@ def historico_extraer_perfiles(
             "evidencia_descubrimiento": c.get("evidencia_descubrimiento"),
         }
         for c in captures
+        if any(page.get("path") and page.get("status") == 200 for page in c["paginas"])
     ]
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(profiles, ensure_ascii=False, indent=2, default=str))
@@ -217,6 +216,10 @@ def historico_cargar_perfiles(
     from sqlalchemy import create_engine, text
 
     rows = json.loads(perfiles.read_text())
+    if not rows or any(
+        not row["paginas_usadas"] or row["estado_verificacion"] == "sin_evidencia" for row in rows
+    ):
+        raise ValueError("Captura sin evidencia publicable")
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     try:
         with engine.begin() as c:

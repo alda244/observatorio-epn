@@ -14,10 +14,24 @@ RAZON_SOCIAL = "PROCESADORA NACIONAL DE ALIMENTOS C.A. PRONACA"
 RUC = "1790319857001"
 
 
-def test_discover_candidate_domains_never_queries_a_search_engine():
-    candidates = capture.discover_candidate_domains(RAZON_SOCIAL)
-    assert candidates[:3] == ["pronaca.com.ec", "pronaca.ec", "pronaca.com"]
-    assert len(candidates) <= capture.MAX_DOMAIN_CANDIDATES
+SOURCES = {"pronaca.com.ec": "https://fuente.ec/"}
+
+
+def test_only_documented_domains_are_candidates():
+    row = dict(
+        ruc_referencia=RUC,
+        sitio_web="https://pronaca.com.ec/",
+        fuente="https://fuente.ec/",
+        captura_permitida="si",
+    )
+    assert capture.domain_sources([row, row]) == {RUC: SOURCES}
+    assert not capture.domain_sources([{**row, "captura_permitida": "no"}])
+    assert not capture.domain_sources([{**row, "sitio_web": "https://127.0.0.1/"}])
+
+
+def test_missing_domain_does_not_trigger_network():
+    result = capture.discover_and_validate_domain(RAZON_SOCIAL, RUC, capture.DomainThrottle(), {})
+    assert result["intentos"] == [] and result["dominio"] is None
 
 
 def test_classify_domain_evidence_ruc_is_the_strongest_signal():
@@ -64,7 +78,9 @@ def test_discover_and_validate_domain_stops_at_first_verified_candidate(monkeypa
 
     monkeypatch.setattr(capture, "fetch", fake_fetch)
     monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
-    result = capture.discover_and_validate_domain(RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0))
+    result = capture.discover_and_validate_domain(
+        RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0), SOURCES
+    )
     assert result["dominio"] == "pronaca.com.ec"
     assert result["estado"] == "verificado"
     assert seen_domains == ["https://pronaca.com.ec/"]
@@ -73,9 +89,11 @@ def test_discover_and_validate_domain_stops_at_first_verified_candidate(monkeypa
 def test_discover_and_validate_domain_reports_no_encontrado_when_nothing_matches(monkeypatch):
     monkeypatch.setattr(capture, "fetch", lambda url: (200, b"nada que ver", "text/html"))
     monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
-    result = capture.discover_and_validate_domain(RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0))
+    result = capture.discover_and_validate_domain(
+        RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0), SOURCES
+    )
     assert result["estado"] == "no_encontrado"
-    assert len(result["intentos"]) == capture.MAX_DOMAIN_CANDIDATES
+    assert len(result["intentos"]) == len(SOURCES)
 
 
 def test_discover_and_validate_domain_never_invents_a_domain_when_all_fail(monkeypatch):
@@ -83,7 +101,9 @@ def test_discover_and_validate_domain_never_invents_a_domain_when_all_fail(monke
         capture, "fetch", lambda url: (_ for _ in ()).throw(urllib.error.URLError("x"))
     )
     monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
-    result = capture.discover_and_validate_domain(RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0))
+    result = capture.discover_and_validate_domain(
+        RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0), SOURCES
+    )
     assert result["dominio"] is None
     assert result["estado"] == "no_encontrado"
 
@@ -178,7 +198,7 @@ def test_read_robots_never_hangs_on_a_fetch_error():
         parser = capture.read_robots("caido.ec")
     finally:
         module.fetch = original
-    assert parser.can_fetch(capture.USER_AGENT, "https://caido.ec/") is True
+    assert parser.can_fetch(capture.USER_AGENT, "https://caido.ec/") is False
 
 
 def test_discover_pages_filters_by_hints_and_robots_disallow():
@@ -189,6 +209,7 @@ def test_discover_pages_filters_by_hints_and_robots_disallow():
     monkeypatch_sitemap = [
         "https://empresa.ec/nosotros",
         "https://empresa.ec/privado/admin",
+        "https://externo.ec/productos",
         "https://empresa.ec/blog/post-1",
         "https://empresa.ec/productos",
     ]
@@ -200,6 +221,7 @@ def test_discover_pages_filters_by_hints_and_robots_disallow():
         pages = capture.discover_pages("empresa.ec", FakeRobots())
     finally:
         module._sitemap_locations = original
+    assert "https://externo.ec/productos" not in pages
     assert pages[0] == "https://empresa.ec/"
     assert "https://empresa.ec/privado/admin" not in pages
     assert "https://empresa.ec/nosotros" in pages
@@ -227,8 +249,10 @@ def test_capture_domain_reuses_identical_content_by_hash(tmp_path, monkeypatch):
     result = capture.capture_domain(target, tmp_path, throttle)
     pages = result["paginas"]
     assert len(pages) == 2
+    assert "https://externo.ec/productos" not in pages
     assert pages[0]["reused"] is False
     assert pages[1]["reused"] is True
+    assert "https://externo.ec/productos" not in pages
     assert pages[0]["sha256"] == pages[1]["sha256"]
     assert len(list(tmp_path.glob("empresa.ec/*.html"))) == 1
 
@@ -314,3 +338,22 @@ def test_consolidate_profile_reports_sin_evidencia_when_nothing_matches(tmp_path
     record = extract.consolidate_profile(1, "1790000000001", "Empresa Uno", "empresa.ec", captures)
     assert record["estado_verificacion"] == "sin_evidencia"
     assert record["paginas_usadas"] == []
+
+
+def test_robots_http_error_denies_access(monkeypatch):
+    def forbidden(url):
+        raise urllib.error.HTTPError(url, 403, "denied", {}, None)
+
+    monkeypatch.setattr(capture, "fetch", forbidden)
+    assert not capture.read_robots("empresa.ec").can_fetch(
+        capture.USER_AGENT, "https://empresa.ec/"
+    )
+
+
+def test_profile_rejects_fragmentary_sections_and_icons():
+    fields = extract.extract_fields(
+        b'<link rel="icon" href="favicon.png"><p>Empresa visionaria que ofrece '
+        b"productos saludables para toda la familia.</p>",
+        page_url="https://empresa.ec/",
+    )
+    assert fields.vision.value is fields.productos.value is fields.logo.value is None

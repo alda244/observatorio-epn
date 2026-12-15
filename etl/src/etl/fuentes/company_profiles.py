@@ -1,25 +1,4 @@
-"""Company Profiles pilot: discovery, validation and capture, never a search engine.
-
-Piloto autorizado (14-12-2026): 50 empresas, 10 por `categoria_referencia`
-(TEC, G, C, M, K). Ampliado (14-12-2026, segunda vuelta) con descubrimiento
-automatico de dominio: los candidatos salen solo de la razon social/nombre
-comercial/RUC ya conocidos (nunca de un motor de busqueda), y cada uno se
-clasifica con evidencia real -- `verificado` (RUC o nombre comercial
-encontrado literalmente en la pagina), `ambiguo` (coincidencia parcial, pide
-revision humana) o `no_encontrado` (sin candidato que responda o coincida).
-Solo los casos `ambiguo`/`no_encontrado` requieren revision manual.
-
-Reglas de captura, todas verificables en este archivo:
-- `robots.txt` se lee y se respeta (`can_fetch`); si el sitio declara un
-  `Crawl-delay` mayor a 3s, se usa ese valor en vez del minimo.
-- Maximo `MAX_CONCURRENT_DOMAINS` dominios a la vez; dentro de un dominio,
-  las paginas se piden una a la vez, nunca en paralelo.
-- Las paginas candidatas salen del sitemap declarado en `robots.txt` (o
-  `/sitemap.xml` por defecto), filtradas por palabras clave de "quienes
-  somos"/"productos"/"servicios"; nunca se adivinan rutas al azar.
-- El contenido se guarda por su SHA-256: una captura con el mismo hash que
-  una anterior reutiliza el archivo ya guardado en vez de duplicarlo.
-"""
+"""Descubrimiento por RUC con fuentes documentadas y captura limitada al mismo host."""
 
 from __future__ import annotations
 
@@ -39,9 +18,6 @@ from xml.etree import ElementTree
 from sqlalchemy import text
 
 from etl.common import normalizar, partes_nombre, sha256_bytes, tokens_distintivos
-
-DOMAIN_TLDS = (".com.ec", ".ec", ".com")
-MAX_DOMAIN_CANDIDATES = 6
 
 PILOT_PER_CATEGORY = 10
 MIN_INTERVAL_SECONDS = 3.0
@@ -81,10 +57,12 @@ def select_pilot_universe(
                 FROM (
                     SELECT categoria_referencia, expediente, nombre, ruc_referencia, ventas,
                            row_number() OVER (
-                               PARTITION BY categoria_referencia ORDER BY ventas DESC NULLS LAST
+                               PARTITION BY categoria_referencia
+                               ORDER BY ventas DESC NULLS LAST, expediente
                            ) AS puesto
-                    FROM public.gold_empresa
-                    WHERE anio = :anio
+                    FROM public.v_gold_empresa e
+                    JOIN public.v_gold_release r USING (release_key, release_id)
+                    WHERE r.active AND anio = :anio
                 ) ranked
                 WHERE puesto <= :n
                 ORDER BY categoria_referencia, puesto
@@ -122,10 +100,22 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def valid_domain(domain: str) -> bool:
+    return bool(re.fullmatch(r"(?:[a-z0-9][a-z0-9-]{0,62}\.)+[a-z]{2,63}", domain))
+
+
 def fetch(url: str) -> tuple[int, bytes, str]:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310
-        body = response.read()
+    opener = urllib.request.build_opener(NoRedirect())
+    with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+        body = response.read(4_000_001)
+        if len(body) > 4_000_000:
+            raise OSError("Respuesta superior a 4 MB")
         content_type = response.headers.get("Content-Type", "")
         status = response.status
     return status, body, content_type
@@ -137,21 +127,31 @@ def read_robots(domain: str) -> urllib.robotparser.RobotFileParser:
     parser.set_url(f"https://{domain}/robots.txt")
     try:
         status, body, _ = fetch(f"https://{domain}/robots.txt")
+    except urllib.error.HTTPError as error:
+        status = error.code
+        body = b""
     except (urllib.error.URLError, OSError, ValueError):
-        parser.allow_all = True  # No robots.txt reachable: no declared rule either way.
+        parser.disallow_all = True
         return parser
     if status == 200:
         parser.parse(body.decode("utf-8", errors="replace").splitlines())
-    elif status in (401, 403):
-        parser.disallow_all = True
-    else:
+        rate = parser.request_rate(USER_AGENT)
+        if (parser.crawl_delay(USER_AGENT) or 0) > MAX_CRAWL_DELAY or rate:
+            parser.disallow_all = True
+    elif status in (404, 410):
         parser.allow_all = True
+    else:
+        parser.disallow_all = True
     return parser
 
 
 def _sitemap_locations(domain: str, parser: urllib.robotparser.RobotFileParser) -> Iterable[str]:
     sitemaps = list(parser.site_maps() or []) or [f"https://{domain}/sitemap.xml"]
     sitemap_url = sitemaps[0]
+    if not sitemap_url.startswith(f"https://{domain}/") or not parser.can_fetch(
+        USER_AGENT, sitemap_url
+    ):
+        return []
     try:
         status, body, _ = fetch(sitemap_url)
     except (urllib.error.URLError, OSError, ValueError):
@@ -170,6 +170,8 @@ def discover_pages(domain: str, parser: urllib.robotparser.RobotFileParser) -> l
     """Home page plus sitemap URLs matching 'about us'/'products' hints; never guessed paths."""
     candidates = [f"https://{domain}/"]
     for url in _sitemap_locations(domain, parser):
+        if not url.startswith(f"https://{domain}/"):
+            continue
         path = urlparse(url).path.lower()
         if any(hint in path for hint in _RELEVANT_PATH_HINTS):
             candidates.append(url)
@@ -179,18 +181,20 @@ def discover_pages(domain: str, parser: urllib.robotparser.RobotFileParser) -> l
     return [u for u in seen if parser.can_fetch(USER_AGENT, u)]
 
 
-def discover_candidate_domains(razon_social: str) -> list[str]:
-    """Candidatos deterministas a partir de la razón social; nunca un motor de búsqueda."""
-    _, comercial = partes_nombre(razon_social)
-    tokens = tokens_distintivos(razon_social)
-    slugs = []
-    if comercial:
-        slugs.append(comercial.replace(" ", ""))
-    if tokens:
-        slugs.append("".join(tokens[:2]))
-    seen_slugs = list(dict.fromkeys(s.lower() for s in slugs if s))
-    candidates = [f"{slug}{tld}" for slug in seen_slugs for tld in DOMAIN_TLDS]
-    return candidates[:MAX_DOMAIN_CANDIDATES]
+def domain_sources(rows):
+    """Indexa URLs corporativas documentadas sin generar nombres ni extensiones."""
+    sources = {}
+    for row in rows:
+        url = urlparse(row["sitio_web"])
+        if (
+            url.scheme != "https"
+            or not valid_domain(url.netloc)
+            or not row["fuente"].startswith("https://")
+            or row["captura_permitida"] != "si"
+        ):
+            continue
+        sources.setdefault(row["ruc_referencia"], {})[url.netloc] = row["fuente"]
+    return sources
 
 
 def classify_domain_evidence(razon_social: str, ruc: str, page_text: str) -> tuple[str, str]:
@@ -210,11 +214,16 @@ def classify_domain_evidence(razon_social: str, ruc: str, page_text: str) -> tup
     return "no_encontrado", "sin_coincidencia"
 
 
-def discover_and_validate_domain(razon_social: str, ruc: str, throttle: DomainThrottle) -> dict:
+def discover_and_validate_domain(
+    razon_social: str, ruc: str, throttle: DomainThrottle, candidates: dict[str, str]
+) -> dict:
     """Prueba cada candidato (home page); clasifica el primero verificado o el mejor ambiguo."""
     attempts: list[dict] = []
     best: dict = {"dominio": None, "estado": "no_encontrado", "evidencia": "sin_candidatos"}
-    for domain in discover_candidate_domains(razon_social):
+    if len(candidates) > 1:
+        return {**best, "estado": "ambiguo", "evidencia": "varios_dominios", "intentos": []}
+    for domain, source in candidates.items():
+        throttle.wait(domain, None)
         parser = read_robots(domain)
         url = f"https://{domain}/"
         if not parser.can_fetch(USER_AGENT, url):
@@ -237,6 +246,7 @@ def discover_and_validate_domain(razon_social: str, ruc: str, throttle: DomainTh
             continue
         page_text = body.decode("utf-8", errors="replace")
         estado, evidencia = classify_domain_evidence(razon_social, ruc, page_text)
+        evidencia = f"{evidencia}|{source}"
         attempts.append({"dominio": domain, "estado": estado, "evidencia": evidencia})
         if estado == "verificado":
             return {
@@ -252,8 +262,12 @@ def discover_and_validate_domain(razon_social: str, ruc: str, throttle: DomainTh
 
 def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrottle) -> dict:
     """Fetch the allowed pages for one verified domain; store raw HTML content-addressed."""
+    if not valid_domain(target.dominio):
+        raise ValueError("Dominio no válido")
+    throttle.wait(target.dominio, None)
     parser = read_robots(target.dominio)
     crawl_delay = parser.crawl_delay(USER_AGENT)
+    throttle.wait(target.dominio, crawl_delay)
     pages = discover_pages(target.dominio, parser)
     captured = []
     for url in pages:
@@ -262,6 +276,9 @@ def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrott
             status, body, content_type = fetch(url)
         except (urllib.error.URLError, OSError) as error:
             captured.append({"url": url, "status": None, "error": str(error)})
+            continue
+        if status != 200 or content_type.split(";")[0].lower() != "text/html":
+            captured.append({"url": url, "status": status, "error": "respuesta_no_html"})
             continue
         digest = sha256_bytes(body)
         path = destino / target.dominio / f"{digest}.html"
@@ -291,17 +308,27 @@ def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrott
 
 def capture_pilot(targets: list[VerifiedDomain], destino: Path) -> list[dict]:
     throttle = DomainThrottle()
+    if len({target.dominio for target in targets}) != len(targets):
+        raise ValueError("Dominio compartido pendiente de revisión")
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENT_DOMAINS) as pool:
         return list(pool.map(lambda t: capture_domain(t, destino, throttle), targets))
 
 
-def discover_pilot_domains(companies: list[dict]) -> list[dict]:
+def discover_pilot_domains(companies: list[dict], sources: dict) -> list[dict]:
     """`companies`: dicts con expediente/ruc_referencia/nombre; añade el resultado del discovery."""
+    owners = {}
+    for ruc, domains in sources.items():
+        for domain in domains:
+            if domain in owners and owners[domain] != ruc:
+                raise ValueError("Dominio compartido pendiente de revisión")
+            owners[domain] = ruc
     throttle = DomainThrottle()
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENT_DOMAINS) as pool:
         results = list(
             pool.map(
-                lambda c: discover_and_validate_domain(c["nombre"], c["ruc_referencia"], throttle),
+                lambda c: discover_and_validate_domain(
+                    c["nombre"], c["ruc_referencia"], throttle, sources.get(c["ruc_referencia"], {})
+                ),
                 companies,
             )
         )

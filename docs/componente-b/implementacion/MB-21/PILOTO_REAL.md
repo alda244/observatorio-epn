@@ -1,0 +1,9 @@
+# Perfiles corporativos · 15 de diciembre de 2026
+
+El DAG manual `observatorio_company_profiles` completó en `airflow dags test` las seis tareas del run `manual__2026-12-15T10:33:14.922804+00:00`. Se mantuvo pausado para el scheduler. Se seleccionaron 50 expedientes de la versión activa, diez por categoría. La ejecución usa `seleccion/perfiles_corporativos` y conserva los CSV anteriores en `seleccion/perfiles`.
+
+Se cruzan fuentes por RUC desde `etl/seed/dominios.csv`. Solo entran URLs HTTPS documentadas y habilitadas para captura. Se verificó el [aviso corporativo](https://pronacatqpets.gcp.pronaca.com/aviso-proteccion-datos-clientes), el host canónico, robots y los enlaces de privacidad de [Pronaca](https://pronaca.com/). No se infirió permiso de redistribución de imágenes. El CSV de descubrimiento conserva intentos y muestra las URL históricas por expediente como pistas. Hay 15 cruces con el archivo histórico, sin convertirlos automáticamente en autorizaciones. Falta ampliar la cobertura de fuentes documentadas. La revisión de identidad se reserva para coincidencias ambiguas.
+
+Solo un dominio tenía evidencia habilitada. Se capturó una página, SHA-256 `f0984f3559d08c0034bafc6ec687c93ba369066c00d067376f91df8f90d5c212`. La primera extracción confundió fragmentos de texto con visión y productos y un icono con el logo. Tras corregir el extractor se repitieron extracción y carga desde el manifiesto existente. La comprobación HTTP final en `GET /v1/empresas/7154/perfil-corporativo` devolvió 200, nombre comercial JSON-LD y descripción de metadatos. Los seis campos restantes quedaron nulos. El perfil es parcial. La cobertura comprobada es 1/50, sin extrapolar a 500 ni a 14.080.
+
+Pendientes la adquisición automática de más fuentes corporativas, la validación de sus condiciones, el piloto ampliado, derechos de logos y validación mediante scheduler. La prueba funcional del piloto no acredita los otros DAG.

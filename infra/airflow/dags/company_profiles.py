@@ -13,7 +13,7 @@ import pendulum
 from airflow.sdk import Param, dag, task
 from etl_tasks import require_approval, run_etl
 
-BASE = "/var/lib/observatorio/datos/seleccion/perfiles"
+BASE = "/var/lib/observatorio/datos/seleccion/perfiles_corporativos"
 PARAMS = {
     "approve_profiles_pilot": Param(False, type="boolean"),
     "approved_by": Param("", type="string", maxLength=120),
@@ -56,6 +56,8 @@ def company_profiles():
             [
                 "historico",
                 "descubrir-dominios-perfiles",
+                "--fuentes",
+                "/workspace/etl/seed/dominios.csv",
                 "--universo",
                 f"{BASE}/universo_piloto.csv",
                 "--destino",
