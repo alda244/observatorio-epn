@@ -29,7 +29,11 @@ def run_etl(arguments: list[str], *, timeout: int = 21600, parse_json: bool = Fa
         try:
             completed = subprocess.run(
                 command,
-                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+                env={
+                    **os.environ,
+                    "PYTHONDONTWRITEBYTECODE": "1",
+                    "PYTHONPATH": "/workspace/etl/src",
+                },
                 stdout=output_file,
                 stderr=subprocess.STDOUT,
                 text=True,

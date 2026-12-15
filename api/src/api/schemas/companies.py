@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -124,8 +124,8 @@ class CompanyProfilePilot(BaseModel):
     website: str | None = Field(default=None, alias="sitio_web")
     status: Literal["completo", "parcial", "sin_evidencia"] = Field(alias="estado_verificacion")
     sources: dict[str, str] = Field(alias="fuentes")
-    captured_at: str = Field(alias="capturado_en")
-    updated_at: str = Field(alias="actualizado_en")
+    captured_at: datetime = Field(alias="capturado_en")
+    updated_at: datetime = Field(alias="actualizado_en")
 
 
 class CompanyDetail(CompanySummary):

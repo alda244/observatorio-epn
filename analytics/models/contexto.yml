@@ -1,0 +1,6 @@
+version: 2
+sources:
+  - name: contexto
+    schema: public
+    tables:
+      - name: bce_pib_nominal

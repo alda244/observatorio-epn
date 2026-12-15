@@ -174,6 +174,62 @@ def historico_bce() -> None:
     typer.echo(paso.run())
 
 
+@historico_app.command("cargar-pib")
+def load_annual_pib() -> None:
+    """Concilia el PIB nominal en PostgreSQL sin materializar Gold."""
+    from sqlalchemy import create_engine
+
+    from etl.fuentes.bce_pib import annual_rows, load_pib
+
+    rows = annual_rows(config.CRUDO / "bce/cuentas_nacionales")
+    with create_engine(config.database_url()).begin() as connection:
+        changes = load_pib(connection, rows)
+    typer.echo(json.dumps({"filas": len(rows), "cambios": changes}))
+
+
+@historico_app.command("construir-vista-pib")
+def build_annual_pib() -> None:
+    """Ejecuta solo la vista y prueba del PIB en el proyecto dbt compartido."""
+    import os
+    import subprocess
+    import sys
+
+    from sqlalchemy.engine import make_url
+
+    from etl.publicacion.gold_schema import CONTRACT
+
+    url = make_url(config.database_url())
+    project = str(config.RAIZ / "analytics")
+    target = str(config.RAIZ / ".local/dbt/bce")
+    subprocess.run(
+        [
+            str(Path(sys.executable).with_name("dbt")),
+            "build",
+            "--project-dir",
+            project,
+            "--profiles-dir",
+            project,
+            "--select",
+            "bce_pib_anual",
+            "--log-path",
+            target,
+            "--vars",
+            json.dumps({"gold_content_contract": CONTRACT, "build_bce": True}),
+        ],
+        env={
+            **os.environ,
+            "DBT_HOST": url.host,
+            "DBT_PORT": str(url.port),
+            "DBT_USER": url.username,
+            "DBT_DBNAME": url.database,
+            "DBT_ENV_SECRET_PASSWORD": url.password,
+            "DBT_TARGET_PATH": target,
+            "DBT_SEND_ANONYMOUS_USAGE_STATS": "false",
+        },
+        check=True,
+    )
+
+
 @historico_app.command("reem")
 def historico_reem() -> None:
     """Microdatos INEC REEM (empresas 2006-2025, establecimientos 2025), streaming."""

@@ -56,3 +56,16 @@ def test_inconsistent_consumption_fails_closed(surfaces, surface):
 
     with pytest.raises(ValueError):
         gold.verify_consumption(None, "http://api", "token", request=request)
+
+
+@pytest.mark.parametrize(
+    ("revision", "tables"), [("0028_company_profiles", 31), ("0029_bce_pib", 32)]
+)
+def test_consumption_checks_each_additive_revision(surfaces, revision, tables):
+    state, _, request = surfaces
+    state["revision"] = revision
+    state["schema_tables"]["public"] = tables
+    gold.verify_consumption(None, "http://api", "token", request=request)
+    state["schema_tables"]["airflow"] -= 1
+    with pytest.raises(ValueError, match="60 Airflow"):
+        gold.verify_consumption(None, "http://api", "token", request=request)

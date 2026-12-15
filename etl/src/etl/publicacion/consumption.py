@@ -13,8 +13,11 @@ from etl.bd.status import local_connection_status
 
 def verify_consumption(engine, api_base, token, *, request=None):
     status = local_connection_status(engine)
-    if status.get("schema_tables") != {"public": 30, "airflow": 60}:
-        raise ValueError("Expected 30 business tables in public and 60 Airflow tables in airflow")
+    expected = {"0028_company_profiles": 31, "0029_bce_pib": 32}.get(status.get("revision"), 30)
+    if status.get("schema_tables") != {"public": expected, "airflow": 60}:
+        raise ValueError(
+            f"Expected {expected} business tables in public and 60 Airflow tables in airflow"
+        )
     active = status["active_gold"]
     if len(active) != 1 or not status["registered_datasets"]:
         raise ValueError("Expected one activated validated Gold release and its catalog")
