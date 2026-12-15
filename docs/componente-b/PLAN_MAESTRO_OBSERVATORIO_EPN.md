@@ -2526,13 +2526,13 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-34 | `observatorio_inec_context`: tabulations | `fuentes/reem_tabulados.py` | Implementado manual; no ejecutado |
 | MB-35 | — | Investigación ENESEM sin ETL | Bloqueo: no existe transformación/conector |
 | MB-36 | — | Sin estimador o reproducción ENESEM | Bloqueado por MB-35 y diseño muestral |
-| MB-37 | `etl historico cruzar-ruc sri` | Muestra oficial de catastro RUC provincial integrada por RUC a cohorte | Implementada y ejecutada: Napo, 4.162.806 bytes, 19 establecimientos/13 empresas; alcance provincial y licencia por confirmar con metadatos originales |
+| MB-37 | `etl historico cruzar-ruc sri` | Muestra oficial de catastro RUC provincial integrada por RUC a cohorte | Implementada y ejecutada: Napo, 4.162.806 bytes, 19 establecimientos/13 empresas; catálogo marca Creative Commons Attribution sin versión indicada; solo Napo |
 | MB-38 | `observatorio_bce_context`: process; Gold deployment | `fuentes/bce.py`, `procesamiento/gold_context.py` (retropolacion 2012-2017 añadido 14-12-2026) | Implementado manual; cobertura 2012-2025 lista en código, pendiente de materialización Gold autorizada |
 | MB-39 | `etl historico cruzar-ruc sercop` | Muestra OCDS oficial integrada por EC-RUC, adjudicación y proveedor | Implementada y ejecutada: cinco paquetes, cinco adjudicaciones/dos empresas; muestra parcial CC BY 3.0 Ecuador; sin descarga masiva |
-| MB-40 | — | Sin pipeline ARCOTEL; solo boletines PDF identificados (14-12-2026), sin dataset máquina-legible | Discovery pendiente; sin fuente confirmada no corresponde diseñar conector |
-| MB-41 | — | Sin pipeline SEPS; `estadisticas.seps.gob.ec`/`data.seps.gob.ec` identificados (14-12-2026) | Catálogo y régimen pendientes; verificar formato de descarga |
-| MB-42 | — | Solicitud de acceso SB, fuera de ETL; sin API/portal oficial confirmado (14-12-2026) | Respuesta externa pendiente |
-| MB-43 | — | Sin integración SB | Bloqueado por acceso y contrato |
+| MB-40 | — | ARCOTEL publica estadísticas por servicio y reportes mensuales gratuitos; publicación multiformato/RUC no comprobados para el cruce | Discovery con recursos visibles; no hay diccionario/identificador empresarial y licencia reutilizable verificados aún |
+| MB-41 | — | SEPS publica bases EPS y diccionario mensual (RUC, 14 variables, desde 2015) | Validación de cohorte posible por RUC; formato/licencia de descarga pendientes y población distinta de SCVS |
+| MB-42 | — | Portal público SB con catastro Excel/PDF y estadísticas sectoriales | El catastro no prueba cobertura financiera por RUC; no importar listados de personas ni datos crediticios |
+| MB-43 | — | Sin integración SB | Reportes prohíben comercialización y requieren atribución; no hay contrato de reutilización verificado para el producto |
 | MB-44 | — | Discovery SENAE/SENADI/ACTI pendiente | No crear DAG hasta go/no-go |
 | MB-45 | `observatorio_gold_consumption`: verify | Directorio Gold y API privada/pública | Integrado; carga sostenida pendiente |
 | MB-46 | — | Dashboard diferido | Sin frontend vigente |
@@ -2556,10 +2556,29 @@ La guía `GUIA_OPERATIVA_B.md` contiene conf completos para disparo manual. La p
 
 ## 24. Continuidad verificada el 15-12-2026
 
-- MB-21–29. El DAG de perfiles terminó sus seis tareas por scheduler. En el universo de 50, 21 dominios fueron verificados y 29 quedaron sin verificación. Se persistieron 21 perfiles. La extracción no completa todos los campos y no se escala aún a 14.080 empresas.
+- MB-21–29. El DAG de perfiles terminó sus seis tareas por scheduler. En el universo de 50, 21 dominios fueron verificados y 29 quedaron sin verificación. Se persistieron 21 perfiles. La evaluación reproducible `etl historico evaluar-perfiles` confirma: 17 sin fuente documentada, 4 términos pendientes/restrictivos, 5 bloqueos robots.txt, 2 HTTP 301 y 1 HTTP 500. Las 21 capturas devolvieron HTTP 200; 21 perfiles parciales. Cobertura: nombre comercial 21/21, logo 11/21, descripción 18/21, ubicación 2/21, visión 1/21, productos 1/21, misión/servicios 0/21. Ninguna página mostró el RUC, por lo que la precisión independiente sigue sin medirse; el match automatizado documenta dominio corporativo y marca en página, no verificación legal individual. No escalar aún a 14.080.
 - MB-37. Se descargó el catastro provincial SRI de Napo, 4.162.806 bytes. El diccionario confirma RUC, razón social, CIIU, establecimiento, nombre comercial, provincia y estados. El cruce produjo 19 establecimientos de 13 empresas.
 - MB-39. La API OCDS oficial respondió. Cinco registros de muestra identificaron mediante EC-RUC cinco adjudicaciones de dos empresas. Licencia declarada CC BY 3.0 Ecuador. Los Parquet de cohorte están en Plata.
-- Los endpoints privados de registros están implementados en el contrato API 1.9.0 y pasan prueba local de lectura Parquet filtrada por expediente. El contenedor API no se pudo reconstruir ni confirmar por HTTP: el socket Docker devolvió permiso denegado. DagBag aprobó ocho DAGs y seis ejecutaron por scheduler sus ramas `validate_only` de solo lectura; esto no equivale a ejecutar las ramas de transformación/publicación.
-- La validación SCVS local de artefactos existentes abarcó 14 años y reportó cero errores; la repetición del DAG SCVS después de corregir el puente no queda confirmada en este cierre. El estado previo de PostgreSQL fue saludable, pero no se pudo consultar Docker en esta sesión por permisos del socket.
+- Los endpoints privados de registros están implementados y publicados por HTTP en API 1.9.0: sin token retornan 401 y con el token configurado 200; para los expedientes de muestra se leyeron cuatro filas SRI y una SERCOP. DagBag aprobó los ocho DAGs vigentes. Los seis DAGs `observatorio_scvs_silver`, `observatorio_inec_context`, `observatorio_bce_context`, `observatorio_cohort_recovery`, `observatorio_gold_materialization` y `observatorio_gold_deployment` finalizaron con éxito por scheduler mediante `validate_only`; `validate_existing` tuvo éxito y las tareas de escritura quedaron `skipped`. No es una ejecución integral de las ramas de transformación/publicación.
+- La validación SCVS local de artefactos existentes abarcó 14 años y reportó cero errores; en el scheduler la rama de escritura se omitió y el validador de artefactos finalizó correctamente. Tras reanudar el stack existente, PostgreSQL quedó saludable. No se recrearon volúmenes ni se regeneró Gold.
 - El PIB 2025 suma trimestres brutos conciliados de oferta y demanda. Resultado derivado 130320.560391881 millones USD. La metodología BCE describe sumar trimestres para los valores anuales.
 - CKAN conserva 19 entradas de vista previa sin recursos. ADR0009 sigue pendiente de revisión compartida.
+
+## 25. Evaluación de cobertura de Company Profiles y fuentes adicionales
+
+`etl historico evaluar-perfiles` genera un resumen agregado en el directorio local ignorado y conserva hashes de los tres insumos. El diagnóstico del piloto limita el siguiente lote a resolver los 29 casos no verificados y a revisar identidad por RUC antes de ampliar el universo. No se habilita una campaña incremental de las 14.080 hasta medir precisión independiente y cobertura de campos.
+
+Invocación usada para este piloto:
+
+```bash
+etl historico evaluar-perfiles \
+  --dominios .local/datos/seleccion/perfiles_corporativos/universo_con_dominios.csv \
+  --manifiesto .local/datos/seleccion/perfiles_corporativos/capturas/manifiesto.json \
+  --perfiles .local/datos/seleccion/perfiles_corporativos/perfiles.json
+```
+
+- SRI confirma en el catálogo de Datos Abiertos que el RUC provincial se publica en CSV/XLSX y su licencia figura como Creative Commons Attribution, sin versión indicada en la ficha. La adquisición actual es la provincia de Napo, no el catastro nacional: [ficha oficial RUC Napo](https://www.datosabiertos.gob.ec/dataset/registro-unico-de-contribuyentes-ruc-napo).
+- SERCOP documenta búsqueda OCDS por palabra clave/proveedor y por OCID; publica registros JSON y paquetes descargables CSV/XLSX desde 2015, con licencia CC BY 3.0 Ecuador. La integración se mantiene selectiva por proveedor/RUC y no descarga el histórico masivo: [API](https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/datos-abiertos/api), [descargas](https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/datos-abiertos) y [política/licencia OCDS](https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/documentos/politica-publicacion-SERCOP-OCDS.pdf).
+- SEPS publica bases del sector no financiero, un diccionario de 14 variables disponible desde enero de 2015 y con RUC como identificador. La población son organizaciones EPS (asociaciones/cooperativas), no el universo empresarial SCVS; queda como fuente de validación para los RUC que coincidan, pero no se integra al panel financiero SCVS. El recurso ORG 2026 muestra descargas, aunque la ficha consultada no deja verificadas aquí formato/licencia exactos: [bases sector no financiero](https://estadisticas.seps.gob.ec/index.php/sdm_categories/bases-no-financiero/) y [diccionario](https://estadisticas.seps.gob.ec/wp-content/uploads/2025/08/01.-Diccionario-de-variables_-Base-Organizaciones-EPS.pdf).
+- ARCOTEL declara gratuito el servicio de estadísticas y publica reportes mensuales y archivos por servicio; falta comprobar una tabla descargable estable con diccionario y RUC empresarial que permita enlazarla a la cohorte. No se crea conector: [portal de estadísticas](https://www.arcotel.gob.ec/estadisticas-de-telecomunicaciones2/) y [reportes mensuales](https://www.arcotel.gob.ec/reportes-estadisticos-mensuales/).
+- Superintendencia de Bancos ofrece un catastro exportable a Excel/PDF y estadísticas sectoriales; para los reportes estadísticos consultados exige citar la fuente y prohíbe comercializarlos. Los informes disponibles no demuestran un contrato abierto ni un cruce financiero por RUC con la cohorte; el Registro de Datos Crediticios requiere alta/autorización y se excluye. No se integra: [catastro](https://appweb.superbancos.gob.ec/gen/publico/reportes/catst.jsf), [portal estadístico](https://www.superbancos.gob.ec/estadisticas/portalestudios/) y [servicios financieros](https://www.superbancos.gob.ec/estadisticas/portalestudios/servicios-financieros/).

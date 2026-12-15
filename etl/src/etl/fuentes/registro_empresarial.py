@@ -15,6 +15,7 @@ from etl.common import sha256_archivo
 from etl.procesamiento.shared import write_parquet
 
 LICENSE = "https://creativecommons.org/licenses/by/3.0/ec/"
+SRI_LICENSE = "Creative Commons Attribution (version no especificada en el catálogo)"
 
 
 def sri_rows(path: Path, companies: dict):
@@ -114,7 +115,7 @@ def integrate(source: str):
         "scope": "muestra",
         "cohort": sha256_archivo(cohort),
         "files": {p.name: sha256_archivo(p) for p in files},
-        "license": LICENSE if source == "sercop" else "pendiente",
+        "license": LICENSE if source == "sercop" else SRI_LICENSE,
     }
     result = pl.DataFrame(list(rows.values()))
     temporary = output.with_suffix(".tmp")

@@ -357,3 +357,21 @@ def test_profile_rejects_fragmentary_sections_and_icons():
         page_url="https://empresa.ec/",
     )
     assert fields.vision.value is fields.productos.value is fields.logo.value is None
+
+
+def test_evaluate_quality_reports_coverage_without_claiming_precision():
+    result = extract.evaluate_quality(
+        [
+            {"estado_descubrimiento": "verificado", "evidencia": "marca|source"},
+            {"estado_descubrimiento": "ambiguo", "evidencia": "token|source"},
+            {"estado_descubrimiento": "no_encontrado", "evidencia": "bloqueado_por_robots"},
+        ],
+        [{"paginas": [{"status": 200}, {"status": 403}]}],
+        [{"estado_verificacion": "parcial", "nombre_comercial": "Marca", "descripcion": None}],
+    )
+    assert result["universo"] == 3
+    assert result["dominios"] == {"verificado": 1, "ambiguo": 1, "no_encontrado": 1}
+    assert result["motivos_no_verificados"] == {"token": 1, "bloqueado_por_robots": 1}
+    assert result["capturas_http"] == {"200": 1, "403": 1}
+    assert result["perfiles"]["campos_con_evidencia"]["nombre_comercial"] == 1
+    assert result["validacion_identidad"]["precision_independiente"] is None

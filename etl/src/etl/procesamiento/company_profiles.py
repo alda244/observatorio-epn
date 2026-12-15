@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
@@ -284,3 +285,59 @@ def consolidate_profile(
         json.dumps(record, sort_keys=True, default=str).encode()
     )
     return record
+
+
+def evaluate_quality(
+    discovery_rows: list[dict], captures: list[dict], profiles: list[dict]
+) -> dict:
+    """Summarize pilot coverage without presenting evidence-based discovery as accuracy."""
+    domain_states = Counter(
+        row.get("estado_descubrimiento") or "sin_estado" for row in discovery_rows
+    )
+    rejection_reasons = Counter(
+        (row.get("evidencia") or "sin_motivo").split("|")[0]
+        for row in discovery_rows
+        if row.get("estado_descubrimiento") != "verificado"
+    )
+    http_statuses = Counter(
+        str(page.get("status", "sin_estado"))
+        for capture in captures
+        for page in capture.get("paginas", [])
+    )
+    field_names = (
+        "nombre_comercial",
+        "logo",
+        "descripcion",
+        "mision",
+        "vision",
+        "productos",
+        "servicios",
+        "ubicacion",
+    )
+    return {
+        "universo": len(discovery_rows),
+        "dominios": dict(domain_states),
+        "motivos_no_verificados": dict(rejection_reasons),
+        "capturas_http": dict(http_statuses),
+        "perfiles": {
+            "empresas": len(profiles),
+            "estado": dict(Counter(p.get("estado_verificacion", "sin_estado") for p in profiles)),
+            "campos_con_evidencia": {
+                field: sum(bool(profile.get(field)) for profile in profiles)
+                for field in field_names
+            },
+        },
+        "validacion_identidad": {
+            "ruc_en_pagina": sum(
+                "ruc_en_pagina" in (row.get("evidencia") or "") for row in discovery_rows
+            ),
+            "dominio_documentado_y_marca_en_pagina": sum(
+                row.get("estado_descubrimiento") == "verificado" for row in discovery_rows
+            ),
+            "precision_independiente": None,
+            "nota": (
+                "La precision requiere revisar identidad por RUC/razon social "
+                "de forma independiente."
+            ),
+        },
+    }

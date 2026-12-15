@@ -1,6 +1,7 @@
 """Selección, cruce por RUC, validación web, captura y carga de perfiles."""
 
 import csv
+import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -350,9 +351,41 @@ def historico_cargar_perfiles(
     )
 
 
+def historico_evaluar_perfiles(
+    dominios: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = config.DATOS
+    / "seleccion/perfiles/universo_con_dominios.csv",
+    manifiesto: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = config.DATOS
+    / "seleccion/perfiles/capturas/manifiesto.json",
+    perfiles: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = config.DATOS
+    / "seleccion/perfiles/perfiles.json",
+    destino: Annotated[Path, typer.Option()] = config.DATOS
+    / "seleccion/perfiles/evaluacion_calidad.json",
+) -> None:
+    """Mide cobertura, evidencia de identidad, rechazos y campos sin inferir precisión."""
+    from etl.procesamiento.company_profiles import evaluate_quality
+
+    with dominios.open(encoding="utf-8") as stream:
+        discovery_rows = list(csv.DictReader(stream))
+    result = evaluate_quality(
+        discovery_rows,
+        json.loads(manifiesto.read_text(encoding="utf-8")),
+        json.loads(perfiles.read_text(encoding="utf-8")),
+    )
+    result["entradas"] = {
+        str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (dominios, manifiesto, perfiles)
+    }
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    typer.echo(
+        json.dumps({"status": "evaluacion_perfiles", **result}, ensure_ascii=False, indent=2)
+    )
+
+
 def register(app: typer.Typer) -> None:
     app.command("seleccionar-piloto-perfiles")(historico_seleccionar_piloto_perfiles)
     app.command("descubrir-dominios-perfiles")(historico_descubrir_dominios_perfiles)
     app.command("capturar-perfiles")(historico_capturar_perfiles)
     app.command("extraer-perfiles")(historico_extraer_perfiles)
     app.command("cargar-perfiles")(historico_cargar_perfiles)
+    app.command("evaluar-perfiles")(historico_evaluar_perfiles)
