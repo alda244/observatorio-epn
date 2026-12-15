@@ -75,6 +75,10 @@ def main() -> None:
         tasks = set(current.task_ids)
         if current.schedule is not None or current.catchup or current.max_active_runs != 1:
             raise SystemExit(f"Unsafe scheduling/concurrency for {dag_id}")
+        if dag_id not in {"observatorio_gold_consumption", "observatorio_company_profiles"}:
+            expected_tasks = expected_tasks | {"select_mode", "validate_existing"}
+            if current.get_task("validate_existing").downstream_task_ids:
+                raise SystemExit("Validation must never authorize a write")
         if tasks != expected_tasks:
             raise SystemExit(f"Unexpected tasks in {dag_id}: {sorted(tasks)}")
         for task in current.tasks:

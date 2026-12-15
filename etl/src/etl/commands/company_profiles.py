@@ -2,6 +2,7 @@
 
 import csv
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -14,6 +15,7 @@ CAMPOS_DESCUBRIMIENTO = [
     *CAMPOS_UNIVERSO,
     "url_historica",
     "intentos",
+    "portada",
     "dominio_descubierto",
     "estado_descubrimiento",
     "evidencia",
@@ -69,13 +71,46 @@ def historico_descubrir_dominios_perfiles(
     with universo.open(encoding="utf-8") as f:
         companies = list(csv.DictReader(f))
     with fuentes.open(encoding="utf-8") as f:
-        sources = domain_sources(csv.DictReader(f))
+        references = list(csv.DictReader(f))
+    identities = {(c["expediente"], c["ruc_referencia"]) for c in companies}
+    references = [r for r in references if (r["expediente"], r["ruc_referencia"]) in identities]
+    sources = domain_sources(references)
+    previous_rows = {}
+    if destino.is_file():
+        with destino.open(encoding="utf-8") as existing:
+            for row in csv.DictReader(existing):
+                if row["estado_descubrimiento"] == "verificado" and row.get("portada"):
+                    previous_rows[(row["expediente"], row["ruc_referencia"], row["nombre"])] = row
+    by_id = {(r["expediente"], r["ruc_referencia"]): r for r in references}
+    for company in companies:
+        reference = by_id.get((company["expediente"], company["ruc_referencia"]))
+        if not reference:
+            company["rechazo"] = "sin_fuente_documentada"
+        elif reference["captura_permitida"] != "si":
+            company["rechazo"] = "terminos_pendientes_o_restrictivos"
+        else:
+            company["marca"] = reference["nombre_comercial"]
+            cached = previous_rows.get(
+                (company["expediente"], company["ruc_referencia"], company["nombre"])
+            )
+            if cached:
+                page = json.loads(cached["portada"])
+                if page and Path(page["path"]).is_file():
+                    age = datetime.now(UTC) - datetime.fromisoformat(page["fecha_captura"])
+                    if 0 <= age.total_seconds() < 86400:
+                        company["previo"] = dict(
+                            dominio=cached["dominio_descubierto"],
+                            estado="verificado",
+                            evidencia=cached["evidencia"],
+                            portada={**page, "reused": True},
+                            intentos=json.loads(cached["intentos"]),
+                        )
     historical = {}
     previous = config.ETL / "seed/profiles.csv"
     if previous.is_file():
         with previous.open(encoding="utf-8") as f:
             historical = {row["expediente"]: row["url_oficial"] for row in csv.DictReader(f)}
-    results = discover_pilot_domains(companies, sources)
+    results = discover_pilot_domains(companies, sources, destino.parent / "capturas")
     destino.parent.mkdir(parents=True, exist_ok=True)
     with destino.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=CAMPOS_DESCUBRIMIENTO)
@@ -85,6 +120,7 @@ def historico_descubrir_dominios_perfiles(
                 {
                     **{k: row.get(k, "") for k in CAMPOS_UNIVERSO},
                     "url_historica": historical.get(row["expediente"], ""),
+                    "portada": json.dumps(row.get("portada")),
                     "intentos": json.dumps(row["intentos"], ensure_ascii=False),
                     "dominio_descubierto": row.get("dominio") or "",
                     "estado_descubrimiento": row.get("estado"),
@@ -145,6 +181,7 @@ def historico_capturar_perfiles(
                     ruc_referencia=row["ruc_referencia"],
                     nombre=row["nombre"],
                     dominio=domain,
+                    portada=None if manual else json.loads(row.get("portada") or "null"),
                 )
             )
     if not targets:
@@ -190,6 +227,7 @@ def historico_extraer_perfiles(
         for c in captures
         if any(page.get("path") and page.get("status") == 200 for page in c["paginas"])
     ]
+    profiles = [p for p in profiles if p["estado_verificacion"] != "sin_evidencia"]
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(profiles, ensure_ascii=False, indent=2, default=str))
     by_status: dict[str, int] = {}

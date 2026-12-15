@@ -69,6 +69,22 @@ def historico_financieros() -> None:
         typer.echo(paso.result_dict(resultado))
 
 
+@historico_app.command("cruzar-ruc")
+def match_companies(fuente: str) -> None:
+    """Integra las muestras locales SRI o SERCOP con la cohorte."""
+    from etl.fuentes.registro_empresarial import integrate
+
+    typer.echo(json.dumps(integrate(fuente)))
+
+
+@historico_app.command("validar-existentes")
+def validate_existing(producto: str) -> None:
+    """Verifica artefactos ya generados sin materializar ni activar datos."""
+    from etl.procesamiento.existing_outputs import verify_existing
+
+    typer.echo(json.dumps(verify_existing(producto)))
+
+
 @historico_app.command("validar-plata")
 def historico_validar_plata() -> None:
     """Audita Parquet financieros existentes y cobertura BI sin regenerar."""

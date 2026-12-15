@@ -68,7 +68,8 @@ def run_etl(arguments: list[str], *, timeout: int = 21600, parse_json: bool = Fa
         if parse_json and isinstance(result.get("result"), dict):
             payload = result["result"]
             structured["result_status"] = payload.get("status")
-            structured["error_count"] = len(payload.get("errors", []))
+            errors = payload.get("errors", [])
+            structured["error_count"] = errors if isinstance(errors, int) else len(errors)
             if "fingerprint" in payload:
                 structured["fingerprint"] = payload["fingerprint"]
         logger.info("etl_task_result %s", json.dumps(structured, sort_keys=True))
@@ -99,6 +100,27 @@ def require_successful_dag_run(dag_id: str, run_id: str) -> dict:
             .filter(DagRun.dag_id == dag_id, DagRun.run_id == run_id)
             .one_or_none()
         )
-        if row is None or row.state != "success":
+        if row is None or row.state != "success" or (row.conf or {}).get("validate_only"):
             raise ValueError(f"Required upstream DAG run is not successful: {dag_id}/{run_id}")
     return {"dag_id": dag_id, "run_id": run_id, "state": "success"}
+
+
+def validation_branch(first_task, arguments):
+    """Separate scheduler validation from any authorized writing path."""
+    from airflow.sdk import get_current_context, task
+
+    @task.branch(task_id="select_mode")
+    def choose(first_id):
+        return "validate_existing" if get_current_context()["params"]["validate_only"] else first_id
+
+    @task(task_id="validate_existing", pool="etl_heavy")
+    def validate():
+        import shutil
+
+        free = shutil.disk_usage("/var/lib/observatorio/datos").free
+        result = run_etl(["historico", *arguments], timeout=10800, parse_json=True)
+        if result["result"].get("status") == "waiting_for_load":
+            raise ValueError("La versión no está cargada en PostgreSQL")
+        return {"mode": "validate_only", "free_bytes": free, "output_bytes": result["output_bytes"]}
+
+    choose(first_task.operator.task_id) >> [first_task, validate()]

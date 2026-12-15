@@ -2510,15 +2510,15 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-18 | `observatorio_scvs_silver`; cohorte/recovery | Fórmulas Python y CLI histórica | Orquestación disponible; defecto Plata empleo sigue pendiente |
 | MB-19 | `observatorio_cohort_recovery`: select_cohort | Identidad estable por expediente; RUC referencia | Selección aislada por run; no escribe la cohorte canónica |
 | MB-20 | Gold materialization / deployment | Manifiesto, auditoría, integración, carga y activación | DAGs implementados con gates; sin ejecución/carga |
-| MB-21 | Sin DAG | `fuentes/company_profiles.py`, `procesamiento/company_profiles.py`, `commands/company_profiles.py` | Código e infraestructura implementados 14-12-2026; universo de 50 seleccionado; falta captura real |
-| MB-22 | Sin DAG | `dominio_verificado` manual en `seleccionar-piloto-perfiles` | Política resuelta (verificación humana, no algorítmica); falta llenar los 50 dominios |
-| MB-23 | Sin DAG | `fuentes/company_profiles.py::capture_domain`/`capture_pilot` | Implementado y probado con fixtures; sin corrida real |
-| MB-24 | Sin DAG | `procesamiento/company_profiles.py::extract_fields` | Implementado y probado con fixtures; sin HTML real |
-| MB-25 | Sin DAG | Captura legacy retirada; solo URL de logo, sin descarga de archivo | MIME/derechos/procedencia pendientes, sin código base |
-| MB-26 | Sin DAG | `fuentes/company_profiles.py::select_pilot_universe` | Implementado; 50/50 verificado contra Gold real |
-| MB-27 | Sin DAG | `procesamiento/company_profiles.py::extract_fields` (misión/visión) | Implementado; cobertura real pendiente de medir |
-| MB-28 | Sin DAG | No hay campaña actual contra dominios reales | Pendiente; no scraping hasta completar dominio_verificado |
-| MB-29 | Sin DAG | `procesamiento/company_profiles.py::consolidate_profile` | Implementado; sin publicación API/Postgres todavía |
+| MB-21 | `observatorio_company_profiles` | Captura, extracción y persistencia ejecutadas por scheduler para piloto | 21/50 dominios verificados; 21 perfiles en PostgreSQL; captura de los demás requiere resolver evidencia/fuentes |
+| MB-22 | `observatorio_company_profiles` | Descubrimiento documentado, coincidencia de identidad por razón social/RUC/nombre comercial | Verificación conservadora; 29/50 sin dominio confirmado, con motivos en el manifiesto |
+| MB-23 | `observatorio_company_profiles` | `fuentes/company_profiles.py::capture_domain`/`capture_pilot` | Captura real ejecutada respetando robots.txt, caché y límites; 21 verificadas |
+| MB-24 | `observatorio_company_profiles` | `procesamiento/company_profiles.py::extract_fields` | Extracción real ejecutada; cobertura de campos parciales registrada |
+| MB-25 | — | Reutiliza la ficha como URL, sin descargar archivos | Logos/binarios no implementados; derechos y retención requieren definir alcance |
+| MB-26 | `observatorio_company_profiles` | `fuentes/company_profiles.py::select_pilot_universe` | Universo 50 seleccionado contra Gold real y procesado por lotes DAG |
+| MB-27 | `observatorio_company_profiles` | `procesamiento/company_profiles.py::extract_fields` (misión/visión) | Ejecutado sobre HTML real; cobertura por campo requiere completar evaluación del piloto |
+| MB-28 | `observatorio_company_profiles` | Captura de dominios confirmados | 21 sitios accesibles procesados; rechazos, robots y errores HTTP trazados; ambiguos no se publican |
+| MB-29 | `observatorio_company_profiles` | Persistencia PostgreSQL y lectura por API existente de perfiles | 21 registros persistidos; no se escala a 14.080 hasta revisar precisión/cobertura |
 | MB-30 | — | Evaluación IA opcional no aprobada | No implementada |
 | MB-31 | Sin DAG | Universo piloto de 50 ya seleccionado como base | Pendiente escalar a 14.080 tras revisar el piloto |
 | MB-32 | `observatorio_inec_context`: reem | `fuentes/reem.py` + tests | Implementado manual; no ejecutado |
@@ -2526,9 +2526,9 @@ Todos usan `schedule=None`, `catchup=False` y máximo una corrida activa por DAG
 | MB-34 | `observatorio_inec_context`: tabulations | `fuentes/reem_tabulados.py` | Implementado manual; no ejecutado |
 | MB-35 | — | Investigación ENESEM sin ETL | Bloqueo: no existe transformación/conector |
 | MB-36 | — | Sin estimador o reproducción ENESEM | Bloqueado por MB-35 y diseño muestral |
-| MB-37 | — | Sin pipeline SRI; portal `sri.gob.ec/datasets` identificado (14-12-2026), sin API confirmada | Pendiente contrato/datos; verificar portal directamente |
+| MB-37 | `etl historico cruzar-ruc sri` | Muestra oficial de catastro RUC provincial integrada por RUC a cohorte | Implementada y ejecutada: Napo, 4.162.806 bytes, 19 establecimientos/13 empresas; alcance provincial y licencia por confirmar con metadatos originales |
 | MB-38 | `observatorio_bce_context`: process; Gold deployment | `fuentes/bce.py`, `procesamiento/gold_context.py` (retropolacion 2012-2017 añadido 14-12-2026) | Implementado manual; cobertura 2012-2025 lista en código, pendiente de materialización Gold autorizada |
-| MB-39 | — | Sin pipeline SERCOP; OCDS vía Plataforma de Contrataciones Abiertas Ecuador identificado (14-12-2026), endpoint no confirmado | Acceso/grano/contrato pendientes; verificar portal directamente |
+| MB-39 | `etl historico cruzar-ruc sercop` | Muestra OCDS oficial integrada por EC-RUC, adjudicación y proveedor | Implementada y ejecutada: cinco paquetes, cinco adjudicaciones/dos empresas; muestra parcial CC BY 3.0 Ecuador; sin descarga masiva |
 | MB-40 | — | Sin pipeline ARCOTEL; solo boletines PDF identificados (14-12-2026), sin dataset máquina-legible | Discovery pendiente; sin fuente confirmada no corresponde diseñar conector |
 | MB-41 | — | Sin pipeline SEPS; `estadisticas.seps.gob.ec`/`data.seps.gob.ec` identificados (14-12-2026) | Catálogo y régimen pendientes; verificar formato de descarga |
 | MB-42 | — | Solicitud de acceso SB, fuera de ETL; sin API/portal oficial confirmado (14-12-2026) | Respuesta externa pendiente |
@@ -2553,3 +2553,13 @@ docker compose exec airflow airflow pools set etl_heavy 1 "Memory and disk inten
 ```
 
 La guía `GUIA_OPERATIVA_B.md` contiene conf completos para disparo manual. La primera ejecución de cada DAG debe revisarse en UI y logs; las corridas pesadas y activación siguen sujetas a aprobación humana. Esta sección actualiza el estado de MB-04, MB-12 y las dependencias pendientes; no declara completadas las historias que carecen de integración real.
+
+## 24. Continuidad verificada el 15-12-2026
+
+- MB-21–29. El DAG de perfiles terminó sus seis tareas por scheduler. En el universo de 50, 21 dominios fueron verificados y 29 quedaron sin verificación. Se persistieron 21 perfiles. La extracción no completa todos los campos y no se escala aún a 14.080 empresas.
+- MB-37. Se descargó el catastro provincial SRI de Napo, 4.162.806 bytes. El diccionario confirma RUC, razón social, CIIU, establecimiento, nombre comercial, provincia y estados. El cruce produjo 19 establecimientos de 13 empresas.
+- MB-39. La API OCDS oficial respondió. Cinco registros de muestra identificaron mediante EC-RUC cinco adjudicaciones de dos empresas. Licencia declarada CC BY 3.0 Ecuador. Los Parquet de cohorte están en Plata.
+- Los endpoints privados de registros están implementados en el contrato API 1.9.0 y pasan prueba local de lectura Parquet filtrada por expediente. El contenedor API no se pudo reconstruir ni confirmar por HTTP: el socket Docker devolvió permiso denegado. DagBag aprobó ocho DAGs y seis ejecutaron por scheduler sus ramas `validate_only` de solo lectura; esto no equivale a ejecutar las ramas de transformación/publicación.
+- La validación SCVS local de artefactos existentes abarcó 14 años y reportó cero errores; la repetición del DAG SCVS después de corregir el puente no queda confirmada en este cierre. El estado previo de PostgreSQL fue saludable, pero no se pudo consultar Docker en esta sesión por permisos del socket.
+- El PIB 2025 suma trimestres brutos conciliados de oferta y demanda. Resultado derivado 130320.560391881 millones USD. La metodología BCE describe sumar trimestres para los valores anuales.
+- CKAN conserva 19 entradas de vista previa sin recursos. ADR0009 sigue pendiente de revisión compartida.

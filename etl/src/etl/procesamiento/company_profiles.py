@@ -143,7 +143,7 @@ def _address_text(address: object) -> str | None:
             for key in ("streetAddress", "addressLocality", "addressRegion", "addressCountry")
         ]
         text = ", ".join(str(p) for p in parts if p)
-        return text or None
+        return text if re.search(r"[a-zA-Z]{3}", text) else None
     return None
 
 
@@ -156,7 +156,7 @@ def _section_after_label(text: str, pattern: str) -> str | None:
     if not match:
         return None
     candidate = " ".join(match.group(1).split())
-    return candidate or None
+    return candidate if len(candidate.split()) >= 4 else None
 
 
 def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
@@ -168,7 +168,21 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
     def set_field(attr: str, value: object, source: str) -> None:
         current: FieldEvidence = getattr(fields, attr)
         if current.value is None and value:
-            setattr(fields, attr, FieldEvidence(value=str(value).strip(), source=source))
+            clean = str(value).strip()
+            if attr == "nombre_comercial":
+                clean = re.sub(r"^(home|inicio)\s*[|–-]\s*", "", clean, flags=re.I)
+                clean = re.split(r"\s+[|–-]\s+", clean)[0]
+            if (
+                attr == "descripcion"
+                and source == "meta"
+                and (
+                    len(clean.split()) < 7
+                    or re.search(r"\b(navidad|black friday|ofertas del mes)\b", clean, re.I)
+                )
+            ):
+                return
+            if clean:
+                setattr(fields, attr, FieldEvidence(value=clean, source=source))
 
     if organization:
         set_field("nombre_comercial", organization.get("name"), "json_ld")

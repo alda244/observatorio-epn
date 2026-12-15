@@ -9,9 +9,11 @@ from etl_tasks import (
     require_successful_dag_run,
     run_etl,
     safe_run_key,
+    validation_branch,
 )
 
 PARAMS = {
+    "validate_only": Param(False, type="boolean"),
     "approve_materialization": Param(False, type="boolean"),
     "approved_by": Param("", type="string", maxLength=120),
     "reason": Param("", type="string", maxLength=500),
@@ -101,6 +103,9 @@ def gold_materialization():
         return {"fingerprint": fingerprint, "semantic_audit": result}
 
     upstream = verify_cohort()
+    validation_branch(
+        upstream, ["verificar-gold", "--destino", "/var/lib/observatorio/datos/oro/historico"]
+    )
     verify_semantics(verify_release(materialize(authorize(upstream))))
 
 

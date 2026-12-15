@@ -11,6 +11,7 @@ from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from html import unescape
 from pathlib import Path
 from urllib.parse import urlparse
 from xml.etree import ElementTree
@@ -44,6 +45,7 @@ class VerifiedDomain:
     ruc_referencia: str
     nombre: str
     dominio: str
+    portada: dict | None = None
 
 
 def select_pilot_universe(
@@ -185,7 +187,12 @@ def domain_sources(rows):
     """Indexa URLs corporativas documentadas sin generar nombres ni extensiones."""
     sources = {}
     for row in rows:
-        url = urlparse(row["sitio_web"])
+        # Solo usar el host de un resultado corporativo. El host de un directorio
+        # pertenece al emisor del directorio y nunca identifica a la empresa.
+        if row.get("tipo_fuente") == "sitio_corporativo":
+            url = urlparse(row["fuente"])
+        else:
+            url = urlparse(row.get("web_declarada") or row.get("sitio_web", ""))
         if (
             url.scheme != "https"
             or not valid_domain(url.netloc)
@@ -203,9 +210,11 @@ def classify_domain_evidence(razon_social: str, ruc: str, page_text: str) -> tup
         return "no_encontrado", "sin_contenido"
     if ruc and re.search(rf"\b{re.escape(ruc)}\b", page_text):
         return "verificado", "ruc_en_pagina"
-    _, comercial = partes_nombre(razon_social)
+    base, comercial = partes_nombre(razon_social)
     normalized_text = normalizar(page_text)
-    if comercial and comercial in normalized_text:
+    if len(base.split()) >= 2 and f" {base} " in f" {normalized_text} ":
+        return "verificado", "razon_social_en_pagina"
+    if comercial and f" {comercial} " in f" {normalized_text} ":
         return "verificado", "nombre_comercial_en_pagina"
     tokens = tokens_distintivos(razon_social)
     hits = [t for t in tokens if t in normalized_text]
@@ -215,7 +224,13 @@ def classify_domain_evidence(razon_social: str, ruc: str, page_text: str) -> tup
 
 
 def discover_and_validate_domain(
-    razon_social: str, ruc: str, throttle: DomainThrottle, candidates: dict[str, str]
+    razon_social: str,
+    ruc: str,
+    throttle: DomainThrottle,
+    candidates: dict[str, str],
+    *,
+    brand: str = "",
+    destination: Path | None = None,
 ) -> dict:
     """Prueba cada candidato (home page); clasifica el primero verificado o el mejor ambiguo."""
     attempts: list[dict] = []
@@ -233,7 +248,7 @@ def discover_and_validate_domain(
             continue
         throttle.wait(domain, float(parser.crawl_delay(USER_AGENT) or 0.0) or None)
         try:
-            status, body, _ = fetch(url)
+            status, body, content_type = fetch(url)
         except (urllib.error.URLError, OSError) as error:
             attempts.append(
                 {"dominio": domain, "estado": "no_encontrado", "evidencia": f"error:{error}"}
@@ -244,12 +259,25 @@ def discover_and_validate_domain(
                 {"dominio": domain, "estado": "no_encontrado", "evidencia": f"http_{status}"}
             )
             continue
-        page_text = body.decode("utf-8", errors="replace")
+        if content_type.split(";")[0].lower() != "text/html":
+            attempts.append({"dominio": domain, "evidencia": "respuesta_no_html"})
+            continue
+        html = body.decode("utf-8", errors="replace")
+        visible = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", html)
+        page_text = unescape(re.sub(r"<[^>]*>", " ", visible))
         estado, evidencia = classify_domain_evidence(razon_social, ruc, page_text)
+        if (
+            estado != "verificado"
+            and brand
+            and f" {normalizar(brand)} " in f" {normalizar(page_text)} "
+        ):
+            estado, evidencia = "verificado", "marca_documentada_en_pagina"
         evidencia = f"{evidencia}|{source}"
         attempts.append({"dominio": domain, "estado": estado, "evidencia": evidencia})
         if estado == "verificado":
+            page = save_page(destination, domain, url, body, content_type) if destination else None
             return {
+                "portada": page,
                 "dominio": domain,
                 "estado": estado,
                 "evidencia": evidencia,
@@ -257,13 +285,51 @@ def discover_and_validate_domain(
             }
         if estado == "ambiguo" and best["estado"] != "ambiguo":
             best = {"dominio": domain, "estado": estado, "evidencia": evidencia}
+    if attempts and best["estado"] == "no_encontrado":
+        best["evidencia"] = attempts[-1]["evidencia"]
     return {**best, "intentos": attempts}
+
+
+def save_page(folder, domain, url, body, content_type):
+    digest = sha256_bytes(body)
+    path = folder / domain / f"{digest}.html"
+    reused = path.exists()
+    if not reused:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+    elif sha256_bytes(path.read_bytes()) != digest:
+        raise ValueError("Captura alterada")
+    return dict(
+        url=url,
+        status=200,
+        content_type=content_type,
+        sha256=digest,
+        path=str(path),
+        fecha_captura=_now_iso(),
+        reused=reused,
+    )
 
 
 def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrottle) -> dict:
     """Fetch the allowed pages for one verified domain; store raw HTML content-addressed."""
     if not valid_domain(target.dominio):
         raise ValueError("Dominio no válido")
+    if target.portada:
+        page = target.portada
+        path = destino / target.dominio / (page["sha256"] + ".html")
+        if (
+            path != Path(page["path"])
+            or page["url"] != f"https://{target.dominio}/"
+            or sha256_bytes(path.read_bytes()) != page["sha256"]
+        ):
+            raise ValueError("Portada no corresponde al dominio o hash")
+        return dict(
+            expediente=target.expediente,
+            ruc_referencia=target.ruc_referencia,
+            nombre=target.nombre,
+            dominio=target.dominio,
+            paginas=[page],
+        )
     throttle.wait(target.dominio, None)
     parser = read_robots(target.dominio)
     crawl_delay = parser.crawl_delay(USER_AGENT)
@@ -280,23 +346,7 @@ def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrott
         if status != 200 or content_type.split(";")[0].lower() != "text/html":
             captured.append({"url": url, "status": status, "error": "respuesta_no_html"})
             continue
-        digest = sha256_bytes(body)
-        path = destino / target.dominio / f"{digest}.html"
-        reused = path.exists()
-        if not reused:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(body)
-        captured.append(
-            {
-                "url": url,
-                "status": status,
-                "content_type": content_type,
-                "sha256": digest,
-                "path": str(path),
-                "fecha_captura": _now_iso(),
-                "reused": reused,
-            }
-        )
+        captured.append(save_page(destino, target.dominio, url, body, content_type))
     return {
         "expediente": target.expediente,
         "ruc_referencia": target.ruc_referencia,
@@ -314,22 +364,40 @@ def capture_pilot(targets: list[VerifiedDomain], destino: Path) -> list[dict]:
         return list(pool.map(lambda t: capture_domain(t, destino, throttle), targets))
 
 
-def discover_pilot_domains(companies: list[dict], sources: dict) -> list[dict]:
+def discover_pilot_domains(
+    companies: list[dict], sources: dict, destination: Path | None = None
+) -> list[dict]:
     """`companies`: dicts con expediente/ruc_referencia/nombre; añade el resultado del discovery."""
     owners = {}
     for ruc, domains in sources.items():
         for domain in domains:
             if domain in owners and owners[domain] != ruc:
-                raise ValueError("Dominio compartido pendiente de revisión")
+                owners[domain] = None
+                continue
             owners[domain] = ruc
+
+    def discover(c):
+        ruc = c["ruc_referencia"]
+        candidates = sources.get(ruc, {})
+        if any(owners[d] is None for d in candidates):
+            return dict(dominio=None, estado="ambiguo", evidencia="dominio_compartido", intentos=[])
+        if c.get("rechazo"):
+            return dict(dominio=None, estado="no_encontrado", evidencia=c["rechazo"], intentos=[])
+        if c.get("previo") and len(candidates) == 1:
+            cached = c["previo"]
+            host = cached["dominio"]
+            if host in candidates and cached["evidencia"].endswith("|" + candidates[host]):
+                return cached
+        return discover_and_validate_domain(
+            c["nombre"],
+            ruc,
+            throttle,
+            candidates,
+            brand=c.get("marca", ""),
+            destination=destination,
+        )
+
     throttle = DomainThrottle()
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENT_DOMAINS) as pool:
-        results = list(
-            pool.map(
-                lambda c: discover_and_validate_domain(
-                    c["nombre"], c["ruc_referencia"], throttle, sources.get(c["ruc_referencia"], {})
-                ),
-                companies,
-            )
-        )
+        results = list(pool.map(discover, companies))
     return [{**company, **result} for company, result in zip(companies, results, strict=True)]

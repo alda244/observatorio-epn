@@ -4,9 +4,10 @@ from datetime import timedelta
 
 import pendulum
 from airflow.sdk import Param, dag, task
-from etl_tasks import require_approval, require_successful_dag_run, run_etl
+from etl_tasks import require_approval, require_successful_dag_run, run_etl, validation_branch
 
 PARAMS = {
+    "validate_only": Param(False, type="boolean"),
     "approve_load": Param(False, type="boolean"),
     "approve_activation": Param(False, type="boolean"),
     "approved_by": Param("", type="string", maxLength=120),
@@ -164,7 +165,12 @@ def gold_deployment():
             timeout=600,
         )
 
-    plan_result = plan(verify_materialization())
+    upstream = verify_materialization()
+    validation_branch(
+        upstream,
+        ["verificar-postgres-gold", "--destino", "/var/lib/observatorio/datos/oro/historico"],
+    )
+    plan_result = plan(upstream)
     activation_approval = authorize_promotion(
         build_dbt(verify_relational(load_gold(authorize_loading(plan_result))))
     )

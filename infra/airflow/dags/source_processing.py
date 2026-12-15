@@ -4,9 +4,10 @@ from datetime import timedelta
 
 import pendulum
 from airflow.sdk import Param, dag, task
-from etl_tasks import require_approval, run_etl
+from etl_tasks import require_approval, run_etl, validation_branch
 
 APPROVAL_PARAMS = {
+    "validate_only": Param(False, type="boolean"),
     "approve_reprocessing": Param(False, type="boolean"),
     "approved_by": Param("", type="string", maxLength=120),
     "reason": Param("", type="string", maxLength=500),
@@ -51,6 +52,7 @@ def scvs_silver():
         return run_etl(["historico", "validar-plata"], timeout=2 * 3600, parse_json=True)
 
     approval = authorize()
+    validation_branch(approval, ["validar-plata"])
     validate(financial_statements(approval), rankings(approval), attributes(approval))
 
 
@@ -83,6 +85,7 @@ def inec_context():
         return run_etl(["historico", "reem-tabulados"], timeout=3 * 3600)
 
     approval = authorize()
+    validation_branch(approval, ["validar-existentes", "inec"])
     reem(approval), tabulations(approval)
 
 
@@ -110,7 +113,9 @@ def bce_context():
     def process(_approval_record):
         return run_etl(["historico", "bce"], timeout=4 * 3600)
 
-    process(authorize())
+    approval = authorize()
+    validation_branch(approval, ["validar-existentes", "bce"])
+    process(approval)
 
 
 bce_context()

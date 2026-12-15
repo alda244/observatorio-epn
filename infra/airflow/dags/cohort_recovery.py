@@ -4,9 +4,10 @@ from datetime import timedelta
 
 import pendulum
 from airflow.sdk import Param, dag, task
-from etl_tasks import require_approval, run_etl, safe_run_key
+from etl_tasks import require_approval, run_etl, safe_run_key, validation_branch
 
 PARAMS = {
+    "validate_only": Param(False, type="boolean"),
     "approve_cohort_selection": Param(False, type="boolean"),
     "approve_extraction": Param(False, type="boolean"),
     "approved_by": Param("", type="string", maxLength=120),
@@ -172,7 +173,9 @@ def cohort_recovery():
         )
         return {"status": "proposal_prepared_for_review", "proposal_file": proposal}
 
-    selection = select_cohort(authorize_selection())
+    approval = authorize_selection()
+    validation_branch(approval, ["validar-existentes", "cohorte"])
+    selection = select_cohort(approval)
     extraction_plan = plan_extraction(selection)
     consolidation_plan(analyze(audit(extract(authorize_extraction(extraction_plan)))))
 

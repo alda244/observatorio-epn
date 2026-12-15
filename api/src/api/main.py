@@ -6,14 +6,15 @@ from sqlalchemy.exc import SQLAlchemyError
 from api.errors import problem
 from api.releases.router import make_router
 from api.releases.security import ReleaseError
-from api.routers import bce, companies, gold
+from api.routers import bce, companies, gold, registros
 
-app = FastAPI(title="Observatorio EPN", version="1.8.0")
+app = FastAPI(title="Observatorio EPN", version="1.9.0")
 app.include_router(companies.router)
 app.include_router(make_router())
 app.include_router(make_router(private=True))
 app.include_router(gold.router)
 app.include_router(bce.router)
+app.include_router(registros.router)
 
 
 @app.exception_handler(RequestValidationError)
