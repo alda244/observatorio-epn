@@ -1,5 +1,6 @@
 """Muestras oficiales filtradas a sociedades de la cohorte."""
 
+import json
 from typing import Annotated, Literal
 
 import pyarrow.parquet as pq
@@ -22,6 +23,10 @@ def company_records(expediente: Annotated[int, Path(ge=1)], fuente: Literal["sri
     path = folder / fuente / "cohorte.parquet"
     if not path.is_file():
         raise ReleaseError(503, "Muestra pendiente de integración")
+    provenance = (
+        (pq.read_metadata(path).metadata or {}).get(b"observatorio.provenance", b"{}").decode()
+    )
+    scope = json.loads(provenance).get("scope", "cobertura_parcial_cohorte")
     table = pq.read_table(path, filters=[("expediente", "=", expediente)])
     rows = table.to_pylist()
     for row in rows:
@@ -29,7 +34,7 @@ def company_records(expediente: Annotated[int, Path(ge=1)], fuente: Literal["sri
             row["monto_usd"] = str(row["monto_usd"])
     return {
         "fuente": fuente,
-        "cobertura": "muestra_parcial",
+        "cobertura": scope,
         "atribucion": "Servicio de Rentas Internas" if fuente == "sri" else "SERCOP Ecuador",
         "origen": "https://www.sri.gob.ec/datasets"
         if fuente == "sri"

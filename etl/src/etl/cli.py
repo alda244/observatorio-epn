@@ -71,7 +71,7 @@ def historico_financieros() -> None:
 
 @historico_app.command("cruzar-ruc")
 def match_companies(fuente: str) -> None:
-    """Integra las muestras locales SRI o SERCOP con la cohorte."""
+    """Integra archivos oficiales locales SRI o SERCOP con la cohorte por RUC."""
     from etl.fuentes.registro_empresarial import integrate
 
     typer.echo(json.dumps(integrate(fuente)))

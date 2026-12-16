@@ -8,9 +8,16 @@ def test_sri_rows_filters_societies_and_matches_reference_ruc(tmp_path):
     path = tmp_path / "SRI_RUC_Test.zip"
     content = (
         "NUMERO_RUC|TIPO_CONTRIBUYENTE|NUMERO_ESTABLECIMIENTO|DESCRIPCION_PROVINCIA_EST|"
-        "ESTADO_ESTABLECIMIENTO|CODIGO_CIIU|ESTADO_CONTRIBUYENTE\n"
-        "1790000000001|SOCIEDAD|001|PICHINCHA|ABIERTO|C10|ACTIVO\n"
-        "1790000000002|PERSONA NATURAL|001|PICHINCHA|ABIERTO|A01|ACTIVO\n"
+        "ESTADO_ESTABLECIMIENTO|CODIGO_CIIU|ESTADO_CONTRIBUYENTE|RAZON_SOCIAL|"
+        "NOMBRE_FANTASIA_COMERCIAL|DESCRIPCION_CANTON_EST|DESCRIPCION_PARROQUIA_EST|"
+        "ACTIVIDAD_ECONOMICA|CLASE_CONTRIBUYENTE|FECHA_INICIO_ACTIVIDADES|FECHA_ACTUALIZACION|"
+        "OBLIGADO|AGENTE_RETENCION|ESPECIAL\n"
+        "1790000000001|SOCIEDAD|001|PICHINCHA|ABIERTO|C10|ACTIVO|EMPRESA SA|MARCA|"
+        "QUITO|CENTRO|FABRICACION|ESPECIAL|"
+        "2000-01-01|2025-01-01|SI|SI|SI\n"
+        "1790000000002|PERSONA NATURAL|001|PICHINCHA|ABIERTO|A01|ACTIVO|PERSONA|"
+        "PERSONA|QUITO|CENTRO|VENTA|NORMAL|"
+        "2000-01-01|2025-01-01|SI|SI|NO\n"
     )
     with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
         archive.writestr("SRI_RUC_Test.csv", content)
@@ -21,11 +28,22 @@ def test_sri_rows_filters_societies_and_matches_reference_ruc(tmp_path):
         {
             "expediente": 42,
             "ruc": "1790000000001",
+            "razon_social": "EMPRESA SA",
             "establecimiento": "001",
+            "nombre_comercial": "MARCA",
+            "canton": "QUITO",
+            "parroquia": "CENTRO",
             "provincia": "PICHINCHA",
             "estado": "ABIERTO",
             "ciiu": "C10",
+            "actividad_economica": "FABRICACION",
             "estado_contribuyente": "ACTIVO",
+            "clase_contribuyente": "ESPECIAL",
+            "fecha_inicio_actividades": "2000-01-01",
+            "fecha_actualizacion": "2025-01-01",
+            "obligado_contabilidad": "SI",
+            "agente_retencion": "SI",
+            "contribuyente_especial": "SI",
         }
     ]
 
