@@ -3,6 +3,7 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Response
+from sqlalchemy import text
 
 from api.db import read_only_connection
 from api.releases.security import ReleaseError, decode_cursor, private_access
@@ -146,3 +147,39 @@ def read_gold_indicators(
 ) -> GoldPage:
     with read_only_connection() as c:
         return indicators(c, huella, expediente, anio)
+
+
+@router.get("/contexto")
+def economic_context(
+    anio: Annotated[int, Query(ge=2012, le=2025)],
+    actividad: Annotated[str, Query(pattern="^[A-Z]$|^TOTAL$")] = "TOTAL",
+):
+    """Series BCE y estadísticas REEM nacionales o provinciales por actividad."""
+    with read_only_connection() as c:
+        release = resolve_release(c)
+        params = {"key": release["release_key"], "anio": anio, "actividad": actividad}
+        inec = c.execute(
+            text("""
+            SELECT actividad,territorio,variable,unit,population,value_repr,
+                   nonmissing,missing,invalid,aggregation_level
+            FROM public.v_gold_reem_estadistica WHERE release_key=:key AND anio=:anio
+              AND actividad=:actividad
+            ORDER BY variable,aggregation_level,population,territorio
+        """),
+            params,
+        ).mappings()
+        bce = c.execute(
+            text("""
+            SELECT series_id,periodo,"Variable" AS variable,unit,valor,
+                   price_basis,population,statistical_eligible,series_key_ambiguous
+            FROM public.v_gold_bce_serie WHERE release_key=:key AND anio=:anio
+            ORDER BY series_id,periodo,artifact_row
+        """),
+            params,
+        ).mappings()
+        return dict(
+            anio=anio,
+            release_id=release["release_id"],
+            inec=[dict(r) for r in inec],
+            bce=[dict(r) for r in bce],
+        )

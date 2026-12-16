@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy import create_engine, text
 
 from api.config import database_url
-from api.releases.security import private_access
+from api.db import read_only_connection
+from api.releases.security import ReleaseError, private_access
 from api.routers.gold import prevent_caching
 
 router = APIRouter(
@@ -304,3 +305,124 @@ def company_source_summary(
             },
         },
     }
+
+
+@router.get("/contexto-regulatorio/{fuente}")
+def regulatory_context(fuente: Literal["arcotel", "seps", "bancos"]):
+    """Estadísticas del regulador, independientes de la población de la cohorte."""
+    import json
+
+    from api.config import ranking_manifest
+
+    path = ranking_manifest().parents[1] / "plata/historico/reguladores/contexto.json"
+    return json.loads(path.read_text())[fuente]
+
+
+@router.get("/ranking")
+def company_ranking(
+    sector: Annotated[str | None, Query(max_length=10)] = None,
+    provincia: Annotated[str | None, Query(max_length=80)] = None,
+    ciiu: Annotated[str | None, Query(pattern=r"^[a-zA-Z0-9.]{1,12}$")] = None,
+    q: Annotated[str | None, Query(min_length=2, max_length=100)] = None,
+    limite: Annotated[int, Query(ge=1, le=100)] = 25,
+    desplazamiento: Annotated[int, Query(ge=0)] = 0,
+):
+    """Posición por ventas de referencia entre las empresas filtradas."""
+    with read_only_connection(timeout="15s") as connection:
+        rows = (
+            connection.execute(
+                text("""
+        WITH fichas AS MATERIALIZED (SELECT expediente,ruc,razon_social,nombre_comercial,
+                sector,ciiu,provincia,ventas,anio,estado_web FROM public.v_ficha_empresa)
+        SELECT expediente,ruc,razon_social,nombre_comercial,sector,ciiu,provincia,
+               ventas,anio,estado_web,count(*) OVER () AS total,
+               row_number() OVER (ORDER BY ventas DESC NULLS LAST,expediente) AS posicion
+        FROM fichas
+        WHERE (cast(:sector as text) IS NULL OR sector=upper(:sector))
+          AND (cast(:provincia as text) IS NULL OR provincia=upper(:provincia))
+          AND (cast(:ciiu as text) IS NULL OR starts_with(ciiu,upper(:ciiu)))
+          AND (cast(:q as text) IS NULL OR strpos(upper(razon_social),upper(:q))>0
+                OR strpos(upper(nombre_comercial),upper(:q))>0 OR starts_with(ruc,:q))
+        ORDER BY posicion LIMIT :limite OFFSET :desplazamiento
+        """),
+                dict(
+                    sector=sector,
+                    provincia=provincia,
+                    ciiu=ciiu,
+                    q=q,
+                    limite=limite,
+                    desplazamiento=desplazamiento,
+                ),
+            )
+            .mappings()
+            .all()
+        )
+    return [dict(r) for r in rows]
+
+
+@router.get("/sectores")
+def sector_statistics():
+    """Compara ventas de referencia, cobertura SRI y presencia digital por sector."""
+    with read_only_connection(timeout="15s") as connection:
+        return [
+            dict(row)
+            for row in connection.execute(
+                text("""
+            SELECT sector,anio,count(*) AS empresas,count(ventas) AS con_ventas,
+                sum(ventas) AS ventas_totales,avg(ventas) AS ventas_promedio,
+                count(establecimientos) AS empresas_sri,count(sitio_web) AS sitios_verificados
+            FROM public.v_ficha_empresa GROUP BY sector,anio ORDER BY sector
+        """)
+            ).mappings()
+        ]
+
+
+@router.get("/{expediente}/ficha")
+def consolidated_profile(expediente: Annotated[int, Path(ge=1)]):
+    """Identidad vigente, registros y series de la versión activa. Ausencia no implica cero."""
+    with read_only_connection(timeout="30s") as connection:
+        params = {"expediente": expediente}
+
+        def records(sql):
+            return [dict(r) for r in connection.execute(text(sql), params).mappings()]
+
+        base = records("SELECT * FROM public.v_ficha_empresa WHERE expediente=:expediente")
+        if not base:
+            raise ReleaseError(404, "Expediente fuera de la cohorte activa")
+        company = base[0]
+        params.update(
+            sector=company["sector"], release=company.pop("release_key"), ruc=company["ruc"]
+        )
+        company["establecimientos_sri"] = records("""
+            SELECT datos->>'establecimiento' AS numero,datos->>'estado' AS estado,
+                   datos->>'provincia' AS provincia,datos->>'canton' AS canton,
+                   datos->>'parroquia' AS parroquia,datos->>'ciiu' AS ciiu
+            FROM public.registro_empresa_fuente WHERE expediente=:expediente
+                AND ruc=:ruc AND fuente='sri' ORDER BY clave""")
+        company["contratacion_publica"] = records("""
+            SELECT extract(year FROM nullif(datos->>'fecha_adjudicacion','')::date)::int AS anio,
+                   count(*) AS adjudicaciones,count(datos->>'monto_usd') AS con_monto,
+                   sum((datos->>'monto_usd')::numeric) AS monto_adjudicado_usd
+            FROM public.registro_empresa_fuente WHERE expediente=:expediente AND ruc=:ruc
+                AND fuente='sercop' GROUP BY 1 ORDER BY 1""")
+        company["cifras"] = records("""
+            SELECT anio,concept,scope,unit,value_exact,status
+            FROM public.v_gold_medida_conciliada WHERE release_key=:release
+                AND expediente=:expediente ORDER BY anio,concept,scope,unit""")
+        company["indicadores"] = records("""
+            SELECT anio,indicator,unit,value_exact,status,reason,formula_version
+            FROM public.v_gold_indicador WHERE release_key=:release
+                AND expediente=:expediente ORDER BY anio,indicator""")
+        company["comparacion_sectorial"] = records("""
+            SELECT anio,indicator,panel,population,value,companies,status
+            FROM public.v_gold_indicador_categoria WHERE release_key=:release
+                AND categoria_referencia=:sector ORDER BY anio,indicator,panel
+        """)
+        profiles = records("""
+            SELECT nombre_comercial,logo,descripcion,mision,vision,productos,servicios,
+                   ubicacion,logo_fuente,descripcion_fuente,mision_fuente,vision_fuente,
+                   productos_fuente,servicios_fuente,nombre_comercial_fuente,ubicacion_fuente
+            FROM public.perfil_empresa WHERE expediente=:expediente AND ruc_referencia=:ruc
+                AND estado_descubrimiento='verificado'""")
+        company["corporativo"] = profiles[0] if profiles else None
+        return company
