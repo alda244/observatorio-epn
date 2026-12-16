@@ -10,7 +10,7 @@ def ranking_sources() -> dict[int, Provenance]:
     sources = {}
     with ranking_manifest().open(encoding="utf-8", newline="") as manifest:
         for entry in csv.DictReader(manifest):
-            path = re.fullmatch(r"(\d{4})/ranking_\1\.xlsx", entry["archivo"])
+            path = re.fullmatch(r"(?:scvs/rankings/)?(\d{4})/ranking_\1\.xlsx", entry["archivo"])
             if path is None:
                 continue
             sources[int(path.group(1))] = Provenance(

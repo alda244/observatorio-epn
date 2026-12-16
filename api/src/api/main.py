@@ -1,8 +1,9 @@
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from api.config import ROOT
 from api.errors import problem
 from api.releases.router import make_router
 from api.releases.security import ReleaseError
@@ -44,3 +45,8 @@ async def storage_unavailable(request: Request, exc: OSError) -> JSONResponse:
     return problem(
         503, "Distribución no disponible", "No se pudo verificar el objeto", request.url.path
     )
+
+
+@app.get("/portal", include_in_schema=False)
+def portal():
+    return FileResponse(ROOT / "portal-datos/index.html", media_type="text/html")

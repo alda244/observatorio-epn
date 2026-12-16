@@ -17,3 +17,5 @@
 !infra/airflow/Dockerfile
 !infra/airflow/constraints-3.4.0-python3.12.txt
 !analytics/
+!portal-datos/
+!portal-datos/index.html

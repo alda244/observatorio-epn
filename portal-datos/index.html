@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es-EC">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Directorio empresarial · Observatorio EPN</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#122d41;font:15px/1.5 system-ui}
+header{background:#102e42;color:white;border-bottom:4px solid #21bc9d}
+main,nav{max-width:1190px;margin:auto;padding:24px}
+nav,form,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{padding-block:17px;font-size:18px}nav strong{border-right:1px solid #628191;padding-right:16px}
+nav a{color:white;margin-left:auto;font-size:14px}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1.4px;margin:4px 0 16px}
+h2{font-size:21px;line-height:1.25;margin:12px 0;overflow-wrap:anywhere}h3{font-size:15px;margin:22px 0 8px}
+small,.hint{color:#52697a;font-size:13px}button,input,select{font:inherit;border:1px solid #c5d1da;background:white;color:inherit;padding:10px 14px;border-radius:6px}
+button{cursor:pointer;font-weight:600}button:hover:not(:disabled){background:#e2f5ef;color:#094d46}
+button:disabled{opacity:.45;cursor:default}input{flex:1;min-width:180px}
+.primary{background:#086956;color:white;border-color:#086956}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;margin-top:24px;align-items:start}
+section,article{background:white;border:1px solid #d8e1e7;border-radius:10px;overflow:hidden}
+article{padding:22px;border-top:4px solid #12866e}section .line{padding:14px 17px;justify-content:space-between}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:12px;border-top:1px solid #e5ebee}
+th{background:#f6f9fb;color:#435d70;font-size:12px}
+td:first-child,th:first-child{text-align:left}td button{font-size:13px;border:none;text-align:left;padding:2px 0;background:transparent;overflow-wrap:anywhere}
+td small{display:block;font-size:12px}tr.active{background:#e0f4ef;box-shadow:inset 4px 0 #07856e}
+.line button{padding:5px 11px}#plot{display:flex;align-items:end;height:145px;gap:3px;border-bottom:1px solid #afc3cc;margin-top:18px}
+#plot button{flex:1;min-width:0;background:#168874;padding:0;border:0;border-radius:3px 3px 0 0}
+#plot button:hover,#plot button:focus{background:#153b58}
+.axis{display:flex;justify-content:space-between}#point{min-height:25px;color:#076553;font-weight:650}
+article select{font-size:14px;padding:6px}article p{font-size:14px}article a{color:#056756}
+footer{margin:16px 0}details{margin-top:16px;overflow:auto}summary{cursor:pointer}
+@media(max-width:850px){.grid{grid-template-columns:1fr}main,nav{padding:14px}td,th{padding:9px}section td:last-child,section th:last-child{display:none}nav{font-size:15px}nav a{display:none}form>*{flex:1}article{padding:15px}}
+</style>
+<header><nav><strong>Observatorio EPN</strong> Ecuador · Empresas <a href="/docs">Documentación API ↗</a></nav></header>
+<main>
+<small>COHORTE 2025 &nbsp; / &nbsp; SCVS</small>
+<h1>Directorio empresarial</h1>
+<form id="filters">
+<input name="nombre" type="search" aria-label="Razón social" placeholder="Buscar por razón social" minlength="2">
+<select name="grupo" aria-label="Sector"><option value="">Todos los sectores</option><option value="TEC">Tecnología</option><option value="G">Comercio</option><option value="C">Manufactura</option><option value="M">Actividades profesionales</option><option value="K">Finanzas y seguros</option></select>
+<select name="orden" aria-label="Orden"><option value="ventas">Mayor venta</option><option value="empleados">Más empleados</option><option value="nombre">Nombre A–Z</option></select>
+<button class="primary">Buscar</button>
+</form>
+<div class="grid">
+<section>
+<div class="line"><strong id="total" role="status">Cargando empresas…</strong><small>Último ejercicio disponible</small></div>
+<table><thead><tr><th>Empresa y RUC</th><th>Ventas en USD</th><th>Empleados</th></tr></thead><tbody id="companies"></tbody></table>
+<div class="line"><button id="prev" disabled>← Anterior</button><small id="page"></small><button id="next" disabled>Siguiente →</button></div>
+</section>
+<article id="detail" aria-live="polite">Selecciona una empresa para ver su historial.</article>
+</div>
+<footer class="hint">Fuente · Ranking empresarial SCVS, 2012–2025. El guion indica que no hay un valor publicado.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const fmt=n=>n==null?'—':Number(n).toLocaleString('es-EC',{maximumFractionDigits:2})
+function add(parent,tag,text){
+ const el=document.createElement(tag)
+ if(text!=null)el.textContent=text
+ parent.append(el)
+ return el
+}
+async function read(path){
+ const response=await fetch('/v1/empresas'+path)
+ if(!response.ok)throw Error(response.status)
+ return response.json()
+}
+let offset=0,request=0,selection=0,query=new URLSearchParams()
+async function list(){
+ const id=++request
+ selection++
+ $('prev').disabled=$('next').disabled=true
+ $('total').textContent='Consultando…'
+ $('companies').replaceChildren()
+ $('detail').textContent=''
+ $('page').textContent=''
+ try{
+  const result=await read('?limit=10&offset='+offset+'&'+query)
+  if(id!==request)return
+  $('total').textContent=fmt(result.total)+' empresas'
+  $('page').textContent=result.total?(offset+1)+' – '+(offset+result.datos.length):''
+  $('prev').disabled=offset===0
+  $('next').disabled=offset+10>=result.total
+  for(const row of result.datos){
+   const tr=add($('companies'),'tr'),td=add(tr,'td')
+   add(td,'button',row.nombre).onclick=()=>show(row,tr,true)
+   add(td,'small',[row.ruc,row.provincia].filter(Boolean).join(' · '))
+   add(tr,'td',fmt(row.ventas))
+   add(tr,'td',fmt(row.empleados))
+  }
+  if(result.datos.length)show(result.datos[0],$('companies').firstChild,false)
+  else $('detail').textContent='Sin coincidencias. Prueba otra razón social o sector.'
+ }catch{if(id===request)$('total').textContent='Consulta fallida. Pulsa Buscar para reintentar.'}
+}
+async function show(row,tr,scroll){
+ const id=++selection,box=$('detail'),path='/'+row.expediente
+ for(const item of $('companies').children)item.classList.toggle('active',item===tr)
+ box.replaceChildren()
+ add(box,'small','EXPEDIENTE '+row.expediente+'   /   CIIU '+row.ciiu)
+ add(box,'h2',row.nombre)
+ add(box,'small',[row.ruc,row.ciudad,row.provincia].filter(Boolean).join(' · '))
+ if(scroll&&innerWidth<=850)box.scrollIntoView()
+ try{
+  const company=await read(path)
+  if(id!==selection)return
+  const series=company.cifras.sort((a,b)=>a.anio-b.anio)
+  if(series.length){
+   add(box,'h3','Evolución anual')
+   const select=add(box,'select')
+   select.setAttribute('aria-label','Indicador anual')
+   const labels={ventas:'Ventas · USD',activo:'Activo · USD',empleados:'Empleados'}
+   for(const key in labels)add(select,'option',labels[key]).value=key
+   const plot=add(box,'div'),axis=add(box,'div'),point=add(box,'div')
+   plot.id='plot';axis.className='axis';point.id='point'
+   add(axis,'small',series[0].anio);add(axis,'small',series.at(-1).anio)
+   select.onchange=()=>{
+    plot.replaceChildren()
+    const key=select.value,max=Math.max(1,...series.map(r=>Math.abs(r[key]??0)))
+    for(let year=series[0].anio;year<=series.at(-1).anio;year++){
+     const value=series.find(r=>r.anio===year)?.[key],button=add(plot,'button')
+     const label=year+' · '+fmt(value)
+     button.style.height=value==null?'2px':Math.max(2,100*Math.abs(value)/max)+'%'
+     if(value==null||value<0)button.style.background=value==null?'#b7c4cd':'#a34333'
+     button.title=label
+     button.setAttribute('aria-label',label)
+     button.onfocus=button.onmouseenter=button.onclick=()=>point.textContent=label
+     point.textContent=label
+    }
+   }
+   select.onchange()
+   const details=add(box,'details')
+   add(details,'summary','Consultar cifras por año')
+   const table=add(details,'table'),head=add(table,'tr')
+   for(const name of ['Año','Ventas USD','Utilidad neta USD'])add(head,'th',name)
+   for(const r of [...series].reverse()){
+    const line=add(table,'tr')
+    add(line,'td',r.anio);add(line,'td',fmt(r.ventas));add(line,'td',fmt(r.utilidad_neta))
+   }
+  }else add(box,'p','Sin cifras disponibles en el directorio público.')
+ }catch{if(id===selection)add(box,'p','No se pudo consultar la serie histórica.')}
+ try{
+  const web=await read(path+'/perfil-corporativo')
+  if(id!==selection)return
+  add(box,'h3','Información corporativa')
+  if(web.descripcion)add(box,'p',web.descripcion)
+  if(web.sitio_web?.startsWith('https://')){
+   const link=add(box,'a',web.dominio+' ↗')
+   link.href=web.sitio_web;link.rel='noreferrer';link.target='_blank'
+  }
+ }catch(e){if(id===selection&&e.message!=='404')add(box,'p','Información corporativa no disponible.')}
+}
+$('filters').onsubmit=e=>{
+ e.preventDefault()
+ query=new URLSearchParams(new FormData(e.target))
+ for(const key of ['nombre','grupo'])if(!query.get(key))query.delete(key)
+ offset=0;list()
+}
+$('prev').onclick=()=>{offset-=10;list()}
+$('next').onclick=()=>{offset+=10;list()}
+list()
+</script>
+</html>

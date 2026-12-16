@@ -1,13 +1,15 @@
-# portal-datos · Componente B
+# Portal de datos del Observatorio EPN
 
-Dueño: Eduardo Muzo. Interfaz de publicación y consulta de conjuntos de datos abiertos.
+El servicio FastAPI entrega el directorio en [localhost:8001/portal](http://127.0.0.1:8001/portal).
+Para actualizar el HTML dentro de la imagen, ejecuta `docker compose up -d --build --no-deps api`
+desde la raíz. El portal usa el mismo origen y no requiere otro servidor ni dependencias de frontend.
 
-**Dirección adoptada para B: arquitectura híbrida CKAN + plataforma propia**, según
-[ADR0009](../docs/adr/0009-arquitectura-hibrida-componente-b.md). La implementación
-sigue pendiente: CKAN será catálogo y portal de datasets; la plataforma propia
-ofrecerá directorio, Company Profiles y analítica, con FastAPI como API especializada.
+La consulta pública usa `/v1/empresas` para búsqueda por razón social, grupo, orden y paginación,
+el detalle por expediente para las cifras históricas de ranking y `/perfil-corporativo` para
+el enriquecimiento verificado. El gráfico permite cambiar de métrica y consultar el valor por
+año con teclado o puntero. Las cifras públicas corresponden al último ejercicio disponible
+para cada empresa. Los faltantes se muestran con un guion.
 
-CKAN enlazará exports inmutables por release sin duplicar toda la base analítica.
-La revisión de acuerdos compartidos sigue pendiente; no se instalaron servicios
-ni se creó frontend por esta decisión. PoC y publicación: MB-13–16. El primer
-vertical financiero H1 debe incluir Airflow y dbt, aunque CKAN se integre después.
+Las fichas consolidadas, los registros detallados, los indicadores Gold, el contexto regulatorio
+y la preparación del catálogo CKAN siguen en el canal privado. La página no solicita credenciales.
+La publicación CKAN depende de la decisión compartida sobre ADR0009.
