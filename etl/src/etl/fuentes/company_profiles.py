@@ -78,6 +78,34 @@ def select_pilot_universe(
     return [dict(r) for r in rows]
 
 
+def official_registry_attributes(connection, rucs: list[str]) -> dict[str, dict]:
+    """Devuelve nombres/actividad publicados por SRI para dar evidencia al discovery web."""
+    if not rucs:
+        return {}
+    rows = (
+        connection.execute(
+            text("""SELECT ruc,
+                mode() within group (order by nullif(datos->>'nombre_comercial', ''))
+                    filter (where nullif(datos->>'nombre_comercial', '') is not null)
+                    as nombre_comercial,
+                mode() within group (order by nullif(datos->>'actividad_economica', ''))
+                    filter (where nullif(datos->>'actividad_economica', '') is not null)
+                    as actividad_economica,
+                mode() within group (order by nullif(datos->>'estado_contribuyente', ''))
+                    filter (where nullif(datos->>'estado_contribuyente', '') is not null)
+                    as estado_contribuyente,
+                count(*) as establecimientos
+            FROM public.registro_empresa_fuente
+            WHERE fuente='sri' AND ruc = ANY(:rucs)
+            GROUP BY ruc"""),
+            {"rucs": rucs},
+        )
+        .mappings()
+        .all()
+    )
+    return {row["ruc"]: dict(row) for row in rows}
+
+
 class DomainThrottle:
     """One fetch in flight per domain, at least `min_interval` apart (or the site's own,
     capped at `max_interval` so a misdeclared robots.txt cannot stall the whole run)."""
@@ -270,6 +298,7 @@ def discover_and_validate_domain(
     candidates: dict[str, str],
     *,
     brand: str = "",
+    official_trade_name: str = "",
     destination: Path | None = None,
 ) -> dict:
     """Prueba cada candidato (home page); clasifica el primero verificado o el mejor ambiguo."""
@@ -306,12 +335,17 @@ def discover_and_validate_domain(
         visible = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", html)
         page_text = unescape(re.sub(r"<[^>]*>", " ", visible))
         estado, evidencia = classify_domain_evidence(razon_social, ruc, page_text)
-        if (
-            estado != "verificado"
-            and brand
-            and f" {normalizar(brand)} " in f" {normalizar(page_text)} "
+        for candidate_brand, evidence_name in (
+            (official_trade_name, "nombre_comercial_sri_en_pagina"),
+            (brand, "marca_documentada_en_pagina"),
         ):
-            estado, evidencia = "verificado", "marca_documentada_en_pagina"
+            normalized_brand = normalizar(candidate_brand)
+            if (
+                estado != "verificado"
+                and len(normalized_brand) >= 4
+                and f" {normalized_brand} " in f" {normalizar(page_text)} "
+            ):
+                estado, evidencia = "verificado", evidence_name
         evidencia = f"{evidencia}|{source}"
         attempts.append({"dominio": domain, "estado": estado, "evidencia": evidencia})
         if estado == "verificado":
@@ -434,6 +468,7 @@ def discover_pilot_domains(
             throttle,
             candidates,
             brand=c.get("marca", ""),
+            official_trade_name=c.get("nombre_comercial_sri", ""),
             destination=destination,
         )
 

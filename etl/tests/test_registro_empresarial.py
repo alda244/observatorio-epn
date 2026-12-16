@@ -123,10 +123,12 @@ def test_sercop_csv_rows_joins_official_flat_tables_and_keeps_contract(tmp_path)
         )
         archive.writestr(
             "contracts_2025.csv",
-            "ocid,release_id,awardID,dateSigned,contractPeriod_startDate,"
+            "ocid,release_id,id,awardID,dateSigned,contractPeriod_startDate,"
             "contractPeriod_endDate,amount,currency,title,status\n"
-            "ocds-test,release-1,award-1,2025-02-03,2025-02-01,2025-12-31,125.50,USD,"
-            "Servicios,active\n",
+            "ocds-test,release-1,contract-1,award-1,2025-02-03,2025-02-01,2025-12-31,"
+            "125.50,USD,Servicios,active\n"
+            "ocds-test,release-1,contract-2,award-1,2025-02-03,2025-02-01,2025-12-31,"
+            "50.00,USD,Servicios adicionales,active\n",
         )
 
     rows = list(sercop_csv_rows(path, {"1790000000001": 42}))
@@ -138,6 +140,11 @@ def test_sercop_csv_rows_joins_official_flat_tables_and_keeps_contract(tmp_path)
     assert rows[0]["entidad_contratante"] == "Entidad"
     assert rows[0]["monto_usd"] == Decimal("125.50")
     assert rows[0]["fecha_firma_contrato"] == "2025-02-03"
+    assert rows[0]["contrato_id"] == "contract-1"
+    assert [contract["id"] for contract in rows[0]["contratos"]] == [
+        "contract-1",
+        "contract-2",
+    ]
 
 
 def test_sercop_csv_rows_excludes_shared_award_amount(tmp_path):

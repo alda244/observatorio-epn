@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy import create_engine, text
 
 from api.config import database_url
@@ -16,7 +16,12 @@ router = APIRouter(
 
 
 @router.get("/{expediente}/registros/{fuente}")
-def company_records(expediente: Annotated[int, Path(ge=1)], fuente: Literal["sri", "sercop"]):
+def company_records(
+    expediente: Annotated[int, Path(ge=1)],
+    fuente: Literal["sri", "sercop"],
+    limite: Annotated[int, Query(ge=1, le=1000)] = 1000,
+    desplazamiento: Annotated[int, Query(ge=0)] = 0,
+):
     """Consulta registros persistidos en PostgreSQL; ausencia no implica inactividad."""
     engine = create_engine(database_url(), connect_args={"connect_timeout": 3})
     try:
@@ -29,11 +34,17 @@ def company_records(expediente: Annotated[int, Path(ge=1)], fuente: Literal["sri
                 (SELECT max(periodo) FROM public.registro_empresa_fuente WHERE fuente=:fuente)
                     AS cobertura_hasta,
                 (SELECT count(*) FROM public.registro_empresa_fuente WHERE fuente=:fuente)
-                    AS registros_cohorte
+                    AS registros_cohorte,
+                count(*) OVER() AS registros_empresa
                 FROM public.registro_empresa_fuente
                 WHERE expediente=:expediente AND fuente=:fuente
-                ORDER BY periodo NULLS LAST, clave LIMIT 1000"""),
-                    {"expediente": expediente, "fuente": fuente},
+                ORDER BY periodo NULLS LAST, clave LIMIT :limite OFFSET :desplazamiento"""),
+                    {
+                        "expediente": expediente,
+                        "fuente": fuente,
+                        "limite": limite,
+                        "desplazamiento": desplazamiento,
+                    },
                 )
                 .mappings()
                 .all()
@@ -49,12 +60,247 @@ def company_records(expediente: Annotated[int, Path(ge=1)], fuente: Literal["sri
         if fuente == "sri"
         else "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/datos-abiertos/api",
         "datos": [row["datos"] for row in rows],
-        "truncado": len(rows) == 1000,
+        "truncado": desplazamiento + len(rows) < (rows[0]["registros_empresa"] if rows else 0),
+        "paginacion": {
+            "limite": limite,
+            "desplazamiento": desplazamiento,
+            "total": rows[0]["registros_empresa"] if rows else 0,
+            "siguiente_desplazamiento": (
+                desplazamiento + len(rows)
+                if desplazamiento + len(rows) < rows[0]["registros_empresa"]
+                else None
+            ),
+        },
         "registros_cohorte": rows[0]["registros_cohorte"] if rows else 0,
         "cobertura_temporal": {
             "desde": rows[0]["cobertura_desde"],
             "hasta": rows[0]["cobertura_hasta"],
+            "base": (
+                "fecha_inicio_actividades"
+                if fuente == "sri"
+                else (
+                    "fecha_adjudicacion; si falta, fecha_version de release "
+                    "para conservar trazabilidad"
+                )
+            ),
         }
         if rows
         else None,
+    }
+
+
+@router.get("/{expediente}/resumen-fuentes")
+def company_source_summary(
+    expediente: Annotated[int, Path(ge=1)],
+    limite_entidades: Annotated[int, Query(ge=1, le=500)] = 100,
+    desplazamiento_entidades: Annotated[int, Query(ge=0)] = 0,
+):
+    """Indicadores empresariales con unidades y bases temporales explícitas."""
+    engine = create_engine(database_url(), connect_args={"connect_timeout": 3})
+    try:
+        with engine.connect() as connection:
+            sri = (
+                connection.execute(
+                    text("""SELECT count(*) AS establecimientos,
+                    count(DISTINCT datos->>'provincia') FILTER
+                        (WHERE datos->>'provincia' <> 'ELECTRONICO') AS provincias,
+                    count(*) FILTER (WHERE datos->>'estado' IS NOT NULL) AS con_estado,
+                    count(DISTINCT datos->>'estado') AS estados_publicados
+                    FROM public.registro_empresa_fuente
+                    WHERE fuente='sri' AND expediente=:expediente"""),
+                    {"expediente": expediente},
+                )
+                .mappings()
+                .one()
+            )
+            sri_provincias = (
+                connection.execute(
+                    text("""SELECT datos->>'provincia' AS provincia, count(*) AS establecimientos
+                    FROM public.registro_empresa_fuente
+                    WHERE fuente='sri' AND expediente=:expediente
+                      AND datos->>'provincia' IS NOT NULL
+                      AND datos->>'provincia' <> 'ELECTRONICO'
+                    GROUP BY datos->>'provincia' ORDER BY establecimientos DESC, provincia"""),
+                    {"expediente": expediente},
+                )
+                .mappings()
+                .all()
+            )
+            sri_states = (
+                connection.execute(
+                    text("""SELECT datos->>'estado' AS estado, count(*) AS establecimientos
+                    FROM public.registro_empresa_fuente
+                    WHERE fuente='sri' AND expediente=:expediente
+                      AND datos->>'estado' IS NOT NULL
+                    GROUP BY datos->>'estado' ORDER BY establecimientos DESC, estado"""),
+                    {"expediente": expediente},
+                )
+                .mappings()
+                .all()
+            )
+            sri_tax_states = (
+                connection.execute(
+                    text("""SELECT datos->>'estado_contribuyente' AS estado_contribuyente,
+                    count(*) AS establecimientos
+                    FROM public.registro_empresa_fuente
+                    WHERE fuente='sri' AND expediente=:expediente
+                      AND datos->>'estado_contribuyente' IS NOT NULL
+                    GROUP BY datos->>'estado_contribuyente'
+                    ORDER BY establecimientos DESC, estado_contribuyente"""),
+                    {"expediente": expediente},
+                )
+                .mappings()
+                .all()
+            )
+            sercop = (
+                connection.execute(
+                    text("""SELECT count(DISTINCT datos->>'ocid') AS procesos,
+                    count(DISTINCT (datos->>'ocid', datos->>'adjudicacion')) AS adjudicaciones,
+                    sum(coalesce(nullif(datos->>'versiones_ocds', '')::int, 1))
+                        AS versiones_historicas_consolidadas,
+                    count(*) FILTER (WHERE datos->>'fecha_adjudicacion' IS NULL)
+                        AS adjudicaciones_sin_fecha,
+                    count(*) FILTER (WHERE datos->>'monto_usd' IS NOT NULL)
+                        AS adjudicaciones_con_monto,
+                    sum((datos->>'monto_usd')::numeric) FILTER
+                        (WHERE datos->>'monto_usd' IS NOT NULL) AS monto_adjudicado_usd,
+                    count(*) FILTER (WHERE datos->>'fecha_firma_contrato' IS NOT NULL)
+                        AS adjudicaciones_con_fecha_firma
+                    FROM public.registro_empresa_fuente
+                    WHERE fuente='sercop' AND expediente=:expediente"""),
+                    {"expediente": expediente},
+                )
+                .mappings()
+                .one()
+            )
+            contracts = (
+                connection.execute(
+                    text("""WITH contract_versions AS (
+                        SELECT DISTINCT ON (
+                            records.datos->>'ocid', contract_record->>'id'
+                        )
+                            records.datos->>'ocid' AS ocid,
+                            contract_record->>'id' AS contract_id,
+                            nullif(contract_record->>'monto_usd', '')::numeric AS amount_usd
+                        FROM public.registro_empresa_fuente AS records
+                        CROSS JOIN LATERAL jsonb_array_elements(
+                            coalesce(records.datos->'contratos', '[]'::jsonb)
+                        ) AS contracts(contract_record)
+                        WHERE records.fuente='sercop' AND records.expediente=:expediente
+                          AND nullif(contract_record->>'id', '') IS NOT NULL
+                        ORDER BY records.datos->>'ocid', contract_record->>'id',
+                            records.datos->>'fecha_version' DESC
+                    )
+                    SELECT count(*) AS contratos_unicos,
+                        count(*) FILTER (WHERE amount_usd IS NOT NULL)
+                            AS contratos_con_monto_usd,
+                        sum(amount_usd) FILTER (WHERE amount_usd IS NOT NULL)
+                            AS monto_contrato_usd
+                    FROM contract_versions"""),
+                    {"expediente": expediente},
+                )
+                .mappings()
+                .one()
+            )
+            sercop_years = (
+                connection.execute(
+                    text("""SELECT extract(year FROM (datos->>'fecha_adjudicacion')::date)::int
+                        AS anio,
+                    count(DISTINCT (datos->>'ocid', datos->>'adjudicacion')) AS adjudicaciones,
+                    count(*) FILTER (WHERE datos->>'monto_usd' IS NOT NULL)
+                        AS adjudicaciones_con_monto,
+                    sum((datos->>'monto_usd')::numeric) FILTER
+                        (WHERE datos->>'monto_usd' IS NOT NULL) AS monto_adjudicado_usd
+                    FROM public.registro_empresa_fuente
+                    WHERE fuente='sercop' AND expediente=:expediente
+                      AND nullif(datos->>'fecha_adjudicacion','') IS NOT NULL
+                    GROUP BY 1 ORDER BY 1"""),
+                    {"expediente": expediente},
+                )
+                .mappings()
+                .all()
+            )
+            entities = (
+                connection.execute(
+                    text("""SELECT coalesce(
+                        nullif(datos->>'comprador_ruc',''),
+                        'nombre:' || lower(trim(datos->>'entidad_contratante'))
+                    ) AS identificador,
+                    mode() within group (order by nullif(datos->>'entidad_contratante',''))
+                        FILTER (WHERE nullif(datos->>'entidad_contratante','') IS NOT NULL)
+                        AS entidad,
+                    count(DISTINCT (datos->>'ocid', datos->>'adjudicacion')) AS adjudicaciones,
+                    sum((datos->>'monto_usd')::numeric) FILTER
+                        (WHERE datos->>'monto_usd' IS NOT NULL) AS monto_adjudicado_usd
+                    FROM public.registro_empresa_fuente
+                    WHERE fuente='sercop' AND expediente=:expediente
+                      AND nullif(datos->>'entidad_contratante','') IS NOT NULL
+                    GROUP BY coalesce(
+                        nullif(datos->>'comprador_ruc',''),
+                        'nombre:' || lower(trim(datos->>'entidad_contratante'))
+                    )
+                    ORDER BY adjudicaciones DESC, entidad
+                    LIMIT :limite OFFSET :desplazamiento"""),
+                    {
+                        "expediente": expediente,
+                        "limite": limite_entidades,
+                        "desplazamiento": desplazamiento_entidades,
+                    },
+                )
+                .mappings()
+                .all()
+            )
+            entity_total = connection.execute(
+                text("""SELECT count(*) FROM (
+                    SELECT coalesce(
+                        nullif(datos->>'comprador_ruc',''),
+                        'nombre:' || lower(trim(datos->>'entidad_contratante'))
+                    )
+                    FROM public.registro_empresa_fuente
+                    WHERE fuente='sercop' AND expediente=:expediente
+                      AND nullif(datos->>'entidad_contratante','') IS NOT NULL
+                    GROUP BY coalesce(
+                        nullif(datos->>'comprador_ruc',''),
+                        'nombre:' || lower(trim(datos->>'entidad_contratante'))
+                    )
+                ) AS entities"""),
+                {"expediente": expediente},
+            ).scalar_one()
+    finally:
+        engine.dispose()
+    return {
+        "expediente": expediente,
+        "sri": {
+            **dict(sri),
+            "por_provincia": [dict(row) for row in sri_provincias],
+            "por_estado_establecimiento": [dict(row) for row in sri_states],
+            "por_estado_contribuyente": [dict(row) for row in sri_tax_states],
+        },
+        "sercop": {
+            **dict(sercop),
+            "interpretacion": {
+                "base_monto": (
+                    "suma de montos USD por adjudicación OCDS única con monto publicado"
+                ),
+                "base_anual": (
+                    "fecha_adjudicacion; adjudicaciones sin fecha quedan fuera del desglose anual"
+                ),
+                "procesos": "OCID únicos; cada OCID puede tener varias adjudicaciones",
+                "adjudicaciones": ("pares OCID + award.id únicos; última versión OCDS disponible"),
+                "contratos": "pares OCID + contract.id únicos publicados por SERCOP",
+            },
+            "por_anio": [dict(row) for row in sercop_years],
+            **dict(contracts),
+            "entidades_contratantes": {
+                "total": entity_total,
+                "limite": limite_entidades,
+                "desplazamiento": desplazamiento_entidades,
+                "siguiente_desplazamiento": (
+                    desplazamiento_entidades + len(entities)
+                    if desplazamiento_entidades + len(entities) < entity_total
+                    else None
+                ),
+                "datos": [dict(row) for row in entities],
+            },
+        },
     }

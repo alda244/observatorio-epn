@@ -21,6 +21,10 @@ CAMPOS_DESCUBRIMIENTO = [
     "estado_descubrimiento",
     "evidencia",
     "dominio_verificado",
+    "nombre_comercial_sri",
+    "actividad_economica_sri",
+    "estado_contribuyente_sri",
+    "establecimientos_sri",
 ]
 
 
@@ -66,8 +70,14 @@ def historico_descubrir_dominios_perfiles(
     destino: Annotated[Path, typer.Option()] = config.DATOS
     / "seleccion/perfiles_corporativos/universo_con_dominios.csv",
 ) -> None:
-    """Descubre y clasifica dominios desde razón social/RUC; nunca un motor de búsqueda."""
-    from etl.fuentes.company_profiles import discover_pilot_domains, domain_sources
+    """Valida fuentes de dominio documentadas con identidad y nombres publicados por SRI."""
+    from sqlalchemy import create_engine, text
+
+    from etl.fuentes.company_profiles import (
+        discover_pilot_domains,
+        domain_sources,
+        official_registry_attributes,
+    )
 
     with universo.open(encoding="utf-8") as f:
         companies = list(csv.DictReader(f))
@@ -75,6 +85,22 @@ def historico_descubrir_dominios_perfiles(
         references = list(csv.DictReader(f))
     identities = {(c["expediente"], c["ruc_referencia"]) for c in companies}
     references = [r for r in references if (r["expediente"], r["ruc_referencia"]) in identities]
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    try:
+        with engine.connect() as connection:
+            with connection.begin():
+                connection.execute(text("SET TRANSACTION READ ONLY"))
+                official = official_registry_attributes(
+                    connection, list(dict.fromkeys(c["ruc_referencia"] for c in companies))
+                )
+    finally:
+        engine.dispose()
+    for company in companies:
+        attributes = official.get(company["ruc_referencia"], {})
+        company["nombre_comercial_sri"] = attributes.get("nombre_comercial") or ""
+        company["actividad_economica_sri"] = attributes.get("actividad_economica") or ""
+        company["estado_contribuyente_sri"] = attributes.get("estado_contribuyente") or ""
+        company["establecimientos_sri"] = attributes.get("establecimientos") or 0
     sources = domain_sources(references)
     previous_rows = {}
     if destino.is_file():
@@ -90,7 +116,7 @@ def historico_descubrir_dominios_perfiles(
         elif reference["captura_permitida"] != "si":
             company["rechazo"] = "terminos_pendientes_o_restrictivos"
         else:
-            company["marca"] = reference["nombre_comercial"]
+            company["marca"] = company["nombre_comercial_sri"] or reference["nombre_comercial"]
             cached = previous_rows.get(
                 (company["expediente"], company["ruc_referencia"], company["nombre"])
             )
@@ -127,6 +153,10 @@ def historico_descubrir_dominios_perfiles(
                     "estado_descubrimiento": row.get("estado"),
                     "evidencia": row.get("evidencia"),
                     "dominio_verificado": "",
+                    "nombre_comercial_sri": row.get("nombre_comercial_sri", ""),
+                    "actividad_economica_sri": row.get("actividad_economica_sri", ""),
+                    "estado_contribuyente_sri": row.get("estado_contribuyente_sri", ""),
+                    "establecimientos_sri": row.get("establecimientos_sri", 0),
                 }
             )
     by_status: dict[str, int] = {}

@@ -69,6 +69,59 @@ def test_classify_domain_evidence_never_fabricates_from_empty_page():
     )
 
 
+def test_official_registry_name_is_distinguished_as_identity_evidence(monkeypatch):
+    monkeypatch.setattr(capture, "read_robots", lambda _domain: _no_crawl_delay_robots())
+    monkeypatch.setattr(
+        capture,
+        "fetch",
+        lambda _url: (200, b"<html><body>Marca comercial oficial</body></html>", "text/html"),
+    )
+    result = capture.discover_and_validate_domain(
+        "Sociedad Ejemplo S.A.",
+        "1790000000001",
+        capture.DomainThrottle(min_interval=0),
+        {"empresa.ec": "https://directorio.oficial.ec/empresa"},
+        official_trade_name="Marca Comercial Oficial",
+    )
+    assert result["estado"] == "verificado"
+    assert result["evidencia"].startswith("nombre_comercial_sri_en_pagina|")
+
+
+def test_official_registry_attributes_are_keyed_only_by_exact_ruc():
+    from etl.fuentes.company_profiles import official_registry_attributes
+
+    class Result:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return [
+                {
+                    "ruc": RUC,
+                    "nombre_comercial": "PRONACA",
+                    "actividad_economica": "ALIMENTOS",
+                    "estado_contribuyente": "ACTIVO",
+                    "establecimientos": 7,
+                }
+            ]
+
+    class Connection:
+        def execute(self, statement, params):
+            assert "fuente='sri' AND ruc = ANY" in str(statement)
+            assert params == {"rucs": [RUC]}
+            return Result()
+
+    assert official_registry_attributes(Connection(), [RUC]) == {
+        RUC: {
+            "ruc": RUC,
+            "nombre_comercial": "PRONACA",
+            "actividad_economica": "ALIMENTOS",
+            "estado_contribuyente": "ACTIVO",
+            "establecimientos": 7,
+        }
+    }
+
+
 def test_redirect_handler_only_allows_same_host_https_redirects():
     handler = capture.SafeRedirect("empresa.ec")
     request = urllib.request.Request("https://empresa.ec/")

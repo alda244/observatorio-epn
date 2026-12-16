@@ -12,6 +12,7 @@ EXPECTED = {
     "observatorio_gold_consumption": {"verify"},
     "observatorio_scvs_silver": {
         "authorize_reprocessing",
+        "integrate_official_registries",
         "financial_statements",
         "rankings",
         "attributes",
@@ -76,7 +77,10 @@ def main() -> None:
         if current.schedule is not None or current.catchup or current.max_active_runs != 1:
             raise SystemExit(f"Unsafe scheduling/concurrency for {dag_id}")
         if dag_id not in {"observatorio_gold_consumption", "observatorio_company_profiles"}:
-            expected_tasks = expected_tasks | {"select_mode", "validate_existing"}
+            selector = (
+                "select_processing_path" if dag_id == "observatorio_scvs_silver" else "select_mode"
+            )
+            expected_tasks = expected_tasks | {selector, "validate_existing"}
             if current.get_task("validate_existing").downstream_task_ids:
                 raise SystemExit("Validation must never authorize a write")
         if tasks != expected_tasks:

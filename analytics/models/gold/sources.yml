@@ -50,3 +50,8 @@ sources:
     tables:
       - name: gold_activation
         identifier: publication_gold_activation
+  - name: official_registries
+    schema: public
+    tables:
+      - name: company_source_records
+        identifier: registro_empresa_fuente

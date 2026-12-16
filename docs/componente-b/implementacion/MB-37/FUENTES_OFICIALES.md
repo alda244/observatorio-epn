@@ -61,3 +61,22 @@ La API SERCOP documenta búsqueda por proveedor/año, pero las consultas individ
 - Los diccionarios SRI siguen pendientes: ambos enlaces oficiales XLSX agotaron 90 s y el proxy CKAN terminó redirigiendo al mismo host. Los catastros y la transformación sí quedaron ejecutados. URLs para descarga opcional: [SRI_RUC_DD.xlsx](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar/b7b22e05-84cc-4de0-8ec7-6b0537b0a1e2/SRI_RUC_DD.xlsx) y [SRI_RUC_PM.xlsx](https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar/9b2b15a9-467c-4eba-a3c0-939fba419edd/SRI_RUC_PM.xlsx); guardarlos bajo `.local/datos/crudo/sri/diccionarios/`.
 
 No se descargaron catastros completos, enviaron solicitudes a terceros ni habilitaron conectores. El acceso público a un portal por sí solo no acredita derechos de redistribución.
+
+## Reconciliación por RUC de la cohorte · 16 de diciembre de 2026
+
+Se compararon los 14.080 RUC de `.local/datos/seleccion/cohorte/empresas.parquet` contra las columnas `NUMERO_RUC` de los 24 CSV dentro de los ZIP provinciales descargados. Hay 64.565 establecimientos vinculados a 14.078 RUC únicos; los dos faltantes quedaron explicados sin coincidencia por nombre:
+
+| Expediente | RUC | Resultado exacto en los 24 catastros |
+|---:|---|---|
+| 729487 | `0703040113001` | Existe una fila en Pichincha como `PERSONA NATURAL`, no como sociedad, y el nombre del registro no coincide con la sociedad seleccionada. Se excluye por la regla existente `TIPO_CONTRIBUYENTE = SOCIEDAD`; no se fuerza el enlace. |
+| 762658 | `1793190389001` | Cero filas con ese RUC en los 24 CSV. El catastro no permite inferir si es un RUC fuera del corte, una referencia histórica o un dato de cohorte incorrecto. |
+
+La primera diferencia es una inconsistencia entre el RUC vinculado en la cohorte y los atributos públicos del SRI; la segunda es ausencia en los archivos descargados. Ninguna se reemplaza con similitud textual. Cobertura por RUC exacto: 14.078/14.080 (99,986%). El literal `ELECTRONICO` que aparece en la dirección postal no se cuenta como provincia.
+
+Para Company Profiles, el discovery consulta ahora por RUC los nombres comerciales, actividad, estado del contribuyente y número de establecimientos ya persistidos por SRI. El nombre comercial más frecuente se usa únicamente para corroborar una página de un dominio con fuente documentada; no genera dominios. Los campos oficiales se conservan en el CSV de discovery con su procedencia implícita en el registro SRI. Esta versión de discovery aún no se ha ejecutado contra el piloto ni amplía el lote; la precisión previa sigue en 13/24 identidades corroboradas independientemente.
+
+## Otras fuentes oficiales revisadas el 16-12-2026
+
+- SEPS publica `ORGANIZACIONES-2026` y un diccionario oficial de organizaciones EPS con RUC, razón social, estado jurídico, actividad y ubicación. La ficha y el archivo no entregaron aquí un enlace directo verificable ni licencia de reutilización, por lo que se mantiene como fuente candidata de identidad para una población EPS distinta y no se importa aún. Fuentes: [catálogo de bases no financieras](https://estadisticas.seps.gob.ec/index.php/sdm_categories/bases-no-financiero/), [recurso ORGANIZACIONES-2026](https://estadisticas.seps.gob.ec/index.php/sdm_downloads/entidades-base-2026/), [diccionario de organizaciones EPS](https://estadisticas.seps.gob.ec/wp-content/uploads/2025/08/01.-Diccionario-de-variables_-Base-Organizaciones-EPS.pdf).
+- ARCOTEL declara gratuito el acceso a estadísticas e incluye un rubro de empresas telecomunicaciones, pero los archivos publicados son estadísticas sectoriales/por servicio, no un registro empresarial estable por RUC. No se conecta al detalle de empresas sin diccionario e identificador. Fuentes: [servicio estadístico](https://www.arcotel.gob.ec/informacion-estadisticas-y-tecnica-del-sector/), [estadísticas](https://www.arcotel.gob.ec/estadisticas3/).
+- El catastro interactivo de la Superintendencia de Bancos permite elegir categoría y exportar Excel/PDF, pero no se verificó licencia reutilizable ni identificador RUC en la salida automatizada. No se almacenan nombres de personas, accionistas ni información crediticia. Fuente: [consulta oficial de catastro](https://appweb.superbancos.gob.ec/gen/publico/reportes/catst.jsf).

@@ -36,3 +36,12 @@ def test_openapi_conserva_categorias_limites_y_procedencia():
     assert {"expediente", "cifras", "ficha"} <= set(esquemas["CompanyDetail"]["required"])
     assert "procedencia" in esquemas["AnnualFigures"]["required"]
     assert {"fuente_url", "fecha_corte"} <= set(esquemas["Provenance"]["required"])
+
+
+def test_openapi_exposes_registry_pagination_and_company_summaries():
+    paths = app.openapi()["paths"]
+    records = paths["/v1/privado/empresas/{expediente}/registros/{fuente}"]["get"]
+    params = {parameter["name"]: parameter for parameter in records["parameters"]}
+    assert params["limite"]["schema"]["maximum"] == 1000
+    assert params["desplazamiento"]["schema"]["minimum"] == 0
+    assert "/v1/privado/empresas/{expediente}/resumen-fuentes" in paths

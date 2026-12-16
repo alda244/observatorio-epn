@@ -20,7 +20,7 @@ from etl.procesamiento.shared import write_parquet
 
 LICENSE = "https://creativecommons.org/licenses/by/3.0/ec/"
 SRI_LICENSE = "Creative Commons Attribution (version no especificada en el catálogo)"
-TRANSFORM_VERSION = 3
+TRANSFORM_VERSIONS = {"sri": 3, "sercop": 4}
 SRI_PROVINCES = (
     "Azuay",
     "Bolívar",
@@ -163,11 +163,27 @@ def sercop_csv_rows(path: Path, companies: dict):
             if key in candidate_releases:
                 releases[key] = row
 
-        contracts = {}
+        contracts = defaultdict(dict)
         for row in _csv_rows(archive, "contracts", year):
             key = row["ocid"], row["release_id"], row["awardID"]
             if key in candidates:
-                contracts[key] = row
+                contract = {
+                    "id": row.get("id") or None,
+                    "titulo": row.get("title") or None,
+                    "estado": row.get("status") or None,
+                    "fecha_firma": row.get("dateSigned") or None,
+                    "inicio": row.get("contractPeriod_startDate") or None,
+                    "fin": row.get("contractPeriod_endDate") or None,
+                    "monto": Decimal(row["amount"]) if row.get("amount") else None,
+                    "moneda": row.get("currency") or None,
+                    "monto_usd": (
+                        Decimal(row["amount"])
+                        if row.get("amount") and row.get("currency") == "USD"
+                        else None
+                    ),
+                }
+                contract_key = contract["id"] or f"sin_id:{len(contracts[key])}"
+                contracts[key][contract_key] = contract
 
         for row in _csv_rows(archive, "awards", year):
             key = row["ocid"], row["release_id"], row["id"]
@@ -175,7 +191,10 @@ def sercop_csv_rows(path: Path, companies: dict):
                 continue
             ruc, expediente, supplier_name = candidates[key]
             release = releases.get((row["ocid"], row["release_id"]), {})
-            contract = contracts.get(key, {})
+            contract_rows = sorted(
+                contracts.get(key, {}).values(), key=lambda item: item["id"] or ""
+            )
+            contract = contract_rows[0] if contract_rows else {}
             amount = row.get("correctedValue_amount") or row.get("amount")
             currency = row.get("correctedValue_currency") or row.get("currency")
             if currency and currency != "USD":
@@ -194,18 +213,17 @@ def sercop_csv_rows(path: Path, companies: dict):
                 "proveedor": supplier_name,
                 "comprador_ruc": release.get("buyer_id"),
                 "entidad_contratante": release.get("buyer_name"),
-                "fecha_firma_contrato": contract.get("dateSigned") or None,
-                "contrato_inicio": contract.get("contractPeriod_startDate") or None,
-                "contrato_fin": contract.get("contractPeriod_endDate") or None,
-                "monto_contrato": (Decimal(contract["amount"]) if contract.get("amount") else None),
-                "moneda_contrato": contract.get("currency") or None,
-                "monto_contrato_usd": (
-                    Decimal(contract["amount"])
-                    if contract.get("amount") and contract.get("currency") == "USD"
-                    else None
-                ),
-                "titulo_contrato": contract.get("title") or None,
-                "estado_contrato": contract.get("status") or None,
+                "fecha_firma_contrato": contract.get("fecha_firma"),
+                "contrato_inicio": contract.get("inicio"),
+                "contrato_fin": contract.get("fin"),
+                "monto_contrato": contract.get("monto"),
+                "moneda_contrato": contract.get("moneda"),
+                "monto_contrato_usd": contract.get("monto_usd"),
+                "titulo_contrato": contract.get("titulo"),
+                "estado_contrato": contract.get("estado"),
+                "contrato_id": contract.get("id"),
+                "contratos": contract_rows,
+                "versiones_ocds": 1,
                 "anio_paquete": year,
             }
 
@@ -248,7 +266,7 @@ def integrate(source: str):
     }
     provenance = {
         "source": source,
-        "transform_version": TRANSFORM_VERSION,
+        "transform_version": TRANSFORM_VERSIONS[source],
         "scope": "catastro_nacional_cohorte" if nationwide else "cobertura_parcial_cohorte",
         "cohort": sha256_archivo(cohort),
         "files": file_hashes,
@@ -279,6 +297,7 @@ def integrate(source: str):
                 "ambito": provenance["scope"],
             }
     rows = {}
+    version_ids_by_key = defaultdict(set)
     for path in files:
         if source == "sri":
             records = sri_rows(path, companies)
@@ -294,8 +313,15 @@ def integrate(source: str):
                 if source == "sri"
                 else f"{record['ocid']}:{record['adjudicacion']}"
             )
+            if source == "sercop":
+                record.setdefault("versiones_ocds", 1)
+                record.setdefault("contratos", [])
+                record.setdefault("contrato_id", None)
+                version_ids_by_key[key].add(record.get("release_id") or "")
+                record["versiones_ocds"] = len(version_ids_by_key[key])
             previous = rows.get(key)
             if previous and source == "sercop":
+                previous["versiones_ocds"] = len(version_ids_by_key[key])
                 old_version = _version_key(previous)
                 new_version = _version_key(record)
                 if new_version < old_version:
@@ -317,6 +343,17 @@ def integrate(source: str):
                 ):
                     if record.get(field) is None and previous.get(field) is not None:
                         record[field] = previous[field]
+                record["contratos"] = _merge_contract_versions(
+                    previous.get("contratos", []), record.get("contratos", [])
+                )
+                if record["contratos"]:
+                    contract = record["contratos"][0]
+                    record["contrato_id"] = contract.get("id")
+                    for field, contract_field in (
+                        ("fecha_firma_contrato", "fecha_firma"),
+                        ("monto_contrato_usd", "monto_usd"),
+                    ):
+                        record[field] = contract.get(contract_field) or record.get(field)
             elif previous and record != previous:
                 raise ValueError("Versiones incompatibles para una misma clave")
             rows[key] = record
@@ -338,6 +375,19 @@ def integrate(source: str):
         "cobertura_provincias": len(provinces),
         "ambito": provenance["scope"],
     }
+
+
+def _merge_contract_versions(previous: list[dict], current: list[dict]) -> list[dict]:
+    """Unifica releases del mismo proceso/adjudicación por contract.id OCDS."""
+    merged = {item.get("id") or f"sin_id:{index}": item for index, item in enumerate(previous)}
+    for index, item in enumerate(current):
+        key = item.get("id") or f"sin_id:{index}"
+        old = merged.get(key, {})
+        merged[key] = {
+            field: item.get(field) if item.get(field) is not None else old.get(field)
+            for field in item.keys() | old.keys()
+        }
+    return sorted(merged.values(), key=lambda item: item.get("id") or "")
 
 
 def _persist_records(source: str, records: list[dict], provenance: dict) -> None:
