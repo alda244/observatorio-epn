@@ -21,7 +21,7 @@ PARAMS = {
     catchup=False,
     max_active_runs=1,
     params=PARAMS,
-    default_args={"retries": 0, "execution_timeout": timedelta(hours=2)},
+    default_args={"retries": 0, "execution_timeout": timedelta(hours=4)},
     tags=["manual", "perfiles"],
 )
 def company_profiles():
@@ -71,7 +71,7 @@ def company_profiles():
             parse_json=True,
         )
 
-    @task(pool="etl_io", execution_timeout=timedelta(minutes=30))
+    @task(pool="etl_io", execution_timeout=timedelta(hours=4))
     def discover_domains(_collect):
         return run_etl(
             [
@@ -86,11 +86,11 @@ def company_profiles():
                 "--destino",
                 f"{BASE}/universo_con_dominios.csv",
             ],
-            timeout=1800,
+            timeout=4 * 3600,
             parse_json=True,
         )
 
-    @task(pool="etl_io", execution_timeout=timedelta(minutes=30))
+    @task(pool="etl_io", execution_timeout=timedelta(hours=3))
     def capture(_discovery):
         return run_etl(
             [
@@ -101,7 +101,7 @@ def company_profiles():
                 "--destino",
                 f"{BASE}/capturas",
             ],
-            timeout=1800,
+            timeout=3 * 3600,
         )
 
     @task(pool="etl_io", execution_timeout=timedelta(minutes=5))
