@@ -13,3 +13,43 @@ def test_catalog_is_private_and_has_no_links_or_internal_keys():
     catalog["datos"].append(item)
     with pytest.raises(ValueError, match="duplicado"):
         preview_catalog(catalog)
+
+
+def test_private_package_checks_release_and_omits_secrets(monkeypatch, tmp_path):
+    import io
+    import json
+    import urllib.request
+
+    from etl import config
+    from etl.publicacion.ckan import prepare_catalog
+
+    monkeypatch.setattr(config, "DATOS", tmp_path)
+    monkeypatch.setenv("API_PRIVATE_TOKEN", "test-private-token")
+    fingerprint = "a" * 64
+    data = {"dataset": "empresa", "rows": 1, "key_columns": ["expediente"]}
+    sample = {
+        "fingerprint": fingerprint,
+        "dataset": "empresa",
+        "total": 1,
+        "datos": [{"nombre": "dato privado"}],
+    }
+
+    def get(request, timeout):
+        assert request.get_header("Authorization") == "Bearer test-private-token"
+        response = (
+            {"fingerprint": fingerprint, "datos": [data]}
+            if request.full_url.endswith("/datasets")
+            else sample
+        )
+        return io.BytesIO(json.dumps(response).encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", get)
+    prepare_catalog()
+    output = (tmp_path / "seleccion/ckan" / (fingerprint + ".json")).read_text()
+    assert "test-private-token" not in output and "dato privado" not in output
+    assert json.loads(output)[0]["resources"][0]["url"].endswith(
+        f"{fingerprint}/datasets/empresa/datos"
+    )
+    sample["fingerprint"] = "b" * 64
+    with pytest.raises(ValueError, match="inconsistente"):
+        prepare_catalog()
