@@ -1,11 +1,15 @@
-# portal-datos · Componente B
+# Portal de datos del Observatorio EPN
 
-Dueño: Eduardo Muzo. Interfaz de publicación y consulta de conjuntos de datos abiertos.
+El servicio FastAPI entrega el directorio en [localhost:8001/portal](http://127.0.0.1:8001/portal).
+Para actualizar el HTML dentro de la imagen, ejecuta `docker compose up -d --build --no-deps api`
+desde la raíz. El portal usa el mismo origen y no requiere otro servidor ni dependencias de frontend.
 
-**Estado: pendiente de decisión.** El plan F_AA_234A de B evalúa en el Sprint 1 tres alternativas: CKAN, desarrollo propio o enfoque híbrido. La elección se registra como ADR en `docs/adr/` y solo entonces esta carpeta recibe código, configuración y su job de CI.
+La consulta pública usa `/v1/empresas` para búsqueda por razón social, grupo, orden y paginación,
+el detalle por expediente para las cifras históricas de ranking y `/perfil-corporativo` para
+el enriquecimiento verificado. El gráfico permite cambiar de métrica y consultar el valor por
+año con teclado o puntero. Las cifras públicas corresponden al último ejercicio disponible
+para cada empresa. Los faltantes se muestran con un guion.
 
-| Pregunta abierta | Por qué importa |
-| --- | --- |
-| ¿CKAN, propio o híbrido? | CKAN agrega servicios (Solr, Redis) a `docker-compose.yml` |
-| ¿Interfaz propia o páginas dentro del portal del Observatorio? | Define si se usa FragUI |
-| ¿Cómo se publican los metadatos DCAT? | Depende de la alternativa elegida |
+Las fichas consolidadas, los registros detallados, los indicadores Gold, el contexto regulatorio
+y la preparación del catálogo CKAN siguen en el canal privado. La página no solicita credenciales.
+La publicación CKAN depende de la decisión compartida sobre ADR0009.

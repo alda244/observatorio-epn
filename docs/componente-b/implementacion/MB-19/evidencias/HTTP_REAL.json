@@ -1,0 +1,220 @@
+{
+  "http": [
+    {
+      "family": "bi",
+      "year": 2012,
+      "status": 200,
+      "total": 4666,
+      "release_id": "a67013af-3269-5f8d-92d2-d06c5e4c4c55",
+      "sample_expedientes": [
+        2,
+        3
+      ],
+      "seconds": 0.10351629900105763,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    },
+    {
+      "family": "ranking",
+      "year": 2012,
+      "status": 200,
+      "total": 4623,
+      "release_id": "5e18cd42-d33c-5066-aa5d-0e5c2bfe72ca",
+      "sample_expedientes": [
+        2,
+        3
+      ],
+      "seconds": 0.0032893729949137196,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    },
+    {
+      "family": "bi",
+      "year": 2014,
+      "status": 200,
+      "total": 874,
+      "release_id": "4b81ac97-804d-5a75-8dd0-354f5c84d0f1",
+      "sample_expedientes": [
+        63,
+        83
+      ],
+      "seconds": 0.0032899640063988045,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    },
+    {
+      "family": "ranking",
+      "year": 2014,
+      "status": 200,
+      "total": 828,
+      "release_id": "f2e937c9-7435-50cc-a724-860110b7a6a2",
+      "sample_expedientes": [
+        63,
+        83
+      ],
+      "seconds": 0.0034591610019560903,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    },
+    {
+      "family": "bi",
+      "year": 2017,
+      "status": 200,
+      "total": 6669,
+      "release_id": "099ce42b-0d51-520d-a5ee-97aea0a38a01",
+      "sample_expedientes": [
+        2,
+        3
+      ],
+      "seconds": 0.0036223470087861642,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    },
+    {
+      "family": "ranking",
+      "year": 2017,
+      "status": 200,
+      "total": 6657,
+      "release_id": "7c6e8aa9-1b0e-575a-9d38-797ca80435e6",
+      "sample_expedientes": [
+        2,
+        3
+      ],
+      "seconds": 0.003944030002458021,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    },
+    {
+      "family": "bi",
+      "year": 2020,
+      "status": 200,
+      "total": 9155,
+      "release_id": "1d9abdb3-6012-58a2-8072-b27d8a07e264",
+      "sample_expedientes": [
+        2,
+        3
+      ],
+      "seconds": 0.0038404660008382052,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    },
+    {
+      "family": "ranking",
+      "year": 2020,
+      "status": 200,
+      "total": 9154,
+      "release_id": "df90d0d5-94ca-503d-8dda-e806b61475b2",
+      "sample_expedientes": [
+        2,
+        3
+      ],
+      "seconds": 0.004051190000609495,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    },
+    {
+      "family": "bi",
+      "year": 2025,
+      "status": 200,
+      "total": 14029,
+      "release_id": "add577a2-0bab-5fd5-90d3-95d4f23b50bb",
+      "sample_expedientes": [
+        2,
+        3
+      ],
+      "seconds": 0.004124478000449017,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    },
+    {
+      "family": "ranking",
+      "year": 2025,
+      "status": 200,
+      "total": 14028,
+      "release_id": "9d87ade8-50c7-5744-ae91-4448d35062bd",
+      "sample_expedientes": [
+        2,
+        3
+      ],
+      "seconds": 0.003690554993227124,
+      "decimals_as_strings": true,
+      "pagination_checked": true
+    }
+  ],
+  "download": {
+    "status": 200,
+    "bytes": 633793,
+    "sha256": "43249b1827e1b22140f47872013b33770ef886535a824f115a9a78af98438c0b"
+  },
+  "negative": [
+    {
+      "test": "immutable_update",
+      "rejected": true,
+      "sqlstate": "P0001"
+    },
+    {
+      "test": "invalid_row_state",
+      "rejected": true,
+      "sqlstate": "23514"
+    },
+    {
+      "test": "public_promotion_without_rights",
+      "rejected": true
+    }
+  ],
+  "rollback": {
+    "tested": true,
+    "before": "099ce42b-0d51-520d-a5ee-97aea0a38a01",
+    "alternate": "0e725324-c2dd-5a1c-9f43-5e86894b57de",
+    "attempts": [
+      {
+        "concurrency_rejected": true
+      },
+      {
+        "schema_version": "1.0.0",
+        "product_id": "scvs.history.bi",
+        "release_id": "0e725324-c2dd-5a1c-9f43-5e86894b57de",
+        "period": "2017",
+        "population": "cohort2025",
+        "channel": "private",
+        "generation": 5,
+        "changed": true,
+        "previous_id": "099ce42b-0d51-520d-a5ee-97aea0a38a01"
+      }
+    ],
+    "restored": {
+      "schema_version": "1.0.0",
+      "product_id": "scvs.history.bi",
+      "release_id": "099ce42b-0d51-520d-a5ee-97aea0a38a01",
+      "period": "2017",
+      "population": "cohort2025",
+      "channel": "private",
+      "generation": 6,
+      "changed": true,
+      "previous_id": "0e725324-c2dd-5a1c-9f43-5e86894b57de"
+    },
+    "http_restored": true
+  },
+  "performance": {
+    "endpoint": "history-bi-2025/limit50",
+    "requests": 10,
+    "seconds": [
+      0.013184531999286264,
+      0.009321013989392668,
+      0.009568056993884966,
+      0.009402486000908539,
+      0.00886782500310801,
+      0.008378758997423574,
+      0.009283644001698121,
+      0.008369360992219299,
+      0.008986928005469963,
+      0.009357282004202716
+    ],
+    "median_seconds": 0.009302328995545395,
+    "process_memory": {
+      "VmHWM": "78156 kB",
+      "VmRSS": "78156 kB"
+    },
+    "shared_local_load": true
+  }
+}

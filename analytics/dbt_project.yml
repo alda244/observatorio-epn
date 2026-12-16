@@ -1,0 +1,16 @@
+name: "observatorio_analytics"
+version: "1.0.0"
+config-version: 2
+profile: "observatorio_analytics"
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "{{ env_var('DBT_TARGET_PATH', '../.local/dbt/target') }}"
+vars:
+  gold_release_id: ""
+models:
+  observatorio_analytics:
+    +materialized: view
+    +post-hook:
+      - "GRANT SELECT ON {{ this }} TO rol_serving_private, rol_release"
+      - "COMMENT ON VIEW {{ this }} IS 'dbt:{{ invocation_id }}'"
+      - "ALTER VIEW {{ this }} OWNER TO rol_dbt"

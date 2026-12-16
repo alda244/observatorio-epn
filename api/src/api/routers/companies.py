@@ -13,6 +13,7 @@ from api.schemas.companies import (
     CompanyFilters,
     CompanyPage,
     CompanyProfile,
+    CompanyProfilePilot,
     CompanySummary,
 )
 
@@ -78,6 +79,46 @@ def get_company(
     return CompanyDetail.model_validate(
         {**company, "annual_figures": series, "profile": current_profile(profile)}
     )
+
+
+@router.get(
+    "/empresas/{expediente}/perfil-corporativo",
+    response_model=CompanyProfilePilot,
+    operation_id="obtenerPerfilCorporativoPiloto",
+    responses={
+        404: {
+            "content": {"application/problem+json": {}},
+            "description": "Sin perfil corporativo verificado",
+        },
+    },
+)
+def get_company_profile_pilot(
+    request: Request,
+    company_id: Annotated[int, Path(alias="expediente", ge=1)],
+) -> CompanyProfilePilot | JSONResponse:
+    row = companies.get_company_profile_pilot(company_id)
+    if row is None:
+        return problem(
+            404,
+            "No encontrado",
+            f"La empresa {company_id} no tiene enriquecimiento corporativo verificado.",
+            request.url.path,
+        )
+    sources = {
+        field: row[f"{field}_fuente"]
+        for field in (
+            "nombre_comercial",
+            "logo",
+            "descripcion",
+            "mision",
+            "vision",
+            "productos",
+            "servicios",
+            "ubicacion",
+        )
+        if row.get(f"{field}_fuente")
+    }
+    return CompanyProfilePilot.model_validate({**row, "fuentes": sources})
 
 
 def current_profile(row: RowMapping | None) -> CompanyProfile | None:

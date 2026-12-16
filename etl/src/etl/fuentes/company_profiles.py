@@ -1,0 +1,624 @@
+"""Descubrimiento por RUC con fuentes documentadas y captura limitada al mismo host."""
+
+from __future__ import annotations
+
+import re
+import time
+import urllib.error
+import urllib.request
+import urllib.robotparser
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from html import unescape
+from pathlib import Path
+from urllib.parse import urlparse
+from xml.etree import ElementTree
+
+from sqlalchemy import text
+
+from etl.common import normalizar, partes_nombre, sha256_bytes, tokens_distintivos
+
+PILOT_PER_CATEGORY = 10
+MIN_INTERVAL_SECONDS = 3.0
+MAX_CRAWL_DELAY = 10.0
+MAX_CONCURRENT_DOMAINS = 3
+MAX_PAGES_PER_DOMAIN = 4
+TIMEOUT_SECONDS = 15
+USER_AGENT = "ObservatorioEPN-Bot/0.1 (+https://github.com/; fines academicos, Componente B)"
+_RELEVANT_PATH_HINTS = (
+    "nosotros",
+    "quienes-somos",
+    "quienes_somos",
+    "about",
+    "empresa",
+    "compania",
+    "productos",
+    "servicios",
+)
+
+
+@dataclass(frozen=True)
+class VerifiedDomain:
+    expediente: int
+    ruc_referencia: str
+    nombre: str
+    dominio: str
+    portada: dict | None = None
+
+
+def select_pilot_universe(
+    connection, *, anio: int = 2025, per_category: int = PILOT_PER_CATEGORY
+) -> list[dict]:
+    """Top `per_category` empresas por ventas en cada categoria_referencia, para `anio`."""
+    rows = (
+        connection.execute(
+            text("""
+                SELECT categoria_referencia, expediente, nombre, ruc_referencia, ventas
+                FROM (
+                    SELECT categoria_referencia, expediente, nombre, ruc_referencia, ventas,
+                           row_number() OVER (
+                               PARTITION BY categoria_referencia
+                               ORDER BY ventas DESC NULLS LAST, expediente
+                           ) AS puesto
+                    FROM public.v_gold_empresa e
+                    JOIN public.v_gold_release r USING (release_key, release_id)
+                    WHERE r.active AND anio = :anio
+                ) ranked
+                WHERE puesto <= :n
+                ORDER BY categoria_referencia, puesto
+            """),
+            {"anio": anio, "n": per_category},
+        )
+        .mappings()
+        .all()
+    )
+    return [dict(r) for r in rows]
+
+
+def official_registry_attributes(connection, rucs: list[str]) -> dict[str, dict]:
+    """Devuelve nombres/actividad publicados por SRI para dar evidencia al discovery web."""
+    if not rucs:
+        return {}
+    rows = (
+        connection.execute(
+            text("""SELECT ruc,
+                mode() within group (order by nullif(datos->>'nombre_comercial', ''))
+                    filter (where nullif(datos->>'nombre_comercial', '') is not null)
+                    as nombre_comercial,
+                mode() within group (order by nullif(datos->>'actividad_economica', ''))
+                    filter (where nullif(datos->>'actividad_economica', '') is not null)
+                    as actividad_economica,
+                mode() within group (order by nullif(datos->>'estado_contribuyente', ''))
+                    filter (where nullif(datos->>'estado_contribuyente', '') is not null)
+                    as estado_contribuyente,
+                count(*) as establecimientos
+            FROM public.registro_empresa_fuente
+            WHERE fuente='sri' AND ruc = ANY(:rucs)
+            GROUP BY ruc"""),
+            {"rucs": rucs},
+        )
+        .mappings()
+        .all()
+    )
+    return {row["ruc"]: dict(row) for row in rows}
+
+
+class DomainThrottle:
+    """One fetch in flight per domain, at least `min_interval` apart (or the site's own,
+    capped at `max_interval` so a misdeclared robots.txt cannot stall the whole run)."""
+
+    def __init__(
+        self, min_interval: float = MIN_INTERVAL_SECONDS, max_interval: float = MAX_CRAWL_DELAY
+    ) -> None:
+        self._min_interval = min_interval
+        self._max_interval = max_interval
+        self._last_fetch: dict[str, float] = {}
+
+    def wait(self, domain: str, crawl_delay: float | None) -> None:
+        interval = min(max(self._min_interval, crawl_delay or 0.0), self._max_interval)
+        last = self._last_fetch.get(domain)
+        if last is not None:
+            elapsed = time.monotonic() - last
+            if elapsed < interval:
+                time.sleep(interval - elapsed)
+        self._last_fetch[domain] = time.monotonic()
+
+
+def _now_iso() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    """Follow HTTPS redirects only to the documented host or its exact `www` alias."""
+
+    def __init__(self, host: str) -> None:
+        super().__init__()
+        self.host = host.lower()
+
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        target = urlparse(new_url)
+        target_host = (target.hostname or "").lower()
+        same_site = target_host.removeprefix("www.") == self.host.removeprefix("www.")
+        if target.scheme != "https" or not same_site or target.port not in (None, 443):
+            return None
+        return super().redirect_request(request, response, code, message, headers, new_url)
+
+
+def valid_domain(domain: str) -> bool:
+    return bool(re.fullmatch(r"(?:[a-z0-9][a-z0-9-]{0,62}\.)+[a-z]{2,63}", domain))
+
+
+def fetch(url: str) -> tuple[int, bytes, str]:
+    host = urlparse(url).hostname
+    if not host:
+        raise ValueError("URL sin host")
+    opener = urllib.request.build_opener(SafeRedirect(host))
+    for attempt in range(3):
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+                body = response.read(4_000_001)
+                if len(body) > 4_000_000:
+                    raise OSError("Respuesta superior a 4 MB")
+                return response.status, body, response.headers.get("Content-Type", "")
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+            retry_after = error.headers.get("Retry-After")
+            try:
+                delay = min(30.0, max(1.0, float(retry_after))) if retry_after else 2**attempt
+            except ValueError:
+                try:
+                    delay = min(
+                        30.0,
+                        max(
+                            1.0,
+                            (
+                                parsedate_to_datetime(retry_after) - datetime.now(UTC)
+                            ).total_seconds(),
+                        ),
+                    )
+                except (TypeError, ValueError):
+                    delay = 2**attempt
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 2:
+                raise
+            delay = 2**attempt
+        time.sleep(delay)
+    raise OSError("Reintentos agotados")
+
+
+def read_robots(domain: str) -> urllib.robotparser.RobotFileParser:
+    """Fetches robots.txt with our own bounded timeout; `RobotFileParser.read()` has none."""
+    parser = urllib.robotparser.RobotFileParser()
+    parser.set_url(f"https://{domain}/robots.txt")
+    try:
+        status, body, _ = fetch(f"https://{domain}/robots.txt")
+    except urllib.error.HTTPError as error:
+        status = error.code
+        body = b""
+    except (urllib.error.URLError, OSError, ValueError):
+        parser.disallow_all = True
+        return parser
+    if status == 200:
+        parser.parse(body.decode("utf-8", errors="replace").splitlines())
+        rate = parser.request_rate(USER_AGENT)
+        if (parser.crawl_delay(USER_AGENT) or 0) > MAX_CRAWL_DELAY or rate:
+            parser.disallow_all = True
+    elif status in (404, 410):
+        parser.allow_all = True
+    else:
+        parser.disallow_all = True
+    return parser
+
+
+def _sitemap_locations(domain: str, parser: urllib.robotparser.RobotFileParser) -> Iterable[str]:
+    sitemaps = list(parser.site_maps() or []) or [f"https://{domain}/sitemap.xml"]
+    sitemap_url = sitemaps[0]
+    if not sitemap_url.startswith(f"https://{domain}/") or not parser.can_fetch(
+        USER_AGENT, sitemap_url
+    ):
+        return []
+    try:
+        status, body, _ = fetch(sitemap_url)
+    except (urllib.error.URLError, OSError, ValueError):
+        return []
+    if status != 200:
+        return []
+    try:
+        root = ElementTree.fromstring(body)  # noqa: S314
+    except ElementTree.ParseError:
+        return []
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    return [loc.text.strip() for loc in root.iter(f"{ns}loc") if loc.text]
+
+
+def discover_pages(domain: str, parser: urllib.robotparser.RobotFileParser) -> list[str]:
+    """Home page plus sitemap URLs matching 'about us'/'products' hints; never guessed paths."""
+    candidates = [f"https://{domain}/"]
+    for url in _sitemap_locations(domain, parser):
+        if not url.startswith(f"https://{domain}/"):
+            continue
+        path = urlparse(url).path.lower()
+        if any(hint in path for hint in _RELEVANT_PATH_HINTS):
+            candidates.append(url)
+        if len(candidates) >= MAX_PAGES_PER_DOMAIN:
+            break
+    seen = dict.fromkeys(candidates)
+    return [u for u in seen if parser.can_fetch(USER_AGENT, u)]
+
+
+def domain_sources(rows):
+    """Indexa URLs corporativas documentadas sin generar nombres ni extensiones."""
+    sources = {}
+    for row in rows:
+        # Solo usar el host de un resultado corporativo. El host de un directorio
+        # pertenece al emisor del directorio y nunca identifica a la empresa.
+        if row.get("tipo_fuente") == "sitio_corporativo":
+            url = urlparse(row["fuente"])
+        else:
+            url = urlparse(row.get("web_declarada") or row.get("sitio_web", ""))
+        if (
+            url.scheme != "https"
+            or not valid_domain(url.netloc)
+            or not row["fuente"].startswith("https://")
+            or row["captura_permitida"] != "si"
+        ):
+            continue
+        sources.setdefault(row["ruc_referencia"], {})[url.netloc] = row["fuente"]
+    return sources
+
+
+def classify_domain_evidence(razon_social: str, ruc: str, page_text: str) -> tuple[str, str]:
+    """(estado, evidencia): verificado/ambiguo/no_encontrado, nunca se adivina a ciegas."""
+    if not page_text:
+        return "no_encontrado", "sin_contenido"
+    if ruc and re.search(rf"\b{re.escape(ruc)}\b", page_text):
+        return "verificado", "ruc_en_pagina"
+    base, comercial = partes_nombre(razon_social)
+    normalized_text = normalizar(page_text)
+    if len(base.split()) >= 2 and f" {base} " in f" {normalized_text} ":
+        return "verificado", "razon_social_en_pagina"
+    if comercial and f" {comercial} " in f" {normalized_text} ":
+        return "verificado", "nombre_comercial_en_pagina"
+    tokens = tokens_distintivos(razon_social)
+    hits = [t for t in tokens if t in normalized_text]
+    if hits:
+        return "ambiguo", "token_parcial_en_pagina:" + ",".join(hits[:3])
+    return "no_encontrado", "sin_coincidencia"
+
+
+def discover_and_validate_domain(
+    razon_social: str,
+    ruc: str,
+    throttle: DomainThrottle,
+    candidates: dict[str, str],
+    *,
+    brand: str = "",
+    official_trade_name: str = "",
+    destination: Path | None = None,
+) -> dict:
+    """Prueba cada candidato (home page); clasifica el primero verificado o el mejor ambiguo."""
+    attempts: list[dict] = []
+    best: dict = {"dominio": None, "estado": "no_encontrado", "evidencia": "sin_candidatos"}
+    if len(candidates) > 1:
+        return {**best, "estado": "ambiguo", "evidencia": "varios_dominios", "intentos": []}
+    for domain, source in candidates.items():
+        throttle.wait(domain, None)
+        parser = read_robots(domain)
+        url = f"https://{domain}/"
+        if not parser.can_fetch(USER_AGENT, url):
+            attempts.append(
+                {"dominio": domain, "estado": "no_encontrado", "evidencia": "bloqueado_por_robots"}
+            )
+            continue
+        throttle.wait(domain, float(parser.crawl_delay(USER_AGENT) or 0.0) or None)
+        try:
+            status, body, content_type = fetch(url)
+        except (urllib.error.URLError, OSError) as error:
+            attempts.append(
+                {"dominio": domain, "estado": "no_encontrado", "evidencia": f"error:{error}"}
+            )
+            continue
+        if status != 200:
+            attempts.append(
+                {"dominio": domain, "estado": "no_encontrado", "evidencia": f"http_{status}"}
+            )
+            continue
+        if content_type.split(";")[0].lower() != "text/html":
+            attempts.append({"dominio": domain, "evidencia": "respuesta_no_html"})
+            continue
+        html = body.decode("utf-8", errors="replace")
+        visible = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", html)
+        page_text = unescape(re.sub(r"<[^>]*>", " ", visible))
+        estado, evidencia = classify_domain_evidence(razon_social, ruc, page_text)
+        for candidate_brand, evidence_name in (
+            (official_trade_name, "nombre_comercial_sri_en_pagina"),
+            (brand, "marca_documentada_en_pagina"),
+        ):
+            normalized_brand = normalizar(candidate_brand)
+            if (
+                estado != "verificado"
+                and len(normalized_brand) >= 4
+                and f" {normalized_brand} " in f" {normalizar(page_text)} "
+            ):
+                estado, evidencia = "verificado", evidence_name
+        evidencia = f"{evidencia}|{source}"
+        attempts.append({"dominio": domain, "estado": estado, "evidencia": evidencia})
+        if estado == "verificado":
+            page = save_page(destination, domain, url, body, content_type) if destination else None
+            return {
+                "portada": page,
+                "dominio": domain,
+                "estado": estado,
+                "evidencia": evidencia,
+                "intentos": attempts,
+            }
+        if estado == "ambiguo" and best["estado"] != "ambiguo":
+            best = {"dominio": domain, "estado": estado, "evidencia": evidencia}
+    if attempts and best["estado"] == "no_encontrado":
+        best["evidencia"] = attempts[-1]["evidencia"]
+    return {**best, "intentos": attempts}
+
+
+def save_page(folder, domain, url, body, content_type):
+    digest = sha256_bytes(body)
+    path = folder / domain / f"{digest}.html"
+    reused = path.exists()
+    if not reused:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+    elif sha256_bytes(path.read_bytes()) != digest:
+        raise ValueError("Captura alterada")
+    return dict(
+        url=url,
+        status=200,
+        content_type=content_type,
+        sha256=digest,
+        path=str(path),
+        fecha_captura=_now_iso(),
+        reused=reused,
+    )
+
+
+def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrottle) -> dict:
+    """Fetch the allowed pages for one verified domain; store raw HTML content-addressed."""
+    if not valid_domain(target.dominio):
+        raise ValueError("Dominio no válido")
+    if target.portada:
+        page = target.portada
+        path = destino / target.dominio / (page["sha256"] + ".html")
+        if (
+            path != Path(page["path"])
+            or page["url"] != f"https://{target.dominio}/"
+            or sha256_bytes(path.read_bytes()) != page["sha256"]
+        ):
+            raise ValueError("Portada no corresponde al dominio o hash")
+    throttle.wait(target.dominio, None)
+    parser = read_robots(target.dominio)
+    crawl_delay = parser.crawl_delay(USER_AGENT)
+    throttle.wait(target.dominio, crawl_delay)
+    pages = discover_pages(target.dominio, parser)
+    captured = [target.portada] if target.portada else []
+    for url in pages:
+        if target.portada and url == target.portada["url"]:
+            continue
+        throttle.wait(target.dominio, float(crawl_delay) if crawl_delay else None)
+        try:
+            status, body, content_type = fetch(url)
+        except (urllib.error.URLError, OSError) as error:
+            captured.append({"url": url, "status": None, "error": str(error)})
+            continue
+        if status != 200 or content_type.split(";")[0].lower() != "text/html":
+            captured.append({"url": url, "status": status, "error": "respuesta_no_html"})
+            continue
+        captured.append(save_page(destino, target.dominio, url, body, content_type))
+    return {
+        "expediente": target.expediente,
+        "ruc_referencia": target.ruc_referencia,
+        "nombre": target.nombre,
+        "dominio": target.dominio,
+        "paginas": captured,
+    }
+
+
+def capture_pilot(targets: list[VerifiedDomain], destino: Path) -> list[dict]:
+    throttle = DomainThrottle()
+    if len({target.dominio for target in targets}) != len(targets):
+        raise ValueError("Dominio compartido pendiente de revisión")
+    with ThreadPoolExecutor(max_workers=MAX_CONCURRENT_DOMAINS) as pool:
+        return list(pool.map(lambda t: capture_domain(t, destino, throttle), targets))
+
+
+def discover_pilot_domains(
+    companies: list[dict], sources: dict, destination: Path | None = None
+) -> list[dict]:
+    """`companies`: dicts con expediente/ruc_referencia/nombre; añade el resultado del discovery."""
+    owners = {}
+    for ruc, domains in sources.items():
+        for domain in domains:
+            if domain in owners and owners[domain] != ruc:
+                owners[domain] = None
+                continue
+            owners[domain] = ruc
+
+    def discover(c):
+        ruc = c["ruc_referencia"]
+        candidates = sources.get(ruc, {})
+        if any(owners[d] is None for d in candidates):
+            return dict(dominio=None, estado="ambiguo", evidencia="dominio_compartido", intentos=[])
+        if c.get("rechazo"):
+            return dict(dominio=None, estado="no_encontrado", evidencia=c["rechazo"], intentos=[])
+        if c.get("previo") and len(candidates) == 1:
+            cached = c["previo"]
+            host = cached["dominio"]
+            if host in candidates and cached["evidencia"].endswith("|" + candidates[host]):
+                return cached
+        return discover_and_validate_domain(
+            c["nombre"],
+            ruc,
+            throttle,
+            candidates,
+            brand=c.get("marca", ""),
+            official_trade_name=c.get("nombre_comercial_sri", ""),
+            destination=destination,
+        )
+
+    throttle = DomainThrottle()
+    with ThreadPoolExecutor(max_workers=MAX_CONCURRENT_DOMAINS) as pool:
+        results = list(pool.map(discover, companies))
+    return [{**company, **result} for company, result in zip(companies, results, strict=True)]
+
+
+def load_company_directory(connection, path: Path, companies: list[dict]) -> int:
+    """Import only company attributes for matching SCVS expediente and RUC."""
+    import hashlib
+    import json
+
+    from python_calamine import CalamineWorkbook
+
+    with path.open("rb") as source:
+        digest = hashlib.file_digest(source, "sha256").hexdigest()
+    identities = {(str(c["expediente"]), c["ruc_referencia"]) for c in companies}
+    with CalamineWorkbook.from_path(str(path)) as workbook:
+        rows = workbook.get_sheet_by_name("Companias").iter_rows()
+        _, _, count, updated, headers = (next(rows) for _ in range(5))
+        if headers[1:5] != ["EXPEDIENTE", "RUC", "NOMBRE", "SITUACIÓN LEGAL"] or headers[9:12] != [
+            "PROVINCIA",
+            "CANTÓN",
+            "CIUDAD",
+        ]:
+            raise ValueError("Encabezado inesperado en directorio SCVS")
+        day = datetime.strptime(updated[0].split(": ", 1)[1], "%d/%m/%Y %H:%M:%S").date()
+        payload = []
+        seen = 0
+        for row in rows:
+            seen += 1
+            if (row[1], row[2]) not in identities:
+                continue
+            data = dict(
+                estado_societario=row[4] or None,
+                tipo=row[6] or None,
+                provincia=row[9] or None,
+                canton=row[10] or None,
+                ciudad=row[11] or None,
+                origen="https://mercadodevalores.supercias.gob.ec/reportes/excel/directorio_companias.xlsx",
+            )
+            payload.append(
+                dict(
+                    key=row[1],
+                    ruc=row[2],
+                    day=day.isoformat(),
+                    data=json.dumps(data),
+                    file=path.name,
+                    digest=digest,
+                )
+            )
+    if (
+        seen != int(count[0].split(": ")[1])
+        or not payload
+        or len({r["key"] for r in payload}) != len(payload)
+    ):
+        raise ValueError("Directorio SCVS incompleto o ambiguo")
+    connection.execute(
+        text("""
+        INSERT INTO public.registro_empresa_fuente AS old
+        (fuente,clave,expediente,ruc,periodo,datos,archivo_origen,archivo_sha256,
+         transform_version,licencia,cobertura)
+        VALUES ('scvs',cast(:key as text),cast(:key as bigint),:ruc,:day,
+                cast(:data as jsonb),:file,:digest,
+                1,'no_verificada','directorio_societario')
+        ON CONFLICT (fuente,clave) DO UPDATE SET datos=excluded.datos,
+          archivo_sha256=excluded.archivo_sha256, archivo_origen=excluded.archivo_origen,
+          periodo=excluded.periodo,ruc=excluded.ruc, actualizado_en=now()
+        WHERE old.archivo_sha256 <> excluded.archivo_sha256 AND old.periodo <= excluded.periodo
+    """),
+        payload,
+    )
+    return len(payload)
+
+
+def publish_discovery(connection, results):
+    """Persist current status independently of any last successful extraction."""
+    import json
+
+    connection.execute(
+        text("""
+        INSERT INTO public.perfil_empresa AS old
+        (expediente,ruc_referencia,dominio,estado_descubrimiento,evidencia_descubrimiento,
+        estado_verificacion,content_sha256,capturado_en)
+        SELECT expediente,ruc_referencia,dominio,estado,evidencia,'sin_evidencia',digest,NULL
+        FROM jsonb_to_recordset(cast(:rows as jsonb))
+        AS x(expediente bigint,ruc_referencia text,dominio text,estado text,
+             evidencia text,digest text)
+        ON CONFLICT (expediente) DO UPDATE SET
+        estado_descubrimiento=excluded.estado_descubrimiento,
+        evidencia_descubrimiento=excluded.evidencia_descubrimiento,actualizado_en=now()
+        WHERE old.ruc_referencia=excluded.ruc_referencia AND
+        (old.estado_descubrimiento,old.evidencia_descubrimiento) IS DISTINCT FROM
+        (excluded.estado_descubrimiento,excluded.evidencia_descubrimiento)
+    """),
+        {
+            "rows": json.dumps(
+                [
+                    dict(
+                        expediente=r["expediente"],
+                        ruc_referencia=r["ruc_referencia"],
+                        dominio=r.get("dominio"),
+                        estado=r["estado"],
+                        evidencia=r["evidencia"],
+                        digest=sha256_bytes(r["evidencia"].encode()),
+                    )
+                    for r in results
+                    if r["estado"] != "verificado"
+                ]
+            )
+        },
+    )
+
+
+def declared_domains(companies, tourism: Path):
+    """Exact SRI trade names that are hosts and RUC-matched official website fields."""
+    from python_calamine import CalamineWorkbook
+
+    candidates = {}
+    members = {c["ruc_referencia"] for c in companies}
+
+    def add(ruc, value, source):
+        if not isinstance(value, str):
+            return
+        raw = value.strip().lower()
+        if not raw or "@" in raw:
+            return
+        try:
+            url = urlparse(raw if "://" in raw else "https://" + raw)
+        except ValueError:
+            return
+        if url.scheme not in ("https", "http") or not valid_domain(url.netloc):
+            return
+        host = url.netloc.removeprefix("www.")
+        if host in {"facebook.com", "instagram.com", "twitter.com", "google.com", "gmail.com"}:
+            return
+        candidates.setdefault(ruc, {})[host] = source
+
+    for company in companies:
+        name = company.get("nombre_comercial_sri", "").lower()
+        if name.endswith((".ec", ".com", ".net", ".org")):
+            add(company["ruc_referencia"], name, "sri_nombre_comercial")
+    if tourism.is_file():
+        with CalamineWorkbook.from_path(str(tourism)) as book:
+            rows = book.get_sheet_by_index(0).iter_rows()
+            header = next(rows)
+            if header[0] != "RUC" or header[18] != "Dirección Web":
+                raise ValueError("Catastro turístico sin RUC o web")
+            for row in rows:
+                if row[0] in members:
+                    add(
+                        row[0],
+                        row[18],
+                        "https://www.datosabiertos.gob.ec/dataset/catastro-turistico-total",
+                    )
+    return candidates

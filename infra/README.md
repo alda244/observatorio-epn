@@ -1,34 +1,18 @@
-# infra
+# Infraestructura del Componente B
 
-Configuración de la base de datos y del despliegue. El detalle está en [docs/infraestructura.md](../docs/infraestructura.md).
+El único stack local se define en [`../docker-compose.yml`](../docker-compose.yml).
+Incluye PostgreSQL, API, Airflow y un servicio ETL bajo el perfil explícito
+`operations`. Su arranque no crea seeds ni aplica migraciones.
 
-| Esquema | Rol | Dueño | Acceso del otro componente |
-| --- | --- | --- | --- |
-| Esquemas de B | `rol_datos` | B | Ninguno |
-| `asistente` | `rol_asistente` | A | Ninguno |
+PostgreSQL mantiene una sola base `observatorio_local`: las tablas de B están en
+`public` y las tablas internas de Airflow en `airflow`. Las conexiones locales
+de B usan `postgres`; esta configuración se limita al entorno académico local.
+No hay una base `airflow_metadata` separada.
 
-La extensión `vector` se instala en `public`.
+`postgres/init/` contiene inicialización para una instalación vacía;
+`airflow/` contiene DAGs y constraints fijados; `scripts/` contiene preparación
+del entorno local. `.env` y `.local/` son privados e ignorados por Git.
 
-## Qué hay aquí
-
-| Archivo | Para qué |
-| --- | --- |
-| `postgres/init/01-esquemas.sh` | Crea la extensión `vector`, los roles y los esquemas la primera vez que arranca la base |
-| `../docker-compose.yml` | Levanta PostgreSQL 16 con pgvector en local |
-
-La imagen oficial de PostgreSQL ejecuta una sola vez, al crear el volumen, lo
-que encuentre en `/docker-entrypoint-initdb.d`. Ahí se monta esta carpeta.
-
-**Por qué es un `.sh` y no un `.sql`:** las claves de los roles se leen del
-`.env` (`POSTGRES_CLAVE_DATOS`, `POSTGRES_CLAVE_ASISTENTE`). Un archivo `.sql`
-no puede leer variables de entorno, así que habría que escribir las claves en
-el repositorio. El script envuelve `psql` y las inyecta desde el entorno.
-
-```bash
-cp .env.example .env     # y cambie las claves
-docker compose up -d db
-docker compose exec db psql -U postgres -d observatorio -c "\dn"
-```
-
-Si hay que volver a crear los esquemas desde cero, el script corre otra vez
-solo si se borra el volumen: `docker compose down -v`.
+No declares reproducible una instalación vacía hasta comprobar la secuencia
+completa de inicialización, migraciones, API, dbt y Airflow en un entorno
+desechable. No uses esa validación contra una base con datos existentes.

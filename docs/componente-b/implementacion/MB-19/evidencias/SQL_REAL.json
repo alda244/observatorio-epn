@@ -1,0 +1,1339 @@
+{
+  "years": [
+    {
+      "family": "bi",
+      "fiscal_year": 2012,
+      "row_count": 4666,
+      "accepted_count": 4666,
+      "rejected_count": 0,
+      "conflict_count": 0,
+      "gold_companies": 4666,
+      "batch_id": "020dd3147d03aed560c701d685b9f94d9e6f3c4d801ed20f1d80ebe59cce40b9",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "0b9d695a-adf9-42d4-818a-1cfefa0ffc09"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2012,
+      "row_count": 4631,
+      "accepted_count": 4631,
+      "rejected_count": 0,
+      "conflict_count": 0,
+      "gold_companies": 4623,
+      "batch_id": "a4649476a79ec666b7f55740589995b44e8e393e3f67e9988e4ca92d66b31a5d",
+      "contract_id": "afbe824c8ab33bc7e1b235b65fa79c5e4d634161c929c74c1ac8920df6a93247",
+      "resource_id": "24609f13-4fdf-4025-8bf8-d876cd4b3323",
+      "execution_id": "249d5e3e-96ba-4a10-bb70-282bcb412cf9"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2013,
+      "row_count": 4979,
+      "accepted_count": 4979,
+      "rejected_count": 0,
+      "conflict_count": 0,
+      "gold_companies": 4979,
+      "batch_id": "cb74bc306201cd268e9de48c7a8ab843cc6ce758231f9c071df1d29b22d0f2c3",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "b34d183f-03cc-422a-9b23-811cd9dfea99"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2013,
+      "row_count": 4942,
+      "accepted_count": 4942,
+      "rejected_count": 0,
+      "conflict_count": 0,
+      "gold_companies": 4934,
+      "batch_id": "2fdcecc873b65f479c0187f9ce4e6915c2028389bfcfec04c762dcc72a8f8a58",
+      "contract_id": "ccaa215952c9813862096379d577fd405867a73b7f90a3675b97d67b3cfb5fc9",
+      "resource_id": "6ea90c94-9f9f-4fd0-9f26-21f66ace0197",
+      "execution_id": "428bc6bf-c9b2-4b24-b85a-822882b9aa39"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2014,
+      "row_count": 5377,
+      "accepted_count": 874,
+      "rejected_count": 4503,
+      "conflict_count": 0,
+      "gold_companies": 874,
+      "batch_id": "1d4e3f93fd3b63b49763569b6f71c5089cab9b28784a72fde82207ca04264817",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "5e05a331-952f-4771-9d93-cca8fe926aa7"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2014,
+      "row_count": 5340,
+      "accepted_count": 829,
+      "rejected_count": 4509,
+      "conflict_count": 2,
+      "gold_companies": 828,
+      "batch_id": "c4375de7bf88d700eb13410dada2db06ced4cf2a79686c71d6dd01a7244ac100",
+      "contract_id": "f1c9deed002eb8112965064cf3e7f044bb5f0cc36f310fc32d89914830fb1aaf",
+      "resource_id": "d8e0b72c-7125-462b-b545-1bdf4f01f503",
+      "execution_id": "6dae7b2a-a300-43c9-ace9-26efa9af5646"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2015,
+      "row_count": 5815,
+      "accepted_count": 5813,
+      "rejected_count": 2,
+      "conflict_count": 0,
+      "gold_companies": 5813,
+      "batch_id": "754c942cd99cb2ad1336f8bb7cc3baf7bd788eef2671df3dbbbb986735c6f790",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "b69fed5e-ab65-44fc-9a2c-4725f3a60329"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2015,
+      "row_count": 5822,
+      "accepted_count": 5818,
+      "rejected_count": 2,
+      "conflict_count": 2,
+      "gold_companies": 5810,
+      "batch_id": "65a75e9749de232a33e9ce05c5cc7f53472f3987390333fd2c71aac8e1e8b4e6",
+      "contract_id": "85f6c3af08d6acadf4683a51352d8ca948258420819e9919c7bf54eac8b4b925",
+      "resource_id": "6f674f31-4876-4f1d-b86b-814f0b9dd9c6",
+      "execution_id": "815c853d-974f-43e9-ab05-dfdfd298ef13"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2016,
+      "row_count": 6196,
+      "accepted_count": 6194,
+      "rejected_count": 2,
+      "conflict_count": 0,
+      "gold_companies": 6194,
+      "batch_id": "40b4737f5310fda2bc8d014fc4603e5690050242687f2826054bf6e20c81dae8",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "c67db7aa-77f2-4afa-b7f1-49d49bb4c9d7"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2016,
+      "row_count": 6205,
+      "accepted_count": 6201,
+      "rejected_count": 2,
+      "conflict_count": 2,
+      "gold_companies": 6192,
+      "batch_id": "c7bb8baa7e106f871cbd2301247148acd5218be9eb8a4d5df958a2080763c22f",
+      "contract_id": "96a048252040744f1e2a251590accb2722e20d79d789e26de9ebb386f708fd38",
+      "resource_id": "50d36a30-43f4-4e02-988c-f4ac59325379",
+      "execution_id": "696f77ed-a554-4abf-bf21-0fbde29b1736"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2017,
+      "row_count": 6673,
+      "accepted_count": 6669,
+      "rejected_count": 4,
+      "conflict_count": 0,
+      "gold_companies": 6669,
+      "batch_id": "2c60253fb2da967e19136ad9e31508f90d72dd3254daefab44825e75eff1faf1",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "05268858-74c6-4efb-b225-b232188f83f3"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2017,
+      "row_count": 6673,
+      "accepted_count": 6667,
+      "rejected_count": 4,
+      "conflict_count": 2,
+      "gold_companies": 6657,
+      "batch_id": "7068a157b18046308440ffd7381abe0bde7a742fff529aa6a7c2d04116e4ea9e",
+      "contract_id": "f8d589382a0f730e562ae77ae6c2fde0cba9570e7f6c416c014c074b10168051",
+      "resource_id": "96427be5-6834-4346-be22-ecddc17c0f98",
+      "execution_id": "ae961600-59f3-44af-917d-657f891bf44a"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2018,
+      "row_count": 7211,
+      "accepted_count": 7209,
+      "rejected_count": 2,
+      "conflict_count": 0,
+      "gold_companies": 7209,
+      "batch_id": "70d3bcd76cf231ceee83f455ddaa1217e47348cd72770809e58807c39f791a0d",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "55db4808-34c5-457c-b980-d87e58fb6576"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2018,
+      "row_count": 7167,
+      "accepted_count": 7163,
+      "rejected_count": 2,
+      "conflict_count": 2,
+      "gold_companies": 7153,
+      "batch_id": "5d030791aed001d7aea6bda5c8b4f9a40cf7cfeca08ebabb0d3341f5d180c7dd",
+      "contract_id": "7fd5d6b651fbbd2764208f23ff3156f8fafbd95c1b66973e4cb1a5f346f4eaa8",
+      "resource_id": "546f6e35-e7c9-45c6-b4f3-985d078f9b85",
+      "execution_id": "82d9beec-23cf-49ed-a374-6a1c5b316c16"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2019,
+      "row_count": 8456,
+      "accepted_count": 8437,
+      "rejected_count": 19,
+      "conflict_count": 0,
+      "gold_companies": 8437,
+      "batch_id": "1fccfe0c24c0f3ef28fdbbc07b76165c6da6ce90efbdb36f063d13b5b8266236",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "f082a4b9-7f51-4285-ab6d-06f90d0e81e1"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2019,
+      "row_count": 8468,
+      "accepted_count": 8447,
+      "rejected_count": 19,
+      "conflict_count": 2,
+      "gold_companies": 8436,
+      "batch_id": "ef65c54f34aefeca4ba89c5000db132196a300daf730492e7edb97d244b638d3",
+      "contract_id": "5a9c7ed395f846723165beb069c8a81be18e3a682a007fd74aacf5b94033100a",
+      "resource_id": "0a18bbc9-2269-4d0a-a153-02b1820349c0",
+      "execution_id": "7b2900bd-1f3f-4260-9840-cf541d6987ec"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2020,
+      "row_count": 9163,
+      "accepted_count": 9155,
+      "rejected_count": 8,
+      "conflict_count": 0,
+      "gold_companies": 9155,
+      "batch_id": "4f38df48c4531e2ce631750f2a77e38baec6afe18d34c17b67ea724d1370925a",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "c5b10788-157b-4bf4-9b53-becb900d6166"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2020,
+      "row_count": 9175,
+      "accepted_count": 9165,
+      "rejected_count": 8,
+      "conflict_count": 2,
+      "gold_companies": 9154,
+      "batch_id": "56a44ccee7ef6a97dd31759a10b603b5b25f82d60e109e7a74760c9cbf30de5d",
+      "contract_id": "eb80259b7bba0641e5f0b0d7ec93abb4c88e77cf29a95f555f47c50a9692a89c",
+      "resource_id": "36c8cca7-31dc-42d3-b4af-d4ed279ebe01",
+      "execution_id": "af3b5214-7a3e-4ac1-b6e5-7714004bc483"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2021,
+      "row_count": 10150,
+      "accepted_count": 10147,
+      "rejected_count": 3,
+      "conflict_count": 0,
+      "gold_companies": 10147,
+      "batch_id": "06cb5607ad41ed8d8f56b9fed9c8837485c2ddf56ba33bf75b73ac320ea181d8",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "222ce1b2-9018-45f9-a34a-1c0d9f49aa30"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2021,
+      "row_count": 10162,
+      "accepted_count": 10157,
+      "rejected_count": 3,
+      "conflict_count": 2,
+      "gold_companies": 10146,
+      "batch_id": "f0695c349eedca85d88b116c79e7d9721acc66aa07bbef739c9372d6772a4bf0",
+      "contract_id": "cc040869962d55ab60be290c770ef9d5a09693adc49739b142c68de35768c6ff",
+      "resource_id": "868407e0-ddc4-48be-b5df-ef79074c8823",
+      "execution_id": "38765ff3-f8c8-40f6-b12e-a2b69c9398a7"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2022,
+      "row_count": 11189,
+      "accepted_count": 11189,
+      "rejected_count": 0,
+      "conflict_count": 0,
+      "gold_companies": 11189,
+      "batch_id": "d14a6d46f782e7004ec435517c619854c4528ca1c807f8a825c4d1cf615406e7",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "7678eaed-4ec3-4490-beef-8719df503c32"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2022,
+      "row_count": 11201,
+      "accepted_count": 11199,
+      "rejected_count": 0,
+      "conflict_count": 2,
+      "gold_companies": 11188,
+      "batch_id": "77108fe8f895cae5a8c1ea82472b449b0628d28af9d86140faa7688be8668638",
+      "contract_id": "d65e21038f7366a5e378adb49b92c8dccf26f3ab8a02d0dfd4e58e80c1af9cab",
+      "resource_id": "f853dc96-011c-48a4-8a13-a62387bfbc9f",
+      "execution_id": "b486f677-cee9-40bf-ab49-9799f3b83781"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2023,
+      "row_count": 12151,
+      "accepted_count": 12151,
+      "rejected_count": 0,
+      "conflict_count": 0,
+      "gold_companies": 12151,
+      "batch_id": "b499a2028e9c59dc64b1c83b8aaeea738d7ee6006f83dbd26ef4b133efcc81fb",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "9c8dc6e8-a503-4805-a138-3e15d0f5274e"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2023,
+      "row_count": 12163,
+      "accepted_count": 12161,
+      "rejected_count": 0,
+      "conflict_count": 2,
+      "gold_companies": 12150,
+      "batch_id": "89ddde1a6ec17361446a7d9f24bc4dd203a4d1da7733a4b6a71308a257cbe408",
+      "contract_id": "17e4bb8603a069f19eec4d0f9934c645eb6561ebca99cca5c9061ef7b084d480",
+      "resource_id": "d51d1f25-fc38-41e9-ad47-2fac2a258721",
+      "execution_id": "71eb580f-9fcc-4d43-b98d-d54b6c126ea4"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2024,
+      "row_count": 12967,
+      "accepted_count": 12967,
+      "rejected_count": 0,
+      "conflict_count": 0,
+      "gold_companies": 12967,
+      "batch_id": "4611cbc8130e8e2320fc4fe8ced5885f264f01040af1fb7ba77fc8f5cd526f1d",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "baaa3351-a684-4d1e-970b-2d9c86fe6911"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2024,
+      "row_count": 12978,
+      "accepted_count": 12976,
+      "rejected_count": 0,
+      "conflict_count": 2,
+      "gold_companies": 12966,
+      "batch_id": "15f26ae32f915fcf0d6f6eb310ed56bfa0f65e64ab7473048aac05ad87ac962f",
+      "contract_id": "187bfe113a59d4f6231fd847f37786ad09ac2683e8f5686338e172aa96cc6383",
+      "resource_id": "e4d5d7de-53ba-4e62-816c-8145da1fe35c",
+      "execution_id": "6e42dcf1-c732-4103-acb3-40bb910aee9e"
+    },
+    {
+      "family": "bi",
+      "fiscal_year": 2025,
+      "row_count": 14029,
+      "accepted_count": 14029,
+      "rejected_count": 0,
+      "conflict_count": 0,
+      "gold_companies": 14029,
+      "batch_id": "28874e457c5617344075f52a0a3bfcc1b5d7376fef3b21c8767a065d2e6d99da",
+      "contract_id": "856eca2a894f2af23ff909b50a5adebaea032a211358eeb5cefabbf44fac1bc4",
+      "resource_id": "ec5f0f0f-3559-42fc-be5f-54ad00671774",
+      "execution_id": "4ac63b55-075e-43bc-912a-564ce68d518d"
+    },
+    {
+      "family": "ranking",
+      "fiscal_year": 2025,
+      "row_count": 14041,
+      "accepted_count": 14039,
+      "rejected_count": 0,
+      "conflict_count": 2,
+      "gold_companies": 14028,
+      "batch_id": "42eee3f3fe017a3eb6619ea5d599c03b20dc4dfeca9ccabeeea8b67061adc7ca",
+      "contract_id": "66e1397945232016f4af959d03ddfd9c45d844074a3137038e53fc9ed2d2cf4d",
+      "resource_id": "721f12c3-a6e0-48dc-80f5-ed484d9711b1",
+      "execution_id": "60bea244-b97f-4e2f-85c2-66ddfb73e879"
+    }
+  ],
+  "counts": [
+    {
+      "cohort": 14029,
+      "pilot": 500,
+      "legacy": 118803,
+      "silver": 237990,
+      "gold": 228744,
+      "private_pointers": 28,
+      "public_pointers": 0
+    }
+  ],
+  "quality": [
+    {
+      "family": "bi",
+      "row_state": "accepted",
+      "rows": 114479
+    },
+    {
+      "family": "bi",
+      "row_state": "rejected",
+      "rows": 4543
+    },
+    {
+      "family": "ranking",
+      "row_state": "accepted",
+      "rows": 114395
+    },
+    {
+      "family": "ranking",
+      "row_state": "conflict",
+      "rows": 24
+    },
+    {
+      "family": "ranking",
+      "row_state": "rejected",
+      "rows": 4549
+    }
+  ],
+  "growth": [
+    {
+      "family": "bi",
+      "reason": "denominator_zero",
+      "observations": 14577,
+      "computed": 0
+    },
+    {
+      "family": "bi",
+      "reason": "previous_comparable_edition_missing",
+      "observations": 18617,
+      "computed": 0
+    },
+    {
+      "family": "bi",
+      "reason": null,
+      "observations": 81285,
+      "computed": 81285
+    },
+    {
+      "family": "ranking",
+      "reason": "previous_comparable_edition_missing",
+      "observations": 114265,
+      "computed": 0
+    }
+  ],
+  "size": [
+    {
+      "relname": "history_silver",
+      "heap_bytes": 450494464,
+      "index_bytes": 115466240,
+      "total_bytes": 648290304
+    },
+    {
+      "relname": "history_load",
+      "heap_bytes": 8192,
+      "index_bytes": 32768,
+      "total_bytes": 49152
+    },
+    {
+      "relname": "history_gold",
+      "heap_bytes": 410083328,
+      "index_bytes": 69705728,
+      "total_bytes": 586563584
+    }
+  ],
+  "permissions": [
+    {
+      "r": "rol_api",
+      "silver_read": false,
+      "gold_read": false,
+      "silver_write": false
+    },
+    {
+      "r": "rol_serving_private",
+      "silver_read": false,
+      "gold_read": false,
+      "silver_write": false
+    },
+    {
+      "r": "rol_analytics",
+      "silver_read": true,
+      "gold_read": true,
+      "silver_write": false
+    }
+  ],
+  "watermarks": [
+    {
+      "dataset_id": "scvs.history.bi.y2012",
+      "stage": "acceptance",
+      "position": 2012,
+      "cursor": {
+        "batch": "020dd3147d03aed560c701d685b9f94d9e6f3c4d801ed20f1d80ebe59cce40b9"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2013",
+      "stage": "acceptance",
+      "position": 2013,
+      "cursor": {
+        "batch": "cb74bc306201cd268e9de48c7a8ab843cc6ce758231f9c071df1d29b22d0f2c3"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2014",
+      "stage": "acceptance",
+      "position": 2014,
+      "cursor": {
+        "batch": "1d4e3f93fd3b63b49763569b6f71c5089cab9b28784a72fde82207ca04264817"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2015",
+      "stage": "acceptance",
+      "position": 2015,
+      "cursor": {
+        "batch": "754c942cd99cb2ad1336f8bb7cc3baf7bd788eef2671df3dbbbb986735c6f790"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2016",
+      "stage": "acceptance",
+      "position": 2016,
+      "cursor": {
+        "batch": "40b4737f5310fda2bc8d014fc4603e5690050242687f2826054bf6e20c81dae8"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2017",
+      "stage": "acceptance",
+      "position": 2017,
+      "cursor": {
+        "batch": "2c60253fb2da967e19136ad9e31508f90d72dd3254daefab44825e75eff1faf1"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2018",
+      "stage": "acceptance",
+      "position": 2018,
+      "cursor": {
+        "batch": "70d3bcd76cf231ceee83f455ddaa1217e47348cd72770809e58807c39f791a0d"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2019",
+      "stage": "acceptance",
+      "position": 2019,
+      "cursor": {
+        "batch": "1fccfe0c24c0f3ef28fdbbc07b76165c6da6ce90efbdb36f063d13b5b8266236"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2020",
+      "stage": "acceptance",
+      "position": 2020,
+      "cursor": {
+        "batch": "4f38df48c4531e2ce631750f2a77e38baec6afe18d34c17b67ea724d1370925a"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2021",
+      "stage": "acceptance",
+      "position": 2021,
+      "cursor": {
+        "batch": "06cb5607ad41ed8d8f56b9fed9c8837485c2ddf56ba33bf75b73ac320ea181d8"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2022",
+      "stage": "acceptance",
+      "position": 2022,
+      "cursor": {
+        "batch": "d14a6d46f782e7004ec435517c619854c4528ca1c807f8a825c4d1cf615406e7"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2023",
+      "stage": "acceptance",
+      "position": 2023,
+      "cursor": {
+        "batch": "b499a2028e9c59dc64b1c83b8aaeea738d7ee6006f83dbd26ef4b133efcc81fb"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2024",
+      "stage": "acceptance",
+      "position": 2024,
+      "cursor": {
+        "batch": "4611cbc8130e8e2320fc4fe8ced5885f264f01040af1fb7ba77fc8f5cd526f1d"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.bi.y2025",
+      "stage": "acceptance",
+      "position": 2025,
+      "cursor": {
+        "batch": "28874e457c5617344075f52a0a3bfcc1b5d7376fef3b21c8767a065d2e6d99da"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2012",
+      "stage": "acceptance",
+      "position": 2012,
+      "cursor": {
+        "batch": "a4649476a79ec666b7f55740589995b44e8e393e3f67e9988e4ca92d66b31a5d"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2013",
+      "stage": "acceptance",
+      "position": 2013,
+      "cursor": {
+        "batch": "2fdcecc873b65f479c0187f9ce4e6915c2028389bfcfec04c762dcc72a8f8a58"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2014",
+      "stage": "acceptance",
+      "position": 2014,
+      "cursor": {
+        "batch": "c4375de7bf88d700eb13410dada2db06ced4cf2a79686c71d6dd01a7244ac100"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2015",
+      "stage": "acceptance",
+      "position": 2015,
+      "cursor": {
+        "batch": "65a75e9749de232a33e9ce05c5cc7f53472f3987390333fd2c71aac8e1e8b4e6"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2016",
+      "stage": "acceptance",
+      "position": 2016,
+      "cursor": {
+        "batch": "c7bb8baa7e106f871cbd2301247148acd5218be9eb8a4d5df958a2080763c22f"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2017",
+      "stage": "acceptance",
+      "position": 2017,
+      "cursor": {
+        "batch": "7068a157b18046308440ffd7381abe0bde7a742fff529aa6a7c2d04116e4ea9e"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2018",
+      "stage": "acceptance",
+      "position": 2018,
+      "cursor": {
+        "batch": "5d030791aed001d7aea6bda5c8b4f9a40cf7cfeca08ebabb0d3341f5d180c7dd"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2019",
+      "stage": "acceptance",
+      "position": 2019,
+      "cursor": {
+        "batch": "ef65c54f34aefeca4ba89c5000db132196a300daf730492e7edb97d244b638d3"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2020",
+      "stage": "acceptance",
+      "position": 2020,
+      "cursor": {
+        "batch": "56a44ccee7ef6a97dd31759a10b603b5b25f82d60e109e7a74760c9cbf30de5d"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2021",
+      "stage": "acceptance",
+      "position": 2021,
+      "cursor": {
+        "batch": "f0695c349eedca85d88b116c79e7d9721acc66aa07bbef739c9372d6772a4bf0"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2022",
+      "stage": "acceptance",
+      "position": 2022,
+      "cursor": {
+        "batch": "77108fe8f895cae5a8c1ea82472b449b0628d28af9d86140faa7688be8668638"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2023",
+      "stage": "acceptance",
+      "position": 2023,
+      "cursor": {
+        "batch": "89ddde1a6ec17361446a7d9f24bc4dd203a4d1da7733a4b6a71308a257cbe408"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2024",
+      "stage": "acceptance",
+      "position": 2024,
+      "cursor": {
+        "batch": "15f26ae32f915fcf0d6f6eb310ed56bfa0f65e64ab7473048aac05ad87ac962f"
+      }
+    },
+    {
+      "dataset_id": "scvs.history.ranking.y2025",
+      "stage": "acceptance",
+      "position": 2025,
+      "cursor": {
+        "batch": "42eee3f3fe017a3eb6619ea5d599c03b20dc4dfeca9ccabeeea8b67061adc7ca"
+      }
+    }
+  ],
+  "pointers": [
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2012",
+      "release_id": "a67013af-3269-5f8d-92d2-d06c5e4c4c55",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2012",
+      "release_id": "5e18cd42-d33c-5066-aa5d-0e5c2bfe72ca",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2013",
+      "release_id": "7e00ec73-d2bd-55d5-acfe-ca6fee637461",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2013",
+      "release_id": "47d1e57c-daef-5407-84f7-8277869a0318",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2014",
+      "release_id": "4b81ac97-804d-5a75-8dd0-354f5c84d0f1",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2014",
+      "release_id": "f2e937c9-7435-50cc-a724-860110b7a6a2",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2015",
+      "release_id": "4d10d87d-7ba8-56bc-868e-a2c3fdacaf11",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2015",
+      "release_id": "6ef9e602-b439-5699-82bc-01e352fc78d7",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2016",
+      "release_id": "cb2832d2-f6c9-5ad7-bda4-6447a68933e0",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2016",
+      "release_id": "c38935be-bb97-54b4-bdf1-52b57d320047",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2017",
+      "release_id": "099ce42b-0d51-520d-a5ee-97aea0a38a01",
+      "generation": 6
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2017",
+      "release_id": "7c6e8aa9-1b0e-575a-9d38-797ca80435e6",
+      "generation": 2
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2018",
+      "release_id": "b78a2bb1-4d6f-58f0-9a7e-1e378135bb6d",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2018",
+      "release_id": "becdc4a7-b35a-5409-8676-ecdda25d7111",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2019",
+      "release_id": "2bf797be-ee03-5529-91b7-79543cb6dde0",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2019",
+      "release_id": "644bb450-aafc-51c3-ab48-e560d7b8bc38",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2020",
+      "release_id": "1d9abdb3-6012-58a2-8072-b27d8a07e264",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2020",
+      "release_id": "df90d0d5-94ca-503d-8dda-e806b61475b2",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2021",
+      "release_id": "c31999f3-e119-594e-bb9d-a69eb9591da3",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2021",
+      "release_id": "da8a0f56-6ced-57ac-a666-8e0669f85302",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2022",
+      "release_id": "8cdbee58-4d96-5d8b-9680-0184eab9f0aa",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2022",
+      "release_id": "771d5701-b845-5460-856b-42063d2108b7",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2023",
+      "release_id": "2ab21c16-7f5f-5d92-b5ae-0acf312ba35d",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2023",
+      "release_id": "6ca0c4b1-968d-5f92-be5a-e05295f4893e",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2024",
+      "release_id": "277a74de-0635-54d0-b899-f83c827120b1",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2024",
+      "release_id": "7b8431c2-2e6f-5ffe-95c1-cccef4e01e66",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.bi",
+      "period": "2025",
+      "release_id": "add577a2-0bab-5fd5-90d3-95d4f23b50bb",
+      "generation": 1
+    },
+    {
+      "product_id": "scvs.history.ranking",
+      "period": "2025",
+      "release_id": "9d87ade8-50c7-5744-ae91-4448d35062bd",
+      "generation": 1
+    }
+  ],
+  "keys_reconciled": [
+    {
+      "bi_keys": 119022,
+      "accepted": 114479,
+      "rejected": 4543,
+      "retained": 0,
+      "missing_gold": 0
+    }
+  ],
+  "silver_hashes_checked": 28,
+  "parquet_bytes": 73370554,
+  "additional_219": {
+    "in_gold": 203,
+    "quarantine": 16,
+    "rows": 219
+  },
+  "original": {
+    "cohort": 14029,
+    "history": 118803,
+    "backfill_table_absent": true,
+    "query_read_only": true
+  },
+  "identifier_conflicts": 0,
+  "types": [
+    {
+      "column_name": "batch_id",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "source_locator",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "company_id",
+      "data_type": "uuid",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "expediente",
+      "data_type": "bigint",
+      "numeric_precision": 64,
+      "numeric_scale": 0
+    },
+    {
+      "column_name": "fiscal_year",
+      "data_type": "integer",
+      "numeric_precision": 32,
+      "numeric_scale": 0
+    },
+    {
+      "column_name": "row_sha256",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "semantic_sha256",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "row_state",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "row_reasons",
+      "data_type": "jsonb",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "states",
+      "data_type": "jsonb",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "raw_record",
+      "data_type": "jsonb",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "grupo",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "en_piloto",
+      "data_type": "boolean",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "ciiu_observado",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "grupo_observado",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "province_original",
+      "data_type": "text",
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "column_name": "activo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "activos",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "amortizaciones",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "apalancamiento",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "apalancamiento_c_l_plazo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "apalancamiento_financiero",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "cobertura_interes",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "costos_ventas_prod",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "depreciaciones",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "deuda_total",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "deuda_total_c_plazo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "empleados",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 0
+    },
+    {
+      "column_name": "end_activo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "end_activo_fijo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "end_corto_plazo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "end_largo_plazo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "end_patrimonial",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "end_patrimonial_ct",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "end_patrimonial_nct",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "fortaleza_patrimonial",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "gastos_admin_ventas",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "gastos_financieros",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "impac_carga_finan",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "impac_gasto_a_v",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "impuesto_renta",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "ingreso_total",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "ingresos_totales",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "ingresos_ventas",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "ir_causado",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "liquidez_corriente",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "margen_bruto",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "margen_operacional",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "n_empleados",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 0
+    },
+    {
+      "column_name": "patrimonio",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "per_med_cobranza",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "per_med_pago",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "prueba_acida",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "rent_neta_activo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "rent_neta_ventas",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "rent_ope_activo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "rent_ope_patrimonio",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "roa",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "roe",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "rot_activo_fijo",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "rot_cartera",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "rot_ventas",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 12
+    },
+    {
+      "column_name": "total_gastos",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "utilidad_an_imp",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "utilidad_antes_impuesto",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "utilidad_ejercicio",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "utilidad_neta",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    },
+    {
+      "column_name": "ventas",
+      "data_type": "numeric",
+      "numeric_precision": 38,
+      "numeric_scale": 6
+    }
+  ],
+  "indexes": [
+    {
+      "schemaname": "staging",
+      "tablename": "history_silver",
+      "indexdef": "CREATE UNIQUE INDEX history_silver_pkey ON staging.history_silver USING btree (batch_id, source_locator)"
+    },
+    {
+      "schemaname": "staging",
+      "tablename": "history_silver",
+      "indexdef": "CREATE INDEX history_silver_company_year ON staging.history_silver USING btree (company_id, fiscal_year, batch_id)"
+    },
+    {
+      "schemaname": "staging",
+      "tablename": "history_silver",
+      "indexdef": "CREATE INDEX history_silver_state ON staging.history_silver USING btree (batch_id, row_state, expediente)"
+    },
+    {
+      "schemaname": "staging",
+      "tablename": "history_load",
+      "indexdef": "CREATE UNIQUE INDEX history_load_pkey ON staging.history_load USING btree (id)"
+    },
+    {
+      "schemaname": "staging",
+      "tablename": "history_load",
+      "indexdef": "CREATE UNIQUE INDEX history_load_contract_id_fiscal_year_silver_resource_id_key ON staging.history_load USING btree (contract_id, fiscal_year, silver_resource_id)"
+    },
+    {
+      "schemaname": "analytics_mb19_v1",
+      "tablename": "history_gold",
+      "indexdef": "CREATE UNIQUE INDEX f01dc578c24e9cbdb5774ced1bad64c9 ON analytics_mb19_v1.history_gold USING btree (batch_id, expediente)"
+    },
+    {
+      "schemaname": "analytics_mb19_v1",
+      "tablename": "history_gold",
+      "indexdef": "CREATE INDEX \"980e8ee5610900973a72ff1b6a96112f\" ON analytics_mb19_v1.history_gold USING btree (expediente, fiscal_year, contract_id)"
+    }
+  ],
+  "captured_final_utc": "2026-12-01T19:52:45.244918+00:00"
+}

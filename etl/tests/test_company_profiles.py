@@ -1,0 +1,521 @@
+import time
+import urllib.error
+import urllib.request
+from email.message import Message
+from types import SimpleNamespace
+
+from etl.fuentes import company_profiles as capture
+from etl.procesamiento import company_profiles as extract
+
+
+def _no_crawl_delay_robots():
+    return SimpleNamespace(crawl_delay=lambda agent: None, can_fetch=lambda agent, url: True)
+
+
+RAZON_SOCIAL = "PROCESADORA NACIONAL DE ALIMENTOS C.A. PRONACA"
+RUC = "1790319857001"
+
+
+SOURCES = {"pronaca.com.ec": "https://fuente.ec/"}
+
+
+def test_only_documented_domains_are_candidates():
+    row = dict(
+        ruc_referencia=RUC,
+        sitio_web="https://pronaca.com.ec/",
+        fuente="https://fuente.ec/",
+        captura_permitida="si",
+    )
+    assert capture.domain_sources([row, row]) == {RUC: SOURCES}
+    assert not capture.domain_sources([{**row, "captura_permitida": "no"}])
+    assert not capture.domain_sources([{**row, "sitio_web": "https://127.0.0.1/"}])
+
+
+def test_missing_domain_does_not_trigger_network():
+    result = capture.discover_and_validate_domain(RAZON_SOCIAL, RUC, capture.DomainThrottle(), {})
+    assert result["intentos"] == [] and result["dominio"] is None
+
+
+def test_classify_domain_evidence_ruc_is_the_strongest_signal():
+    estado, evidencia = capture.classify_domain_evidence(
+        RAZON_SOCIAL, RUC, f"Bienvenido a PRONACA, RUC {RUC}, lider en alimentos"
+    )
+    assert (estado, evidencia) == ("verificado", "ruc_en_pagina")
+
+
+def test_classify_domain_evidence_trade_name_without_ruc_is_also_verified():
+    estado, evidencia = capture.classify_domain_evidence(
+        RAZON_SOCIAL, RUC, "PRONACA es una empresa ecuatoriana de alimentos"
+    )
+    assert (estado, evidencia) == ("verificado", "nombre_comercial_en_pagina")
+
+
+def test_classify_domain_evidence_partial_token_is_ambiguous():
+    estado, evidencia = capture.classify_domain_evidence(
+        RAZON_SOCIAL, RUC, "Empresa dedicada a procesar alimentos variados en Sudamerica"
+    )
+    assert estado == "ambiguo"
+
+
+def test_classify_domain_evidence_unrelated_page_is_not_found():
+    estado, evidencia = capture.classify_domain_evidence(RAZON_SOCIAL, RUC, "Pagina sin relacion")
+    assert (estado, evidencia) == ("no_encontrado", "sin_coincidencia")
+
+
+def test_classify_domain_evidence_never_fabricates_from_empty_page():
+    assert capture.classify_domain_evidence(RAZON_SOCIAL, RUC, "") == (
+        "no_encontrado",
+        "sin_contenido",
+    )
+
+
+def test_official_registry_name_is_distinguished_as_identity_evidence(monkeypatch):
+    monkeypatch.setattr(capture, "read_robots", lambda _domain: _no_crawl_delay_robots())
+    monkeypatch.setattr(
+        capture,
+        "fetch",
+        lambda _url: (200, b"<html><body>Marca comercial oficial</body></html>", "text/html"),
+    )
+    result = capture.discover_and_validate_domain(
+        "Sociedad Ejemplo S.A.",
+        "1790000000001",
+        capture.DomainThrottle(min_interval=0),
+        {"empresa.ec": "https://directorio.oficial.ec/empresa"},
+        official_trade_name="Marca Comercial Oficial",
+    )
+    assert result["estado"] == "verificado"
+    assert result["evidencia"].startswith("nombre_comercial_sri_en_pagina|")
+
+
+def test_official_registry_attributes_are_keyed_only_by_exact_ruc():
+    from etl.fuentes.company_profiles import official_registry_attributes
+
+    class Result:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return [
+                {
+                    "ruc": RUC,
+                    "nombre_comercial": "PRONACA",
+                    "actividad_economica": "ALIMENTOS",
+                    "estado_contribuyente": "ACTIVO",
+                    "establecimientos": 7,
+                }
+            ]
+
+    class Connection:
+        def execute(self, statement, params):
+            assert "fuente='sri' AND ruc = ANY" in str(statement)
+            assert params == {"rucs": [RUC]}
+            return Result()
+
+    assert official_registry_attributes(Connection(), [RUC]) == {
+        RUC: {
+            "ruc": RUC,
+            "nombre_comercial": "PRONACA",
+            "actividad_economica": "ALIMENTOS",
+            "estado_contribuyente": "ACTIVO",
+            "establecimientos": 7,
+        }
+    }
+
+
+def test_redirect_handler_only_allows_same_host_https_redirects():
+    handler = capture.SafeRedirect("empresa.ec")
+    request = urllib.request.Request("https://empresa.ec/")
+    assert handler.redirect_request(
+        request, None, 301, "Moved", Message(), "https://empresa.ec/home"
+    )
+    assert handler.redirect_request(
+        request, None, 301, "Moved", Message(), "https://www.empresa.ec/home"
+    )
+    assert (
+        handler.redirect_request(request, None, 301, "Moved", Message(), "http://empresa.ec/")
+        is None
+    )
+    assert (
+        handler.redirect_request(request, None, 301, "Moved", Message(), "https://otro.ec/") is None
+    )
+    assert (
+        handler.redirect_request(request, None, 301, "Moved", Message(), "https://empresa.ec:8443/")
+        is None
+    )
+
+
+def test_fetch_retries_temporary_errors(monkeypatch):
+    calls = []
+    error = urllib.error.HTTPError("https://empresa.ec/", 503, "temporal", Message(), None)
+
+    class Response:
+        status = 200
+        headers = {"Content-Type": "text/html"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, size):
+            return b"ok"
+
+    class Opener:
+        def open(self, request, timeout):
+            calls.append(request.full_url)
+            if len(calls) == 1:
+                raise error
+            return Response()
+
+    monkeypatch.setattr(capture.urllib.request, "build_opener", lambda *handlers: Opener())
+    monkeypatch.setattr(capture.time, "sleep", lambda delay: None)
+    assert capture.fetch("https://empresa.ec/") == (200, b"ok", "text/html")
+    assert len(calls) == 2
+
+
+def test_discover_and_validate_domain_stops_at_first_verified_candidate(monkeypatch):
+    seen_domains = []
+
+    def fake_fetch(url):
+        seen_domains.append(url)
+        if url == "https://pronaca.com.ec/":
+            return 200, f"PRONACA RUC {RUC}".encode(), "text/html"
+        return 200, b"nada que ver aqui", "text/html"
+
+    monkeypatch.setattr(capture, "fetch", fake_fetch)
+    monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
+    result = capture.discover_and_validate_domain(
+        RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0), SOURCES
+    )
+    assert result["dominio"] == "pronaca.com.ec"
+    assert result["estado"] == "verificado"
+    assert seen_domains == ["https://pronaca.com.ec/"]
+
+
+def test_discover_and_validate_domain_reports_no_encontrado_when_nothing_matches(monkeypatch):
+    monkeypatch.setattr(capture, "fetch", lambda url: (200, b"nada que ver", "text/html"))
+    monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
+    result = capture.discover_and_validate_domain(
+        RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0), SOURCES
+    )
+    assert result["estado"] == "no_encontrado"
+    assert len(result["intentos"]) == len(SOURCES)
+
+
+def test_discover_and_validate_domain_never_invents_a_domain_when_all_fail(monkeypatch):
+    monkeypatch.setattr(
+        capture, "fetch", lambda url: (_ for _ in ()).throw(urllib.error.URLError("x"))
+    )
+    monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
+    result = capture.discover_and_validate_domain(
+        RAZON_SOCIAL, RUC, capture.DomainThrottle(0.0), SOURCES
+    )
+    assert result["dominio"] is None
+    assert result["estado"] == "no_encontrado"
+
+
+def test_select_pilot_universe_binds_year_and_limit():
+    calls = []
+
+    class FakeResult:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return [
+                {
+                    "categoria_referencia": "TEC",
+                    "expediente": 1,
+                    "nombre": "Empresa Uno",
+                    "ruc_referencia": "1790000000001",
+                    "ventas": 100.0,
+                }
+            ]
+
+    class FakeConnection:
+        def execute(self, statement, params):
+            calls.append(params)
+            return FakeResult()
+
+    rows = capture.select_pilot_universe(FakeConnection(), anio=2025, per_category=10)
+    assert calls == [{"anio": 2025, "n": 10}]
+    assert rows[0]["categoria_referencia"] == "TEC"
+
+
+def test_domain_throttle_waits_at_least_the_minimum_interval(monkeypatch):
+    clock = [0.0]
+    slept = []
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(time, "sleep", lambda s: slept.append(s))
+
+    throttle = capture.DomainThrottle(min_interval=3.0)
+    throttle.wait("empresa.ec", None)
+    clock[0] = 1.0
+    throttle.wait("empresa.ec", None)
+    assert slept == [2.0]
+
+
+def test_domain_throttle_respects_a_longer_declared_crawl_delay(monkeypatch):
+    clock = [0.0]
+    slept = []
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(time, "sleep", lambda s: slept.append(s))
+
+    throttle = capture.DomainThrottle(min_interval=3.0)
+    throttle.wait("lento.ec", 10.0)
+    clock[0] = 1.0
+    throttle.wait("lento.ec", 10.0)
+    assert slept == [9.0]
+
+
+def test_domain_throttle_caps_a_misdeclared_crawl_delay(monkeypatch):
+    """A robots.txt declaring Crawl-delay: 86400 must never stall the whole run."""
+    clock = [0.0]
+    slept = []
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(time, "sleep", lambda s: slept.append(s))
+
+    throttle = capture.DomainThrottle(min_interval=3.0, max_interval=10.0)
+    throttle.wait("malconfigurado.ec", 86400.0)
+    clock[0] = 1.0
+    throttle.wait("malconfigurado.ec", 86400.0)
+    assert slept == [9.0]
+
+
+def test_read_robots_uses_our_bounded_fetch_not_the_unbounded_stdlib_one(monkeypatch):
+    """RobotFileParser.read() has no timeout of its own; a slow server could hang forever."""
+    monkeypatch.setattr(
+        capture, "fetch", lambda url: (200, b"User-agent: *\nDisallow: /privado\n", "text/plain")
+    )
+    parser = capture.read_robots("empresa.ec")
+    assert parser.can_fetch(capture.USER_AGENT, "https://empresa.ec/") is True
+    assert parser.can_fetch(capture.USER_AGENT, "https://empresa.ec/privado") is False
+
+
+def test_read_robots_never_hangs_on_a_fetch_error():
+    def fail(url):
+        raise urllib.error.URLError("timeout")
+
+    import etl.fuentes.company_profiles as module
+
+    original = module.fetch
+    module.fetch = fail
+    try:
+        parser = capture.read_robots("caido.ec")
+    finally:
+        module.fetch = original
+    assert parser.can_fetch(capture.USER_AGENT, "https://caido.ec/") is False
+
+
+def test_discover_pages_filters_by_hints_and_robots_disallow():
+    class FakeRobots:
+        def can_fetch(self, agent, url):
+            return "privado" not in url
+
+    monkeypatch_sitemap = [
+        "https://empresa.ec/nosotros",
+        "https://empresa.ec/privado/admin",
+        "https://externo.ec/productos",
+        "https://empresa.ec/blog/post-1",
+        "https://empresa.ec/productos",
+    ]
+    import etl.fuentes.company_profiles as module
+
+    original = module._sitemap_locations
+    module._sitemap_locations = lambda domain, parser: monkeypatch_sitemap
+    try:
+        pages = capture.discover_pages("empresa.ec", FakeRobots())
+    finally:
+        module._sitemap_locations = original
+    assert "https://externo.ec/productos" not in pages
+    assert pages[0] == "https://empresa.ec/"
+    assert "https://empresa.ec/privado/admin" not in pages
+    assert "https://empresa.ec/nosotros" in pages
+    assert "https://empresa.ec/productos" in pages
+    assert "https://empresa.ec/blog/post-1" not in pages
+
+
+def test_capture_domain_reuses_identical_content_by_hash(tmp_path, monkeypatch):
+    html = b"<html><body>hola</body></html>"
+    calls = {"fetch": 0}
+
+    def fake_fetch(url):
+        calls["fetch"] += 1
+        return 200, html, "text/html"
+
+    monkeypatch.setattr(capture, "fetch", fake_fetch)
+    monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
+    monkeypatch.setattr(
+        capture,
+        "discover_pages",
+        lambda domain, parser: ["https://empresa.ec/", "https://empresa.ec/nosotros"],
+    )
+    target = capture.VerifiedDomain(1, "1790000000001", "Empresa Uno", "empresa.ec")
+    throttle = capture.DomainThrottle(min_interval=0.0)
+    result = capture.capture_domain(target, tmp_path, throttle)
+    pages = result["paginas"]
+    assert len(pages) == 2
+    assert "https://externo.ec/productos" not in pages
+    assert pages[0]["reused"] is False
+    assert pages[1]["reused"] is True
+    assert "https://externo.ec/productos" not in pages
+    assert pages[0]["sha256"] == pages[1]["sha256"]
+    assert len(list(tmp_path.glob("empresa.ec/*.html"))) == 1
+
+
+def test_capture_domain_records_fetch_errors_without_raising(tmp_path, monkeypatch):
+    def fail(url):
+        raise urllib.error.URLError("sin conexion")
+
+    monkeypatch.setattr(capture, "fetch", fail)
+    monkeypatch.setattr(capture, "read_robots", lambda domain: _no_crawl_delay_robots())
+    monkeypatch.setattr(capture, "discover_pages", lambda domain, parser: ["https://empresa.ec/"])
+    target = capture.VerifiedDomain(1, "1790000000001", "Empresa Uno", "empresa.ec")
+    result = capture.capture_domain(target, tmp_path, capture.DomainThrottle(min_interval=0.0))
+    assert result["paginas"][0]["status"] is None
+    assert "sin conexion" in result["paginas"][0]["error"]
+
+
+ORGANIZATION_HTML = b"""
+<html><head>
+<title>Pagina generica</title>
+<meta name="description" content="descripcion de meta, no debe ganar">
+<script type="application/ld+json">
+{"@type": "Organization", "name": "Empresa Uno S.A.", "description": "Fabricamos cosas.",
+ "logo": {"url": "https://empresa.ec/logo.png"}, "url": "https://empresa.ec",
+ "address": {"addressLocality": "Quito", "addressRegion": "Pichincha"}}
+</script>
+</head><body>
+<h2>Mision</h2>
+<p>Servir a nuestros clientes con calidad y compromiso ecuatoriano.</p>
+<h2>Vision</h2>
+<p>Ser la empresa lider del sector en diez anios.</p>
+</body></html>
+"""
+
+
+def test_extract_fields_prefers_json_ld_over_meta_and_fills_sections():
+    fields = extract.extract_fields(ORGANIZATION_HTML, page_url="https://empresa.ec/")
+    assert fields.nombre_comercial.value == "Empresa Uno S.A."
+    assert fields.nombre_comercial.source == "json_ld"
+    assert fields.descripcion.value == "Fabricamos cosas."
+    assert fields.logo.value == "https://empresa.ec/logo.png"
+    assert fields.ubicacion.value == "Quito, Pichincha"
+    assert "calidad" in fields.mision.value
+    assert fields.mision.source == "heading_section"
+    assert "lider" in fields.vision.value
+    assert fields.productos.value is None
+    assert fields.servicios.value is None
+
+
+def test_extract_fields_never_fabricates_missing_sections():
+    html = b"<html><head><title>Solo titulo</title></head><body>Sin secciones utiles.</body></html>"
+    fields = extract.extract_fields(html, page_url="https://empresa.ec/")
+    assert fields.nombre_comercial.value == "Solo titulo"
+    assert fields.nombre_comercial.source == "meta"
+    assert fields.mision.value is None
+    assert fields.descripcion.value is None
+
+
+def test_extract_fields_reads_social_logo_and_multiline_sections():
+    html = """<html><head><meta property='og:image' content='/marca.png'></head><body>
+    <h2>Misión</h2><p>Producimos alimentos con calidad para el Ecuador entero.</p>
+    <p>Trabajamos de forma responsable y sostenible cada día.</p></body></html>""".encode()
+    fields = extract.extract_fields(html, page_url="https://empresa.ec/nosotros")
+    assert fields.logo.value == "https://empresa.ec/marca.png"
+    assert "responsable" in fields.mision.value
+
+
+def test_consolidate_profile_merges_pages_and_reports_verification_status(tmp_path):
+    page_a = tmp_path / "a.html"
+    page_a.write_bytes(ORGANIZATION_HTML)
+    page_b = tmp_path / "b.html"
+    page_b.write_bytes(
+        b"<html><body><h2>Productos</h2><p>Tornillos y pernos industriales.</p></body></html>"
+    )
+    captures = [
+        {"url": "https://empresa.ec/", "status": 200, "path": str(page_a), "sha256": "a"},
+        {"url": "https://empresa.ec/productos", "status": 200, "path": str(page_b), "sha256": "b"},
+        {"url": "https://empresa.ec/caida", "status": None, "path": None, "sha256": None},
+    ]
+    record = extract.consolidate_profile(1, "1790000000001", "Empresa Uno", "empresa.ec", captures)
+    assert record["nombre_comercial"] == "Empresa Uno S.A."
+    assert record["productos"] and "Tornillos" in record["productos"]
+    assert record["servicios"] is None
+    assert record["estado_verificacion"] == "parcial"
+    assert isinstance(record["content_sha256"], str) and len(record["content_sha256"]) == 64
+
+
+def test_consolidate_profile_reports_sin_evidencia_when_nothing_matches(tmp_path):
+    page = tmp_path / "vacio.html"
+    page.write_bytes(b"<html><body>Pagina sin nada util.</body></html>")
+    captures = [{"url": "https://empresa.ec/", "status": 200, "path": str(page), "sha256": "x"}]
+    record = extract.consolidate_profile(1, "1790000000001", "Empresa Uno", "empresa.ec", captures)
+    assert record["estado_verificacion"] == "sin_evidencia"
+    assert record["paginas_usadas"] == []
+
+
+def test_robots_http_error_denies_access(monkeypatch):
+    def forbidden(url):
+        raise urllib.error.HTTPError(url, 403, "denied", {}, None)
+
+    monkeypatch.setattr(capture, "fetch", forbidden)
+    assert not capture.read_robots("empresa.ec").can_fetch(
+        capture.USER_AGENT, "https://empresa.ec/"
+    )
+
+
+def test_profile_rejects_fragmentary_sections_and_icons():
+    fields = extract.extract_fields(
+        b'<link rel="icon" href="favicon.png"><p>Empresa visionaria que ofrece '
+        b"productos saludables para toda la familia.</p>",
+        page_url="https://empresa.ec/",
+    )
+    assert fields.vision.value is fields.productos.value is fields.logo.value is None
+
+
+def test_evaluate_quality_reports_coverage_without_claiming_precision():
+    result = extract.evaluate_quality(
+        [
+            {"estado_descubrimiento": "verificado", "evidencia": "marca|source"},
+            {"estado_descubrimiento": "ambiguo", "evidencia": "token|source"},
+            {"estado_descubrimiento": "no_encontrado", "evidencia": "bloqueado_por_robots"},
+        ],
+        [{"paginas": [{"status": 200}, {"status": 403}]}],
+        [{"estado_verificacion": "parcial", "nombre_comercial": "Marca", "descripcion": None}],
+    )
+    assert result["universo"] == 3
+    assert result["dominios"] == {"verificado": 1, "ambiguo": 1, "no_encontrado": 1}
+    assert result["motivos_no_verificados"] == {"token": 1, "bloqueado_por_robots": 1}
+    assert result["capturas_http"] == {"200": 1, "403": 1}
+    assert result["perfiles"]["campos_con_evidencia"]["nombre_comercial"] == 1
+    assert result["validacion_identidad"]["precision_independiente"] is None
+
+
+def test_sri_hosts_are_candidates_without_inventing_a_domain(tmp_path):
+    companies = [
+        {"ruc_referencia": "1", "nombre_comercial_sri": "WWW.MARCA.COM.EC"},
+        {"ruc_referencia": "2", "nombre_comercial_sri": "MARCA"},
+        {"ruc_referencia": "3", "nombre_comercial_sri": "contacto@empresa.ec"},
+    ]
+    assert capture.declared_domains(companies, tmp_path / "missing.xlsx") == {
+        "1": {"marca.com.ec": "sri_nombre_comercial"}
+    }
+
+
+def test_social_banner_is_not_a_logo():
+    page = b'<meta property="og:image" content="/banner.webp">'
+    assert extract.extract_fields(page, page_url="https://empresa.ec/").logo.value is None
+
+
+def test_domain_ownership_is_checked_across_batches():
+    sources = {"1": {"empresa.ec": "a"}, "2": {"empresa.ec": "b"}}
+    result = capture.discover_pilot_domains([{"ruc_referencia": "1"}], sources)
+    assert result[0]["estado"] == "ambiguo"
+    assert result[0]["intentos"] == []
+
+
+def test_section_stops_at_footer():
+    page = b"<h2>Productos</h2><p>AB PACO Footer Suscribete y recibe</p>"
+    assert extract.extract_fields(page, page_url="https://empresa.ec/").productos.value is None

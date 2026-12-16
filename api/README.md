@@ -1,40 +1,43 @@
 # API del Componente B
 
-FastAPI publica los datos abiertos de Observatorio EPN. Se conecta a PostgreSQL
-como `rol_api`, con acceso de lectura a las vistas de `public`.
+FastAPI expone el directorio empresarial y productos Gold desde PostgreSQL.
+Usa la configuración del `.env` raíz y el usuario local `postgres`. La API
+mantiene autenticación Bearer para rutas privadas, cursores firmados y valores
+financieros Decimal serializados sin convertirlos a `float`.
 
-## Desarrollo local
+## Desarrollo
 
-Desde la raíz, `docker compose up -d --build` carga los datos de desarrollo
-y levanta la API en `http://127.0.0.1:8001/docs`. Consulta la
-[guía del ETL](../etl/database.md) para ver qué incluye la copia.
-
-Para ejecutar FastAPI directamente con `uv`, levanta la base y ejecuta la carga
-con `docker compose up -d --build etl`, y luego, desde la raíz:
+Desde la raíz del repositorio, con `.env` configurado:
 
 ```sh
-uv sync --directory api --locked
-uv run --directory api uvicorn api.main:app --reload --port 8001
+uv sync --locked --all-packages --group analytics
+uv run --package observatorio-api uvicorn api.main:app --reload --port 8001
+uv run pytest api/tests -q
+uv run ruff check api
+uv run ruff format --check api
 ```
 
-Abre `http://127.0.0.1:8001/docs` para probar las rutas.
+Swagger local: `http://127.0.0.1:8001/docs`. Compose define el servicio
+permanente; sus arranques no ejecutan seeds ni migraciones. Una instalación
+nueva debe seguir la secuencia vigente del plan maestro y no debe apuntar a una
+base con datos ajenos.
 
-- `GET /v1/empresas` lista empresas con filtros, orden y paginación. Usa
-  `limit` (1–100, por defecto 50) y `offset`. `total` cuenta todas las empresas
-  que cumplen los filtros.
-- `GET /v1/empresas/{expediente}` devuelve identificación, cifras por
-  ejercicio y ficha vigente, si existe. Devuelve HTTP 404 si el expediente
-  queda fuera del universo.
+## Superficies
 
-Prueba el listado con `/v1/empresas?grupo=TEC&limit=5`.
+- `GET /v1/empresas`: directorio Gold con filtros y paginación.
+- `GET /v1/empresas/{expediente}`: perfil del directorio y cifras públicas
+  disponibles para la empresa.
+- `/v1/datasets`: catálogo de productos y versiones autorizadas.
+- `/v1/privado/gold/...`: catálogo, metadata y páginas de los 19 productos Gold;
+  requiere Bearer y no anuncia fixtures archivados.
+- `/v1/privado/empresas/{expediente}/...`: lecturas privadas financieras;
+  requiere Bearer.
 
-El detalle obtiene la procedencia de `etl/datos/crudo/MANIFEST.csv`. Puedes
-indicar otra ubicación del manifiesto con `API_RANKING_MANIFEST`.
+La procedencia del directorio se lee desde
+`${ETL_DATOS_DIR}/crudo/MANIFEST.csv`; en Compose, la misma raíz de datos se
+monta en `/app/etl/datos`. No se deben publicar balances privados por las rutas
+anónimas del directorio.
 
-La conexión local usa el puerto 5432. Para cambiarla, configura
-`API_DATABASE_URL` con la conexión de `rol_api`.
-
-```sh
-uv run --directory api pytest
-uv run --directory api ruff check .
-```
+`api/contracts/` contiene snapshots OpenAPI propios de la API. No reemplazan los
+contratos compartidos de `contracts/`; esos requieren revisión conjunta con el
+responsable del Componente A.

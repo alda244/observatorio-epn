@@ -1,0 +1,184 @@
+[
+  {
+    "family": "bi",
+    "year": 2016,
+    "run_id": "mb19-bi-2016-v1",
+    "state": "success",
+    "controller_seconds": 35.769
+  },
+  {
+    "family": "ranking",
+    "year": 2016,
+    "run_id": "mb19-ranking-2016-v1",
+    "state": "success",
+    "controller_seconds": 30.052
+  },
+  {
+    "family": "bi",
+    "year": 2015,
+    "run_id": "mb19-bi-2015-v1",
+    "state": "success",
+    "controller_seconds": 35.509
+  },
+  {
+    "family": "ranking",
+    "year": 2015,
+    "run_id": "mb19-ranking-2015-v1",
+    "state": "success",
+    "controller_seconds": 26.263
+  },
+  {
+    "family": "bi",
+    "year": 2014,
+    "run_id": "mb19-bi-2014-v1",
+    "state": "success",
+    "controller_seconds": 39.312
+  },
+  {
+    "family": "ranking",
+    "year": 2014,
+    "run_id": "mb19-ranking-2014-v1",
+    "state": "success",
+    "controller_seconds": 28.51
+  },
+  {
+    "family": "bi",
+    "year": 2013,
+    "run_id": "mb19-bi-2013-v1",
+    "state": "success",
+    "controller_seconds": 35.806
+  },
+  {
+    "family": "ranking",
+    "year": 2013,
+    "run_id": "mb19-ranking-2013-v1",
+    "state": "success",
+    "controller_seconds": 29.724
+  },
+  {
+    "family": "bi",
+    "year": 2012,
+    "run_id": "mb19-bi-2012-v1",
+    "state": "success",
+    "controller_seconds": 36.241
+  },
+  {
+    "family": "ranking",
+    "year": 2012,
+    "run_id": "mb19-ranking-2012-v1",
+    "state": "success",
+    "controller_seconds": 26.217
+  },
+  {
+    "family": "bi",
+    "year": 2018,
+    "run_id": "mb19-bi-2018-v1",
+    "state": "success",
+    "controller_seconds": 44.901
+  },
+  {
+    "family": "ranking",
+    "year": 2018,
+    "run_id": "mb19-ranking-2018-v1",
+    "state": "success",
+    "controller_seconds": 32.726
+  },
+  {
+    "family": "bi",
+    "year": 2019,
+    "run_id": "mb19-bi-2019-v1",
+    "state": "success",
+    "controller_seconds": 48.029
+  },
+  {
+    "family": "ranking",
+    "year": 2019,
+    "run_id": "mb19-ranking-2019-v1",
+    "state": "success",
+    "controller_seconds": 32.689
+  },
+  {
+    "family": "bi",
+    "year": 2020,
+    "run_id": "mb19-bi-2020-v1",
+    "state": "success",
+    "controller_seconds": 44.177
+  },
+  {
+    "family": "ranking",
+    "year": 2020,
+    "run_id": "mb19-ranking-2020-v1",
+    "state": "success",
+    "controller_seconds": 35.15
+  },
+  {
+    "family": "bi",
+    "year": 2021,
+    "run_id": "mb19-bi-2021-v1",
+    "state": "success",
+    "controller_seconds": 50.596
+  },
+  {
+    "family": "ranking",
+    "year": 2021,
+    "run_id": "mb19-ranking-2021-v1",
+    "state": "success",
+    "controller_seconds": 38.572
+  },
+  {
+    "family": "bi",
+    "year": 2022,
+    "run_id": "mb19-bi-2022-v1",
+    "state": "success",
+    "controller_seconds": 53.678
+  },
+  {
+    "family": "ranking",
+    "year": 2022,
+    "run_id": "mb19-ranking-2022-v1",
+    "state": "success",
+    "controller_seconds": 45.328
+  },
+  {
+    "family": "bi",
+    "year": 2023,
+    "run_id": "mb19-bi-2023-v1",
+    "state": "success",
+    "controller_seconds": 59.645
+  },
+  {
+    "family": "ranking",
+    "year": 2023,
+    "run_id": "mb19-ranking-2023-v1",
+    "state": "success",
+    "controller_seconds": 44.303
+  },
+  {
+    "family": "bi",
+    "year": 2024,
+    "run_id": "mb19-bi-2024-v1",
+    "state": "success",
+    "controller_seconds": 69.18
+  },
+  {
+    "family": "ranking",
+    "year": 2024,
+    "run_id": "mb19-ranking-2024-v1",
+    "state": "success",
+    "controller_seconds": 50.717
+  },
+  {
+    "family": "bi",
+    "year": 2025,
+    "run_id": "mb19-bi-2025-v1",
+    "state": "success",
+    "controller_seconds": 78.892
+  },
+  {
+    "family": "ranking",
+    "year": 2025,
+    "run_id": "mb19-ranking-2025-v1",
+    "state": "success",
+    "controller_seconds": 63.854
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "version": "1.3.0",
+  "artifact": "api/contracts/openapi-mb19-v1.3.0.json",
+  "sha256": "e170e21c391783e2f553109ef325cdfb426a9db8390087fc084133c3a96e66fa",
+  "all_previous_operations_preserved": true,
+  "new_private_paths": [
+    "/v1/privado/empresas/{expediente}/resumen-financiero"
+  ],
+  "shared_contract_directory_modified": false
+}

@@ -1,0 +1,81 @@
+{
+  "build_id": "c36d47c3-ad47-4de6-8806-5b998dfd1c8f",
+  "results": [
+    {
+      "node": "test.observatorio_financial.ratio_fixtures",
+      "status": "pass"
+    },
+    {
+      "node": "test.observatorio_financial.working_capital_fixtures",
+      "status": "pass"
+    },
+    {
+      "node": "model.observatorio_financial.stg_financial",
+      "status": "success"
+    },
+    {
+      "node": "test.observatorio_financial.not_null_stg_financial_expediente.11f054a77d",
+      "status": "pass"
+    },
+    {
+      "node": "test.observatorio_financial.not_null_stg_financial_anio.364b78a4a3",
+      "status": "pass"
+    },
+    {
+      "node": "test.observatorio_financial.not_null_stg_financial_resource_id.96ba7bcad5",
+      "status": "pass"
+    },
+    {
+      "node": "model.observatorio_financial.dim_fiscal_period",
+      "status": "success"
+    },
+    {
+      "node": "model.observatorio_financial.dim_company_snapshot",
+      "status": "success"
+    },
+    {
+      "node": "test.observatorio_financial.not_null_dim_fiscal_period_fiscal_year.73674e0284",
+      "status": "pass"
+    },
+    {
+      "node": "test.observatorio_financial.unique_dim_fiscal_period_fiscal_year.13010e3920",
+      "status": "pass"
+    },
+    {
+      "node": "model.observatorio_financial.fct_financial",
+      "status": "success"
+    },
+    {
+      "node": "test.observatorio_financial.keys_relationships",
+      "status": "pass"
+    },
+    {
+      "node": "test.observatorio_financial.reconciliation",
+      "status": "pass"
+    },
+    {
+      "node": "test.observatorio_financial.financial_integrity",
+      "status": "pass"
+    },
+    {
+      "node": "model.observatorio_financial.mart_company_financial",
+      "status": "success"
+    },
+    {
+      "node": "test.observatorio_financial.categories",
+      "status": "pass"
+    },
+    {
+      "node": "test.observatorio_financial.coverage",
+      "status": "pass"
+    },
+    {
+      "node": "model.observatorio_financial.mart_category_financial",
+      "status": "success"
+    },
+    {
+      "node": "test.observatorio_financial.category_reconciliation",
+      "status": "pass"
+    }
+  ]
+}

@@ -1,0 +1,314 @@
+[
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2017-v1",
+    "state": "failed",
+    "start_date": "2026-12-01T17:45:03.47033+00:00",
+    "end_date": "2026-12-01T18:12:39.311752+00:00",
+    "elapsed_seconds": 1655.841422
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2017-v2",
+    "state": "failed",
+    "start_date": "2026-12-01T18:58:46.710755+00:00",
+    "end_date": "2026-12-01T18:59:20.923362+00:00",
+    "elapsed_seconds": 34.212607
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2017-v3",
+    "state": "failed",
+    "start_date": "2026-12-01T19:00:17.255133+00:00",
+    "end_date": "2026-12-01T19:01:00.445278+00:00",
+    "elapsed_seconds": 43.190145
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2017-v4",
+    "state": "failed",
+    "start_date": "2026-12-01T19:01:04.271243+00:00",
+    "end_date": "2026-12-01T19:01:55.458604+00:00",
+    "elapsed_seconds": 51.187361
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2017-v5",
+    "state": "success",
+    "start_date": "2026-12-01T19:03:06.190884+00:00",
+    "end_date": "2026-12-01T19:04:14.630961+00:00",
+    "elapsed_seconds": 68.440077
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2017-v5",
+    "state": "success",
+    "start_date": "2026-12-01T19:04:21.609332+00:00",
+    "end_date": "2026-12-01T19:04:41.725104+00:00",
+    "elapsed_seconds": 20.115772
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2017-v6",
+    "state": "success",
+    "start_date": "2026-12-01T19:04:57.841063+00:00",
+    "end_date": "2026-12-01T19:05:11.165337+00:00",
+    "elapsed_seconds": 13.324274
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2017-v6",
+    "state": "success",
+    "start_date": "2026-12-01T19:05:17.954498+00:00",
+    "end_date": "2026-12-01T19:05:24.994057+00:00",
+    "elapsed_seconds": 7.039559
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2016-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:07:22.312564+00:00",
+    "end_date": "2026-12-01T19:07:52.803652+00:00",
+    "elapsed_seconds": 30.491088
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2016-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:07:58.868502+00:00",
+    "end_date": "2026-12-01T19:08:21.032029+00:00",
+    "elapsed_seconds": 22.163527
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2015-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:08:28.024755+00:00",
+    "end_date": "2026-12-01T19:08:56.64252+00:00",
+    "elapsed_seconds": 28.617765
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2015-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:09:04.263726+00:00",
+    "end_date": "2026-12-01T19:09:25.626618+00:00",
+    "elapsed_seconds": 21.362892
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2014-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:09:33.456861+00:00",
+    "end_date": "2026-12-01T19:10:02.821474+00:00",
+    "elapsed_seconds": 29.364613
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2014-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:10:11.768114+00:00",
+    "end_date": "2026-12-01T19:10:30.965629+00:00",
+    "elapsed_seconds": 19.197515
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2013-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:10:38.968041+00:00",
+    "end_date": "2026-12-01T19:11:07.041151+00:00",
+    "elapsed_seconds": 28.07311
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2013-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:11:14.166111+00:00",
+    "end_date": "2026-12-01T19:11:38.159701+00:00",
+    "elapsed_seconds": 23.99359
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2012-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:11:44.374848+00:00",
+    "end_date": "2026-12-01T19:12:12.997749+00:00",
+    "elapsed_seconds": 28.622901
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2012-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:12:20.61945+00:00",
+    "end_date": "2026-12-01T19:12:41.003523+00:00",
+    "elapsed_seconds": 20.384073
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2018-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:12:46.288887+00:00",
+    "end_date": "2026-12-01T19:13:26.072416+00:00",
+    "elapsed_seconds": 39.783529
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2018-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:13:32.050424+00:00",
+    "end_date": "2026-12-01T19:13:57.52101+00:00",
+    "elapsed_seconds": 25.470586
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2019-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:14:04.267465+00:00",
+    "end_date": "2026-12-01T19:14:46.429896+00:00",
+    "elapsed_seconds": 42.162431
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2019-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:14:52.482137+00:00",
+    "end_date": "2026-12-01T19:15:20.349287+00:00",
+    "elapsed_seconds": 27.86715
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2020-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:15:25.160625+00:00",
+    "end_date": "2026-12-01T19:16:04.87693+00:00",
+    "elapsed_seconds": 39.716305
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2020-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:16:09.886581+00:00",
+    "end_date": "2026-12-01T19:16:38.937558+00:00",
+    "elapsed_seconds": 29.050977
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2021-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:16:45.176547+00:00",
+    "end_date": "2026-12-01T19:17:30.094567+00:00",
+    "elapsed_seconds": 44.91802
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2021-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:17:35.456173+00:00",
+    "end_date": "2026-12-01T19:18:09.173629+00:00",
+    "elapsed_seconds": 33.717456
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2022-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:18:13.608546+00:00",
+    "end_date": "2026-12-01T19:19:02.82926+00:00",
+    "elapsed_seconds": 49.220714
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2022-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:19:08.318155+00:00",
+    "end_date": "2026-12-01T19:19:46.164194+00:00",
+    "elapsed_seconds": 37.846039
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2023-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:19:53.147572+00:00",
+    "end_date": "2026-12-01T19:20:46.50347+00:00",
+    "elapsed_seconds": 53.355898
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2023-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:20:52.307771+00:00",
+    "end_date": "2026-12-01T19:21:31.746135+00:00",
+    "elapsed_seconds": 39.438364
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2024-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:21:36.779085+00:00",
+    "end_date": "2026-12-01T19:22:39.056857+00:00",
+    "elapsed_seconds": 62.277772
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2024-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:22:46.132166+00:00",
+    "end_date": "2026-12-01T19:23:32.420718+00:00",
+    "elapsed_seconds": 46.288552
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2025-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:23:37.423645+00:00",
+    "end_date": "2026-12-01T19:24:51.815348+00:00",
+    "elapsed_seconds": 74.391703
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2025-v1",
+    "state": "success",
+    "start_date": "2026-12-01T19:24:57.130314+00:00",
+    "end_date": "2026-12-01T19:25:53.220038+00:00",
+    "elapsed_seconds": 56.089724
+  },
+  {
+    "dag_id": "observatorio_enterprise",
+    "run_id": "mb19-financial-2025-regression",
+    "state": "success",
+    "start_date": "2026-12-01T19:25:33.101802+00:00",
+    "end_date": "2026-12-01T19:28:36.126647+00:00",
+    "elapsed_seconds": 183.024845
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2017-replay",
+    "state": "success",
+    "start_date": "2026-12-01T19:29:41.520619+00:00",
+    "end_date": "2026-12-01T19:29:54.821327+00:00",
+    "elapsed_seconds": 13.300708
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2017-final-guards",
+    "state": "success",
+    "start_date": "2026-12-01T19:34:45.387899+00:00",
+    "end_date": "2026-12-01T19:35:21.086672+00:00",
+    "elapsed_seconds": 35.698773
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-ranking-2017-final-guards",
+    "state": "success",
+    "start_date": "2026-12-01T19:35:27.256484+00:00",
+    "end_date": "2026-12-01T19:35:55.204746+00:00",
+    "elapsed_seconds": 27.948262
+  },
+  {
+    "dag_id": "observatorio_historical",
+    "run_id": "mb19-bi-2017-replay-final",
+    "state": "success",
+    "start_date": "2026-12-01T19:42:30.089991+00:00",
+    "end_date": "2026-12-01T19:42:44.091681+00:00",
+    "elapsed_seconds": 14.00169
+  }
+]
