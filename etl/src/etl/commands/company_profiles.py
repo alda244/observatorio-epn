@@ -74,7 +74,14 @@ def historico_seleccionar_piloto_perfiles(
 
 def historico_descubrir_dominios_perfiles(
     universo: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
-    fuentes: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    fuentes: Annotated[
+        list[Path],
+        typer.Option(
+            exists=True,
+            dir_okay=False,
+            help="CSV de fuentes. Repetible: la última prevalece sobre las anteriores",
+        ),
+    ],
     destino: Annotated[Path, typer.Option()] = config.DATOS
     / "seleccion/perfiles_corporativos/universo_con_dominios.csv",
 ) -> None:
@@ -91,8 +98,10 @@ def historico_descubrir_dominios_perfiles(
 
     with universo.open(encoding="utf-8") as f:
         companies = list(csv.DictReader(f))
-    with fuentes.open(encoding="utf-8") as f:
-        references = list(csv.DictReader(f))
+    references = []
+    for source_file in fuentes:
+        with source_file.open(encoding="utf-8") as f:
+            references.extend(csv.DictReader(f))
     identities = {(c["expediente"], c["ruc_referencia"]) for c in companies}
     references = [r for r in references if (r["expediente"], r["ruc_referencia"]) in identities]
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
@@ -245,6 +254,49 @@ def historico_descubrir_dominios_perfiles(
                 "estado_descubrimiento": by_status,
                 "destino": str(destino),
                 "nota": "revise manualmente solo ambiguo en dominio_verificado",
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+
+
+def historico_descubrir_sitios_sercop(
+    universo: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    semilla: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    destino: Annotated[Path, typer.Option()] = config.DATOS
+    / "seleccion/perfiles_corporativos/sitios_sercop.csv",
+    limite_solicitudes: Annotated[int, typer.Option(min=0, max=5000)] = 300,
+) -> None:
+    """Reúne sitios que los proveedores declaran en SERCOP, con caché y reanudación."""
+    from etl.fuentes.sercop_websites import SOURCE_FIELDS, harvest, source_rows, supplier_processes
+
+    with universo.open(encoding="utf-8") as f:
+        companies = list(csv.DictReader(f))
+    with semilla.open(encoding="utf-8") as f:
+        seed = list(csv.DictReader(f))
+    packages = sorted((config.CRUDO / "sercop").glob("releases_????.zip"))
+    if not packages:
+        raise typer.BadParameter("No hay paquetes OCDS de SERCOP en crudo/sercop")
+    processes = supplier_processes(packages, {c["ruc_referencia"] for c in companies})
+    cache = destino.with_suffix(".cache.jsonl")
+    summary = harvest(processes, cache, max_requests=limite_solicitudes)
+    rows = source_rows(companies, cache, seed)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    temp = destino.with_suffix(".tmp")
+    with temp.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=SOURCE_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    temp.replace(destino)
+    typer.echo(
+        json.dumps(
+            {
+                "status": "sitios_sercop_reunidos",
+                "empresas_con_proceso": len(processes),
+                "fuentes_nuevas": len(rows),
+                "destino": str(destino),
+                **summary,
             },
             ensure_ascii=False,
             indent=2,
@@ -527,6 +579,7 @@ def register(app: typer.Typer) -> None:
     app.command("seleccionar-perfiles")(historico_seleccionar_piloto_perfiles)
     app.command("seleccionar-piloto-perfiles")(historico_seleccionar_piloto_perfiles)
     app.command("descubrir-dominios-perfiles")(historico_descubrir_dominios_perfiles)
+    app.command("descubrir-sitios-sercop")(historico_descubrir_sitios_sercop)
     app.command("capturar-perfiles")(historico_capturar_perfiles)
     app.command("extraer-perfiles")(historico_extraer_perfiles)
     app.command("cargar-perfiles")(historico_cargar_perfiles)

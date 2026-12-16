@@ -52,12 +52,33 @@ def company_profiles():
             timeout=300,
         )
 
+    @task(pool="etl_io", execution_timeout=timedelta(hours=1))
+    def collect_declared_sites(_select):
+        return run_etl(
+            [
+                "historico",
+                "descubrir-sitios-sercop",
+                "--universo",
+                f"{BASE}/universo.csv",
+                "--semilla",
+                "/workspace/etl/seed/dominios.csv",
+                "--destino",
+                f"{BASE}/sitios_sercop.csv",
+                "--limite-solicitudes",
+                "120",
+            ],
+            timeout=3600,
+            parse_json=True,
+        )
+
     @task(pool="etl_io", execution_timeout=timedelta(minutes=30))
-    def discover_domains(_select):
+    def discover_domains(_collect):
         return run_etl(
             [
                 "historico",
                 "descubrir-dominios-perfiles",
+                "--fuentes",
+                f"{BASE}/sitios_sercop.csv",
                 "--fuentes",
                 "/workspace/etl/seed/dominios.csv",
                 "--universo",
@@ -107,7 +128,7 @@ def company_profiles():
         )
 
     approval = authorize_pilot()
-    load(extract(capture(discover_domains(select_universe(approval)))))
+    load(extract(capture(discover_domains(collect_declared_sites(select_universe(approval))))))
 
 
 company_profiles()

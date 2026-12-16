@@ -50,6 +50,7 @@ EXPECTED = {
     "observatorio_company_profiles": {
         "authorize_pilot",
         "select_universe",
+        "collect_declared_sites",
         "discover_domains",
         "capture",
         "extract",
@@ -125,6 +126,7 @@ def main() -> None:
             chain = [
                 "authorize_pilot",
                 "select_universe",
+                "collect_declared_sites",
                 "discover_domains",
                 "capture",
                 "extract",
