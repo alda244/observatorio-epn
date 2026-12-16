@@ -2640,15 +2640,19 @@ La ampliación solicitada sustituye el piloto. La unidad de análisis es el expe
 
 ### Descubrimiento y validación
 
-El DAG recorrió 57 lotes de hasta 250 empresas con tres dominios concurrentes, intervalo mínimo de tres segundos, cuatro páginas de contenido por dominio, control de robots, redirecciones y reutilización por hash. El catálogo de [Turismo](https://www.datosabiertos.gob.ec/dataset/catastro-turistico-total) de febrero de 2025, CC Attribution, aportó 763 establecimientos de 72 sociedades, 27 con dirección web. Se comprobaron nombres comerciales SRI que ya contienen hosts y fuentes documentadas por expediente y RUC. Se usó búsqueda web puntual para corroboración. No se ejecutaron 14.080 búsquedas externas. Falta un mecanismo autorizado de búsqueda masiva y ampliar la revisión de condiciones de acceso para los candidatos. SCVS no incluye una columna de sitio web en los dos insumos leídos.
+El DAG recorrió 57 lotes de hasta 250 empresas con tres dominios concurrentes, intervalo mínimo de tres segundos, cuatro páginas de contenido por dominio, control de robots, redirecciones y reutilización por hash. El catálogo de [Turismo](https://www.datosabiertos.gob.ec/dataset/catastro-turistico-total) de febrero de 2025, CC Attribution, aportó 763 establecimientos de 72 sociedades, 27 con dirección web. Se comprobaron nombres comerciales SRI que ya contienen hosts y fuentes documentadas por expediente y RUC. Se usó búsqueda web puntual para corroboración. No se ejecutaron 14.080 búsquedas externas. SCVS no incluye una columna de sitio web en los dos insumos leídos.
+
+**Sitios declarados por proveedores en SERCOP.** Los registros OCDS por proceso (`/PLATAFORMA/api/record?ocid=`, CC BY 3.0 Ecuador) traen `contactPoint.url` por parte, identificada por RUC. El paquete tabular anual no incluye ese campo (`suppliers_*.csv` solo tiene identificador y nombre), por lo que hay que consultar el registro de cada proceso. `etl historico descubrir-sitios-sercop` toma hasta dos procesos recientes por RUC de la cohorte con adjudicaciones (2.396 empresas), consulta con intervalo de 3 s, respeta `Retry-After` ante 429 y registra cada resultado en un caché JSONL reanudable. El origen declara `X-RateLimit-Limit: 60` y en la práctica entregó cerca de un registro por minuto, de modo que cubrir las 2.396 empresas requiere decenas de horas. Se corre por tramos con `--limite-solicitudes`. El resultado es un CSV con el esquema de `dominios.csv` y `tipo_fuente=contratacion_publica`. La identidad se decide después por contenido de la página (RUC, razón social o nombre comercial SRI). Una URL declarada no se considera verificada por sí sola. El DAG de perfiles incorpora la tarea `collect_declared_sites` (120 solicitudes por corrida). Esa tarea y el DAG modificado no se han ejecutado en Airflow. El flujo se corrió con el CLI del host.
+
+Con 29 procesos consultados de 22 RUC, 12 empresas (55 %) declaraban sitio. De esas 12, cinco quedaron verificadas por nombre comercial SRI en la portada, cuatro ambiguas por coincidencia parcial de tokens, una sin coincidencia, una bloqueada por robots y una con error HTTP 301. Las 5 verificadas tienen perfil parcial cargado. Se capturaron y cargaron 22 perfiles en total. En ninguno la portada contiene el RUC, y la precisión de identidad sigue sin muestra independiente. Quedan 2.377 empresas con proceso SERCOP sin consultar. Las 11.684 sin adjudicaciones SERCOP no tienen aún mecanismo masivo autorizado. SRI prestadores de servicios digitales y el registro de operadores de Agrocalidad se descartaron por ahora, ya que los recursos descargados son XLS binarios y su alcance con la cohorte no se midió.
 
 | Estado | Empresas | Evidencia |
 |---|---:|---|
-| Verificado | 17 | Todas con perfil parcial consultado por HTTP |
-| Ambiguo | 12 | Conflictos o múltiples dominios |
-| Pendiente de revisión | 93 | Identidad, acceso histórico, errores o direcciones declaradas |
-| Restringido | 8 | Cuatro por robots y cuatro por condiciones pendientes o restrictivas |
-| No encontrado | 13.950 | Sin candidato en las fuentes procesadas. No demuestra inexistencia de un sitio |
+| Verificado | 22 | Todas con perfil parcial consultado por HTTP. Cinco provienen de sitios declarados en SERCOP |
+| Ambiguo | 16 | Conflictos, múltiples dominios o coincidencia parcial de tokens |
+| Pendiente de revisión | 94 | Identidad, acceso histórico, errores o direcciones declaradas |
+| Restringido | 9 | Cinco por robots y cuatro por condiciones pendientes o restrictivas |
+| No encontrado | 13.939 | Sin candidato en las fuentes procesadas. No demuestra inexistencia de un sitio |
 
 Hubo 22 respuestas de contenido HTTP 200 y una solicitud sin respuesta útil. Se extrajeron 17 nombres, 9 enlaces de logo, 10 descripciones, una misión, una visión, tres campos de productos, tres de servicios y una ubicación. Los 13 pares RUC-dominio con [contraste previo](implementacion/MB-21/VALIDACION_INDEPENDIENTE_DOMINIOS_20261215.md) coincidieron 13/13 al normalizar www. Esta referencia interviene en la selección y no permite estimar la precisión general. Dos asociaciones adicionales están en Turismo y otras dos tienen razón social coincidente. La precisión del resto de campos sigue sin una muestra etiquetada independiente. No se descargaron logos binarios.
 
@@ -2664,9 +2668,11 @@ Bajo `ETL_DATOS_DIR/seleccion/perfiles_corporativos/` quedan el universo, el CSV
 | seps | [Organizaciones EPS 2026](https://estadisticas.seps.gob.ec/?sdm_process_download=1&download_id=3290), ZIP TSV de 14 campos. 205.701 pares corte-RUC hasta octubre, cero duplicados y cero coincidencias con la cohorte. 111 agregados por corte, estado y sector | Población EPS distinta. Licencia de redistribución sin verificar |
 | bancos | [Catastro público](https://www.superbancos.gob.ec/bancos/catastro-publico/) consultado el 16-12-2026. Conteo de entidades autorizadas por sección, 23 privadas nacionales, una extranjera y cuatro públicas | Sin enlace por RUC ni serie financiera a partir de esta página. Licencia de redistribución sin verificar |
 
-**ENESEM 2024.** Se incorporaron los microdatos anonimizados del Tomo I, las tabulaciones oficiales y el diseño muestral del INEC. El ETL procesó 4.630 observaciones con ponderador y produjo 144 celdas agregadas para 18 actividades y ocho indicadores. La reconstrucción de los totales publicados difiere menos de una milésima por redondeo. El microdato no incluye RUC, por lo que solo se expone como contexto sectorial y nunca se atribuye a empresas individuales. El CLI terminó correctamente y el endpoint privado devolvió los agregados por actividad. La rama condicional del DAG INEC ya está implementada, con ejecución real de esa rama aún pendiente.
+**Condiciones de uso verificadas el 16-12-2026.** Ni las páginas de SEPS y de Superintendencia de Bancos ni el catálogo nacional declaran licencia para estos datos, y ninguna de las dos entidades figura como organización en datosabiertos.gob.ec. SEPS y bancos quedan como contexto privado sin redistribución. No se infirió licencia. Para ARCOTEL sigue pendiente un archivo corregido de los 19 períodos ambiguos.
 
-**SENAE.** El catálogo oficial identifica un paquete de importaciones 2025 con licencia de atribución. La descarga CSV de 454.712.247 bytes no terminó dentro del límite de red. Se conserva un parcial de aproximadamente 60 MB para reanudación. No se procesó ni se vinculó información empresarial; revisar esquema e identificadores tras completar la descarga antes de decidir si aporta contexto o cruce verificable.
+**ENESEM 2024.** Se incorporaron los microdatos anonimizados del Tomo I, las tabulaciones oficiales y el diseño muestral del INEC. El ETL procesó 4.630 observaciones con ponderador y produjo 144 celdas agregadas para 18 actividades y ocho indicadores. La reconstrucción de los totales publicados difiere menos de una milésima por redondeo. El microdato no incluye RUC, por lo que solo se expone como contexto sectorial y nunca se atribuye a empresas individuales. El CLI terminó correctamente y el endpoint privado devolvió los agregados por actividad. La rama condicional del DAG INEC se ejecutó dos veces con éxito (`manual__20261216_enesem` y `manual__20261216_enesem_reanudacion`). La tarea `tabulations` devolvió 4.630 observaciones, 18 grupos y 144 celdas. La segunda corrida reutilizó REEM y reescribió `plata/historico/inec/enesem/2024.json` con el mismo SHA-256 `b70be12c1935b2f20682956bd0dcf298edffb4318a478c41f02cf7211887111e`. La rama escribe el archivo de forma atómica y no conserva un caché propio. La idempotencia es por salida determinista, no por omisión del cálculo. `GET /v1/privado/gold/contexto?anio=2024&actividad=C` devolvió 200 con Bearer y 401 anónimo, con la actividad C y diferencias absolutas del orden de 1e-7 frente a la tabla oficial.
+
+**SENAE.** El catálogo oficial identifica el conjunto de declaraciones de importación (régimen general) con licencia CC BY. El parcial de unos 62 MB conserva el encabezado. Las 30 columnas son tipo de importación, estado, fecha, distrito, régimen, subpartida y códigos, país de origen, unidades, peso, FOB, flete, seguro, CIF, cantidades y tributos. El diccionario oficial (ODS) confirma que cada fila es un ítem de declaración. No hay RUC, razón social ni otro identificador del importador. Por tanto no existe vínculo verificable por empresa y no se integra como dato de ficha. Solo serviría como contexto de comercio exterior por subpartida, país y mes, con un cruce subpartida-CIIU que no se ha verificado en una fuente ecuatoriana. Por eso no se completó la descarga de los 454.712.247 bytes. Si se aprueba ese contexto, se reanuda el archivo con solicitudes de rango, SHA-256 y tamaño del catálogo.
 
 Los archivos de entrada locales son `internet.csv`, `arcotel.json` (package_show), `organizaciones2026`, `bancos.html` y `turismo.xlsx`. El directorio está en `crudo/scvs/directorio/directorio_20261216.xlsx`. La adquisición de estos cortes fue directa. El refresco automático de los portales queda pendiente.
 
@@ -2685,15 +2691,17 @@ Los identificadores de la tabla comparten el prefijo `manual__20261216_`. Se reg
 | DAG | Corrida | Resultado |
 |---|---|---|
 | observatorio_scvs_silver | completa | Éxito en financieros, rankings, atributos, validación y registros. Se corrigió la selección de ramas que antes omitía dos tareas. 1.398.926 filas financieras aceptadas en 14 años |
+| observatorio_inec_context | enesem, enesem_reanudacion | Éxito. La rama ENESEM corrió dos veces con la misma salida SHA-256. La reanudación reutilizó REEM por SHA-256 |
 | observatorio_inec_context | reintento, reuso | Éxito en REEM y tabulados. Se eliminó la dependencia del comando file y se reutilizaron los cuatro Parquet por SHA-256. 12.377.920 filas de empresas 2012–2024 y 1.241.279 en 2025. Un duplicado anterior a 2012 queda separado |
 | observatorio_bce_context | integral, reuso | Éxito de transformación en ambos casos |
 | observatorio_cohort_recovery | integral | Selección, extracción, auditoría, análisis y propuesta aislados por corrida |
+| observatorio_company_profiles | Tarea nueva sin ejecutar | `collect_declared_sites` pasó la verificación estática de grafos, pero no se ha lanzado una corrida del DAG modificado |
 | observatorio_company_profiles | directorio, fuentes, reuso | Éxito desde selección hasta carga. Se corrigió el tipo del parámetro de expediente del primer intento. Último ajuste de filtros repetido dos veces con el CLI del contenedor |
 | observatorio_gold_consumption | reintento, reuso | Consumo real de la versión activa y prueba de anonimato tras actualizar el control de tablas |
 | observatorio_gold_materialization | Sin ejecutar | Escribe en el destino canónico de Gold. Requiere autorización de regeneración y justificación del cambio de versión |
 | observatorio_gold_deployment | Sin ejecutar | Depende de materialización válida, espacio para carga, huella, generación y autorización de activación |
 
-Se verificaron los ocho grafos. Se restituyó el estado de pausa inicial. Había 21 GiB libres al inicio y unos 20 GiB al cierre. Se mantuvieron 33 tablas B, 60 tablas Airflow y el rol del asistente. No se modificó Gold. La última ejecución completa registrada terminó con 399 pruebas exitosas y 18 omitidas; queda una advertencia de deprecación Starlette. En la comprobación de cierre de esta iteración, la prueba unitaria ENESEM y Ruff check/formato pasaron. Una repetición de la suite completa se interrumpió tras alcanzar el 86%, sin resultado final. El chequeo global anterior detectó ocho errores en RAG, fuera del alcance de B.
+Se verificaron los ocho grafos. Se restituyó el estado de pausa inicial. Había 21 GiB libres al inicio y unos 20 GiB al cierre. Se mantuvieron 33 tablas B, 60 tablas Airflow y el rol del asistente. No se modificó Gold. La última ejecución completa registrada terminó con 399 pruebas exitosas y 18 omitidas; queda una advertencia de deprecación Starlette. La suite completa del 16-12-2026 terminó con 413 pruebas exitosas y 18 omitidas en unos 4 s, con 14 pruebas nuevas del descubrimiento SERCOP. La interrupción al 86 % descrita antes no se reprodujo. `ruff check` y `ruff format --check` pasan en `etl`, `api`, `infra` y `analytics`. `dbt parse` terminó bien. `dbt compile` y los tests singulares de Gold no se ejecutaron, porque `gold_dataset` exige el contrato de contenido del comando ETL y no se regeneró Gold. `etl historico verificar-consumo` pasó contra la API activa con 401 anónimo, 33 tablas en `public` y 60 en `airflow`. El chequeo global anterior detectó ocho errores en RAG, fuera del alcance de B.
 
 ### Seguimiento de las 50 historias
 
@@ -2720,29 +2728,29 @@ Se verificaron los ocho grafos. Se restituyó el estado de pausa inicial. Había
 | MB-19 | Identidad por expediente y RUC verificada para toda la cohorte. |
 | MB-20 | Integridad y lectura comprobadas. Nueva materialización y despliegue sin ejecutar. |
 | MB-21 | Ficha base en PostgreSQL y API para 14.080 empresas. |
-| MB-22 | Cruce por identidad y dominio ejecutado. Faltan fuentes de búsqueda masiva. |
+| MB-22 | Cruce por identidad y dominio ejecutado, con SERCOP como nueva fuente (12 sitios declarados de 22 RUC consultados). Quedan 2.377 RUC SERCOP por consultar a ~1 por minuto y 11.684 sin mecanismo masivo. |
 | MB-23 | Captura limitada con reanudación ejecutada. |
 | MB-24 | Extracción con evidencia y nulos ejecutada. Falta precisión por campo. |
 | MB-25 | Enlaces de logo disponibles. PDF y binarios pendientes de permisos y retención. |
 | MB-26 | Selección por cohorte 2025 ejecutada sin muestreo. |
 | MB-27 | Campos institucionales parciales. Falta ampliar cobertura de páginas interiores. |
 | MB-28 | Campaña por lotes ejecutada. Motivos y restricciones registrados. |
-| MB-29 | Persistencia y lectura de los 17 perfiles verificados comprobadas. |
+| MB-29 | Persistencia y lectura de los 22 perfiles verificados comprobadas, con 404 para dominios no verificados. |
 | MB-30 | Evaluación de IA opcional pendiente. |
-| MB-31 | Clasificación completa. Cobertura web limitada a 17 de 14.080. |
+| MB-31 | Clasificación completa. Cobertura web verificada de 22 de 14.080. |
 | MB-32 | REEM transformado y reutilizado. |
 | MB-33 | Contexto por actividad disponible en la API privada. |
 | MB-34 | Tabulados y establecimientos procesados. Conservar grano y edición. |
-| MB-35 | ENESEM 2024 agregado implementado y ejecutado por CLI. Pendiente ejecución real de su rama Airflow y ampliar ediciones viables. |
+| MB-35 | ENESEM 2024 ejecutado por CLI y por la rama Airflow, con salida idempotente. Pendiente ampliar ediciones viables. |
 | MB-36 | 144 estimaciones por actividad e indicador reproducen la tabla oficial con diferencia menor a 0,001. Microdatos anonimizados sin RUC, solo contexto sectorial. |
 | MB-37 | SRI nacional integrado. Dos ausencias explicadas en §29. |
 | MB-38 | BCE procesado y series consultadas. Sin imputación de ejercicios faltantes. |
 | MB-39 | SERCOP nacional disponible por empresa y año. |
 | MB-40 | ARCOTEL consultable. Solicitar corrección de las columnas ambiguas. |
-| MB-41 | SEPS integrado como contexto mensual, sin coincidencias por RUC. |
+| MB-41 | SEPS integrado como contexto mensual, sin coincidencias por RUC. Licencia de redistribución no declarada. |
 | MB-42 | Catastro SB consultado y procesado. Sin identificador empresarial en el listado. |
 | MB-43 | Conteos SB consultables. Estados financieros bancarios pendientes de recurso y condiciones. |
-| MB-44 | SENAE, SENADI y ACTI pendientes de evaluación específica. |
+| MB-44 | SENAE evaluado: sin identificador de importador, por lo que no hay vínculo por empresa. Contexto por subpartida pendiente de decisión. SENADI y ACTI pendientes. |
 | MB-45 | API 1.11.0 desplegada, autenticación y respuestas revisadas. |
 | MB-46 | Visualización financiera pública inicial en Chrome. Dashboard sectorial y catálogo pendientes. |
 | MB-47 | 150 consultas locales con tres lectores, mediana 36 ms, p95 204 ms y máximo 546 ms. Prueba acotada, sin garantía de capacidad sostenida. |
