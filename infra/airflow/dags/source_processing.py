@@ -45,7 +45,7 @@ def scvs_silver():
             return "validate_existing"
         if params["registry_only"]:
             return "integrate_official_registries"
-        return "financial_statements"
+        return ["financial_statements", "rankings", "attributes"]
 
     @task(task_id="validate_existing", pool="etl_heavy")
     def validate_existing(_selection):

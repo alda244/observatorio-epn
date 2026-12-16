@@ -14,8 +14,9 @@ metodologia REEM confirmo que no son el mismo espacio de identificadores.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import shutil
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -62,8 +63,8 @@ class ResourceResult:
 
 
 def _is_utf16(path: Path) -> bool:
-    salida = subprocess.run(["file", "-b", str(path)], capture_output=True, text=True, check=True)
-    return "UTF-16" in salida.stdout
+    with path.open("rb") as source:
+        return source.read(2) == b"\xff\xfe"
 
 
 def _ensure_utf8(path: Path) -> tuple[Path, bool]:
@@ -72,10 +73,13 @@ def _ensure_utf8(path: Path) -> tuple[Path, bool]:
         return path, False
     SCRATCH.mkdir(parents=True, exist_ok=True)
     destino = SCRATCH / (path.stem + "_utf8.csv")
-    with open(path, "rb") as origen, open(destino, "wb") as salida:
-        subprocess.run(
-            ["iconv", "-f", "UTF-16LE", "-t", "UTF-8"], stdin=origen, stdout=salida, check=True
-        )
+    if shutil.disk_usage(SCRATCH).free < path.stat().st_size * 2:
+        raise OSError("Espacio insuficiente para transcodificar REEM")
+    with (
+        path.open(encoding="utf-16", newline="") as source,
+        destino.open("w", encoding="utf8", newline="") as output,
+    ):
+        shutil.copyfileobj(source, output, 1024 * 1024)
     return destino, True
 
 
@@ -115,6 +119,17 @@ def _clean_lazy(lf: pl.LazyFrame, *, id_cols: tuple[str, ...]) -> pl.LazyFrame:
 
 
 def clean_resource(path: Path, periodo: str, *, id_cols: tuple[str, ...]) -> ResourceResult:
+    DESTINO.mkdir(parents=True, exist_ok=True)
+    destino = DESTINO / f"{periodo}.parquet"
+    checkpoint = destino.with_suffix(".json")
+    with path.open("rb") as source:
+        digest = hashlib.file_digest(source, "sha256").hexdigest()
+    if checkpoint.exists() and destino.exists():
+        previous = json.loads(checkpoint.read_text())
+        if previous.get("source") == digest and previous.get("version") == 1:
+            with destino.open("rb") as artifact:
+                if previous["output"] == hashlib.file_digest(artifact, "sha256").hexdigest():
+                    return ResourceResult(**previous["result"])
     real_path, es_temporal = _ensure_utf8(path)
     try:
         lf = _lazy_frame(real_path)
@@ -130,11 +145,11 @@ def clean_resource(path: Path, periodo: str, *, id_cols: tuple[str, ...]) -> Res
             .collect(engine="streaming")
             .item()
         )
-        nulos = {
-            c: lf.select(pl.col(c).null_count()).collect(engine="streaming").item()
-            for c in money_cols
-        }
-
+        nulos = (
+            lf.select(money_cols).null_count().collect(engine="streaming").row(0, named=True)
+            if money_cols
+            else {}
+        )
         rejected = lf.filter(pl.col("identidad_invalida"))
         rows_rejected = rejected.select(pl.len()).collect(engine="streaming").item()
         if rows_rejected:
@@ -142,11 +157,11 @@ def clean_resource(path: Path, periodo: str, *, id_cols: tuple[str, ...]) -> Res
                 DESTINO / f"{periodo}_rechazados.parquet", compression="zstd"
             )
         accepted = lf.filter(~pl.col("identidad_invalida")).drop("identidad_invalida")
-        destino = DESTINO / f"{periodo}.parquet"
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        accepted.sink_parquet(destino, compression="zstd", engine="streaming")
+        temporary = destino.with_suffix(".partial")
+        accepted.sink_parquet(temporary, compression="zstd", engine="streaming")
+        temporary.replace(destino)
 
-        return ResourceResult(
+        result = ResourceResult(
             periodo=periodo,
             rows_in=rows_in,
             rows_accepted=rows_in - rows_rejected,
@@ -154,6 +169,14 @@ def clean_resource(path: Path, periodo: str, *, id_cols: tuple[str, ...]) -> Res
             claves_duplicadas=duplicadas,
             nulos_dinero=nulos,
         )
+        with destino.open("rb") as artifact:
+            output_hash = hashlib.file_digest(artifact, "sha256").hexdigest()
+        temp = checkpoint.with_suffix(".tmp")
+        guardar_json(
+            temp, dict(source=digest, output=output_hash, version=1, result=result.__dict__)
+        )
+        temp.replace(checkpoint)
+        return result
     finally:
         if es_temporal:
             real_path.unlink(missing_ok=True)

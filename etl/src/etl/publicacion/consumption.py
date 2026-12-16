@@ -13,7 +13,13 @@ from etl.bd.status import local_connection_status
 
 def verify_consumption(engine, api_base, token, *, request=None):
     status = local_connection_status(engine)
-    expected = {"0028_company_profiles": 31, "0029_bce_pib": 32}.get(status.get("revision"), 30)
+    expected = {
+        "0028_company_profiles": 31,
+        "0029_bce_pib": 32,
+        "0030_source_records": 33,
+        "0031_registry_analytics_read": 33,
+        "0032_company_directory": 33,
+    }.get(status.get("revision"), 30)
     if status.get("schema_tables") != {"public": expected, "airflow": 60}:
         raise ValueError(
             f"Expected {expected} business tables in public and 60 Airflow tables in airflow"
