@@ -1,5 +1,7 @@
 import time
 import urllib.error
+import urllib.request
+from email.message import Message
 from types import SimpleNamespace
 
 from etl.fuentes import company_profiles as capture
@@ -65,6 +67,58 @@ def test_classify_domain_evidence_never_fabricates_from_empty_page():
         "no_encontrado",
         "sin_contenido",
     )
+
+
+def test_redirect_handler_only_allows_same_host_https_redirects():
+    handler = capture.SafeRedirect("empresa.ec")
+    request = urllib.request.Request("https://empresa.ec/")
+    assert handler.redirect_request(
+        request, None, 301, "Moved", Message(), "https://empresa.ec/home"
+    )
+    assert handler.redirect_request(
+        request, None, 301, "Moved", Message(), "https://www.empresa.ec/home"
+    )
+    assert (
+        handler.redirect_request(request, None, 301, "Moved", Message(), "http://empresa.ec/")
+        is None
+    )
+    assert (
+        handler.redirect_request(request, None, 301, "Moved", Message(), "https://otro.ec/") is None
+    )
+    assert (
+        handler.redirect_request(request, None, 301, "Moved", Message(), "https://empresa.ec:8443/")
+        is None
+    )
+
+
+def test_fetch_retries_temporary_errors(monkeypatch):
+    calls = []
+    error = urllib.error.HTTPError("https://empresa.ec/", 503, "temporal", Message(), None)
+
+    class Response:
+        status = 200
+        headers = {"Content-Type": "text/html"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, size):
+            return b"ok"
+
+    class Opener:
+        def open(self, request, timeout):
+            calls.append(request.full_url)
+            if len(calls) == 1:
+                raise error
+            return Response()
+
+    monkeypatch.setattr(capture.urllib.request, "build_opener", lambda *handlers: Opener())
+    monkeypatch.setattr(capture.time, "sleep", lambda delay: None)
+    assert capture.fetch("https://empresa.ec/") == (200, b"ok", "text/html")
+    assert len(calls) == 2
 
 
 def test_discover_and_validate_domain_stops_at_first_verified_candidate(monkeypatch):
@@ -309,6 +363,15 @@ def test_extract_fields_never_fabricates_missing_sections():
     assert fields.nombre_comercial.source == "meta"
     assert fields.mision.value is None
     assert fields.descripcion.value is None
+
+
+def test_extract_fields_reads_social_logo_and_multiline_sections():
+    html = """<html><head><meta property='og:image' content='/marca.png'></head><body>
+    <h2>Misión</h2><p>Producimos alimentos con calidad para el Ecuador entero.</p>
+    <p>Trabajamos de forma responsable y sostenible cada día.</p></body></html>""".encode()
+    fields = extract.extract_fields(html, page_url="https://empresa.ec/nosotros")
+    assert fields.logo.value == "https://empresa.ec/marca.png"
+    assert "responsable" in fields.mision.value
 
 
 def test_consolidate_profile_merges_pages_and_reports_verification_status(tmp_path):

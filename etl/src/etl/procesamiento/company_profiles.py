@@ -18,16 +18,17 @@ from collections import Counter
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urljoin
 
 from etl.common import sha256_bytes
 
 _ORGANIZATION_TYPES = {"organization", "corporation", "localbusiness"}
 _SKIP_TEXT_TAGS = {"script", "style", "noscript", "template"}
 _SECTION_LABELS = {
-    "mision": r"misi[oó]n",
-    "vision": r"visi[oó]n",
-    "productos": r"productos",
-    "servicios": r"servicios",
+    "mision": r"misi[oó]n|prop[oó]sito(?:s)?",
+    "vision": r"visi[oó]n|hacia d[oó]nde vamos",
+    "productos": r"productos|soluciones",
+    "servicios": r"servicios|lo que hacemos",
 }
 
 
@@ -149,15 +150,28 @@ def _address_text(address: object) -> str | None:
 
 
 def _section_after_label(text: str, pattern: str) -> str | None:
-    match = re.search(
-        rf"^[ \t]*(?:{pattern})[ \t]*[:\-]?[ \t]*\n+[ \t]*([^\n]{{20,500}})$",
-        text,
-        flags=re.IGNORECASE | re.MULTILINE,
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    heading = re.compile(rf"^(?:{pattern})\s*[:\-]?\s*$", re.IGNORECASE)
+    any_heading = re.compile(
+        r"^(?:misi[oó]n|visi[oó]n|productos|servicios|nosotros|contacto|historia)\s*[:\-]?\s*$",
+        re.IGNORECASE,
     )
-    if not match:
-        return None
-    candidate = " ".join(match.group(1).split())
-    return candidate if len(candidate.split()) >= 4 else None
+    for index, line in enumerate(lines):
+        if heading.fullmatch(line):
+            section = []
+            for following in lines[index + 1 :]:
+                if any_heading.fullmatch(following):
+                    break
+                section.append(following)
+            candidate = " ".join(" ".join(section).split())[:500].strip()
+            if len(candidate.split()) >= 4:
+                return candidate
+        inline = re.match(rf"^(?:{pattern})\s*[:\-]\s*(.+)$", line, re.IGNORECASE)
+        if inline:
+            candidate = inline.group(1).strip()[:500]
+            if len(candidate.split()) >= 4:
+                return candidate
+    return None
 
 
 def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
@@ -193,6 +207,8 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
         set_field("sitio_web", organization.get("url"), "json_ld")
         set_field("ubicacion", _address_text(organization.get("address")), "json_ld")
 
+    if parser.meta.get("og:image"):
+        set_field("logo", urljoin(page_url, parser.meta["og:image"]), "meta")
     set_field("nombre_comercial", parser.meta.get("og:site_name"), "meta")
     set_field("nombre_comercial", parser.meta.get("og:title"), "meta")
     set_field("nombre_comercial", parser.title, "meta")

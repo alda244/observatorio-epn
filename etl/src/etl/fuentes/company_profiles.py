@@ -11,6 +11,7 @@ from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from html import unescape
 from pathlib import Path
 from urllib.parse import urlparse
@@ -102,9 +103,20 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args):
-        return None
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    """Follow HTTPS redirects only to the documented host or its exact `www` alias."""
+
+    def __init__(self, host: str) -> None:
+        super().__init__()
+        self.host = host.lower()
+
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        target = urlparse(new_url)
+        target_host = (target.hostname or "").lower()
+        same_site = target_host.removeprefix("www.") == self.host.removeprefix("www.")
+        if target.scheme != "https" or not same_site or target.port not in (None, 443):
+            return None
+        return super().redirect_request(request, response, code, message, headers, new_url)
 
 
 def valid_domain(domain: str) -> bool:
@@ -112,15 +124,43 @@ def valid_domain(domain: str) -> bool:
 
 
 def fetch(url: str) -> tuple[int, bytes, str]:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    opener = urllib.request.build_opener(NoRedirect())
-    with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-        body = response.read(4_000_001)
-        if len(body) > 4_000_000:
-            raise OSError("Respuesta superior a 4 MB")
-        content_type = response.headers.get("Content-Type", "")
-        status = response.status
-    return status, body, content_type
+    host = urlparse(url).hostname
+    if not host:
+        raise ValueError("URL sin host")
+    opener = urllib.request.build_opener(SafeRedirect(host))
+    for attempt in range(3):
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+                body = response.read(4_000_001)
+                if len(body) > 4_000_000:
+                    raise OSError("Respuesta superior a 4 MB")
+                return response.status, body, response.headers.get("Content-Type", "")
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+            retry_after = error.headers.get("Retry-After")
+            try:
+                delay = min(30.0, max(1.0, float(retry_after))) if retry_after else 2**attempt
+            except ValueError:
+                try:
+                    delay = min(
+                        30.0,
+                        max(
+                            1.0,
+                            (
+                                parsedate_to_datetime(retry_after) - datetime.now(UTC)
+                            ).total_seconds(),
+                        ),
+                    )
+                except (TypeError, ValueError):
+                    delay = 2**attempt
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 2:
+                raise
+            delay = 2**attempt
+        time.sleep(delay)
+    raise OSError("Reintentos agotados")
 
 
 def read_robots(domain: str) -> urllib.robotparser.RobotFileParser:

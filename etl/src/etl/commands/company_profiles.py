@@ -26,7 +26,7 @@ CAMPOS_DESCUBRIMIENTO = [
 
 def historico_seleccionar_piloto_perfiles(
     destino: Annotated[Path, typer.Option()] = config.DATOS
-    / "seleccion/perfiles/universo_piloto.csv",
+    / "seleccion/perfiles_corporativos/universo_piloto.csv",
     anio: Annotated[int, typer.Option()] = 2025,
     por_categoria: Annotated[int, typer.Option()] = 10,
 ) -> None:
@@ -64,7 +64,7 @@ def historico_descubrir_dominios_perfiles(
     universo: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
     fuentes: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
     destino: Annotated[Path, typer.Option()] = config.DATOS
-    / "seleccion/perfiles/universo_con_dominios.csv",
+    / "seleccion/perfiles_corporativos/universo_con_dominios.csv",
 ) -> None:
     """Descubre y clasifica dominios desde razón social/RUC; nunca un motor de búsqueda."""
     from etl.fuentes.company_profiles import discover_pilot_domains, domain_sources
@@ -353,13 +353,13 @@ def historico_cargar_perfiles(
 
 def historico_evaluar_perfiles(
     dominios: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = config.DATOS
-    / "seleccion/perfiles/universo_con_dominios.csv",
+    / "seleccion/perfiles_corporativos/universo_con_dominios.csv",
     manifiesto: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = config.DATOS
-    / "seleccion/perfiles/capturas/manifiesto.json",
+    / "seleccion/perfiles_corporativos/capturas/manifiesto.json",
     perfiles: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = config.DATOS
-    / "seleccion/perfiles/perfiles.json",
+    / "seleccion/perfiles_corporativos/perfiles.json",
     destino: Annotated[Path, typer.Option()] = config.DATOS
-    / "seleccion/perfiles/evaluacion_calidad.json",
+    / "seleccion/perfiles_corporativos/evaluacion_calidad.json",
 ) -> None:
     """Mide cobertura, evidencia de identidad, rechazos y campos sin inferir precisión."""
     from etl.procesamiento.company_profiles import evaluate_quality
