@@ -267,9 +267,19 @@ def historico_descubrir_sitios_sercop(
     destino: Annotated[Path, typer.Option()] = config.DATOS
     / "seleccion/perfiles_corporativos/sitios_sercop.csv",
     limite_solicitudes: Annotated[int, typer.Option(min=0, max=5000)] = 300,
+    paquetes_json: Annotated[
+        bool, typer.Option(help="Leer primero los paquetes JSON anuales de crudo/sercop/json")
+    ] = True,
 ) -> None:
     """Reúne sitios que los proveedores declaran en SERCOP, con caché y reanudación."""
-    from etl.fuentes.sercop_websites import SOURCE_FIELDS, harvest, source_rows, supplier_processes
+    from etl.fuentes.sercop_websites import (
+        SOURCE_FIELDS,
+        bulk_declared_urls,
+        harvest,
+        record_bulk,
+        source_rows,
+        supplier_processes,
+    )
 
     with universo.open(encoding="utf-8") as f:
         companies = list(csv.DictReader(f))
@@ -280,6 +290,15 @@ def historico_descubrir_sitios_sercop(
         raise typer.BadParameter("No hay paquetes OCDS de SERCOP en crudo/sercop")
     processes = supplier_processes(packages, {c["ruc_referencia"] for c in companies})
     cache = destino.with_suffix(".cache.jsonl")
+    bulk = {}
+    json_packages = sorted((config.CRUDO / "sercop/json").glob("releases_????.zip"))
+    if paquetes_json and json_packages:
+        found = bulk_declared_urls(json_packages, {c["ruc_referencia"] for c in companies})
+        bulk = {
+            "paquetes_json": [p.name for p in json_packages],
+            "empresas_con_url_masiva": len(found),
+            "filas_nuevas_cache": record_bulk(found, cache),
+        }
     summary = harvest(processes, cache, max_requests=limite_solicitudes)
     rows = source_rows(companies, cache, seed)
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -295,6 +314,7 @@ def historico_descubrir_sitios_sercop(
                 "status": "sitios_sercop_reunidos",
                 "empresas_con_proceso": len(processes),
                 "fuentes_nuevas": len(rows),
+                **bulk,
                 "destino": str(destino),
                 **summary,
             },

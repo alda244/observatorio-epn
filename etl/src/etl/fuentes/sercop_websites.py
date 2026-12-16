@@ -130,6 +130,82 @@ def fetch_record(ocid: str, *, sleep=time.sleep) -> dict:
     raise RateLimited(ocid)
 
 
+BULK_KEY = "paquete_json"
+DOWNLOAD_API = "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/download?type=json&year="
+
+
+def _json_objects(stream):
+    """Objetos JSON de una lista publicada por líneas. Tolera varios objetos por línea."""
+    decoder = json.JSONDecoder()
+    for line in stream:
+        text = line.decode("utf-8").strip().lstrip("[,").rstrip("],")
+        position = 0
+        while position < len(text):
+            if text[position] in ", \t":
+                position += 1
+                continue
+            obj, position = decoder.raw_decode(text, position)
+            yield obj
+
+
+def bulk_declared_urls(packages: Iterable[Path], rucs: set[str]) -> dict[str, dict[int, dict]]:
+    """URLs declaradas por RUC desde los paquetes JSON anuales: {ruc: {año: {host: conteo}}}.
+
+    Cada paquete es una lista JSON con un objeto de entrega por línea, que se lee en flujo."""
+    found: dict[str, dict[int, dict]] = {}
+    for package in sorted(packages):
+        year = int(package.stem.removeprefix("releases_"))
+        with ZipFile(package) as archive, archive.open(f"releases_{year}.json") as stream:
+            for package_ in _json_objects(stream):
+                for release in package_.get("releases", []):
+                    for party in release.get("parties", []):
+                        match = _RUC_ID.fullmatch(party.get("identifier", {}).get("id", ""))
+                        if not match or match[1] not in rucs:
+                            continue
+                        host = normalize_declared_url((party.get("contactPoint") or {}).get("url"))
+                        if host:
+                            hosts = found.setdefault(match[1], {}).setdefault(year, {})
+                            hosts[host] = hosts.get(host, 0) + 1
+    return found
+
+
+def dominant_hosts(by_year: dict[int, dict]) -> tuple[list[str], int]:
+    """Host declarado con mayor frecuencia. Si otro lo iguala o supera la mitad, se conservan ambos
+    para que el descubrimiento los marque ambiguos en lugar de elegir uno."""
+    counts: dict[str, int] = {}
+    for hosts in by_year.values():
+        for host, count in hosts.items():
+            key = host.removeprefix("www.")
+            counts[key] = counts.get(key, 0) + count
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    top = ranked[0][1]
+    return [h for h, c in ranked if c * 2 > top], sum(counts.values())
+
+
+def record_bulk(found: dict[str, dict[int, dict]], cache_path: Path) -> int:
+    """Escribe en el caché una fila `con_url` por RUC, con el año más reciente como origen."""
+    cache = load_cache(cache_path)
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    added = 0
+    with cache_path.open("a", encoding="utf-8") as sink:
+        for ruc, by_year in sorted(found.items()):
+            hosts, declarations = dominant_hosts(by_year)
+            row = {
+                "ruc": ruc,
+                "ocid": BULK_KEY,
+                "estado": "con_url",
+                "urls": hosts,
+                "declaraciones": declarations,
+                "anio": max(by_year),
+            }
+            known = cache.get((ruc, BULK_KEY), {})
+            if {k: known.get(k) for k in row} != row:
+                row["fecha"] = datetime.now(UTC).isoformat(timespec="seconds")
+                sink.write(json.dumps(row, ensure_ascii=False) + "\n")
+                added += 1
+    return added
+
+
 def load_cache(path: Path) -> dict[tuple[str, str], dict]:
     cache: dict[tuple[str, str], dict] = {}
     if path.is_file():
@@ -151,11 +227,14 @@ def harvest(
     """Consulta procesos pendientes hasta `max_requests`. Detiene la búsqueda de un RUC al
     encontrar URL. Los errores no se cachean para poder reintentarlos."""
     cache = load_cache(cache_path)
+    resolved = {ruc for (ruc, _), row in cache.items() if row["estado"] == "con_url"}
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     requests = errors = 0
     stopped = None
     with cache_path.open("a", encoding="utf-8") as sink:
         for ruc, ocids in processes.items():
+            if ruc in resolved:
+                continue
             for ocid in ocids:
                 known = cache.get((ruc, ocid))
                 if known and known["estado"] == "con_url":
@@ -194,7 +273,8 @@ def harvest(
     pending = sum(
         1
         for ruc, ocids in processes.items()
-        if not any(cache.get((ruc, o), {}).get("estado") == "con_url" for o in ocids)
+        if ruc not in resolved
+        and not any(cache.get((ruc, o), {}).get("estado") == "con_url" for o in ocids)
         and any((ruc, o) not in cache for o in ocids)
     )
     return {
@@ -230,7 +310,11 @@ def source_rows(
                 {
                     "expediente": company["expediente"],
                     "ruc_referencia": ruc,
-                    "fuente": RECORD_API + quote(ocid),
+                    "fuente": (
+                        f"{DOWNLOAD_API}{record['anio']}&month=0&method=all"
+                        if ocid == BULK_KEY
+                        else RECORD_API + quote(ocid)
+                    ),
                     "captura_permitida": "si",
                     "nombre_comercial": "",
                     "web_declarada": f"https://{host}/",

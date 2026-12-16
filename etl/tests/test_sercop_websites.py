@@ -146,3 +146,56 @@ def test_provider_declared_sources_do_not_force_manual_review():
         cache.write_text("\n".join(json.dumps(r) for r in cache_rows))
         rows = web.source_rows([dict(expediente="7154", ruc_referencia=RUC)], cache)
     assert rows[0]["revision"] == "declarada_por_proveedor"
+
+
+def _json_package(path, year, parties_by_release):
+    lines = ["["]
+    for parties in parties_by_release:
+        package = {"releases": [{"parties": parties}]}
+        lines.append(json.dumps(package) + ",")
+    lines.append("]")
+    with ZipFile(path, "w") as archive:
+        archive.writestr(f"releases_{year}.json", "\n".join(lines))
+
+
+def _party(ruc, url):
+    party = {"identifier": {"id": f"EC-RUC-{ruc}-1"}, "roles": ["supplier"]}
+    return party | ({"contactPoint": {"url": url}} if url else {})
+
+
+def test_bulk_packages_pick_the_dominant_declared_host(tmp_path):
+    _json_package(
+        tmp_path / "releases_2024.zip",
+        2024,
+        [[_party(RUC, "http://www.pronaca.com")], [_party(OTHER, "http://otra.com")]],
+    )
+    _json_package(
+        tmp_path / "releases_2025.zip",
+        2025,
+        [
+            [_party(RUC, "https://pronaca.com/")],
+            [_party(RUC, "http://pronaca.com")],
+            [_party(RUC, "http://rara.com")],
+            [_party(RUC, None)],
+        ],
+    )
+    found = web.bulk_declared_urls(sorted(tmp_path.glob("releases_*.zip")), {RUC})
+    assert set(found) == {RUC} and set(found[RUC]) == {2024, 2025}
+    assert web.dominant_hosts(found[RUC]) == (["pronaca.com"], 4)
+    tied = {2025: {"a.com": 2, "b.com": 2}}
+    assert web.dominant_hosts(tied)[0] == ["a.com", "b.com"]
+
+
+def test_bulk_rows_feed_sources_and_skip_api_requests(tmp_path):
+    cache = tmp_path / "cache.jsonl"
+    found = {RUC: {2025: {"pronaca.com": 3}}}
+    assert web.record_bulk(found, cache) == 1
+    assert web.record_bulk(found, cache) == 0
+    calls = []
+    summary = web.harvest(
+        {RUC: ["o1"]}, cache, max_requests=5, fetcher=lambda o: calls.append(o), sleep=lambda s: 0
+    )
+    assert not calls and summary["empresas_pendientes"] == 0
+    rows = web.source_rows([dict(expediente="7154", ruc_referencia=RUC)], cache)
+    assert rows[0]["web_declarada"] == "https://pronaca.com/"
+    assert rows[0]["fuente"].endswith("year=2025&month=0&method=all")
