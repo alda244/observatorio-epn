@@ -2642,17 +2642,17 @@ La ampliación solicitada sustituye el piloto. La unidad de análisis es el expe
 
 El DAG recorrió 57 lotes de hasta 250 empresas con tres dominios concurrentes, intervalo mínimo de tres segundos, cuatro páginas de contenido por dominio, control de robots, redirecciones y reutilización por hash. El catálogo de [Turismo](https://www.datosabiertos.gob.ec/dataset/catastro-turistico-total) de febrero de 2025, CC Attribution, aportó 763 establecimientos de 72 sociedades, 27 con dirección web. Se comprobaron nombres comerciales SRI que ya contienen hosts y fuentes documentadas por expediente y RUC. Se usó búsqueda web puntual para corroboración. No se ejecutaron 14.080 búsquedas externas. SCVS no incluye una columna de sitio web en los dos insumos leídos.
 
-**Sitios declarados por proveedores en SERCOP.** Los registros OCDS por proceso (`/PLATAFORMA/api/record?ocid=`, CC BY 3.0 Ecuador) traen `contactPoint.url` por parte, identificada por RUC. El paquete tabular anual no incluye ese campo (`suppliers_*.csv` solo tiene identificador y nombre), por lo que hay que consultar el registro de cada proceso. `etl historico descubrir-sitios-sercop` toma hasta dos procesos recientes por RUC de la cohorte con adjudicaciones (2.396 empresas), consulta con intervalo de 3 s, respeta `Retry-After` ante 429 y registra cada resultado en un caché JSONL reanudable. El origen declara `X-RateLimit-Limit: 60` y en la práctica entregó cerca de un registro por minuto, de modo que cubrir las 2.396 empresas requiere decenas de horas. Se corre por tramos con `--limite-solicitudes`. El resultado es un CSV con el esquema de `dominios.csv` y `tipo_fuente=contratacion_publica`. La identidad se decide después por contenido de la página (RUC, razón social o nombre comercial SRI). Una URL declarada no se considera verificada por sí sola. El DAG de perfiles incorpora la tarea `collect_declared_sites` (120 solicitudes por corrida). Esa tarea y el DAG modificado no se han ejecutado en Airflow. El flujo se corrió con el CLI del host.
+**Sitios declarados por proveedores en SERCOP.** Los registros OCDS (CC BY 3.0 Ecuador) traen `contactPoint.url` por parte, identificada por RUC. El paquete tabular anual no incluye ese campo. La API por proceso (`/PLATAFORMA/api/record?ocid=`) declara `X-RateLimit-Limit: 60` y entregó cerca de un registro por minuto, lo que habría requerido decenas de horas. La descarga masiva JSON anual (`/PLATAFORMA/download?type=json&year=<año>&month=0&method=all`) sí incluye el campo. Se descargaron los 12 paquetes 2015–2026 (1,7 GB, ZIP íntegros) en `crudo/sercop/json/`. `etl historico descubrir-sitios-sercop` los lee en flujo, normaliza el host, elige el declarado con mayor frecuencia (si otro alcanza la mitad se conserva como ambiguo) y deja un caché JSONL. Para los RUC con URL no se consulta la API. El resultado es un CSV con el esquema de `dominios.csv` y `tipo_fuente=contratacion_publica`, y la identidad se decide por el contenido de la página. De 2.396 empresas con adjudicaciones, 1.852 (77 %) declaran sitio en algún proceso. El DAG de perfiles incluye la tarea `collect_declared_sites` y sus tiempos de descubrimiento y captura se ampliaron a 4 y 3 horas. El DAG modificado no se ha ejecutado en Airflow, y la corrida se hizo con el CLI del host.
 
-Con 29 procesos consultados de 22 RUC, 12 empresas (55 %) declaraban sitio. De esas 12, cinco quedaron verificadas por nombre comercial SRI en la portada, cuatro ambiguas por coincidencia parcial de tokens, una sin coincidencia, una bloqueada por robots y una con error HTTP 301. Las 5 verificadas tienen perfil parcial cargado. Se capturaron y cargaron 22 perfiles en total. En ninguno la portada contiene el RUC, y la precisión de identidad sigue sin muestra independiente. Quedan 2.377 empresas con proceso SERCOP sin consultar. Las 11.684 sin adjudicaciones SERCOP no tienen aún mecanismo masivo autorizado. SRI prestadores de servicios digitales y el registro de operadores de Agrocalidad se descartaron por ahora, ya que los recursos descargados son XLS binarios y su alcance con la cohorte no se midió.
+El descubrimiento sobre 14.080 empresas tomó unos 80 minutos (3 dominios concurrentes, 3 s por dominio, robots). Resultado: 609 verificadas (385 por nombre comercial SRI en la portada, 192 por razón social, 20 por nombre comercial, 8 por RUC y 4 por marca documentada), 500 ambiguas, 510 restringidas, 175 pendientes y 12.286 sin candidato verificado. Se capturaron 609 dominios y se extrajeron y cargaron 608 perfiles (605 parciales y 3 completos). Una verificada (expediente 732775) no produjo perfil extraíble y permanece sin cargar. Cobertura de campos en los 608: nombre comercial 602, logo 211, descripción 356, misión 47, visión 47, productos 185, servicios 171 y ubicación 44. La verificación depende en 385 casos solo del nombre comercial del SRI, y la precisión de identidad sigue sin muestra independiente. Las 11.684 empresas sin adjudicaciones SERCOP siguen sin mecanismo masivo autorizado.
 
 | Estado | Empresas | Evidencia |
 |---|---:|---|
-| Verificado | 22 | Todas con perfil parcial consultado por HTTP. Cinco provienen de sitios declarados en SERCOP |
-| Ambiguo | 16 | Conflictos, múltiples dominios o coincidencia parcial de tokens |
-| Pendiente de revisión | 94 | Identidad, acceso histórico, errores o direcciones declaradas |
-| Restringido | 9 | Cinco por robots y cuatro por condiciones pendientes o restrictivas |
-| No encontrado | 13.939 | Sin candidato en las fuentes procesadas. No demuestra inexistencia de un sitio |
+| Verificado | 608 | Perfil consultado por HTTP y cargado. 596 de las 609 verificadas en el descubrimiento tienen sitio declarado en SERCOP |
+| Ambiguo | 500 | Conflictos, múltiples dominios o coincidencia parcial de tokens |
+| Pendiente de revisión | 175 | Identidad, acceso histórico, errores o direcciones declaradas |
+| Restringido | 510 | Bloqueados por robots o con condiciones pendientes o restrictivas. No se capturan |
+| No encontrado | 12.287 | Sin candidato en las fuentes procesadas. No demuestra inexistencia de un sitio |
 
 Hubo 22 respuestas de contenido HTTP 200 y una solicitud sin respuesta útil. Se extrajeron 17 nombres, 9 enlaces de logo, 10 descripciones, una misión, una visión, tres campos de productos, tres de servicios y una ubicación. Los 13 pares RUC-dominio con [contraste previo](implementacion/MB-21/VALIDACION_INDEPENDIENTE_DOMINIOS_20261215.md) coincidieron 13/13 al normalizar www. Esta referencia interviene en la selección y no permite estimar la precisión general. Dos asociaciones adicionales están en Turismo y otras dos tienen razón social coincidente. La precisión del resto de campos sigue sin una muestra etiquetada independiente. No se descargaron logos binarios.
 
@@ -2728,16 +2728,16 @@ Se verificaron los ocho grafos. Se restituyó el estado de pausa inicial. Había
 | MB-19 | Identidad por expediente y RUC verificada para toda la cohorte. |
 | MB-20 | Integridad y lectura comprobadas. Nueva materialización y despliegue sin ejecutar. |
 | MB-21 | Ficha base en PostgreSQL y API para 14.080 empresas. |
-| MB-22 | Cruce por identidad y dominio ejecutado, con SERCOP como nueva fuente (12 sitios declarados de 22 RUC consultados). Quedan 2.377 RUC SERCOP por consultar a ~1 por minuto y 11.684 sin mecanismo masivo. |
+| MB-22 | Cruce por identidad y dominio ejecutado con SERCOP masivo: 1.852 sitios declarados de 2.396 empresas. Faltan 11.684 empresas sin adjudicaciones y sin mecanismo masivo autorizado. |
 | MB-23 | Captura limitada con reanudación ejecutada. |
 | MB-24 | Extracción con evidencia y nulos ejecutada. Falta precisión por campo. |
 | MB-25 | Enlaces de logo disponibles. PDF y binarios pendientes de permisos y retención. |
 | MB-26 | Selección por cohorte 2025 ejecutada sin muestreo. |
 | MB-27 | Campos institucionales parciales. Falta ampliar cobertura de páginas interiores. |
 | MB-28 | Campaña por lotes ejecutada. Motivos y restricciones registrados. |
-| MB-29 | Persistencia y lectura de los 22 perfiles verificados comprobadas, con 404 para dominios no verificados. |
+| MB-29 | Persistencia y lectura de 608 perfiles verificados comprobadas, con 404 para dominios no verificados. |
 | MB-30 | Evaluación de IA opcional pendiente. |
-| MB-31 | Clasificación completa. Cobertura web verificada de 22 de 14.080. |
+| MB-31 | Clasificación completa. Cobertura web verificada de 608 de 14.080 (4,3 %). |
 | MB-32 | REEM transformado y reutilizado. |
 | MB-33 | Contexto por actividad disponible en la API privada. |
 | MB-34 | Tabulados y establecimientos procesados. Conservar grano y edición. |
