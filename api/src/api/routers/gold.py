@@ -155,6 +155,17 @@ def economic_context(
     actividad: Annotated[str, Query(pattern="^[A-Z]$|^TOTAL$")] = "TOTAL",
 ):
     """Series BCE y estadísticas REEM nacionales o provinciales por actividad."""
+    import json
+
+    from api.config import ranking_manifest
+
+    survey = None
+    artifact = ranking_manifest().parents[1] / "plata/historico/inec/enesem/2024.json"
+    if anio == 2024 and artifact.is_file():
+        survey = json.loads(artifact.read_text())
+        # ENESEM is a separate INEC survey, outside the active Gold release.
+        survey["datos"] = survey["datos"].get(actividad)
+        survey["actividad"] = actividad
     with read_only_connection() as c:
         release = resolve_release(c)
         params = {"key": release["release_key"], "anio": anio, "actividad": actividad}
@@ -181,5 +192,6 @@ def economic_context(
             anio=anio,
             release_id=release["release_id"],
             inec=[dict(r) for r in inec],
+            enesem=survey,
             bce=[dict(r) for r in bce],
         )

@@ -120,7 +120,15 @@ def inec_context():
 
     @task(pool="etl_heavy", execution_timeout=timedelta(hours=3))
     def tabulations(_approval_record):
-        return run_etl(["historico", "reem-tabulados"], timeout=3 * 3600)
+        from pathlib import Path
+
+        result = run_etl(["historico", "reem-tabulados"], timeout=3 * 3600)
+        survey = Path("/var/lib/observatorio/datos/crudo/inec/enesem")
+        if (survey / "BDD_Enesem_TomoI_CSV.zip").is_file():
+            result["enesem"] = run_etl(["historico", "enesem"], timeout=600, parse_json=True)[
+                "result"
+            ]
+        return result
 
     approval = authorize()
     validation_branch(approval, ["validar-existentes", "inec"])
