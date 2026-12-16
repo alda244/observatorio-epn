@@ -4430,7 +4430,7 @@
     "/v1/privado/empresas/{expediente}/registros/{fuente}": {
       "get": {
         "summary": "Company Records",
-        "description": "Muestra parcial. La ausencia de filas no significa ausencia de actividad.",
+        "description": "Consulta registros persistidos en PostgreSQL; ausencia no implica inactividad.",
         "operationId": "company_records_v1_privado_empresas__expediente__registros__fuente__get",
         "security": [
           {

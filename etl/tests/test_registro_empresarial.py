@@ -1,7 +1,12 @@
 from decimal import Decimal
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from etl.fuentes.registro_empresarial import LICENSE, sercop_rows, sri_rows
+from etl.fuentes.registro_empresarial import (
+    LICENSE,
+    sercop_csv_rows,
+    sercop_rows,
+    sri_rows,
+)
 
 
 def test_sri_rows_filters_societies_and_matches_reference_ruc(tmp_path):
@@ -91,3 +96,62 @@ def test_sercop_rows_rejects_unverified_license():
         assert "licencia" in str(error)
     else:
         raise AssertionError("Se aceptó una licencia no verificada")
+
+
+def test_sercop_csv_rows_joins_official_flat_tables_and_keeps_contract(tmp_path):
+    path = tmp_path / "releases_2025.zip"
+    with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
+        archive.writestr(
+            "metadata_2025.csv",
+            '"Version","License"\n"1.1","' + LICENSE + '"\n',
+        )
+        archive.writestr(
+            "suppliers_2025.csv",
+            "ocid,release_id,award_id,id,name\n"
+            "ocds-test,release-1,award-1,EC-RUC-1790000000001-01234,Proveedor\n",
+        )
+        archive.writestr(
+            "releases_2025.csv",
+            "ocid,id,date,buyer_id,buyer_name\n"
+            "ocds-test,release-1,2025-02-01T00:00:00Z,EC-RUC-1760000000001,Entidad\n",
+        )
+        archive.writestr(
+            "awards_2025.csv",
+            "ocid,release_id,id,date,status,amount,currency,correctedValue_amount,"
+            "correctedValue_currency\n"
+            "ocds-test,release-1,award-1,2025-01-30,active,125.50,USD,,\n",
+        )
+        archive.writestr(
+            "contracts_2025.csv",
+            "ocid,release_id,awardID,dateSigned,contractPeriod_startDate,"
+            "contractPeriod_endDate,amount,currency,title,status\n"
+            "ocds-test,release-1,award-1,2025-02-03,2025-02-01,2025-12-31,125.50,USD,"
+            "Servicios,active\n",
+        )
+
+    rows = list(sercop_csv_rows(path, {"1790000000001": 42}))
+
+    assert len(rows) == 1
+    assert rows[0]["expediente"] == 42
+    assert rows[0]["proveedor"] == "Proveedor"
+    assert rows[0]["comprador_ruc"] == "EC-RUC-1760000000001"
+    assert rows[0]["entidad_contratante"] == "Entidad"
+    assert rows[0]["monto_usd"] == Decimal("125.50")
+    assert rows[0]["fecha_firma_contrato"] == "2025-02-03"
+
+
+def test_sercop_csv_rows_excludes_shared_award_amount(tmp_path):
+    path = tmp_path / "releases_2025.zip"
+    with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
+        archive.writestr("metadata_2025.csv", f'"Version","License"\n"1.1","{LICENSE}"\n')
+        archive.writestr(
+            "suppliers_2025.csv",
+            "ocid,release_id,award_id,id,name\n"
+            "ocds-test,release-1,award-1,EC-RUC-1790000000001,Proveedor\n"
+            "ocds-test,release-1,award-1,EC-RUC-1790000000002,Otro\n",
+        )
+        archive.writestr("releases_2025.csv", "ocid,id,date,buyer_id,buyer_name\n")
+        archive.writestr("awards_2025.csv", "ocid,release_id,id,date,status,amount,currency\n")
+        archive.writestr("contracts_2025.csv", "ocid,release_id,awardID,dateSigned,amount\n")
+
+    assert list(sercop_csv_rows(path, {"1790000000001": 42})) == []
