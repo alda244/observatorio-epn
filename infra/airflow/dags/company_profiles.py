@@ -1,11 +1,4 @@
-"""Company Profiles pilot: discovery, capture, extraction, load. Manual only.
-
-Una sola corrida aprobada encadena los cuatro pasos del CLI existente
-(`etl historico seleccionar-piloto-perfiles` -> `descubrir-dominios-perfiles`
--> `capturar-perfiles` -> `extraer-perfiles` -> `cargar-perfiles`); ninguno
-busca un dominio por su cuenta, y `cargar-perfiles` solo reescribe una fila
-si su contenido cambió desde la última captura.
-"""
+"""Procesa la cohorte activa y enriquece solo dominios comprobados."""
 
 from datetime import timedelta
 
@@ -15,7 +8,7 @@ from etl_tasks import require_approval, run_etl
 
 BASE = "/var/lib/observatorio/datos/seleccion/perfiles_corporativos"
 PARAMS = {
-    "approve_profiles_pilot": Param(False, type="boolean"),
+    "approve_profiles": Param(False, type="boolean"),
     "approved_by": Param("", type="string", maxLength=120),
     "reason": Param("", type="string", maxLength=500),
 }
@@ -36,16 +29,25 @@ def company_profiles():
     def authorize_pilot():
         from airflow.sdk import get_current_context
 
-        return require_approval(get_current_context()["params"], "approve_profiles_pilot")
+        return require_approval(get_current_context()["params"], "approve_profiles")
 
     @task(pool="etl_io", execution_timeout=timedelta(minutes=5))
     def select_universe(_approval):
+        import shutil
+        from pathlib import Path
+
+        root = Path("/var/lib/observatorio/datos")
+        if shutil.disk_usage(root).free < 1_000_000_000:
+            raise RuntimeError("Espacio insuficiente para perfiles")
+        directory = max((root / "crudo/scvs/directorio").glob("directorio_????????.xlsx"))
         return run_etl(
             [
                 "historico",
-                "seleccionar-piloto-perfiles",
+                "seleccionar-perfiles",
+                "--directorio",
+                str(directory),
                 "--destino",
-                f"{BASE}/universo_piloto.csv",
+                f"{BASE}/universo.csv",
             ],
             timeout=300,
         )
@@ -59,7 +61,7 @@ def company_profiles():
                 "--fuentes",
                 "/workspace/etl/seed/dominios.csv",
                 "--universo",
-                f"{BASE}/universo_piloto.csv",
+                f"{BASE}/universo.csv",
                 "--destino",
                 f"{BASE}/universo_con_dominios.csv",
             ],

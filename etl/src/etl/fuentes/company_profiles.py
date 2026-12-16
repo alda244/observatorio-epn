@@ -397,20 +397,15 @@ def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrott
             or sha256_bytes(path.read_bytes()) != page["sha256"]
         ):
             raise ValueError("Portada no corresponde al dominio o hash")
-        return dict(
-            expediente=target.expediente,
-            ruc_referencia=target.ruc_referencia,
-            nombre=target.nombre,
-            dominio=target.dominio,
-            paginas=[page],
-        )
     throttle.wait(target.dominio, None)
     parser = read_robots(target.dominio)
     crawl_delay = parser.crawl_delay(USER_AGENT)
     throttle.wait(target.dominio, crawl_delay)
     pages = discover_pages(target.dominio, parser)
-    captured = []
+    captured = [target.portada] if target.portada else []
     for url in pages:
+        if target.portada and url == target.portada["url"]:
+            continue
         throttle.wait(target.dominio, float(crawl_delay) if crawl_delay else None)
         try:
             status, body, content_type = fetch(url)
@@ -476,3 +471,154 @@ def discover_pilot_domains(
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENT_DOMAINS) as pool:
         results = list(pool.map(discover, companies))
     return [{**company, **result} for company, result in zip(companies, results, strict=True)]
+
+
+def load_company_directory(connection, path: Path, companies: list[dict]) -> int:
+    """Import only company attributes for matching SCVS expediente and RUC."""
+    import hashlib
+    import json
+
+    from python_calamine import CalamineWorkbook
+
+    with path.open("rb") as source:
+        digest = hashlib.file_digest(source, "sha256").hexdigest()
+    identities = {(str(c["expediente"]), c["ruc_referencia"]) for c in companies}
+    with CalamineWorkbook.from_path(str(path)) as workbook:
+        rows = workbook.get_sheet_by_name("Companias").iter_rows()
+        _, _, count, updated, headers = (next(rows) for _ in range(5))
+        if headers[1:5] != ["EXPEDIENTE", "RUC", "NOMBRE", "SITUACIÓN LEGAL"] or headers[9:12] != [
+            "PROVINCIA",
+            "CANTÓN",
+            "CIUDAD",
+        ]:
+            raise ValueError("Encabezado inesperado en directorio SCVS")
+        day = datetime.strptime(updated[0].split(": ", 1)[1], "%d/%m/%Y %H:%M:%S").date()
+        payload = []
+        seen = 0
+        for row in rows:
+            seen += 1
+            if (row[1], row[2]) not in identities:
+                continue
+            data = dict(
+                estado_societario=row[4] or None,
+                tipo=row[6] or None,
+                provincia=row[9] or None,
+                canton=row[10] or None,
+                ciudad=row[11] or None,
+                origen="https://mercadodevalores.supercias.gob.ec/reportes/excel/directorio_companias.xlsx",
+            )
+            payload.append(
+                dict(
+                    key=row[1],
+                    ruc=row[2],
+                    day=day.isoformat(),
+                    data=json.dumps(data),
+                    file=path.name,
+                    digest=digest,
+                )
+            )
+    if (
+        seen != int(count[0].split(": ")[1])
+        or not payload
+        or len({r["key"] for r in payload}) != len(payload)
+    ):
+        raise ValueError("Directorio SCVS incompleto o ambiguo")
+    connection.execute(
+        text("""
+        INSERT INTO public.registro_empresa_fuente AS old
+        (fuente,clave,expediente,ruc,periodo,datos,archivo_origen,archivo_sha256,
+         transform_version,licencia,cobertura)
+        VALUES ('scvs',cast(:key as text),cast(:key as bigint),:ruc,:day,
+                cast(:data as jsonb),:file,:digest,
+                1,'no_verificada','directorio_societario')
+        ON CONFLICT (fuente,clave) DO UPDATE SET datos=excluded.datos,
+          archivo_sha256=excluded.archivo_sha256, archivo_origen=excluded.archivo_origen,
+          periodo=excluded.periodo,ruc=excluded.ruc, actualizado_en=now()
+        WHERE old.archivo_sha256 <> excluded.archivo_sha256 AND old.periodo <= excluded.periodo
+    """),
+        payload,
+    )
+    return len(payload)
+
+
+def publish_discovery(connection, results):
+    """Persist current status independently of any last successful extraction."""
+    import json
+
+    connection.execute(
+        text("""
+        INSERT INTO public.perfil_empresa AS old
+        (expediente,ruc_referencia,dominio,estado_descubrimiento,evidencia_descubrimiento,
+        estado_verificacion,content_sha256,capturado_en)
+        SELECT expediente,ruc_referencia,dominio,estado,evidencia,'sin_evidencia',digest,NULL
+        FROM jsonb_to_recordset(cast(:rows as jsonb))
+        AS x(expediente bigint,ruc_referencia text,dominio text,estado text,
+             evidencia text,digest text)
+        ON CONFLICT (expediente) DO UPDATE SET
+        estado_descubrimiento=excluded.estado_descubrimiento,
+        evidencia_descubrimiento=excluded.evidencia_descubrimiento,actualizado_en=now()
+        WHERE old.ruc_referencia=excluded.ruc_referencia AND
+        (old.estado_descubrimiento,old.evidencia_descubrimiento) IS DISTINCT FROM
+        (excluded.estado_descubrimiento,excluded.evidencia_descubrimiento)
+    """),
+        {
+            "rows": json.dumps(
+                [
+                    dict(
+                        expediente=r["expediente"],
+                        ruc_referencia=r["ruc_referencia"],
+                        dominio=r.get("dominio"),
+                        estado=r["estado"],
+                        evidencia=r["evidencia"],
+                        digest=sha256_bytes(r["evidencia"].encode()),
+                    )
+                    for r in results
+                    if r["estado"] != "verificado"
+                ]
+            )
+        },
+    )
+
+
+def declared_domains(companies, tourism: Path):
+    """Exact SRI trade names that are hosts and RUC-matched official website fields."""
+    from python_calamine import CalamineWorkbook
+
+    candidates = {}
+    members = {c["ruc_referencia"] for c in companies}
+
+    def add(ruc, value, source):
+        if not isinstance(value, str):
+            return
+        raw = value.strip().lower()
+        if not raw or "@" in raw:
+            return
+        try:
+            url = urlparse(raw if "://" in raw else "https://" + raw)
+        except ValueError:
+            return
+        if url.scheme not in ("https", "http") or not valid_domain(url.netloc):
+            return
+        host = url.netloc.removeprefix("www.")
+        if host in {"facebook.com", "instagram.com", "twitter.com", "google.com", "gmail.com"}:
+            return
+        candidates.setdefault(ruc, {})[host] = source
+
+    for company in companies:
+        name = company.get("nombre_comercial_sri", "").lower()
+        if name.endswith((".ec", ".com", ".net", ".org")):
+            add(company["ruc_referencia"], name, "sri_nombre_comercial")
+    if tourism.is_file():
+        with CalamineWorkbook.from_path(str(tourism)) as book:
+            rows = book.get_sheet_by_index(0).iter_rows()
+            header = next(rows)
+            if header[0] != "RUC" or header[18] != "Dirección Web":
+                raise ValueError("Catastro turístico sin RUC o web")
+            for row in rows:
+                if row[0] in members:
+                    add(
+                        row[0],
+                        row[18],
+                        "https://www.datosabiertos.gob.ec/dataset/catastro-turistico-total",
+                    )
+    return candidates

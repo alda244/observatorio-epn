@@ -491,3 +491,31 @@ def test_evaluate_quality_reports_coverage_without_claiming_precision():
     assert result["capturas_http"] == {"200": 1, "403": 1}
     assert result["perfiles"]["campos_con_evidencia"]["nombre_comercial"] == 1
     assert result["validacion_identidad"]["precision_independiente"] is None
+
+
+def test_sri_hosts_are_candidates_without_inventing_a_domain(tmp_path):
+    companies = [
+        {"ruc_referencia": "1", "nombre_comercial_sri": "WWW.MARCA.COM.EC"},
+        {"ruc_referencia": "2", "nombre_comercial_sri": "MARCA"},
+        {"ruc_referencia": "3", "nombre_comercial_sri": "contacto@empresa.ec"},
+    ]
+    assert capture.declared_domains(companies, tmp_path / "missing.xlsx") == {
+        "1": {"marca.com.ec": "sri_nombre_comercial"}
+    }
+
+
+def test_social_banner_is_not_a_logo():
+    page = b'<meta property="og:image" content="/banner.webp">'
+    assert extract.extract_fields(page, page_url="https://empresa.ec/").logo.value is None
+
+
+def test_domain_ownership_is_checked_across_batches():
+    sources = {"1": {"empresa.ec": "a"}, "2": {"empresa.ec": "b"}}
+    result = capture.discover_pilot_domains([{"ruc_referencia": "1"}], sources)
+    assert result[0]["estado"] == "ambiguo"
+    assert result[0]["intentos"] == []
+
+
+def test_section_stops_at_footer():
+    page = b"<h2>Productos</h2><p>AB PACO Footer Suscribete y recibe</p>"
+    assert extract.extract_fields(page, page_url="https://empresa.ec/").productos.value is None

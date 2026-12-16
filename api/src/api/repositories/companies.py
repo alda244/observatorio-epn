@@ -253,7 +253,8 @@ def get_company_profile_pilot(expediente: int) -> RowMapping | None:
             connection.execute(
                 text(
                     f"SELECT {','.join(_PROFILE_PILOT_COLUMNS)} "
-                    "FROM public.perfil_empresa WHERE expediente=:expediente"
+                    "FROM public.perfil_empresa WHERE expediente=:expediente "
+                    "AND estado_descubrimiento='verificado'"
                 ),
                 {"expediente": expediente},
             )

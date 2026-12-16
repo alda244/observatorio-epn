@@ -156,19 +156,29 @@ def _section_after_label(text: str, pattern: str) -> str | None:
         r"^(?:misi[oó]n|visi[oó]n|productos|servicios|nosotros|contacto|historia)\s*[:\-]?\s*$",
         re.IGNORECASE,
     )
+    navigation = re.compile(
+        r"\b(?:desactivado|contactos?|cont[aá]ctanos|qui[eé]nes somos|noticias|blog|"
+        r"privacidad|footer|suscríbete|promociones|sugerencias|instagram|"
+        r"inicio|home|nuestras marcas)\b",
+        re.I,
+    )
     for index, line in enumerate(lines):
         if heading.fullmatch(line):
             section = []
             for following in lines[index + 1 :]:
                 if any_heading.fullmatch(following):
                     break
-                section.append(following)
+                prefix = navigation.split(following, maxsplit=1)[0].strip()
+                if prefix:
+                    section.append(prefix)
+                if prefix != following:
+                    break
             candidate = " ".join(" ".join(section).split())[:500].strip()
             if len(candidate.split()) >= 4:
                 return candidate
         inline = re.match(rf"^(?:{pattern})\s*[:\-]\s*(.+)$", line, re.IGNORECASE)
         if inline:
-            candidate = inline.group(1).strip()[:500]
+            candidate = navigation.split(inline.group(1), maxsplit=1)[0].strip()[:500]
             if len(candidate.split()) >= 4:
                 return candidate
     return None
@@ -184,6 +194,10 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
         current: FieldEvidence = getattr(fields, attr)
         if current.value is None and value:
             clean = str(value).strip()
+            if attr == "logo":
+                clean = urljoin(page_url, clean)
+                if not clean.startswith("https://"):
+                    return
             if attr == "nombre_comercial":
                 clean = re.sub(r"^(home|inicio)\s*[|–-]\s*", "", clean, flags=re.I)
                 clean = re.split(r"\s+[|–-]\s+", clean)[0]
@@ -192,7 +206,11 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
                 and source == "meta"
                 and (
                     len(clean.split()) < 7
-                    or re.search(r"\b(navidad|black friday|ofertas del mes)\b", clean, re.I)
+                    or re.search(
+                        r"\b(navidad|black friday|ofertas del mes|obtén|descubre nuestros)\b",
+                        clean,
+                        re.I,
+                    )
                 )
             ):
                 return
@@ -207,7 +225,7 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
         set_field("sitio_web", organization.get("url"), "json_ld")
         set_field("ubicacion", _address_text(organization.get("address")), "json_ld")
 
-    if parser.meta.get("og:image"):
+    if re.search(r"(?:logo|marca)", parser.meta.get("og:image", ""), re.I):
         set_field("logo", urljoin(page_url, parser.meta["og:image"]), "meta")
     set_field("nombre_comercial", parser.meta.get("og:site_name"), "meta")
     set_field("nombre_comercial", parser.meta.get("og:title"), "meta")
@@ -254,7 +272,7 @@ def consolidate_profile(
         "ruc_referencia": ruc_referencia,
         "nombre": nombre,
         "dominio": dominio,
-        "sitio_web": merged.sitio_web.value or f"https://{dominio}",
+        "sitio_web": f"https://{dominio}/",
     }
     for attr in (
         "nombre_comercial",

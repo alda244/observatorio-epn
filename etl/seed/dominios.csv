@@ -1,34 +1,37 @@
-expediente,ruc_referencia,fuente,captura_permitida,nombre_comercial,web_declarada,tipo_fuente
-7154,1790319857001,https://pronacatqpets.gcp.pronaca.com/aviso-proteccion-datos-clientes,si,Pronaca,https://pronaca.com/,directorio
-742,1390012949001,https://www.lafabril.com.ec/wp-content/uploads/2026/05/Reglamento-de-Higiene-y-Seguridad-La-Fabril-S.A.-2026-signed.pdf#page=2,si,La Fabril,,sitio_corporativo
-4238,0990032246001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=33145&idSeccion=GMV&idTipoDocumento=10#page=1,no,Nestlé,https://www.nestle.com.ec/,directorio
-2448,0990023549001,https://www.cervecerianacional.ec/sites/g/files/seuoyk1251/files/2024-07/PoliticaConsumidoresyUsuarios-Final.pdf#page=1,si,Cervecería Nacional,,sitio_corporativo
-40657,0990637679001,https://expalsa.com/es/politicas-de-privacidad/,si,Expalsa,,sitio_corporativo
-2308,0990293244001,https://www.holcim.com.ec/terminos-y-condiciones,si,Holcim,,sitio_corporativo
-8360,0590038601001,https://www.novacero.com/quienes-somos/,si,Novacero,,sitio_corporativo
-1587,1790040968001,https://grupodanec.com.ec/wp-content/uploads/2025/07/COMPROMISO-DE-TRANSPARENCIA-GRUPO-DANEC-2025.pdf#page=1,si,Danec,,sitio_corporativo
-384,1790016919001,https://www.corporacionfavorita.com/contacto,si,Corporación Favorita,,sitio_corporativo
-2913,0990004196001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=38068&idSeccion=GMV&idTipoDocumento=10#page=4,si,El Rosado,https://www.elrosado.com/,directorio
-86945,1791408683001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=48955&idSeccion=GMV&idTipoDocumento=10#page=5,si,Primax,https://www.primax.com.ec/,directorio
-721037,0993152161001,https://tuti.com.ec/politica-de-privacidad/,si,Tuti,,sitio_corporativo
-48738,1791282299001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=45307&idSeccion=GMV&idTipoDocumento=10#page=5,si,Petróleos y Servicios,https://www.petroleosyservicios.com/,directorio
-44313,0990858322001,https://difare.com.ec/quienes-somos,si,Difare,,sitio_corporativo
-3502,0990017514001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=52291&idSeccion=GMV&idTipoDocumento=10#page=5,si,Tía,https://www.tia.com.ec/,directorio
-48038,1791257049001,https://www.saludsa.com/wp-content/uploads/2026/02/Poli%CC%81tica-de-privacidad.pdf#page=1,si,Saludsa,,sitio_corporativo
-48641,1791279352001,https://humana.med.ec/archivos/formularios/autorizacion_debito.pdf#page=1,si,Humana,,sitio_corporativo
-721371,1391884087001,https://www.biocacaoecuador.com/contacto/,si,Biocacao,,sitio_corporativo
-162635,1792206979001,https://www.confiamed.com/wp-content/uploads/2024/01/Terminos_Condiciones_Politicas_PrivacidadV2.pdf#page=1,si,Confiamed,,sitio_corporativo
-7265,1790363333001,https://ecuasanitas.com/offices,si,Ecuasanitas,,sitio_corporativo
-724114,0993208086001,https://fertisa.com/nosotros/,no,Fertisa,,sitio_corporativo
-124193,0992472731001,https://minutocorp.com/,si,Minutocorp,,sitio_corporativo
-150579,1791902572001,https://hidroabanico.com.ec/,si,Hidroabanico,,sitio_corporativo
-3970,0990131775001,https://norlopvml.com/wp-content/uploads/2024/03/POLITICA-DE-TRATAMIENTO-DE-DATOS-PERSONALES-2023-NORLOP-002.pdf#page=2,si,Norlop,,sitio_corporativo
-746009,1793198893001,https://www.eommt.ec/,si,EOMMT,,sitio_corporativo
-47845,1791251237001,https://www.claro.com.ec/personas/aviso-de-privacidad/integral-de-la-informacion/,si,Claro,,sitio_corporativo
-47972,1791256115001,https://www.tigo.com.ec/centro-de-transparencia/politica,si,Tigo,,sitio_corporativo
-72951,0991327371001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=53579&idSeccion=GMV&idTipoDocumento=10#page=3,si,Telconet,https://www.telconet.ec/,directorio
-93431,1791847652001,https://www.xtrim.com.ec/wp-content/uploads/2023/06/Politica-de-Privacidad-WEB-v1.pdf#page=1,no,Xtrim,,sitio_corporativo
-48928,1791290151001,https://www.puntonet.ec/aviso-legal/,si,Puntonet,,sitio_corporativo
-116870,0992371188001,https://www.broadnetla.net/qsomos.html,si,Broadnet,,sitio_corporativo
-157101,1792067782001,https://www.directv.com.ec/content/dam/public-sites/documents/conditions/ec/es/Condiciones/19-07-2024-Condiciones%20comerciales%20DFIBRA.pdf#page=1,si,DIRECTV,,sitio_corporativo
-179278,1792512433001,https://www.pedidosya.com.ec/about/terminos-condiciones,no,PedidosYa,,sitio_corporativo
+expediente,ruc_referencia,fuente,captura_permitida,nombre_comercial,web_declarada,tipo_fuente,revision
+7154,1790319857001,https://pronacatqpets.gcp.pronaca.com/aviso-proteccion-datos-clientes,si,Pronaca,https://pronaca.com/,directorio,corroborado
+742,1390012949001,https://www.lafabril.com.ec/wp-content/uploads/2026/05/Reglamento-de-Higiene-y-Seguridad-La-Fabril-S.A.-2026-signed.pdf#page=2,si,La Fabril,,sitio_corporativo,corroborado
+4238,0990032246001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=33145&idSeccion=GMV&idTipoDocumento=10#page=1,no,Nestlé,https://www.nestle.com.ec/,directorio,pendiente_revision
+2448,0990023549001,https://www.cervecerianacional.ec/sites/g/files/seuoyk1251/files/2024-07/PoliticaConsumidoresyUsuarios-Final.pdf#page=1,si,Cervecería Nacional,,sitio_corporativo,corroborado
+40657,0990637679001,https://expalsa.com/es/politicas-de-privacidad/,si,Expalsa,,sitio_corporativo,corroborado
+2308,0990293244001,https://www.holcim.com.ec/terminos-y-condiciones,si,Holcim,,sitio_corporativo,pendiente_revision
+8360,0590038601001,https://www.novacero.com/quienes-somos/,si,Novacero,,sitio_corporativo,pendiente_revision
+1587,1790040968001,https://grupodanec.com.ec/wp-content/uploads/2025/07/COMPROMISO-DE-TRANSPARENCIA-GRUPO-DANEC-2025.pdf#page=1,si,Danec,,sitio_corporativo,ambiguo
+384,1790016919001,https://www.corporacionfavorita.com/contacto,si,Corporación Favorita,,sitio_corporativo,pendiente_revision
+2913,0990004196001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=38068&idSeccion=GMV&idTipoDocumento=10#page=4,si,El Rosado,https://www.elrosado.com/,directorio,corroborado
+86945,1791408683001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=48955&idSeccion=GMV&idTipoDocumento=10#page=5,si,Primax,https://www.primax.com.ec/,directorio,pendiente_revision
+721037,0993152161001,https://tuti.com.ec/politica-de-privacidad/,si,Tuti,,sitio_corporativo,pendiente_revision
+48738,1791282299001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=45307&idSeccion=GMV&idTipoDocumento=10#page=5,si,Petróleos y Servicios,https://www.petroleosyservicios.com/,directorio,pendiente_revision
+44313,0990858322001,https://difare.com.ec/quienes-somos,si,Difare,,sitio_corporativo,ambiguo
+3502,0990017514001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=52291&idSeccion=GMV&idTipoDocumento=10#page=5,si,Tía,https://www.tia.com.ec/,directorio,corroborado
+48038,1791257049001,https://www.saludsa.com/wp-content/uploads/2026/02/Poli%CC%81tica-de-privacidad.pdf#page=1,si,Saludsa,,sitio_corporativo,corroborado
+48641,1791279352001,https://humana.med.ec/archivos/formularios/autorizacion_debito.pdf#page=1,si,Humana,,sitio_corporativo,pendiente_revision
+721371,1391884087001,https://www.biocacaoecuador.com/contacto/,si,Biocacao,,sitio_corporativo,pendiente_revision
+162635,1792206979001,https://www.confiamed.com/wp-content/uploads/2024/01/Terminos_Condiciones_Politicas_PrivacidadV2.pdf#page=1,si,Confiamed,,sitio_corporativo,corroborado
+7265,1790363333001,https://ecuasanitas.com/offices,si,Ecuasanitas,,sitio_corporativo,pendiente_revision
+724114,0993208086001,https://fertisa.com/nosotros/,no,Fertisa,,sitio_corporativo,pendiente_revision
+124193,0992472731001,https://minutocorp.com/,si,Minutocorp,,sitio_corporativo,corroborado
+150579,1791902572001,https://hidroabanico.com.ec/,si,Hidroabanico,,sitio_corporativo,pendiente_revision
+3970,0990131775001,https://norlopvml.com/wp-content/uploads/2024/03/POLITICA-DE-TRATAMIENTO-DE-DATOS-PERSONALES-2023-NORLOP-002.pdf#page=2,si,Norlop,,sitio_corporativo,corroborado
+746009,1793198893001,https://www.eommt.ec/,si,EOMMT,,sitio_corporativo,pendiente_revision
+47845,1791251237001,https://www.claro.com.ec/personas/aviso-de-privacidad/integral-de-la-informacion/,si,Claro,,sitio_corporativo,corroborado
+47972,1791256115001,https://www.tigo.com.ec/centro-de-transparencia/politica,si,Tigo,,sitio_corporativo,corroborado
+72951,0991327371001,https://mercadodevalores.supercias.gob.ec/mercadovalores/descargadorServlet.jsf?idDocumento=53579&idSeccion=GMV&idTipoDocumento=10#page=3,si,Telconet,https://www.telconet.ec/,directorio,corroborado
+93431,1791847652001,https://www.xtrim.com.ec/wp-content/uploads/2023/06/Politica-de-Privacidad-WEB-v1.pdf#page=1,no,Xtrim,,sitio_corporativo,pendiente_revision
+48928,1791290151001,https://www.puntonet.ec/aviso-legal/,si,Puntonet,,sitio_corporativo,pendiente_revision
+116870,0992371188001,https://www.broadnetla.net/qsomos.html,si,Broadnet,,sitio_corporativo,pendiente_revision
+157101,1792067782001,https://www.directv.com.ec/content/dam/public-sites/documents/conditions/ec/es/Condiciones/19-07-2024-Condiciones%20comerciales%20DFIBRA.pdf#page=1,si,DIRECTV,,sitio_corporativo,pendiente_revision
+179278,1792512433001,https://www.pedidosya.com.ec/about/terminos-condiciones,no,PedidosYa,,sitio_corporativo,pendiente_revision
+90614,1791769732001,https://www.datosabiertos.gob.ec/dataset/catastro-turistico-total,si,Panificadora Ambato,https://www.panambato.com/,directorio,corroborado
+181047,1792535131001,https://www.datosabiertos.gob.ec/dataset/catastro-turistico-total,si,Cyril Boutique,https://www.cyril-boutique.com/,directorio,corroborado
+146051,0691735958001,https://www.datosabiertos.gob.ec/dataset/catastro-turistico-total,si,Quindeloma,https://www.quindeloma.com/,directorio,corroborado

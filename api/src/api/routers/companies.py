@@ -88,7 +88,7 @@ def get_company(
     responses={
         404: {
             "content": {"application/problem+json": {}},
-            "description": "Sin perfil en el piloto",
+            "description": "Sin perfil corporativo verificado",
         },
     },
 )
@@ -101,7 +101,7 @@ def get_company_profile_pilot(
         return problem(
             404,
             "No encontrado",
-            f"La empresa {company_id} no está en el piloto de Company Profiles.",
+            f"La empresa {company_id} no tiene enriquecimiento corporativo verificado.",
             request.url.path,
         )
     sources = {

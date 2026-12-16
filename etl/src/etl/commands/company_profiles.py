@@ -30,9 +30,10 @@ CAMPOS_DESCUBRIMIENTO = [
 
 def historico_seleccionar_piloto_perfiles(
     destino: Annotated[Path, typer.Option()] = config.DATOS
-    / "seleccion/perfiles_corporativos/universo_piloto.csv",
+    / "seleccion/perfiles_corporativos/universo.csv",
     anio: Annotated[int, typer.Option()] = 2025,
-    por_categoria: Annotated[int, typer.Option()] = 10,
+    por_categoria: Annotated[int, typer.Option(min=1)] = 14080,
+    directorio: Annotated[Path | None, typer.Option()] = None,
 ) -> None:
     """Selecciona N empresas por categoria_referencia por ventas."""
     from sqlalchemy import create_engine, text
@@ -44,6 +45,13 @@ def historico_seleccionar_piloto_perfiles(
         with engine.connect().execution_options(isolation_level="REPEATABLE READ") as c:
             c.execute(text("SET TRANSACTION READ ONLY"))
             rows = select_pilot_universe(c, anio=anio, per_category=por_categoria)
+        if directorio:
+            from etl.fuentes.company_profiles import load_company_directory
+
+            if len(rows) != 14080 or len({r["ruc_referencia"] for r in rows}) != 14080:
+                raise ValueError("Cohorte incompleta o duplicada")
+            with engine.begin() as connection:
+                load_company_directory(connection, directorio, rows)
     finally:
         engine.dispose()
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -54,7 +62,7 @@ def historico_seleccionar_piloto_perfiles(
     typer.echo(
         json.dumps(
             {
-                "status": "universo_piloto_seleccionado",
+                "status": "universo_seleccionado",
                 "empresas": len(rows),
                 "destino": str(destino),
             },
@@ -74,9 +82,11 @@ def historico_descubrir_dominios_perfiles(
     from sqlalchemy import create_engine, text
 
     from etl.fuentes.company_profiles import (
+        declared_domains,
         discover_pilot_domains,
         domain_sources,
         official_registry_attributes,
+        publish_discovery,
     )
 
     with universo.open(encoding="utf-8") as f:
@@ -101,6 +111,8 @@ def historico_descubrir_dominios_perfiles(
         company["actividad_economica_sri"] = attributes.get("actividad_economica") or ""
         company["estado_contribuyente_sri"] = attributes.get("estado_contribuyente") or ""
         company["establecimientos_sri"] = attributes.get("establecimientos") or 0
+    reference_status = {r["ruc_referencia"]: r.get("revision") for r in references}
+    declared = declared_domains(companies, config.CRUDO / "reguladores/turismo.xlsx")
     sources = domain_sources(references)
     previous_rows = {}
     if destino.is_file():
@@ -112,11 +124,21 @@ def historico_descubrir_dominios_perfiles(
     for company in companies:
         reference = by_id.get((company["expediente"], company["ruc_referencia"]))
         if not reference:
-            company["rechazo"] = "sin_fuente_documentada"
+            hints = declared.get(company["ruc_referencia"], {})
+            company["rechazo"] = (
+                "dominios_declarados|" + json.dumps(hints, sort_keys=True)
+                if hints
+                else "sin_fuente_documentada"
+            )
+        elif reference["fuente"].endswith("/catastro-turistico-total") and not any(
+            host.removeprefix("www.") in declared.get(company["ruc_referencia"], {})
+            for host in sources.get(company["ruc_referencia"], {})
+        ):
+            company["rechazo"] = "directorio_no_coincidente"
         elif reference["captura_permitida"] != "si":
             company["rechazo"] = "terminos_pendientes_o_restrictivos"
         else:
-            company["marca"] = company["nombre_comercial_sri"] or reference["nombre_comercial"]
+            company["marca"] = reference["nombre_comercial"]
             cached = previous_rows.get(
                 (company["expediente"], company["ruc_referencia"], company["nombre"])
             )
@@ -137,9 +159,61 @@ def historico_descubrir_dominios_perfiles(
     if previous.is_file():
         with previous.open(encoding="utf-8") as f:
             historical = {row["expediente"]: row["url_oficial"] for row in csv.DictReader(f)}
-    results = discover_pilot_domains(companies, sources, destino.parent / "capturas")
+    for company in companies:
+        if company.get("rechazo") == "sin_fuente_documentada" and historical.get(
+            company["expediente"]
+        ):
+            company["rechazo"] = "url_historica_sin_permiso_actual"
+    results = []
+    cache = destino.parent / "lotes"
+    cache.mkdir(parents=True, exist_ok=True)
+    for offset in range(0, len(companies), 250):
+        batch = companies[offset : offset + 250]
+        key = json.dumps([batch, sources, reference_status], sort_keys=True).encode()
+        checkpoint = cache / f"{offset}.json"
+        digest = hashlib.sha256(key).hexdigest()
+        if (
+            checkpoint.is_file()
+            and 0 <= datetime.now(UTC).timestamp() - checkpoint.stat().st_mtime < 86400
+        ):
+            cached_batch = json.loads(checkpoint.read_text())
+            if cached_batch["digest"] == digest and all(
+                not r.get("portada") or Path(r["portada"]["path"]).is_file()
+                for r in cached_batch["rows"]
+            ):
+                results.extend(cached_batch["rows"])
+                continue
+        discovered = discover_pilot_domains(batch, sources, destino.parent / "capturas")
+        temp = checkpoint.with_suffix(".tmp")
+        temp.write_text(json.dumps(dict(digest=digest, rows=discovered)))
+        temp.replace(checkpoint)
+        results.extend(discovered)
+    for row in results:
+        reason = row["evidencia"]
+        if reason in {"terminos_pendientes_o_restrictivos", "bloqueado_por_robots"}:
+            row["estado"] = "restringido"
+        elif reason.startswith("dominios_declarados|"):
+            row["estado"] = (
+                "ambiguo" if len(declared[row["ruc_referencia"]]) > 1 else "pendiente_revision"
+            )
+        elif reason.startswith(("error:", "http_", "url_historica")):
+            row["estado"] = "pendiente_revision"
+        elif (
+            row.get("estado") == "verificado"
+            and reference_status.get(row["ruc_referencia"]) in {"ambiguo", "pendiente_revision"}
+            and (
+                reference_status[row["ruc_referencia"]] == "ambiguo"
+                or not reason.startswith(("ruc_en_pagina|", "razon_social_en_pagina|"))
+            )
+        ):
+            row["estado"] = reference_status[row["ruc_referencia"]]
+            row["evidencia"] = "vinculo_no_corroborado|" + reason
+    with engine.begin() as connection:
+        publish_discovery(connection, results)
+    engine.dispose()
     destino.parent.mkdir(parents=True, exist_ok=True)
-    with destino.open("w", newline="", encoding="utf-8") as f:
+    temp = destino.with_suffix(".tmp")
+    with temp.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=CAMPOS_DESCUBRIMIENTO)
         writer.writeheader()
         for row in results:
@@ -159,6 +233,7 @@ def historico_descubrir_dominios_perfiles(
                     "establecimientos_sri": row.get("establecimientos_sri", 0),
                 }
             )
+    temp.replace(destino)
     by_status: dict[str, int] = {}
     for row in results:
         by_status[row["estado"]] = by_status.get(row["estado"], 0) + 1
@@ -220,17 +295,52 @@ def historico_capturar_perfiles(
             "Ningún dominio verificado (automático o manual) en el CSV; "
             "revise descubrir-dominios-perfiles antes de capturar"
         )
-    results = capture_pilot(targets, destino)
+    manifest = destino / "manifiesto.json"
+    reusable = {}
+    if manifest.exists():
+        for previous in json.loads(manifest.read_text()):
+            pages = previous["paginas"]
+            if not pages or not all(
+                page.get("status") == 200
+                and Path(page["path"]).is_file()
+                and 0
+                <= (
+                    datetime.now(UTC) - datetime.fromisoformat(page["fecha_captura"])
+                ).total_seconds()
+                < 86400
+                and hashlib.sha256(Path(page["path"]).read_bytes()).hexdigest() == page["sha256"]
+                for page in pages
+            ):
+                continue
+            reusable[previous["expediente"]] = previous
+    pending = []
+    results = []
+    for target in targets:
+        cached = reusable.get(target.expediente)
+        if (
+            cached
+            and target.portada
+            and cached["ruc_referencia"] == target.ruc_referencia
+            and cached["dominio"] == target.dominio
+            and cached["paginas"][0]["sha256"] == target.portada["sha256"]
+        ):
+            results.append(cached)
+        else:
+            pending.append(target)
+    results.extend(capture_pilot(pending, destino))
+    results.sort(key=lambda r: r["expediente"])
     for result in results:
         result.update(discovery_meta[result["expediente"]])
     destino.mkdir(parents=True, exist_ok=True)
-    manifest = destino / "manifiesto.json"
-    manifest.write_text(json.dumps(results, ensure_ascii=False, indent=2))
+    temp = manifest.with_suffix(".tmp")
+    temp.write_text(json.dumps(results, ensure_ascii=False, indent=2))
+    temp.replace(manifest)
     typer.echo(
         json.dumps(
             {
                 "status": "perfiles_capturados",
                 "dominios": len(targets),
+                "reutilizados": len(targets) - len(pending),
                 "manifiesto": str(manifest),
             },
             ensure_ascii=False,
@@ -336,8 +446,9 @@ def historico_cargar_perfiles(
                             estado_verificacion = EXCLUDED.estado_verificacion,
                             content_sha256 = EXCLUDED.content_sha256,
                             paginas_usadas = EXCLUDED.paginas_usadas,
-                            actualizado_en = now()
+                            capturado_en = now(), actualizado_en = now()
                         WHERE public.perfil_empresa.content_sha256 != EXCLUDED.content_sha256
+                           OR public.perfil_empresa.estado_descubrimiento <> 'verificado'
                     """),
                     {
                         **{
@@ -413,6 +524,7 @@ def historico_evaluar_perfiles(
 
 
 def register(app: typer.Typer) -> None:
+    app.command("seleccionar-perfiles")(historico_seleccionar_piloto_perfiles)
     app.command("seleccionar-piloto-perfiles")(historico_seleccionar_piloto_perfiles)
     app.command("descubrir-dominios-perfiles")(historico_descubrir_dominios_perfiles)
     app.command("capturar-perfiles")(historico_capturar_perfiles)
