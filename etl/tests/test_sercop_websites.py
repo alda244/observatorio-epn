@@ -134,3 +134,15 @@ def test_source_rows_skip_hosts_documented_in_the_seed_and_feed_domain_sources(t
     assert [r["web_declarada"] for r in rows] == ["https://nueva.com.ec/"]
     assert set(rows[0]) == set(web.SOURCE_FIELDS)
     assert capture.domain_sources(rows) == {RUC: {"nueva.com.ec": rows[0]["fuente"]}}
+
+
+def test_provider_declared_sources_do_not_force_manual_review():
+    cache_rows = [dict(ruc=RUC, ocid="o1", estado="con_url", urls=["https://nueva.com.ec"])]
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as folder:
+        cache = Path(folder) / "cache.jsonl"
+        cache.write_text("\n".join(json.dumps(r) for r in cache_rows))
+        rows = web.source_rows([dict(expediente="7154", ruc_referencia=RUC)], cache)
+    assert rows[0]["revision"] == "declarada_por_proveedor"

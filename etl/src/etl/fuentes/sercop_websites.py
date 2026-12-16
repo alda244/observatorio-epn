@@ -235,7 +235,7 @@ def source_rows(
                     "nombre_comercial": "",
                     "web_declarada": f"https://{host}/",
                     "tipo_fuente": "contratacion_publica",
-                    "revision": "pendiente_revision",
+                    "revision": "declarada_por_proveedor",
                 }
             )
     return rows
