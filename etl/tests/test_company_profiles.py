@@ -519,3 +519,15 @@ def test_domain_ownership_is_checked_across_batches():
 def test_section_stops_at_footer():
     page = b"<h2>Productos</h2><p>AB PACO Footer Suscribete y recibe</p>"
     assert extract.extract_fields(page, page_url="https://empresa.ec/").productos.value is None
+
+
+def test_domain_shared_with_a_company_outside_the_batch_is_ambiguous(monkeypatch):
+    def no_network(*args, **kwargs):
+        raise AssertionError("No debe consultar la red")
+
+    monkeypatch.setattr(capture, "discover_and_validate_domain", no_network)
+    company = dict(expediente="1", ruc_referencia=RUC, nombre=RAZON_SOCIAL)
+    batch_sources = {RUC: {"pronaca.com.ec": "https://fuente.ec/"}}
+    cohort_sources = {**batch_sources, "0991327371001": {"pronaca.com.ec": "https://otra.ec/"}}
+    result = capture.discover_pilot_domains([company], batch_sources, shared_sources=cohort_sources)
+    assert result[0]["estado"] == "ambiguo" and result[0]["evidencia"] == "dominio_compartido"

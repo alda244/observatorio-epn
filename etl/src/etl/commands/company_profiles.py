@@ -103,6 +103,8 @@ def historico_descubrir_dominios_perfiles(
         with source_file.open(encoding="utf-8") as f:
             references.extend(csv.DictReader(f))
     identities = {(c["expediente"], c["ruc_referencia"]) for c in companies}
+    # Un dominio compartido con una empresa fuera del lote también es ambiguo para este lote.
+    shared_sources = domain_sources(references)
     references = [r for r in references if (r["expediente"], r["ruc_referencia"]) in identities]
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     try:
@@ -178,7 +180,9 @@ def historico_descubrir_dominios_perfiles(
     cache.mkdir(parents=True, exist_ok=True)
     for offset in range(0, len(companies), 250):
         batch = companies[offset : offset + 250]
-        key = json.dumps([batch, sources, reference_status], sort_keys=True).encode()
+        key = json.dumps(
+            [batch, sources, shared_sources, reference_status], sort_keys=True
+        ).encode()
         checkpoint = cache / f"{offset}.json"
         digest = hashlib.sha256(key).hexdigest()
         if (
@@ -192,7 +196,9 @@ def historico_descubrir_dominios_perfiles(
             ):
                 results.extend(cached_batch["rows"])
                 continue
-        discovered = discover_pilot_domains(batch, sources, destino.parent / "capturas")
+        discovered = discover_pilot_domains(
+            batch, sources, destino.parent / "capturas", shared_sources=shared_sources
+        )
         temp = checkpoint.with_suffix(".tmp")
         temp.write_text(json.dumps(dict(digest=digest, rows=discovered)))
         temp.replace(checkpoint)

@@ -434,11 +434,14 @@ def capture_pilot(targets: list[VerifiedDomain], destino: Path) -> list[dict]:
 
 
 def discover_pilot_domains(
-    companies: list[dict], sources: dict, destination: Path | None = None
+    companies: list[dict],
+    sources: dict,
+    destination: Path | None = None,
+    shared_sources: dict | None = None,
 ) -> list[dict]:
     """`companies`: dicts con expediente/ruc_referencia/nombre; añade el resultado del discovery."""
     owners = {}
-    for ruc, domains in sources.items():
+    for ruc, domains in (shared_sources or sources).items():
         for domain in domains:
             if domain in owners and owners[domain] != ruc:
                 owners[domain] = None
