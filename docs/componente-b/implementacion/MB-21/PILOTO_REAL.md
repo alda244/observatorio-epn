@@ -322,3 +322,67 @@ La suite completa terminó con 454 pruebas aprobadas y 20 omitidas (432 y 20 al 
 - 427 empresas con identidad parcial y 184 sin coincidencia siguen sin resolverse con las páginas que ofrece el sitio.
 - Faltan licencias de SEPS y Superbancos, un archivo corregido de ARCOTEL y ADR0009.
 - Sin autorización no se materializó ni desplegó Gold, no se retiraron sintéticos y no se cambiaron contratos compartidos. No se hizo push.
+
+## Cierre técnico · 21 de diciembre de 2026 (segunda parte)
+
+### Almacenamiento
+
+Espacio libre inicial 3,68 GiB (97 % usado). Final 19,43 GiB.
+
+| Acción | Antes de actuar | Resultado |
+|---|---|---|
+| CSV derivados de REEM (4 archivos, 10,02 GiB) | Huella SHA-256 de cada CSV igual a la del mismo archivo leído desde el ZIP original (tres niveles de ZIP) e igual a la huella de origen de su checkpoint. Cada recurso se reprocesó desde el ZIP a un directorio aparte y coincide con la Plata vigente: datos, resultado y huella (1,8 M, 12,4 M, 1,2 M y 1,5 M filas) | Eliminados. El ZIP original (0,68 GiB) se conserva y `etl historico reem` sigue funcionando |
+| Imágenes Docker sin contenedores ni uso en Compose (5) | `observatorio-etl:workspace-trial`, `observatorio-api:workspace-trial`, `observatorio-local-api`, `observatorio-local-etl` y `observatorio-mb12-runtime:local` (reproducible desde `.local/mb12/wheelhouse`) | Eliminadas una por una. Se conservaron `observatorio-api`, `observatorio-airflow`, `observatorio-etl:latest`, `pgvector` y la imagen sin etiqueta de otro proyecto |
+| Caché de construcción Docker de más de 7 días | Regenerable | 1,53 GB recuperados |
+| `git gc` | Reorganiza paquetes sin tocar objetos | 0,2 GB |
+| Caché de `uv` (3,5 GB) | Otro proceso de `uv` la mantiene bloqueada | No se podó |
+
+En conjunto se recuperaron 15,75 GiB (10,02 de CSV, unos 4,7 de imágenes y 1,5 de caché de construcción). Quedan sin tocar el historial Git (2,6 GiB, contiene los mismos CSV de commits antiguos), PostgreSQL, los volúmenes, las evidencias, `~/.android` y los archivos de otros proyectos.
+
+**REEM sin CSV permanentes.** `reem.py` extrae cada ZIP de período a un temporal, lo convierte con `pyarrow` a Parquet de texto (UTF-16 y BOM resueltos, vacío como nulo y `""` entrecomillado como texto) y lo borra al terminar. Mantiene como huella de origen la del CSV, de modo que los checkpoints existentes siguen siendo válidos. El pico de espacio es el de un ZIP interno (0,65 GB) más su Parquet de preparación. Una prueba con ZIP sintético de tres niveles (UTF-8 y UTF-16) comprueba igualdad con la ruta por CSV y que no queda ningún CSV ni Parquet temporal.
+
+### Configuración y arquitectura
+
+- **Discrepancia del token:** no existía. `.env` guarda los secretos entre comillas simples, y mi lectura con `grep|cut` las incluía en la huella. Con el analizador de dotenv, el valor coincide con el de los contenedores API y Airflow.
+- **Única fuente local:** el `.env` raíz, generado por `infra/scripts/prepare_environment.py`. `.local/airflow/auth-passwords.json` se genera desde `AIRFLOW_WEB_PASSWORD`. Compose ya no tiene valores por defecto inseguros para `API_PRIVATE_TOKEN`, `API_CURSOR_SECRET` ni `AIRFLOW_JWT_SECRET`: sin `.env` falla con un mensaje.
+- **`prepare_environment.py --verify`** compara `.env` con los contenedores (por igualdad, sin imprimir secretos) y prueba la autenticación real: HTTP 200 con el token y 401 sin él.
+- **Hallazgo de seguridad:** `.env.example` (versionado y ya en el remoto desde el 8-12-2026) contenía los mismos valores que usaba el stack. El ejemplo quedó sin secretos y `prepare_environment.py` regenera los que coincidan con valores publicados, salvo la clave Fernet de Airflow, que cifra datos existentes. El historial Git conserva los valores antiguos y no se reescribió.
+- **Puerto de Airflow configurable** con `AIRFLOW_PORT` (8080 por defecto). Tras el reinicio otro servicio del usuario ocupó el 8080.
+
+### Calidad financiera histórica
+
+Auditoría de solo lectura del Gold activo (`auditar-semantica-gold` y `v_gold_medida_conciliada`). Evidencia: [CALIDAD_FINANCIERA_HISTORICA_20261221.json](evidencias/CALIDAD_FINANCIERA_HISTORICA_20261221.json).
+
+- Conciliación: 3.647.423 medidas reportadas, 1.590.590 faltantes o inelegibles y **648 discrepancias entre fuentes**. Indicadores: 1.899.134 calculados y 569.646 no calculables.
+- **3.860 balances descuadrados, de los cuales 2.607 (67 %) están en la edición 2015.** Las discrepancias entre fuentes se concentran en 2018 (128) y 2025 (251). Los faltantes bajan desde 2022.
+- Principales causas de indicador no calculable: costo de ventas o producción ambiguo (33.834), gasto de personal ambiguo (123.302), activo (26.113), ventas y utilidad neta (26.010 cada uno) y empleados (13.722).
+
+Son alertas conservadas del Gold activo, no errores corregidos. Aprobar conteos y estados no prueba la exactitud independiente de cada importe.
+
+### Dashboard sectorial
+
+`GET /v1/empresas/resumen-sectorial` (API 1.14.0, público) agrega por sector y división CIIU las empresas, las ventas del ejercicio vigente, los perfiles web verificados, completos y parciales, y los que tienen logo o misión. No expone datos individuales. El portal muestra una barra por sector con perfiles completos y parciales. Ventas del ejercicio 2025 por sector: comercio 70,0, manufactura 31,0, finanzas 4,8, tecnología 3,9 y profesionales 2,5 miles de millones de USD.
+
+### Alternativas para las 11.694 empresas sin fuente
+
+| Alternativa | Disponibilidad y condiciones comprobadas el 21-12-2026 | Evaluación |
+|---|---|---|
+| Google Custom Search JSON API | Cerrada a clientes nuevos y descontinuada el 1-1-2027. 100 consultas gratis por día y 5 USD por 1.000 para clientes existentes | No disponible |
+| API de Búsqueda de Bing | Retirada el 11-8-2025. El reemplazo (Grounding with Bing) no entrega contenido bruto ni sirve para construir un rastreador | No viable |
+| Brave Search API | Los términos de febrero de 2026 prohíben almacenar o cachear resultados. Se requiere un plan de pago con derechos de almacenamiento. Según fuentes no oficiales el crédito gratuito mensual cubre unas 1.000 consultas | No autorizado. Cubrir 11.694 empresas llevaría unos 12 meses de crédito gratuito o exigiría un plan de pago. No se contrató ni se consumió |
+| ProEcuador, catálogos adicionales (exportadores, servicios, laboratorios, Mipyme al Mundo) | Públicos, sin RUC en los resultados (0 filas con RUC en 42 consultas por sector) | Sin vínculo por RUC |
+| Cámaras (CCQ y otras) | CCQ permite rastrear, pero no publica un listado de socios con RUC y sitio. CIG y CCG no respondieron o redirigen | Sin listado utilizable |
+| Registro de dominios .ec | Sin búsqueda inversa por razón social o RUC | No aplica a descubrimiento |
+
+Conclusión: ningún mecanismo ecuatoriano abierto, masivo y con RUC queda por explotar. Las 11.694 requieren una decisión de la tesis: aceptar un servicio de búsqueda comercial con derechos de almacenamiento (con costo y fuente no ecuatoriana) o dejarlas como cobertura no determinada.
+
+### Auditoría de los commits locales
+
+La rama tiene 24 commits sobre `origin/feat/componente-b` (30 con los de este cierre). Se revisó:
+
+- **Alcance:** solo tocan Componente B (`etl`, `api`, `infra`, `docs/componente-b`, `portal-datos`, `docker-compose.yml`, `api/contracts`). Ningún archivo de `rag/`, `widget/`, `contracts/` ni `docs/adr/`.
+- **Migraciones:** solo se añadieron 0033 y 0034. Ninguna revisión aplicada se modificó.
+- **Archivos grandes y generados:** ninguno supera 1 MB entre los añadidos. Los CSV y JSONL versionados son evidencia de historias bajo `docs/componente-b/`. `.env` y `.local` están ignorados.
+- **Secretos:** el hallazgo del `.env.example` descrito arriba. No hay tokens ni contraseñas nuevos en el diff.
+- **Código muerto:** ninguna función de los módulos de perfiles, SERCOP, ProEcuador ni REEM queda sin uso. Ruff sin hallazgos.
+- **Deuda técnica registrada:** `normalize_declared_url` (SERCOP) y la normalización de hosts de `declared_domains` (Turismo) duplican lógica y se consolidarán en un módulo común cuando se toque `declared_domains`.
