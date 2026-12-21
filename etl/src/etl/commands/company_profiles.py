@@ -270,8 +270,15 @@ def historico_descubrir_dominios_perfiles(
     cache.mkdir(parents=True, exist_ok=True)
     for offset in range(0, len(companies), 250):
         batch = companies[offset : offset + 250]
+        # La huella solo incluye las fuentes de este lote y los dominios que otras empresas
+        # comparten con él. Así un cambio ajeno al lote no invalida su descubrimiento previo.
+        batch_rucs = {c["ruc_referencia"] for c in batch}
+        batch_sources = {r: d for r, d in sources.items() if r in batch_rucs}
+        batch_hosts = {host for hosts in batch_sources.values() for host in hosts}
+        batch_shared = {r: d for r, d in shared_sources.items() if batch_hosts & set(d)}
+        batch_status = {r: reference_status.get(r) for r in batch_rucs}
         key = json.dumps(
-            [batch, sources, shared_sources, reference_status], sort_keys=True
+            [batch, batch_sources, batch_shared, batch_status], sort_keys=True
         ).encode()
         checkpoint = cache / f"{offset}.json"
         digest = hashlib.sha256(key).hexdigest()

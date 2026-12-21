@@ -365,6 +365,16 @@ def discover_pages(domain: str, parser: urllib.robotparser.RobotFileParser) -> l
     return [u for u in seen if parser.can_fetch(USER_AGENT, u)]
 
 
+# El Directorio de Exportadores solo se publica por HTTP. Su listado únicamente propone un
+# dominio, que luego debe superar la verificación de identidad en el sitio HTTPS de la empresa.
+INSECURE_SOURCE_ALLOWED = {"directorio_exportadores": "http://sgrn.proecuadorb2b.com.ec/DIREX/"}
+
+
+def _documented_source(row: dict) -> bool:
+    prefix = INSECURE_SOURCE_ALLOWED.get(row.get("tipo_fuente"))
+    return row["fuente"].startswith("https://") or bool(prefix and row["fuente"].startswith(prefix))
+
+
 def domain_sources(rows):
     """Indexa URLs corporativas documentadas sin generar nombres ni extensiones."""
     sources = {}
@@ -378,7 +388,7 @@ def domain_sources(rows):
         if (
             url.scheme != "https"
             or not valid_domain(url.netloc)
-            or not row["fuente"].startswith("https://")
+            or not _documented_source(row)
             or row["captura_permitida"] != "si"
         ):
             continue

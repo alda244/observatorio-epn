@@ -86,3 +86,30 @@ def test_download_reuses_a_recent_listing_and_stores_its_hash(tmp_path, monkeypa
 def test_a_changed_form_is_reported_not_guessed():
     with pytest.raises(ValueError):
         direx.list_sectors("<html></html>")
+
+
+def test_exporter_directory_candidates_survive_the_https_source_rule_only_for_that_source():
+    from etl.fuentes import company_profiles as capture
+
+    base = dict(
+        ruc_referencia="1790017478001",
+        captura_permitida="si",
+        web_declarada="https://www.3m.com/",
+    )
+    http_source = direx.BASE_URL + "SearchResults?sector=x&query="
+    accepted = capture.domain_sources(
+        [{**base, "fuente": http_source, "tipo_fuente": "directorio_exportadores"}]
+    )
+    assert accepted == {"1790017478001": {"www.3m.com": http_source}}
+    assert not capture.domain_sources(
+        [{**base, "fuente": http_source, "tipo_fuente": "contratacion_publica"}]
+    )
+    assert not capture.domain_sources(
+        [
+            {
+                **base,
+                "fuente": "http://otro.ec/DIREX/",
+                "tipo_fuente": "directorio_exportadores",
+            }
+        ]
+    )

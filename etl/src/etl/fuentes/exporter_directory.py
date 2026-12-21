@@ -17,10 +17,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlencode
 
-from etl.fuentes.company_profiles import USER_AGENT
+from etl.fuentes.company_profiles import INSECURE_SOURCE_ALLOWED, USER_AGENT
 from etl.fuentes.sercop_websites import SOURCE_FIELDS, normalize_declared_url
 
 BASE_URL = "http://sgrn.proecuadorb2b.com.ec/DIREX/Exportador/"
+assert BASE_URL.startswith(INSECURE_SOURCE_ALLOWED["directorio_exportadores"])
 MIN_INTERVAL_SECONDS = 3.0
 MAX_AGE_DAYS = 7
 _RESULT = re.compile(r'class="resultado"')

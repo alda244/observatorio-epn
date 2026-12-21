@@ -571,6 +571,7 @@ def evaluate_quality(
 # Grupo de causa y si el dato existente permite recuperarlo sin buscar nuevas fuentes.
 _CAUSE_GROUPS = (
     ("sin_fuente_documentada", "sin_fuente_documentada", "requiere_nueva_fuente"),
+    ("sin_candidatos", "fuente_sin_dominio_valido", "requiere_revision_de_fuentes"),
     ("url_historica", "url_historica_sin_permiso", "requiere_condiciones_de_acceso"),
     ("bloqueado_por_robots", "bloqueado_por_robots", "no_recuperable_por_politica"),
     ("terminos_pendientes", "condiciones_restrictivas", "no_recuperable_por_politica"),
