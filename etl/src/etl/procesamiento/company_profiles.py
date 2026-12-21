@@ -22,6 +22,27 @@ from urllib.parse import urljoin
 
 from etl.common import normalizar, sha256_bytes
 
+_LONG_TEXT_FIELDS = (
+    "descripcion",
+    "mision",
+    "vision",
+    "historia",
+    "valores",
+    "productos",
+    "servicios",
+)
+# Categorías de página (asignadas al rastrear) más fiables para cada campo.
+_PAGE_AFFINITY = {
+    "mision": ("mision_vision",),
+    "vision": ("mision_vision",),
+    "valores": ("mision_vision",),
+    "historia": ("historia", "nosotros"),
+    "productos": ("productos",),
+    "servicios": ("servicios",),
+    "ubicacion": ("contacto",),
+    "telefono": ("contacto",),
+    "correo_corporativo": ("contacto",),
+}
 PROFILE_FIELDS = (
     "nombre_comercial",
     "logo",
@@ -36,6 +57,19 @@ PROFILE_FIELDS = (
     "correo_corporativo",
     "telefono",
 )
+
+
+_BOILERPLATE = re.compile(
+    r"©|\bcopyright\b|todos los derechos|derechos reservados|\bcookies?\b|"
+    r"pol[ií]tica de privacidad|t[eé]rminos y condiciones|\benglish\b|\bespa[nñ]ol\b|"
+    r"developed by|desarrollado por",
+    re.I,
+)
+
+
+def _boilerplate(value: str) -> bool:
+    """Pie de página, avisos legales o selector de idioma tomados como texto corporativo."""
+    return bool(_BOILERPLATE.search(value))
 
 
 def _navigation_description(value: str) -> bool:
@@ -73,6 +107,7 @@ def merge_previous_profile(current: dict, previous: dict | None) -> dict:
                 and previous.get(name)
                 and not (name == "descripcion" and _navigation_description(previous[name]))
                 and not (name == "nombre_comercial" and _generic_name(previous[name]))
+                and not (name in _LONG_TEXT_FIELDS and _boilerplate(previous[name]))
             ):
                 result[name] = previous[name]
                 result[f"{name}_fuente"] = previous.get(f"{name}_fuente")
@@ -279,6 +314,7 @@ def _section_after_label(text: str, pattern: str) -> str | None:
         re.IGNORECASE,
     )
     navigation = re.compile(
+        r"©|\bcopyright\b|todos los derechos|derechos reservados|\benglish\b|\bcookies?\b|"
         r"\b(?:desactivado|contactos?|cont[aá]ctanos|qui[eé]nes somos|noticias|blog|"
         r"privacidad|footer|suscríbete|promociones|sugerencias|instagram|"
         r"inicio|home|nuestras marcas)\b",
@@ -348,6 +384,8 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
                     return
             if attr == "descripcion" and _navigation_description(clean):
                 return
+            if attr in _LONG_TEXT_FIELDS and _boilerplate(clean):
+                return
             if (
                 attr == "descripcion"
                 and source == "meta"
@@ -412,7 +450,7 @@ def consolidate_profile(
 ) -> dict:
     """Merge per-page extractions into one profile; first non-empty evidence per field wins."""
     merged = CompanyProfileFields()
-    pages_used = []
+    extractions = []
     for capture in captures:
         path = capture.get("path")
         if capture.get("status") != 200 or not path:
@@ -420,25 +458,32 @@ def consolidate_profile(
         html = Path(path).read_bytes()
         if sha256_bytes(html) != capture.get("sha256"):
             raise ValueError("La captura no coincide con su SHA-256 registrado")
-        fields = extract_fields(html, page_url=capture["url"])
-        used_this_page = False
-        fields_used = []
-        for attr in vars(merged):
-            current: FieldEvidence = getattr(merged, attr)
-            incoming: FieldEvidence = getattr(fields, attr)
-            if current.value is None and incoming.value is not None:
+        extractions.append((capture, extract_fields(html, page_url=capture["url"])))
+    fields_by_page: dict[int, list[str]] = {}
+    for attr in vars(merged):
+        # Una página dedicada a la categoría del campo prevalece sobre la primera que lo traiga
+        # (p. ej. "valores" de la página de valores y no de un menú de la portada).
+        preferred = _PAGE_AFFINITY.get(attr, ())
+        ordered = sorted(
+            range(len(extractions)),
+            key=lambda i: extractions[i][0].get("categoria") not in preferred,
+        )
+        for index in ordered:
+            incoming: FieldEvidence = getattr(extractions[index][1], attr)
+            if incoming.value is not None:
                 setattr(merged, attr, incoming)
-                used_this_page = True
-                fields_used.append(attr)
-        if used_this_page or not pages_used:
-            pages_used.append(
-                {
-                    "url": capture["url"],
-                    "sha256": capture.get("sha256"),
-                    "fecha_captura": capture.get("fecha_captura"),
-                    "campos": fields_used,
-                }
-            )
+                fields_by_page.setdefault(index, []).append(attr)
+                break
+    pages_used = [
+        {
+            "url": capture["url"],
+            "sha256": capture.get("sha256"),
+            "fecha_captura": capture.get("fecha_captura"),
+            "campos": fields_by_page.get(index, []),
+        }
+        for index, (capture, _) in enumerate(extractions)
+        if index in fields_by_page or index == 0
+    ]
     record = {
         "expediente": expediente,
         "ruc_referencia": ruc_referencia,

@@ -1339,3 +1339,64 @@ def test_a_failing_interior_crawl_keeps_the_home_page_and_records_the_reason(mon
     result = capture.capture_domain(target, tmp_path, capture.DomainThrottle(min_interval=0))
     assert result["paginas"][0] == portada
     assert result["paginas"][1]["error"].startswith("rastreo_interior:ValueError:enlace roto")
+
+
+def test_footer_and_legal_text_is_not_taken_as_a_corporate_section_or_retained_from_before():
+    html = (
+        "<html><body><h2>Valores</h2><p>Banaplast S.A ©2017 Copyright Todos los derechos "
+        "reservados English / Español</p><h2>Misión</h2><p>Garantizar la protección de la fruta "
+        "de banano con fundas de calidad.</p></body></html>"
+    ).encode()
+    fields = extract.extract_fields(html, page_url="https://empresa.ec/")
+    assert fields.valores.value is None
+    assert fields.mision.value.startswith("Garantizar")
+    previous = dict(
+        ruc_referencia=RUC,
+        dominio="empresa.ec",
+        valores="Planta de producción ©2017 Copyright Todos los derechos reservados",
+        valores_fuente="heading_section",
+        vision="Ser líderes regionales en envases plásticos sostenibles.",
+        vision_fuente="heading_section",
+        paginas_usadas=[],
+    )
+    current = dict(
+        ruc_referencia=RUC, dominio="empresa.ec", valores=None, vision=None, paginas_usadas=[]
+    )
+    merged = extract.merge_previous_profile(current, previous)
+    assert not merged.get("valores")
+    assert merged["vision"].startswith("Ser líderes")
+
+
+def test_a_dedicated_page_wins_over_the_first_page_that_mentions_the_field(tmp_path):
+    def capture_page(name, category, body):
+        data = body.encode()
+        path = tmp_path / name
+        path.write_bytes(data)
+        return dict(
+            url=f"https://empresa.ec/{name}",
+            status=200,
+            path=str(path),
+            sha256=extract.sha256_bytes(data),
+            fecha_captura="2026-12-21T00:00:00+00:00",
+            categoria=category,
+        )
+
+    home = capture_page(
+        "inicio",
+        None,
+        "<h2>Valores</h2><p>Planta de producción Banaplast sociedad anónima Ecuador</p>",
+    )
+    values = capture_page(
+        "valores",
+        "mision_vision",
+        "<h2>Nuestros valores</h2><p>Respeto, credibilidad, trabajo en equipo y liderazgo.</p>",
+    )
+    profile = extract.consolidate_profile(1, RUC, "EMPRESA", "empresa.ec", [home, values])
+    assert profile["valores"].startswith("Respeto")
+    used = {page["url"].rsplit("/", 1)[1]: page["campos"] for page in profile["paginas_usadas"]}
+    assert used["valores"] == ["valores"] and "valores" not in used["inicio"]
+    # sin categorías (capturas antiguas) se conserva el orden original
+    old_home = {**home, "categoria": None}
+    old_values = {**values, "categoria": None}
+    fallback = extract.consolidate_profile(1, RUC, "EMPRESA", "empresa.ec", [old_home, old_values])
+    assert fallback["valores"].startswith("Planta")
