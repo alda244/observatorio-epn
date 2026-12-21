@@ -20,7 +20,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 
-from etl.common import normalizar, sha256_bytes
+from etl.common import normalizar, sha256_bytes, tokens_distintivos
 
 _LONG_TEXT_FIELDS = (
     "descripcion",
@@ -617,6 +617,9 @@ def evaluate_quality(
 _CAUSE_GROUPS = (
     ("sin_fuente_documentada", "sin_fuente_documentada", "requiere_nueva_fuente"),
     ("sin_candidatos", "fuente_sin_dominio_valido", "requiere_revision_de_fuentes"),
+    ("robots_no_disponible:dns", "dominio_no_resuelve", "no_recuperable_dominio_inexistente"),
+    ("robots_no_disponible", "robots_no_accesible", "reintentable"),
+    ("varios_dominios_verificados", "varios_dominios_verificados", "requiere_revision_de_grupo"),
     ("url_historica", "url_historica_sin_permiso", "requiere_condiciones_de_acceso"),
     ("bloqueado_por_robots", "bloqueado_por_robots", "no_recuperable_por_politica"),
     ("terminos_pendientes", "condiciones_restrictivas", "no_recuperable_por_politica"),
@@ -681,6 +684,19 @@ def coverage_audit(discovery_rows: list[dict], divisions: dict[str, str]) -> dic
     }
 
 
+def identity_surface(body: bytes) -> str:
+    """Texto con que la página se nombra a sí misma: título, `og:site_name` y primer encabezado."""
+    from html import unescape
+
+    html = body.decode("utf-8", errors="replace")
+    found = re.findall(r"(?is)<title[^>]*>(.*?)</title>", html)[:1]
+    found += re.findall(
+        r'(?is)<meta[^>]+property=["\']og:site_name["\'][^>]+content=["\']([^"\']*)', html
+    )[:1]
+    found += re.findall(r"(?is)<h1[^>]*>(.*?)</h1>", html)[:1]
+    return unescape(re.sub(r"<[^>]*>", " ", " ".join(found)))
+
+
 def identity_mechanism(row: dict) -> str:
     """Mecanismo con que se aceptó la identidad: RUC, razón social, nombre comercial o marca."""
     evidence = (row.get("evidencia") or "").split("|")[0]
@@ -691,56 +707,111 @@ def identity_mechanism(row: dict) -> str:
         ("nombre_comercial_sri_en_pagina", "nombre_comercial_sri"),
         ("nombre_comercial_en_pagina", "nombre_comercial"),
         ("marca_documentada_en_pagina", "marca_documentada"),
+        ("todos_los_tokens_en_pagina", "todos_los_tokens"),
+        ("nombre_distintivo_en_titulo", "nombre_distintivo_en_titulo"),
     ):
         if evidence.startswith(key):
             return f"{label}:{interior}"
     return "otro:" + evidence[:30]
 
 
-def identity_sample(
-    discovery_rows: list[dict], *, size: int, seed: str, strata_key=None
-) -> list[dict]:
-    """Muestra reproducible de verificadas, estratificada por categoría y mecanismo.
+CENSUS_MAX = 12
+LEVELS = ("confirmada_en_pagina", "autoidentificada", "solo_mencion")
 
-    Cada estrato recibe al menos un caso y el resto se reparte en proporción a su tamaño. Dentro
-    del estrato se ordena por SHA-256(semilla|expediente), así que no depende del orden de
-    entrada ni de generadores aleatorios."""
+
+def evidence_level(signals: dict) -> str:
+    """Qué tan fuerte es la evidencia de una verificada en sus páginas capturadas."""
+    if signals["ruc_en_paginas"] or signals["razon_social_en_paginas"]:
+        return LEVELS[0]
+    return LEVELS[1] if signals["se_nombra_a_si_misma"] else LEVELS[2]
+
+
+def identity_levels(discovery_rows: list[dict], captures: list[dict]) -> dict[str, dict]:
+    """Señales y nivel de evidencia de cada verificada, por expediente."""
+    by_company = {str(c["expediente"]): c for c in captures}
+    result = {}
+    for row in discovery_rows:
+        if row.get("estado_descubrimiento") != "verificado":
+            continue
+        capture = by_company.get(str(row["expediente"]))
+        signals = page_identity_signals(
+            row["ruc_referencia"],
+            row["nombre"],
+            capture["paginas"] if capture else [],
+            row.get("nombre_comercial_sri", ""),
+            row.get("dominio_descubierto", ""),
+        )
+        result[str(row["expediente"])] = signals | {"nivel": evidence_level(signals)}
+    return result
+
+
+def identity_sample(
+    discovery_rows: list[dict], *, size: int, seed: str, levels: dict[str, dict] | None = None
+) -> list[dict]:
+    """Muestra reproducible de verificadas, estratificada por mecanismo y nivel de evidencia.
+
+    Los estratos de hasta `CENSUS_MAX` empresas se revisan completos (los más débiles incluidos).
+    El resto de la muestra se reparte en proporción al tamaño del estrato, con al menos dos casos.
+    Dentro de cada estrato se ordena por SHA-256(semilla|expediente), de modo que no depende del
+    orden de entrada. Cada fila lleva su probabilidad de selección y su peso (1/probabilidad)."""
     import hashlib
 
+    levels = levels or {}
     verified = [r for r in discovery_rows if r.get("estado_descubrimiento") == "verificado"]
-    strata: dict[tuple[str, str], list[dict]] = {}
+    strata: dict[str, list[dict]] = {}
     for row in verified:
-        key = (row.get("categoria_referencia") or "sin_categoria", identity_mechanism(row))
-        strata.setdefault(key, []).append(row)
+        mechanism = identity_mechanism(row).split(":")[0]
+        level = levels.get(str(row["expediente"]), {}).get("nivel", "sin_medir")
+        strata.setdefault(f"{mechanism}|{level}", []).append(row)
     if not strata or size <= 0:
         return []
     ranked = {
         key: sorted(
-            rows,
-            key=lambda r: hashlib.sha256(f"{seed}|{r['expediente']}".encode()).hexdigest(),
+            rows, key=lambda r: hashlib.sha256(f"{seed}|{r['expediente']}".encode()).hexdigest()
         )
         for key, rows in strata.items()
     }
-    total = len(verified)
-    quotas = {
-        key: min(len(rows), max(1, round(size * len(rows) / total))) for key, rows in ranked.items()
-    }
+    quotas = {key: len(rows) for key, rows in ranked.items() if len(rows) <= CENSUS_MAX}
+    rest = {key: rows for key, rows in ranked.items() if key not in quotas}
+    budget = max(size - sum(quotas.values()), 2 * len(rest))
+    population = sum(len(rows) for rows in rest.values()) or 1
+    for key, rows in rest.items():
+        quotas[key] = min(len(rows), max(2, round(budget * len(rows) / population)))
     selected = []
     for key in sorted(ranked):
-        for row in ranked[key][: quotas[key]]:
-            selected.append({**row, "estrato": "|".join(key)})
-    return selected[: max(size, len(strata))]
+        total, taken = len(ranked[key]), quotas[key]
+        for row in ranked[key][:taken]:
+            selected.append(
+                {
+                    **row,
+                    "estrato": key,
+                    "tamano_del_estrato": total,
+                    "casos_en_la_muestra": taken,
+                    "probabilidad_de_seleccion": round(taken / total, 6),
+                    "peso": round(total / taken, 6),
+                    "nivel_de_evidencia": levels.get(str(row["expediente"]), {}).get(
+                        "nivel", "sin_medir"
+                    ),
+                }
+            )
+    return selected
 
 
 def score_identity_annotations(sample: list[dict], annotations: list[dict]) -> dict:
     """Precisión solo con anotaciones válidas: revisor humano identificado y veredicto cerrado.
 
-    Los demás casos se informan como sin resolver. Nunca se imputa un veredicto."""
+    `correcto` cuenta como acierto; `incorrecto` y `marca_o_grupo` como error. `no_determinable`
+    y los casos sin anotar no se imputan: se informan aparte. La estimación global pondera cada
+    estrato por su tamaño (estimador estratificado) con un intervalo normal al 95 %."""
+    import math
+
     valid = {"correcto", "incorrecto", "marca_o_grupo", "no_determinable"}
     by_id = {str(a.get("expediente")): a for a in annotations}
     strata: dict[str, Counter] = {}
+    sizes: dict[str, int] = {}
     unresolved = []
     for row in sample:
+        sizes[row["estrato"]] = int(row.get("tamano_del_estrato") or 0)
         annotation = by_id.get(str(row["expediente"]))
         verdict = (annotation or {}).get("veredicto", "").strip().lower()
         reviewer = (annotation or {}).get("revisor", "").strip()
@@ -752,20 +823,50 @@ def score_identity_annotations(sample: list[dict], annotations: list[dict]) -> d
     for counter in strata.values():
         resolved.update(counter)
     decided = resolved["correcto"] + resolved["incorrecto"] + resolved["marca_o_grupo"]
+    estimate = interval = None
+    covered = {
+        k: sizes[k]
+        for k, c in strata.items()
+        if c["correcto"] + c["incorrecto"] + c["marca_o_grupo"]
+    }
+    if covered:
+        population = sum(covered.values())
+        mean = variance = 0.0
+        for key, size in covered.items():
+            c = strata[key]
+            n = c["correcto"] + c["incorrecto"] + c["marca_o_grupo"]
+            p = c["correcto"] / n
+            weight = size / population
+            fpc = 1 - n / size if size else 0
+            mean += weight * p
+            variance += weight**2 * fpc * p * (1 - p) / n
+        estimate = round(mean, 4)
+        half = 1.96 * math.sqrt(variance)
+        interval = [round(max(0.0, mean - half), 4), round(min(1.0, mean + half), 4)]
     return {
         "muestra": len(sample),
         "anotadas_validas": sum(resolved.values()),
         "sin_resolver": len(unresolved),
         "veredictos": dict(resolved),
-        "precision_identidad": round(resolved["correcto"] / decided, 4) if decided else None,
+        "precision_simple_de_la_muestra": round(resolved["correcto"] / decided, 4)
+        if decided
+        else None,
+        "precision_estratificada": estimate,
+        "intervalo_95": interval,
+        "poblacion_cubierta_por_estratos": sum(covered.values()),
         "por_estrato": {
             key: dict(counter) | {"n": sum(counter.values())} for key, counter in strata.items()
         },
-        "nota": "Precision solo sobre anotaciones con revisor humano y veredicto cerrado.",
+        "nota": (
+            "Solo con revisor humano y veredicto cerrado. No se imputan casos sin anotar ni "
+            "no_determinable. Sin referencias independientes la precision queda sin determinar."
+        ),
     }
 
 
-def page_identity_signals(ruc: str, razon_social: str, pages: list[dict]) -> dict:
+def page_identity_signals(
+    ruc: str, razon_social: str, pages: list[dict], trade_name: str = "", domain: str = ""
+) -> dict:
     """Señales de identidad en las páginas capturadas: RUC propio, razón social y otros RUC."""
     from html import unescape
 
@@ -773,12 +874,19 @@ def page_identity_signals(ruc: str, razon_social: str, pages: list[dict]) -> dic
 
     base, _ = partes_nombre(razon_social)
     own_ruc_urls, name_urls, others = [], [], set()
+    names = [normalizar(t) for t in (*tokens_distintivos(razon_social), trade_name) if t]
+    names = [n for n in names if len(n) >= 4]
+    host = normalizar(domain.replace(".", " ").replace("-", " "))
+    named_by_surface = False
     for page in pages:
         path = page.get("path")
         if page.get("status") != 200 or not path or not Path(path).is_file():
             continue
         raw = Path(path).read_bytes().decode("utf-8", errors="replace")
         text = unescape(re.sub(r"<[^>]*>", " ", re.sub(r"(?is)<(script|style).*?</\1>", " ", raw)))
+        if page is pages[0] or not named_by_surface:
+            surface = normalizar(identity_surface(raw.encode())) + " " + host
+            named_by_surface = named_by_surface or any(n in surface for n in names)
         if ruc and re.search(rf"\b{re.escape(ruc)}\b", text):
             own_ruc_urls.append(page["url"])
         if len(base.split()) >= 2 and f" {base} " in f" {normalizar(text)} ":
@@ -788,28 +896,28 @@ def page_identity_signals(ruc: str, razon_social: str, pages: list[dict]) -> dic
         "ruc_en_paginas": own_ruc_urls,
         "razon_social_en_paginas": name_urls,
         "otros_ruc_en_paginas": sorted(others),
+        "se_nombra_a_si_misma": named_by_surface,
     }
 
 
 def identity_corroboration(discovery_rows: list[dict], captures: list[dict]) -> dict:
     """Corroboración de identidad en las páginas capturadas de todas las verificadas.
 
-    Cuenta cuántas muestran el RUC propio, la razón social completa o un RUC distinto. Es una señal
-    adicional al mecanismo de aceptación y no equivale a precisión."""
-    by_company = {str(c["expediente"]): c for c in captures}
+    Cuenta cuántas muestran el RUC propio, la razón social completa, un RUC distinto o se nombran
+    a sí mismas. Es una señal adicional al mecanismo de aceptación y no equivale a precisión."""
+    levels = identity_levels(discovery_rows, captures)
     totals: dict[str, Counter] = {}
     for row in discovery_rows:
-        if row.get("estado_descubrimiento") != "verificado":
+        signals = levels.get(str(row["expediente"]))
+        if signals is None:
             continue
-        capture = by_company.get(str(row["expediente"]))
-        if not capture:
-            continue
-        signals = page_identity_signals(row["ruc_referencia"], row["nombre"], capture["paginas"])
         bucket = totals.setdefault(identity_mechanism(row).split(":")[0], Counter())
         bucket["verificadas"] += 1
         bucket["ruc_propio_en_paginas"] += bool(signals["ruc_en_paginas"])
         bucket["razon_social_en_paginas"] += bool(signals["razon_social_en_paginas"])
         bucket["ruc_distinto_en_paginas"] += bool(signals["otros_ruc_en_paginas"])
+        bucket["se_nombra_a_si_misma"] += signals["se_nombra_a_si_misma"]
+        bucket[signals["nivel"]] += 1
     overall = Counter()
     for bucket in totals.values():
         overall.update(bucket)

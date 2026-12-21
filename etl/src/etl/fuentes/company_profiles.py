@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import socket
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -20,10 +22,14 @@ from xml.etree import ElementTree
 from sqlalchemy import text
 
 from etl.common import normalizar, partes_nombre, sha256_bytes, tokens_distintivos
+from etl.procesamiento.company_profiles import identity_surface
 
 PILOT_PER_CATEGORY = 10
 MIN_INTERVAL_SECONDS = 3.0
 MAX_CRAWL_DELAY = 10.0
+SLOW_CRAWL_LIMIT = 60.0
+SLOW_SITE_PAGES = 3
+MAX_CANDIDATES = 3
 MAX_CONCURRENT_DOMAINS = 3
 MAX_PAGES_PER_DOMAIN = 8
 MAX_CRAWL_DEPTH = 2
@@ -218,7 +224,7 @@ class DomainThrottle:
     capped at `max_interval` so a misdeclared robots.txt cannot stall the whole run)."""
 
     def __init__(
-        self, min_interval: float = MIN_INTERVAL_SECONDS, max_interval: float = MAX_CRAWL_DELAY
+        self, min_interval: float = MIN_INTERVAL_SECONDS, max_interval: float = SLOW_CRAWL_LIMIT
     ) -> None:
         self._min_interval = min_interval
         self._max_interval = max_interval
@@ -305,28 +311,72 @@ def fetch(url: str) -> tuple[int, bytes, str]:
     raise OSError("Reintentos agotados")
 
 
+VARIANT_FAILURES = {"dns_no_resuelve", "ssl_nombre_distinto", "conexion_rechazada"}
+
+
+def network_error_kind(error: BaseException) -> str:
+    """Causa breve de una falla de red, para distinguirla de una restricción del sitio."""
+    reason = getattr(error, "reason", error)
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        mismatch = "Hostname mismatch" in str(getattr(reason, "verify_message", ""))
+        return "ssl_nombre_distinto" if mismatch else "ssl_certificado"
+    if isinstance(reason, ssl.SSLError):
+        return "ssl_otro"
+    if isinstance(reason, socket.gaierror):
+        return "dns_no_resuelve"
+    if isinstance(reason, ConnectionRefusedError):
+        return "conexion_rechazada"
+    if isinstance(reason, TimeoutError) or "timed out" in str(reason):
+        return "timeout"
+    return "red"
+
+
+def alternate_host(domain: str) -> str:
+    """El mismo dominio con o sin `www`; no inventa ningún otro nombre."""
+    return domain.removeprefix("www.") if domain.startswith("www.") else "www." + domain
+
+
 def read_robots(domain: str) -> urllib.robotparser.RobotFileParser:
-    """Fetches robots.txt with our own bounded timeout; `RobotFileParser.read()` has none."""
+    """Lee robots.txt con RFC 9309: 4xx (salvo 429) = sin restricciones; 429, 5xx y fallas de red =
+    se asume bloqueo total, pero `failure` distingue esa falla de un `Disallow` explícito.
+
+    `effective_delay` recoge `Crawl-delay` o `Request-rate`. Hasta `SLOW_CRAWL_LIMIT` se respeta
+    esperando; por encima, el sitio queda excluido."""
     parser = urllib.robotparser.RobotFileParser()
     parser.set_url(f"https://{domain}/robots.txt")
+    parser.failure = None
+    parser.effective_delay = 0.0
     try:
         status, body, _ = fetch(f"https://{domain}/robots.txt")
     except urllib.error.HTTPError as error:
         status = error.code
         body = b""
-    except (urllib.error.URLError, OSError, ValueError):
+    except (urllib.error.URLError, OSError, ValueError) as error:
         parser.disallow_all = True
+        parser.failure = (
+            "url_invalida" if isinstance(error, ValueError) else network_error_kind(error)
+        )
         return parser
     if status == 200:
         parser.parse(body.decode("utf-8", errors="replace").splitlines())
         rate = parser.request_rate(USER_AGENT)
-        if (parser.crawl_delay(USER_AGENT) or 0) > MAX_CRAWL_DELAY or rate:
-            parser.disallow_all = True
-    elif status in (404, 410):
-        parser.allow_all = True
-    else:
+        delay = float(parser.crawl_delay(USER_AGENT) or 0.0)
+        if rate and rate.requests:
+            delay = max(delay, rate.seconds / rate.requests)
+        parser.effective_delay = delay
+        if delay > SLOW_CRAWL_LIMIT:
+            parser.disallow_all = True  # el sitio pide más espera de la que se acepta
+    elif status == 429 or status >= 500:
         parser.disallow_all = True
+        parser.failure = f"robots_http_{status}"
+    else:
+        parser.allow_all = True
     return parser
+
+
+def robots_delay(parser) -> float | None:
+    """Espera declarada por el sitio entre solicitudes, o None si no declara una."""
+    return float(getattr(parser, "effective_delay", 0.0) or 0.0) or None
 
 
 def _sitemap_locations(domain: str, parser: urllib.robotparser.RobotFileParser) -> Iterable[str]:
@@ -434,6 +484,27 @@ _NON_COMPANY_REDIRECT_HOSTS = (
 IDENTITY_PAGES = 3
 
 
+def _distinctive_name_evidence(
+    razon_social: str, page_text: str, surface: str, domain: str
+) -> str | None:
+    """Evidencia intermedia: el nombre distintivo completo aparece en la página.
+
+    Se exigen todos los tokens distintivos y que la página se nombre a sí misma con alguno (título,
+    `og:site_name`, primer encabezado o dominio). Un único token debe tener al menos cinco letras.
+    Es un mecanismo aparte, con su nombre, para poder medir su precisión por separado."""
+    tokens = tokens_distintivos(razon_social)
+    text = f" {normalizar(page_text)} "
+    if not tokens or not all(token in text for token in tokens):
+        return None
+    host = normalizar(domain.replace(".", " ").replace("-", " "))
+    named = normalizar(surface) + " " + host
+    if not any(token in named for token in tokens):
+        return None  # solo se menciona dentro del texto: no basta
+    if len(tokens) >= 2:
+        return "todos_los_tokens_en_pagina"
+    return "nombre_distintivo_en_titulo" if len(tokens[0]) >= 5 else None
+
+
 def _page_text(body: bytes) -> str:
     html = body.decode("utf-8", errors="replace")
     visible = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", html)
@@ -458,6 +529,13 @@ def _redirect_target(error: urllib.error.HTTPError, domain: str) -> str | None:
     return host
 
 
+def _queue_variant(queue, visited, domain, source, hopped, kind) -> None:
+    """Reintenta una vez con o sin `www` cuando el dominio declarado no se alcanza."""
+    variant = alternate_host(domain)
+    if not hopped and kind in VARIANT_FAILURES and variant not in visited:
+        queue.append((variant, f"{source}|variante_www_desde:{domain}", True))
+
+
 def discover_and_validate_domain(
     razon_social: str,
     ruc: str,
@@ -477,11 +555,15 @@ def discover_and_validate_domain(
 
     attempts: list[dict] = []
     best: dict = {"dominio": None, "estado": "no_encontrado", "evidencia": "sin_candidatos"}
-    if len(candidates) > 1:
+    if len({c.removeprefix("www.") for c in candidates}) > MAX_CANDIDATES:
         return {**best, "estado": "ambiguo", "evidencia": "varios_dominios", "intentos": []}
 
-    def judge(page_text: str) -> tuple[str, str]:
+    def judge(page_text: str, surface: str = "", host: str = "") -> tuple[str, str]:
         estado, evidencia = classify_domain_evidence(razon_social, ruc, page_text)
+        if estado == "ambiguo" and evidencia.startswith("token_parcial_en_pagina"):
+            tier = _distinctive_name_evidence(razon_social, page_text, surface, host)
+            if tier:
+                return "verificado", tier
         for candidate_brand, evidence_name in (
             (official_trade_name, "nombre_comercial_sri_en_pagina"),
             (brand, "marca_documentada_en_pagina"),
@@ -496,27 +578,48 @@ def discover_and_validate_domain(
                 estado, evidencia = "verificado", evidence_name
         return estado, evidencia
 
-    queue = [(domain, source, False) for domain, source in candidates.items()]
+    unique: dict[str, str] = {}
+    for candidate in candidates:
+        unique.setdefault(candidate.removeprefix("www."), candidate)
+    chosen = {unique[key]: candidates[unique[key]] for key in unique}
+    multiple = len(chosen) > 1
+    queue = [(domain, source, False) for domain, source in chosen.items()]
     visited: set[str] = set()
+    verified: list[dict] = []
     while queue:
-        domain, source, redirected = queue.pop(0)
+        domain, source, hopped = queue.pop(0)
         if domain in visited:
             continue
         visited.add(domain)
+
         throttle.wait(domain, None)
         parser = read_robots(domain)
         url = f"https://{domain}/"
         if not parser.can_fetch(USER_AGENT, url):
-            attempts.append(
-                {"dominio": domain, "estado": "no_encontrado", "evidencia": "bloqueado_por_robots"}
-            )
+            if parser.failure is None:
+                attempts.append(
+                    {
+                        "dominio": domain,
+                        "estado": "no_encontrado",
+                        "evidencia": "bloqueado_por_robots",
+                    }
+                )
+            else:
+                _queue_variant(queue, visited, domain, source, hopped, parser.failure)
+                attempts.append(
+                    {
+                        "dominio": domain,
+                        "estado": "no_encontrado",
+                        "evidencia": f"robots_no_disponible:{parser.failure}",
+                    }
+                )
             continue
-        throttle.wait(domain, float(parser.crawl_delay(USER_AGENT) or 0.0) or None)
+        throttle.wait(domain, robots_delay(parser))
         try:
             status, body, content_type = fetch(url)
         except urllib.error.HTTPError as error:
             target = _redirect_target(error, domain) if error.code in _REDIRECT_CODES else None
-            if target and not redirected:
+            if target and not hopped:
                 attempts.append(
                     {"dominio": domain, "estado": "redirigido", "evidencia": f"redirige_a:{target}"}
                 )
@@ -527,6 +630,7 @@ def discover_and_validate_domain(
                 )
             continue
         except (urllib.error.URLError, OSError, ValueError) as error:
+            _queue_variant(queue, visited, domain, source, hopped, network_error_kind(error))
             attempts.append(
                 {"dominio": domain, "estado": "no_encontrado", "evidencia": f"error:{error}"}
             )
@@ -539,7 +643,7 @@ def discover_and_validate_domain(
         if content_type.split(";")[0].lower() != "text/html":
             attempts.append({"dominio": domain, "evidencia": "respuesta_no_html"})
             continue
-        estado, evidencia = judge(_page_text(body))
+        estado, evidencia = judge(_page_text(body), identity_surface(body), domain)
         if estado != "verificado" and not evidencia.startswith(
             ("ruc_distinto_en_pagina:", "sin_contenido")
         ):
@@ -549,14 +653,16 @@ def discover_and_validate_domain(
             ):
                 if not parser.can_fetch(USER_AGENT, link):
                     continue
-                throttle.wait(domain, float(parser.crawl_delay(USER_AGENT) or 0.0) or None)
+                throttle.wait(domain, robots_delay(parser))
                 try:
                     inner_status, inner, inner_type = fetch(link)
                 except (urllib.error.URLError, OSError, ValueError):
                     continue
                 if inner_status != 200 or inner_type.split(";")[0].lower() != "text/html":
                     continue
-                inner_estado, inner_evidencia = judge(_page_text(inner))
+                inner_estado, inner_evidencia = judge(
+                    _page_text(inner), identity_surface(inner), domain
+                )
                 if inner_estado == "verificado":
                     estado, evidencia = "verificado", f"{inner_evidencia}_interior:{category}"
                     break
@@ -567,15 +673,21 @@ def discover_and_validate_domain(
         attempts.append({"dominio": domain, "estado": estado, "evidencia": evidencia})
         if estado == "verificado":
             page = save_page(destination, domain, url, body, content_type) if destination else None
-            return {
-                "portada": page,
-                "dominio": domain,
-                "estado": estado,
-                "evidencia": evidencia,
-                "intentos": attempts,
-            }
+            found = {"portada": page, "dominio": domain, "estado": estado, "evidencia": evidencia}
+            if not multiple:
+                return {**found, "intentos": attempts}
+            verified.append(found)
+            continue
         if estado == "ambiguo" and best["estado"] != "ambiguo":
             best = {"dominio": domain, "estado": estado, "evidencia": evidencia}
+    if multiple:
+        # Cada dominio declarado se verifica por separado; solo uno que verifica es aceptable.
+        if len(verified) == 1:
+            only = verified[0]
+            note = f"|candidatos_descartados:{len(chosen) - 1}"
+            return {**only, "evidencia": only["evidencia"] + note, "intentos": attempts}
+        reason = "varios_dominios_verificados" if verified else "varios_dominios"
+        return {"dominio": None, "estado": "ambiguo", "evidencia": reason, "intentos": attempts}
     if attempts and best["estado"] == "no_encontrado":
         best["evidencia"] = attempts[-1]["evidencia"]
     return {**best, "intentos": attempts}
@@ -616,8 +728,7 @@ def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrott
             raise ValueError("Portada no corresponde al dominio o hash")
     throttle.wait(target.dominio, None)
     parser = read_robots(target.dominio)
-    crawl_delay = parser.crawl_delay(USER_AGENT)
-    delay = float(crawl_delay) if crawl_delay else None
+    delay = robots_delay(parser)
     home_url = f"https://{target.dominio}/"
     captured = [target.portada] if target.portada else []
     home_body = None
@@ -633,7 +744,16 @@ def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrott
         try:
             captured.extend(
                 crawl_interior(
-                    target.dominio, home_url, home_body, parser, destino, throttle, delay
+                    target.dominio,
+                    home_url,
+                    home_body,
+                    parser,
+                    destino,
+                    throttle,
+                    delay,
+                    max_pages=(
+                        SLOW_SITE_PAGES if (delay or 0) > MAX_CRAWL_DELAY else MAX_PAGES_PER_DOMAIN
+                    ),
                 )
             )
         except Exception as error:  # noqa: BLE001

@@ -318,7 +318,7 @@ def historico_descubrir_dominios_perfiles(
             row["estado"] = (
                 "ambiguo" if len(declared[row["ruc_referencia"]]) > 1 else "pendiente_revision"
             )
-        elif reason.startswith(("error:", "http_", "url_historica")):
+        elif reason.startswith(("error:", "http_", "url_historica", "robots_no_disponible")):
             row["estado"] = "pendiente_revision"
         elif (
             row.get("estado") == "verificado"
@@ -764,8 +764,9 @@ def historico_evaluar_perfiles(
         coverage_audit,
         evaluate_quality,
         identity_corroboration,
+        identity_levels,
+        identity_mechanism,
         identity_sample,
-        page_identity_signals,
         score_identity_annotations,
     )
 
@@ -793,10 +794,10 @@ def historico_evaluar_perfiles(
         discovery_rows, json.loads(manifiesto.read_text(encoding="utf-8"))
     )
     if muestra:
-        captures = {
-            str(c["expediente"]): c for c in json.loads(manifiesto.read_text(encoding="utf-8"))
-        }
-        sample = identity_sample(discovery_rows, size=muestra, seed=semilla)
+        capture_list = json.loads(manifiesto.read_text(encoding="utf-8"))
+        captures = {str(c["expediente"]): c for c in capture_list}
+        levels = identity_levels(discovery_rows, capture_list)
+        sample = identity_sample(discovery_rows, size=muestra, seed=semilla, levels=levels)
         sample_file = destino.with_name("muestra_identidad.csv")
         retain_artifact(sample_file)
         by_domain: dict[str, int] = {}
@@ -805,32 +806,65 @@ def historico_evaluar_perfiles(
                 by_domain[row["dominio_descubierto"]] = (
                     by_domain.get(row["dominio_descubierto"], 0) + 1
                 )
+        mechanisms = {
+            "ruc": "RUC en la página",
+            "razon_social": "razón social completa en la página",
+            "nombre_comercial_sri": "nombre comercial del SRI en la página",
+            "nombre_comercial": "nombre comercial en la página",
+            "marca_documentada": "marca documentada en la página",
+            "todos_los_tokens": "todas las palabras distintivas y la página se nombra con ellas",
+            "nombre_distintivo_en_titulo": "nombre distintivo en el título o dominio",
+        }
         columns = [
-            "expediente", "ruc_referencia", "nombre", "nombre_comercial_sri",
-            "categoria_referencia", "estrato", "dominio_descubierto", "evidencia", "ruc_en_paginas",
-            "razon_social_en_paginas", "otros_ruc_en_paginas", "empresas_con_el_mismo_dominio",
-            "marca_distinta_de_la_razon_social", "revisor", "veredicto", "observacion",
+            "expediente", "ruc_referencia", "razon_social", "nombre_comercial_sri",
+            "categoria_referencia", "dominio", "enlace_del_sitio", "como_se_acepto",
+            "nivel_de_evidencia", "enlace_de_la_fuente", "paginas_para_revisar",
+            "ruc_visible_en_paginas", "razon_social_visible_en_paginas", "otros_ruc_en_paginas",
+            "se_nombra_a_si_misma", "empresas_con_el_mismo_dominio",
+            "marca_distinta_de_la_razon_social", "estrato", "probabilidad_de_seleccion", "peso",
+            "revisor", "veredicto", "observacion",
         ]  # fmt: skip
         with sample_file.with_suffix(".tmp").open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=columns)
             writer.writeheader()
             for row in sample:
-                signals = page_identity_signals(
-                    row["ruc_referencia"],
-                    row["nombre"],
-                    captures.get(str(row["expediente"]), {}).get("paginas", []),
-                )
+                signals = levels[str(row["expediente"])]
+                pages = captures.get(str(row["expediente"]), {}).get("paginas", [])
                 trade = normalizar(row.get("nombre_comercial_sri") or "")
+                mechanism = identity_mechanism(row)
+                where = " (página interior)" if mechanism.endswith("interior") else ""
+                source = row["evidencia"].split("|", 1)[1] if "|" in row["evidencia"] else ""
                 writer.writerow(
-                    {k: row.get(k, "") for k in columns}
-                    | {k: ";".join(v) for k, v in signals.items()}
-                    | {
+                    {
+                        "expediente": row["expediente"],
+                        "ruc_referencia": row["ruc_referencia"],
+                        "razon_social": row["nombre"],
+                        "nombre_comercial_sri": row.get("nombre_comercial_sri", ""),
+                        "categoria_referencia": row.get("categoria_referencia", ""),
+                        "dominio": row.get("dominio_descubierto", ""),
+                        "enlace_del_sitio": f"https://{row.get('dominio_descubierto', '')}/",
+                        "como_se_acepto": mechanisms.get(mechanism.split(":")[0], mechanism)
+                        + where,
+                        "nivel_de_evidencia": signals["nivel"],
+                        "enlace_de_la_fuente": source,
+                        "paginas_para_revisar": " ; ".join(
+                            p["url"] for p in pages if p.get("status") == 200
+                        )[:600],
+                        "ruc_visible_en_paginas": "si" if signals["ruc_en_paginas"] else "no",
+                        "razon_social_visible_en_paginas": (
+                            "si" if signals["razon_social_en_paginas"] else "no"
+                        ),
+                        "otros_ruc_en_paginas": ";".join(signals["otros_ruc_en_paginas"]),
+                        "se_nombra_a_si_misma": "si" if signals["se_nombra_a_si_misma"] else "no",
                         "empresas_con_el_mismo_dominio": by_domain.get(
                             row.get("dominio_descubierto"), 0
                         ),
                         "marca_distinta_de_la_razon_social": (
                             "si" if trade and trade not in normalizar(row["nombre"]) else "no"
                         ),
+                        "estrato": row["estrato"],
+                        "probabilidad_de_seleccion": row["probabilidad_de_seleccion"],
+                        "peso": row["peso"],
                     }
                 )
         sample_file.with_suffix(".tmp").replace(sample_file)

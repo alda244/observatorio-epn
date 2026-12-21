@@ -657,14 +657,29 @@ def test_consolidate_profile_reports_sin_evidencia_when_nothing_matches(tmp_path
     assert record["paginas_usadas"][0]["campos"] == []
 
 
-def test_robots_http_error_denies_access(monkeypatch):
-    def forbidden(url):
-        raise urllib.error.HTTPError(url, 403, "denied", {}, None)
+def test_robots_status_follows_rfc_9309_and_separates_failures_from_explicit_blocks(monkeypatch):
+    def serve(status, body=b""):
+        def fake(url):
+            if status == 200:
+                return 200, body, "text/plain"
+            raise urllib.error.HTTPError(url, status, "x", {}, None)
 
-    monkeypatch.setattr(capture, "fetch", forbidden)
-    assert not capture.read_robots("empresa.ec").can_fetch(
-        capture.USER_AGENT, "https://empresa.ec/"
-    )
+        monkeypatch.setattr(capture, "fetch", fake)
+        return capture.read_robots("empresa.ec")
+
+    home = "https://empresa.ec/"
+    for status in (403, 404, 410):  # 4xx: robots.txt no disponible, sin restricciones
+        assert serve(status).can_fetch(capture.USER_AGENT, home)
+    for status in (429, 500, 503):  # 5xx/429: se asume bloqueo, pero como falla y no como Disallow
+        parser = serve(status)
+        assert not parser.can_fetch(capture.USER_AGENT, home)
+        assert parser.failure == f"robots_http_{status}"
+    explicit = serve(200, b"User-agent: *\nDisallow: /\n")
+    assert not explicit.can_fetch(capture.USER_AGENT, home) and explicit.failure is None
+    slow = serve(200, b"User-agent: *\nCrawl-delay: 45\n")
+    assert slow.can_fetch(capture.USER_AGENT, home) and capture.robots_delay(slow) == 45.0
+    too_slow = serve(200, b"User-agent: *\nCrawl-delay: 300\n")
+    assert not too_slow.can_fetch(capture.USER_AGENT, home)
 
 
 def test_profile_rejects_fragmentary_sections_and_icons():
@@ -1209,30 +1224,51 @@ def test_coverage_audit_counts_by_division_and_cause():
     assert sum(c["empresas"] for c in audit["causas_de_ausencia"]) == 3
 
 
-def test_identity_sample_is_reproducible_stratified_and_annotations_are_never_imputed():
+def test_identity_sample_has_known_probabilities_census_of_small_strata_and_weighted_scoring():
     rows = [
         _row(i, "verificado", "nombre_comercial_sri_en_pagina|x", "G" if i % 2 else "TEC")
-        for i in range(1, 41)
+        for i in range(1, 61)
     ] + [_row(100 + i, "verificado", "ruc_en_pagina|x", "G") for i in range(3)]
-    first = extract.identity_sample(rows, size=10, seed="s1")
-    assert first == extract.identity_sample(list(reversed(rows)), size=10, seed="s1")
-    assert first != extract.identity_sample(rows, size=10, seed="s2")
-    assert {r["estrato"] for r in first} == {
-        "G|nombre_comercial_sri:portada",
-        "TEC|nombre_comercial_sri:portada",
-        "G|ruc:portada",
+    levels = {
+        str(r["expediente"]): {"nivel": "autoidentificada" if r["expediente"] != "7" else "x"}
+        for r in rows
     }
+    levels["7"]["nivel"] = "solo_mencion"
+    first = extract.identity_sample(rows, size=20, seed="s1", levels=levels)
+    assert first == extract.identity_sample(list(reversed(rows)), size=20, seed="s1", levels=levels)
+    assert first != extract.identity_sample(rows, size=20, seed="s2", levels=levels)
+    strata = {r["estrato"]: r for r in first}
+    assert set(strata) == {
+        "nombre_comercial_sri|autoidentificada",
+        "nombre_comercial_sri|solo_mencion",
+        "ruc|autoidentificada",
+    }
+    assert strata["nombre_comercial_sri|solo_mencion"]["probabilidad_de_seleccion"] == 1.0
+    assert strata["ruc|autoidentificada"]["casos_en_la_muestra"] == 3  # censo del estrato pequeño
+    big = strata["nombre_comercial_sri|autoidentificada"]
+    assert big["tamano_del_estrato"] == 59
+    assert big["peso"] == round(59 / big["casos_en_la_muestra"], 6)
+
+    census = [r for r in first if r["estrato"] != "nombre_comercial_sri|autoidentificada"]
+    big_rows = [r for r in first if r["estrato"] == "nombre_comercial_sri|autoidentificada"]
     annotations = [
-        dict(expediente=first[0]["expediente"], revisor="Ana", veredicto="correcto"),
-        dict(expediente=first[1]["expediente"], revisor="Ana", veredicto="marca_o_grupo"),
-        dict(expediente=first[2]["expediente"], revisor="automatico", veredicto="correcto"),
-        dict(expediente=first[3]["expediente"], revisor="Ana", veredicto="quizas"),
+        dict(expediente=r["expediente"], revisor="Ana", veredicto="correcto") for r in census
+    ]
+    annotations += [
+        dict(expediente=r["expediente"], revisor="Ana", veredicto="correcto") for r in big_rows[:-2]
+    ]
+    annotations += [
+        dict(expediente=big_rows[-2]["expediente"], revisor="Ana", veredicto="incorrecto"),
+        dict(expediente=big_rows[-1]["expediente"], revisor="automatico", veredicto="correcto"),
+        dict(expediente=census[0]["expediente"], revisor="Ana", veredicto="quizas"),
     ]
     score = extract.score_identity_annotations(first, annotations)
-    assert score["anotadas_validas"] == 2 and score["sin_resolver"] == len(first) - 2
-    assert score["precision_identidad"] == 0.5
+    assert score["sin_resolver"] == 2 and score["veredictos"]["incorrecto"] == 1
+    assert 0.9 < score["precision_estratificada"] < 1.0
+    low, high = score["intervalo_95"]
+    assert low <= score["precision_estratificada"] <= high
     empty = extract.score_identity_annotations(first, [])
-    assert empty["precision_identidad"] is None
+    assert empty["precision_estratificada"] is None and empty["sin_resolver"] == len(first)
 
 
 def test_identity_corroboration_counts_own_ruc_name_and_contradicting_rucs(tmp_path):
@@ -1400,3 +1436,104 @@ def test_a_dedicated_page_wins_over_the_first_page_that_mentions_the_field(tmp_p
     old_values = {**values, "categoria": None}
     fallback = extract.consolidate_profile(1, RUC, "EMPRESA", "empresa.ec", [old_home, old_values])
     assert fallback["valores"].startswith("Planta")
+
+
+def _site(monkeypatch, pages, *, dead=(), robots=None):
+    """Sitio simulado: `dead` hosts fallan con DNS; `robots` mapea host a (estado, cuerpo)."""
+    import socket
+
+    robots = robots or {}
+    fetched = []
+
+    def fake_fetch(url):
+        fetched.append(url)
+        host = url.split("/")[2]
+        if host in dead:
+            raise urllib.error.URLError(socket.gaierror(-2, "Name or service not known"))
+        if url.endswith("/robots.txt"):
+            status, body = robots.get(host, (404, b""))
+            if status == 200:
+                return 200, body, "text/plain"
+            raise urllib.error.HTTPError(url, status, "x", {}, None)
+        return 200, pages[url], "text/html"
+
+    monkeypatch.setattr(capture, "fetch", fake_fetch)
+    return fetched
+
+
+def _probe(candidates, **kwargs):
+    return capture.discover_and_validate_domain(
+        RAZON_SOCIAL, RUC, capture.DomainThrottle(min_interval=0), candidates, **kwargs
+    )
+
+
+def test_unreachable_declared_host_is_retried_once_with_or_without_www(monkeypatch):
+    pages = {"https://pronaca.com.ec/": _page(f"PROCESADORA NACIONAL DE ALIMENTOS RUC {RUC}")}
+    fetched = _site(monkeypatch, pages, dead={"www.pronaca.com.ec"})
+    result = _probe({"www.pronaca.com.ec": "https://fuente.ec/"})
+    assert result["estado"] == "verificado" and result["dominio"] == "pronaca.com.ec"
+    assert "variante_www_desde:www.pronaca.com.ec" in result["evidencia"]
+    both_dead = _site(monkeypatch, {}, dead={"www.x.ec", "x.ec"})
+    again = _probe({"www.x.ec": "https://fuente.ec/"})
+    assert again["estado"] == "no_encontrado" and both_dead.count("https://x.ec/robots.txt") == 1
+    assert fetched[0].startswith("https://www.pronaca.com.ec")
+
+
+def test_robots_failure_is_reported_as_unavailable_not_as_a_block(monkeypatch):
+    _site(monkeypatch, {}, robots={"pronaca.ec": (503, b"")})
+    result = _probe({"pronaca.ec": "https://fuente.ec/"})
+    assert result["evidencia"] == "robots_no_disponible:robots_http_503"
+    _site(monkeypatch, {}, robots={"pronaca.ec": (200, b"User-agent: *\nDisallow: /\n")})
+    assert _probe({"pronaca.ec": "https://fuente.ec/"})["evidencia"] == "bloqueado_por_robots"
+    assert extract.cause_group(
+        {"estado_descubrimiento": "pendiente_revision", "evidencia": result["evidencia"]}
+    ) == ("robots_no_accesible", "reintentable")
+
+
+def test_several_declared_domains_are_each_verified_and_only_one_may_win(monkeypatch):
+    ok = _page(f"RUC {RUC} PROCESADORA NACIONAL DE ALIMENTOS")
+    other = _page("Bienvenidos")
+    pages = {
+        "https://a.ec/": ok,
+        "https://b.ec/": other,
+        "https://c.ec/": ok,
+    }
+    _site(monkeypatch, pages)
+    one = _probe({"a.ec": "https://f1.ec/", "b.ec": "https://f2.ec/"})
+    assert one["estado"] == "verificado" and one["dominio"] == "a.ec"
+    assert one["evidencia"].endswith("|candidatos_descartados:1")
+    two = _probe({"a.ec": "https://f1.ec/", "c.ec": "https://f3.ec/"})
+    assert two["estado"] == "ambiguo" and two["evidencia"] == "varios_dominios_verificados"
+    none = _probe({"b.ec": "https://f2.ec/", "www.b.ec": "https://f4.ec/"})
+    assert none["estado"] == "no_encontrado" and none["dominio"] is None
+    many = _probe({f"d{i}.ec": "https://f.ec/" for i in range(4)})
+    assert many["evidencia"] == "varios_dominios" and many["intentos"] == []
+
+
+def test_distinctive_name_needs_every_token_and_the_page_naming_itself(monkeypatch):
+    def page(title, text):
+        return (
+            f"<html><head><title>{title}</title></head><body><p>{text}</p></body></html>".encode()
+        )
+
+    def judged(name, html, host):
+        _site(monkeypatch, {f"https://{host}/": html})
+        return capture.discover_and_validate_domain(
+            name, "1790000000001", capture.DomainThrottle(min_interval=0), {host: "https://f.ec/"}
+        )
+
+    unique = judged("NOVOPAN DEL ECUADOR SA", page("Novopan | Inicio", "tableros"), "novopan.ec")
+    assert unique["estado"] == "verificado"
+    assert unique["evidencia"].startswith("nombre_distintivo_en_titulo|")
+    mention = judged("NOVOPAN DEL ECUADOR SA", page("Maderas", "proveedor novopan"), "otro.ec")
+    assert mention["estado"] == "ambiguo"
+    multi = judged(
+        "CONSERVAS ISABEL ECUATORIANA SA",
+        page("Isabel", "conservas de atún isabel"),
+        "isabel.ec",
+    )
+    assert multi["evidencia"].startswith("todos_los_tokens_en_pagina|")
+    missing = judged(
+        "CONSERVAS ISABEL ECUATORIANA SA", page("Isabel", "atún en lata"), "isabel2.ec"
+    )
+    assert missing["estado"] == "ambiguo"
