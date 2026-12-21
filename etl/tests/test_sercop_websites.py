@@ -237,3 +237,9 @@ def test_bulk_rows_feed_sources_and_skip_api_requests(tmp_path):
     rows = web.source_rows([dict(expediente="7154", ruc_referencia=RUC)], cache)
     assert rows[0]["web_declarada"] == "https://pronaca.com/"
     assert rows[0]["fuente"].endswith("year=2025&month=0&method=all")
+
+
+def test_scheme_typos_keep_the_declared_host():
+    assert web.normalize_declared_url("htpp://www.antel.net.ec") == "www.antel.net.ec"
+    assert web.normalize_declared_url("htttps://empresa.com.ec/") == "empresa.com.ec"
+    assert web.normalize_declared_url("ftp://empresa.com.ec") is None

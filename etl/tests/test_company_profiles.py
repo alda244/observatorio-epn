@@ -152,6 +152,7 @@ def test_reuse_handles_http_200_without_an_html_path(tmp_path, monkeypatch):
         ruc_referencia=RUC,
         nombre="Empresa",
         dominio="empresa.ec",
+        estrategia=capture.CRAWL_STRATEGY,
         paginas=[
             page,
             {"url": "https://empresa.ec/documento", "status": 200, "error": "respuesta_no_html"},
@@ -970,3 +971,265 @@ def test_profile_loader_preserves_values_in_sql_and_rolls_back(tmp_path, monkeyp
         finally:
             transaction.rollback()
     engine.dispose()
+
+
+HOME = """<html><body>
+<a href="/nosotros">Quiénes somos</a><a href="/mision-vision">Misión y visión</a>
+<a href="/productos">Productos</a><a href="/servicios/">Servicios</a>
+<a href="/contacto">Contáctanos</a><a href="/tienda/carrito">Carrito</a>
+<a href="/blog/noticias">Noticias</a><a href="/productos/lavadora-x200">Lavadora</a>
+<a href="https://otro.com/nosotros">Nosotros</a><a href="/catalogo.pdf">Catálogo</a>
+<a href="/nosotros?page=2">Más</a><a href="/historia">Nuestra historia</a>
+</body></html>"""
+
+
+def test_interior_links_are_real_same_host_one_per_category_and_skip_shops_and_news():
+    from etl.procesamiento.company_profiles import extract_links
+
+    links = extract_links(HOME.encode(), page_url="https://empresa.ec/")
+    chosen = capture.select_interior_links(
+        links,
+        "empresa.ec",
+        categories=capture._INTERIOR_CATEGORIES,
+        exclude={"https://empresa.ec/"},
+        limit=8,
+    )
+    urls = dict((c, u) for u, c in chosen)
+    assert urls == {
+        "nosotros": "https://empresa.ec/nosotros",
+        "historia": "https://empresa.ec/historia",
+        "mision_vision": "https://empresa.ec/mision-vision",
+        "productos": "https://empresa.ec/productos",
+        "servicios": "https://empresa.ec/servicios/",
+        "contacto": "https://empresa.ec/contacto",
+    }
+    assert all("tienda" not in u and "blog" not in u and "otro.com" not in u for u in urls.values())
+    limited = capture.select_interior_links(
+        links, "empresa.ec", categories=capture._INTERIOR_CATEGORIES, exclude=set(), limit=2
+    )
+    assert [c for _, c in limited] == ["nosotros", "historia"]
+
+
+def test_crawl_respects_depth_budget_robots_and_records_provenance(tmp_path, monkeypatch):
+    pages = {
+        "https://empresa.ec/nosotros": '<a href="/nosotros/valores">Valores</a>'
+        '<a href="/nosotros/equipo/a/b">x</a><h2>Historia</h2>',
+        "https://empresa.ec/productos": "<p>p</p>",
+        "https://empresa.ec/contacto": "<p>c</p>",
+        "https://empresa.ec/nosotros/valores": "<p>v</p>",
+    }
+    fetched = []
+
+    def fake_fetch(url):
+        fetched.append(url)
+        return 200, pages[url].encode(), "text/html"
+
+    monkeypatch.setattr(capture, "fetch", fake_fetch)
+    robots = SimpleNamespace(
+        crawl_delay=lambda a: None, can_fetch=lambda a, u: not u.endswith("/servicios")
+    )
+    home = b'<a href="/nosotros">Nosotros</a><a href="/productos">Productos</a>' + (
+        b'<a href="/servicios">Servicios</a><a href="/contacto">Contacto</a>'
+    )
+    result = capture.crawl_interior(
+        "empresa.ec",
+        "https://empresa.ec/",
+        home,
+        robots,
+        tmp_path,
+        capture.DomainThrottle(min_interval=0),
+        None,
+        max_pages=5,
+    )
+    assert fetched == [
+        "https://empresa.ec/nosotros",
+        "https://empresa.ec/productos",
+        "https://empresa.ec/contacto",
+        "https://empresa.ec/nosotros/valores",
+    ]
+    assert [(p["categoria"], p["profundidad"]) for p in result] == [
+        ("nosotros", 1),
+        ("productos", 1),
+        ("contacto", 1),
+        ("mision_vision", 2),
+    ]
+    assert all(p["sha256"] and p["fecha_captura"] and p["url"] for p in result)
+    assert result[-1]["origen"] == "https://empresa.ec/nosotros"
+    capped = capture.crawl_interior(
+        "empresa.ec",
+        "https://empresa.ec/",
+        home,
+        robots,
+        tmp_path,
+        capture.DomainThrottle(min_interval=0),
+        None,
+        max_pages=3,
+    )
+    assert len(capped) == 2
+
+
+def test_history_and_values_sections_are_extracted_with_provenance():
+    html = (
+        "<html><body><h2>Nuestra historia</h2><p>Fundada en 1985 en Quito por tres socios que "
+        "iniciaron la fabricación de envases plásticos.</p><h2>Nuestros valores</h2>"
+        "<p>Honestidad, responsabilidad, servicio al cliente y mejora continua.</p>"
+        "</body></html>"
+    ).encode()
+    fields = extract.extract_fields(html, page_url="https://empresa.ec/nosotros")
+    assert fields.historia.value.startswith("Fundada en 1985")
+    assert fields.historia.source == "heading_section"
+    assert fields.valores.value.startswith("Honestidad")
+
+
+def _page(text, links=""):
+    return f"<html><body>{links}<p>{text}</p></body></html>".encode()
+
+
+def _discover(monkeypatch, pages, redirects=None, **kwargs):
+    """Descubre con un sitio simulado: `pages` mapea URL a HTML y `redirects` URL a Location."""
+    redirects = redirects or {}
+    robots = SimpleNamespace(crawl_delay=lambda agent: None, can_fetch=lambda agent, url: True)
+    fetched = []
+
+    def fake_fetch(url):
+        fetched.append(url)
+        if url in redirects:
+            headers = Message()
+            headers["Location"] = redirects[url]
+            raise urllib.error.HTTPError(url, 301, "Moved", headers, None)
+        return 200, pages[url], "text/html; charset=utf-8"
+
+    monkeypatch.setattr(capture, "read_robots", lambda domain: robots)
+    monkeypatch.setattr(capture, "fetch", fake_fetch)
+    result = capture.discover_and_validate_domain(
+        RAZON_SOCIAL,
+        RUC,
+        capture.DomainThrottle(min_interval=0),
+        {"pronaca.com.ec": "https://fuente.ec/"},
+        **kwargs,
+    )
+    return result, fetched
+
+
+def test_identity_is_recovered_from_a_legal_page_linked_by_the_home(monkeypatch):
+    links = '<a href="/contacto">Contáctanos</a><a href="/terminos-y-condiciones">Términos</a>'
+    pages = {
+        "https://pronaca.com.ec/": _page("Bienvenidos, alimentos de calidad", links),
+        "https://pronaca.com.ec/contacto": _page("Escríbanos"),
+        "https://pronaca.com.ec/terminos-y-condiciones": _page(f"Razón social con RUC {RUC}"),
+    }
+    result, fetched = _discover(monkeypatch, pages)
+    assert result["estado"] == "verificado"
+    assert result["evidencia"].startswith("ruc_en_pagina_interior:legal|")
+    assert fetched.count("https://pronaca.com.ec/") == 1 and len(fetched) <= 3
+
+
+def test_a_contradicting_ruc_on_an_interior_page_keeps_the_company_ambiguous(monkeypatch):
+    pages = {
+        "https://pronaca.com.ec/": _page("Bienvenidos", '<a href="/contacto">Contacto</a>'),
+        "https://pronaca.com.ec/contacto": _page("RUC: 0991327371001"),
+    }
+    result, _ = _discover(monkeypatch, pages)
+    assert result["estado"] == "ambiguo"
+    assert result["evidencia"].startswith("ruc_distinto_en_pagina:0991327371001")
+
+
+def test_cross_site_redirect_is_followed_once_and_must_verify_identity(monkeypatch):
+    pages = {"https://nuevo.com.ec/": _page(f"PROCESADORA NACIONAL DE ALIMENTOS RUC {RUC}")}
+    result, _ = _discover(
+        monkeypatch, pages, redirects={"https://pronaca.com.ec/": "https://nuevo.com.ec/inicio"}
+    )
+    assert result["dominio"] == "nuevo.com.ec" and result["estado"] == "verificado"
+    assert "redirigido_desde:pronaca.com.ec" in result["evidencia"]
+    social, _ = _discover(
+        monkeypatch, {}, redirects={"https://pronaca.com.ec/": "https://facebook.com/pronaca"}
+    )
+    assert social["estado"] == "no_encontrado" and social["dominio"] is None
+    loop, fetched = _discover(
+        monkeypatch,
+        {},
+        redirects={
+            "https://pronaca.com.ec/": "https://a.com.ec/",
+            "https://a.com.ec/": "https://b.com.ec/",
+        },
+    )
+    assert loop["estado"] == "no_encontrado" and "https://b.com.ec/" not in fetched
+
+
+def _row(expediente, estado, evidencia, categoria="G"):
+    return dict(
+        expediente=str(expediente),
+        estado_descubrimiento=estado,
+        evidencia=evidencia,
+        categoria_referencia=categoria,
+        ruc_referencia=f"{expediente:013d}",
+        nombre=f"EMPRESA {expediente}",
+    )
+
+
+def test_absence_causes_are_grouped_with_their_recoverability():
+    groups = {
+        "sin_fuente_documentada": ("sin_fuente_documentada", "requiere_nueva_fuente"),
+        "token_parcial_en_pagina:ASSA|https://x": (
+            "identidad_parcial",
+            "recuperable_con_paginas_interiores",
+        ),
+        "error:HTTP Error 301: Moved Permanently": (
+            "redireccion_entre_sitios",
+            "recuperable_con_redireccion_controlada",
+        ),
+        "error:HTTP Error 500: Internal Server Error": ("error_de_acceso", "reintentable"),
+        "bloqueado_por_robots": ("bloqueado_por_robots", "no_recuperable_por_politica"),
+        "ruc_distinto_en_pagina:0991327371001|x": (
+            "ruc_contradictorio",
+            "no_recuperable_sin_revision",
+        ),
+    }
+    for evidence, expected in groups.items():
+        assert extract.cause_group(_row(1, "no_encontrado", evidence)) == expected
+    assert extract.cause_group(_row(1, "verificado", "ruc_en_pagina|x")) == (
+        "verificado",
+        "no_aplica",
+    )
+
+
+def test_coverage_audit_counts_by_division_and_cause():
+    rows = [
+        _row(1, "verificado", "ruc_en_pagina|x"),
+        _row(2, "no_encontrado", "sin_fuente_documentada"),
+        _row(3, "no_encontrado", "sin_fuente_documentada"),
+        _row(4, "ambiguo", "token_parcial_en_pagina:A|x"),
+    ]
+    audit = extract.coverage_audit(rows, {"1": "G46", "2": "G46", "3": "J62", "4": "J62"})
+    assert audit["por_division_ciiu"]["G46"]["porcentaje_verificado"] == 50.0
+    assert audit["por_division_ciiu"]["J62"]["causas"] == {
+        "sin_fuente_documentada": 1,
+        "identidad_parcial": 1,
+    }
+    assert sum(c["empresas"] for c in audit["causas_de_ausencia"]) == 3
+
+
+def test_identity_sample_is_reproducible_stratified_and_annotations_are_never_imputed():
+    rows = [
+        _row(i, "verificado", "nombre_comercial_sri_en_pagina|x", "G" if i % 2 else "TEC")
+        for i in range(1, 41)
+    ] + [_row(100 + i, "verificado", "ruc_en_pagina|x", "G") for i in range(3)]
+    first = extract.identity_sample(rows, size=10, seed="s1")
+    assert first == extract.identity_sample(list(reversed(rows)), size=10, seed="s1")
+    assert first != extract.identity_sample(rows, size=10, seed="s2")
+    assert {r["estrato"] for r in first} == {
+        "G|nombre_comercial_sri:portada",
+        "TEC|nombre_comercial_sri:portada",
+        "G|ruc:portada",
+    }
+    annotations = [
+        dict(expediente=first[0]["expediente"], revisor="Ana", veredicto="correcto"),
+        dict(expediente=first[1]["expediente"], revisor="Ana", veredicto="marca_o_grupo"),
+        dict(expediente=first[2]["expediente"], revisor="automatico", veredicto="correcto"),
+        dict(expediente=first[3]["expediente"], revisor="Ana", veredicto="quizas"),
+    ]
+    score = extract.score_identity_annotations(first, annotations)
+    assert score["anotadas_validas"] == 2 and score["sin_resolver"] == len(first) - 2
+    assert score["precision_identidad"] == 0.5
+    empty = extract.score_identity_annotations(first, [])
+    assert empty["precision_identidad"] is None

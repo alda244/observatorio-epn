@@ -85,6 +85,12 @@ def normalize_declared_url(value: str) -> str | None:
     raw = value.strip().lower()
     if not raw or "@" in raw or " " in raw:
         return None
+    # Errores de tecleo del esquema (htpp://, htttp://) no cambian el host declarado.
+    raw = re.sub(
+        r"^ht{2,3}ps?(?=://)|^htpp?s?(?=://)",
+        lambda m: "https" if m[0].endswith("s") else "http",
+        raw,
+    )
     try:
         parsed = urlparse(raw if "://" in raw else "https://" + raw)
         host = parsed.hostname or ""

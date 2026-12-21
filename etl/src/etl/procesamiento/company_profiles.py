@@ -28,6 +28,8 @@ PROFILE_FIELDS = (
     "descripcion",
     "mision",
     "vision",
+    "historia",
+    "valores",
     "productos",
     "servicios",
     "ubicacion",
@@ -111,6 +113,8 @@ _SKIP_TEXT_TAGS = {"script", "style", "noscript", "template"}
 _SECTION_LABELS = {
     "mision": r"misi[oó]n|prop[oó]sito(?:s)?",
     "vision": r"visi[oó]n|hacia d[oó]nde vamos",
+    "historia": r"nuestra historia|historia de (?:la empresa|nuestra empresa)|historia|trayectoria",
+    "valores": r"nuestros valores|valores corporativos|valores institucionales|valores",
     "productos": r"productos|soluciones",
     "servicios": r"servicios|lo que hacemos",
 }
@@ -129,6 +133,8 @@ class CompanyProfileFields:
     descripcion: FieldEvidence = field(default_factory=FieldEvidence)
     mision: FieldEvidence = field(default_factory=FieldEvidence)
     vision: FieldEvidence = field(default_factory=FieldEvidence)
+    historia: FieldEvidence = field(default_factory=FieldEvidence)
+    valores: FieldEvidence = field(default_factory=FieldEvidence)
     productos: FieldEvidence = field(default_factory=FieldEvidence)
     servicios: FieldEvidence = field(default_factory=FieldEvidence)
     sitio_web: FieldEvidence = field(default_factory=FieldEvidence)
@@ -150,6 +156,8 @@ class _HtmlExtractor(HTMLParser):
         self.email: str | None = None
         self.phone: str | None = None
         self.text_parts: list[str] = []
+        self.links: list[tuple[str, str]] = []
+        self._anchor: list | None = None
         self._in_title = False
         self._script_ld_buffer: list[str] | None = None
         self._skip_depth = 0
@@ -175,6 +183,8 @@ class _HtmlExtractor(HTMLParser):
             self._script_ld_buffer = []
         elif tag == "a":
             href = attrs_d.get("href") or ""
+            if href and not href.lower().startswith(("mailto:", "tel:", "javascript:", "#")):
+                self._anchor = [href, []]
             if href.lower().startswith("mailto:"):
                 self.email = self.email or href[7:].split("?", 1)[0]
             elif href.lower().startswith("tel:"):
@@ -194,6 +204,9 @@ class _HtmlExtractor(HTMLParser):
             self._skip_depth += 1
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "a" and self._anchor is not None:
+            self.links.append((self._anchor[0], " ".join("".join(self._anchor[1]).split())))
+            self._anchor = None
         if tag == "title":
             self._in_title = False
         elif tag == "script" and self._script_ld_buffer is not None:
@@ -210,6 +223,8 @@ class _HtmlExtractor(HTMLParser):
             self.text_parts.append("\n")
 
     def handle_data(self, data: str) -> None:
+        if self._anchor is not None and self._skip_depth == 0:
+            self._anchor[1].append(data)
         if self._in_title:
             self.title = (self.title or "") + data
         if self._script_ld_buffer is not None:
@@ -259,7 +274,8 @@ def _section_after_label(text: str, pattern: str) -> str | None:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     heading = re.compile(rf"^(?:{pattern})\s*[:\-]?\s*$", re.IGNORECASE)
     any_heading = re.compile(
-        r"^(?:misi[oó]n|visi[oó]n|productos|servicios|nosotros|contacto|historia)\s*[:\-]?\s*$",
+        r"^(?:misi[oó]n|visi[oó]n|productos|servicios|nosotros|contacto|historia|"
+        r"valores|nuestros valores|nuestra historia)\s*[:\-]?\s*$",
         re.IGNORECASE,
     )
     navigation = re.compile(
@@ -288,6 +304,18 @@ def _section_after_label(text: str, pattern: str) -> str | None:
             if len(candidate.split()) >= 4:
                 return candidate
     return None
+
+
+def extract_links(html: bytes, *, page_url: str) -> list[tuple[str, str]]:
+    """Enlaces `<a href>` reales de la página como (URL absoluta sin fragmento, texto visible)."""
+    parser = _HtmlExtractor()
+    parser.feed(html.decode("utf-8", errors="replace"))
+    links = []
+    for href, label in parser.links:
+        absolute = urljoin(page_url, href.strip()).split("#", 1)[0]
+        if absolute:
+            links.append((absolute, label))
+    return links
 
 
 def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
@@ -364,6 +392,10 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
     set_field("mision", _section_after_label(text, _SECTION_LABELS["mision"]), "heading_section")
     set_field("vision", _section_after_label(text, _SECTION_LABELS["vision"]), "heading_section")
     set_field(
+        "historia", _section_after_label(text, _SECTION_LABELS["historia"]), "heading_section"
+    )
+    set_field("valores", _section_after_label(text, _SECTION_LABELS["valores"]), "heading_section")
+    set_field(
         "productos", _section_after_label(text, _SECTION_LABELS["productos"]), "heading_section"
     )
     set_field(
@@ -411,18 +443,7 @@ def consolidate_profile(
         "dominio": dominio,
         "sitio_web": f"https://{dominio}/",
     }
-    for attr in (
-        "nombre_comercial",
-        "logo",
-        "descripcion",
-        "mision",
-        "vision",
-        "productos",
-        "servicios",
-        "ubicacion",
-        "correo_corporativo",
-        "telefono",
-    ):
+    for attr in PROFILE_FIELDS:
         evidence: FieldEvidence = getattr(merged, attr)
         record[attr] = evidence.value
         record[f"{attr}_fuente"] = evidence.source
@@ -467,18 +488,7 @@ def evaluate_quality(
         for capture in captures
         for page in capture.get("paginas", [])
     )
-    field_names = (
-        "nombre_comercial",
-        "logo",
-        "descripcion",
-        "mision",
-        "vision",
-        "productos",
-        "servicios",
-        "ubicacion",
-        "correo_corporativo",
-        "telefono",
-    )
+    field_names = tuple(name for name in PROFILE_FIELDS)
     by_company = {str(p.get("expediente")): p for p in profiles}
     categories = {}
     for category in sorted(
@@ -552,4 +562,181 @@ def evaluate_quality(
                 "de forma independiente."
             ),
         },
+    }
+
+
+# Grupo de causa y si el dato existente permite recuperarlo sin buscar nuevas fuentes.
+_CAUSE_GROUPS = (
+    ("sin_fuente_documentada", "sin_fuente_documentada", "requiere_nueva_fuente"),
+    ("url_historica", "url_historica_sin_permiso", "requiere_condiciones_de_acceso"),
+    ("bloqueado_por_robots", "bloqueado_por_robots", "no_recuperable_por_politica"),
+    ("terminos_pendientes", "condiciones_restrictivas", "no_recuperable_por_politica"),
+    ("ruc_distinto_en_pagina", "ruc_contradictorio", "no_recuperable_sin_revision"),
+    ("token_parcial_en_pagina", "identidad_parcial", "recuperable_con_paginas_interiores"),
+    ("sin_coincidencia", "sitio_sin_coincidencia", "recuperable_con_paginas_interiores"),
+    ("sin_contenido", "sitio_sin_contenido", "reintentable"),
+    ("dominio_compartido", "dominio_compartido_o_multiple", "requiere_revision_de_grupo"),
+    ("varios_dominios", "dominio_compartido_o_multiple", "requiere_revision_de_grupo"),
+    (
+        "dominios_declarados",
+        "dominio_declarado_sin_verificar",
+        "recuperable_con_paginas_interiores",
+    ),
+    ("vinculo_no_corroborado", "vinculo_no_corroborado", "requiere_revision_de_grupo"),
+)
+
+
+def cause_group(row: dict) -> tuple[str, str]:
+    """(grupo de causa, recuperabilidad) de una fila de descubrimiento, sin inferir más allá."""
+    if row.get("estado_descubrimiento") == "verificado":
+        return "verificado", "no_aplica"
+    evidence = (row.get("evidencia") or "sin_motivo").split("|")[0]
+    for prefix, group, recoverability in _CAUSE_GROUPS:
+        if evidence.startswith(prefix):
+            return group, recoverability
+    if re.match(r"error:HTTP Error 30[1-8]", evidence):
+        return "redireccion_entre_sitios", "recuperable_con_redireccion_controlada"
+    if evidence.startswith(("error:", "http_")):
+        return "error_de_acceso", "reintentable"
+    return "otra:" + evidence[:40], "sin_clasificar"
+
+
+def coverage_audit(discovery_rows: list[dict], divisions: dict[str, str]) -> dict:
+    """Cobertura por división CIIU (letra y dos dígitos) con las causas reales de ausencia."""
+    totals: dict[str, dict] = {}
+    causes: Counter = Counter()
+    for row in discovery_rows:
+        division = divisions.get(str(row.get("expediente")), "sin_ciiu")
+        group, recoverability = cause_group(row)
+        causes[(group, recoverability)] += 1
+        entry = totals.setdefault(division, {"universo": 0, "verificadas": 0, "causas": Counter()})
+        entry["universo"] += 1
+        entry["verificadas"] += group == "verificado"
+        if group != "verificado":
+            entry["causas"][group] += 1
+    return {
+        "por_division_ciiu": {
+            division: {
+                "universo": entry["universo"],
+                "verificadas": entry["verificadas"],
+                "porcentaje_verificado": round(100 * entry["verificadas"] / entry["universo"], 2),
+                "causas": dict(entry["causas"].most_common()),
+            }
+            for division, entry in sorted(totals.items())
+        },
+        "causas_de_ausencia": [
+            {"causa": group, "recuperabilidad": recoverability, "empresas": count}
+            for (group, recoverability), count in causes.most_common()
+            if group != "verificado"
+        ],
+    }
+
+
+def identity_mechanism(row: dict) -> str:
+    """Mecanismo con que se aceptó la identidad: RUC, razón social, nombre comercial o marca."""
+    evidence = (row.get("evidencia") or "").split("|")[0]
+    interior = "interior" if "_interior" in evidence else "portada"
+    for key, label in (
+        ("ruc_en_pagina", "ruc"),
+        ("razon_social_en_pagina", "razon_social"),
+        ("nombre_comercial_sri_en_pagina", "nombre_comercial_sri"),
+        ("nombre_comercial_en_pagina", "nombre_comercial"),
+        ("marca_documentada_en_pagina", "marca_documentada"),
+    ):
+        if evidence.startswith(key):
+            return f"{label}:{interior}"
+    return "otro:" + evidence[:30]
+
+
+def identity_sample(
+    discovery_rows: list[dict], *, size: int, seed: str, strata_key=None
+) -> list[dict]:
+    """Muestra reproducible de verificadas, estratificada por categoría y mecanismo.
+
+    Cada estrato recibe al menos un caso y el resto se reparte en proporción a su tamaño. Dentro
+    del estrato se ordena por SHA-256(semilla|expediente), así que no depende del orden de
+    entrada ni de generadores aleatorios."""
+    import hashlib
+
+    verified = [r for r in discovery_rows if r.get("estado_descubrimiento") == "verificado"]
+    strata: dict[tuple[str, str], list[dict]] = {}
+    for row in verified:
+        key = (row.get("categoria_referencia") or "sin_categoria", identity_mechanism(row))
+        strata.setdefault(key, []).append(row)
+    if not strata or size <= 0:
+        return []
+    ranked = {
+        key: sorted(
+            rows,
+            key=lambda r: hashlib.sha256(f"{seed}|{r['expediente']}".encode()).hexdigest(),
+        )
+        for key, rows in strata.items()
+    }
+    total = len(verified)
+    quotas = {
+        key: min(len(rows), max(1, round(size * len(rows) / total))) for key, rows in ranked.items()
+    }
+    selected = []
+    for key in sorted(ranked):
+        for row in ranked[key][: quotas[key]]:
+            selected.append({**row, "estrato": "|".join(key)})
+    return selected[: max(size, len(strata))]
+
+
+def score_identity_annotations(sample: list[dict], annotations: list[dict]) -> dict:
+    """Precisión solo con anotaciones válidas: revisor humano identificado y veredicto cerrado.
+
+    Los demás casos se informan como sin resolver. Nunca se imputa un veredicto."""
+    valid = {"correcto", "incorrecto", "marca_o_grupo", "no_determinable"}
+    by_id = {str(a.get("expediente")): a for a in annotations}
+    strata: dict[str, Counter] = {}
+    unresolved = []
+    for row in sample:
+        annotation = by_id.get(str(row["expediente"]))
+        verdict = (annotation or {}).get("veredicto", "").strip().lower()
+        reviewer = (annotation or {}).get("revisor", "").strip()
+        if verdict not in valid or not reviewer or reviewer.lower() in {"automatico", "claude"}:
+            unresolved.append(row["expediente"])
+            continue
+        strata.setdefault(row["estrato"], Counter())[verdict] += 1
+    resolved = Counter()
+    for counter in strata.values():
+        resolved.update(counter)
+    decided = resolved["correcto"] + resolved["incorrecto"] + resolved["marca_o_grupo"]
+    return {
+        "muestra": len(sample),
+        "anotadas_validas": sum(resolved.values()),
+        "sin_resolver": len(unresolved),
+        "veredictos": dict(resolved),
+        "precision_identidad": round(resolved["correcto"] / decided, 4) if decided else None,
+        "por_estrato": {
+            key: dict(counter) | {"n": sum(counter.values())} for key, counter in strata.items()
+        },
+        "nota": "Precision solo sobre anotaciones con revisor humano y veredicto cerrado.",
+    }
+
+
+def page_identity_signals(ruc: str, razon_social: str, pages: list[dict]) -> dict:
+    """Señales de identidad en las páginas capturadas: RUC propio, razón social y otros RUC."""
+    from html import unescape
+
+    from etl.common import partes_nombre
+
+    base, _ = partes_nombre(razon_social)
+    own_ruc_urls, name_urls, others = [], [], set()
+    for page in pages:
+        path = page.get("path")
+        if page.get("status") != 200 or not path or not Path(path).is_file():
+            continue
+        raw = Path(path).read_bytes().decode("utf-8", errors="replace")
+        text = unescape(re.sub(r"<[^>]*>", " ", re.sub(r"(?is)<(script|style).*?</\1>", " ", raw)))
+        if ruc and re.search(rf"\b{re.escape(ruc)}\b", text):
+            own_ruc_urls.append(page["url"])
+        if len(base.split()) >= 2 and f" {base} " in f" {normalizar(text)} ":
+            name_urls.append(page["url"])
+        others |= set(re.findall(r"\bR\.?U\.?C\.?\s*[:#.-]?\s*([0-9]{13})\b", text, re.I)) - {ruc}
+    return {
+        "ruc_en_paginas": own_ruc_urls,
+        "razon_social_en_paginas": name_urls,
+        "otros_ruc_en_paginas": sorted(others),
     }

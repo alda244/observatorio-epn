@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from html import unescape
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree
 
 from sqlalchemy import text
@@ -25,7 +25,9 @@ PILOT_PER_CATEGORY = 10
 MIN_INTERVAL_SECONDS = 3.0
 MAX_CRAWL_DELAY = 10.0
 MAX_CONCURRENT_DOMAINS = 3
-MAX_PAGES_PER_DOMAIN = 4
+MAX_PAGES_PER_DOMAIN = 8
+MAX_CRAWL_DEPTH = 2
+CRAWL_STRATEGY = "enlaces-v1"
 TIMEOUT_SECONDS = 15
 USER_AGENT = "ObservatorioEPN-Bot/0.1 (+https://github.com/; fines academicos, Componente B)"
 _RELEVANT_PATH_HINTS = (
@@ -41,6 +43,108 @@ _RELEVANT_PATH_HINTS = (
     "mision",
     "vision",
 )
+
+# Categorías de página interior que alimentan el perfil, en orden de prioridad.
+_INTERIOR_CATEGORIES = {
+    "nosotros": r"nosotros|qui[eé]nes[- _]?somos|acerca[- _]de|about|la[- _]empresa|"
+    r"nuestra[- _]empresa|compa[nñ][ií]a|corporativo",
+    "historia": r"historia|trayectoria|our[- _]story",
+    "mision_vision": r"misi[oó]n|visi[oó]n|valores|filosof[ií]a|principios|prop[oó]sito",
+    "productos": r"productos|products|soluciones|l[ií]neas",
+    "servicios": r"servicios|services",
+    "contacto": r"contacto|cont[aá]ctanos|contact|ubicaci[oó]n|d[oó]nde[- _]estamos|"
+    r"sucursales|oficinas",
+}
+# Páginas donde una empresa suele declarar su razón social o RUC.
+_IDENTITY_LINKS = (
+    ("legal", r"t[eé]rminos|condiciones|privacidad|aviso[- _]legal|datos[- _]personales"),
+    ("contacto", _INTERIOR_CATEGORIES["contacto"]),
+    ("nosotros", _INTERIOR_CATEGORIES["nosotros"]),
+)
+_LINK_EXCLUDED = re.compile(
+    r"tienda|shop|store|carrito|cart|checkout|pedido|login|ingres|registr|cuenta|account|"
+    r"blog|noticia|news|prensa|evento|promoci|oferta|cup[oó]n|trabaja|empleo|bolsa[- _]de|"
+    r"careers|wp-json|feed|/tag/|categor|buscar|search|/page/\d|descarga|download",
+    re.I,
+)
+_LINK_FILE = re.compile(
+    r"\.(?:pdf|jpe?g|png|gif|svg|webp|zip|rar|docx?|xlsx?|pptx?|mp[34]|xml|json|css|js)$", re.I
+)
+_SHALLOW_CATEGORIES = {"productos", "servicios"}
+
+
+def classify_link(url: str, label: str) -> str | None:
+    """Categoría de una página interior por el texto del enlace y, si no, por su ruta."""
+    path = urlparse(url).path.lower()
+    text = normalizar(label).lower() if label else ""
+    for category, pattern in _INTERIOR_CATEGORIES.items():
+        if text and re.search(pattern, text, re.I) and len(text.split()) <= 6:
+            return category
+    for category, pattern in _INTERIOR_CATEGORIES.items():
+        if re.search(pattern, path, re.I):
+            return category
+    return None
+
+
+def select_interior_links(
+    links: Iterable[tuple[str, str]],
+    domain: str,
+    *,
+    categories: Iterable[str],
+    exclude: set[str],
+    limit: int,
+    classifier=classify_link,
+) -> list[tuple[str, str]]:
+    """Un enlace real por categoría. Mismo sitio, HTTPS, sin consultas, sin tiendas ni noticias."""
+    wanted = list(categories)
+    best: dict[str, tuple[tuple[int, int], str]] = {}
+    for url, label in links:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        if (
+            parsed.scheme != "https"
+            or host.removeprefix("www.") != domain.removeprefix("www.")
+            or parsed.query
+            or parsed.port not in (None, 443)
+            or url in exclude
+            or _LINK_FILE.search(parsed.path)
+            or _LINK_EXCLUDED.search(parsed.path.lower() + " " + (label or "").lower())
+        ):
+            continue
+        segments = [part for part in parsed.path.split("/") if part]
+        if not segments or len(segments) > 3:
+            continue
+        category = classifier(url, label)
+        if category not in wanted or (category in _SHALLOW_CATEGORIES and len(segments) > 2):
+            continue
+        rank = (len(segments), len(parsed.path))
+        if category not in best or rank < best[category][0]:
+            best[category] = (rank, url)
+    ordered = [c for c in wanted if c in best]
+    return [(best[c][1], c) for c in ordered][:limit]
+
+
+def identity_links(
+    links: Iterable[tuple[str, str]], domain: str, *, exclude: set[str], limit: int
+) -> list[tuple[str, str]]:
+    """Enlaces del mismo sitio donde suele figurar la razón social o el RUC (contacto, legal)."""
+    chosen: list[tuple[str, str]] = []
+    for category, pattern in _IDENTITY_LINKS:
+
+        def only(url, label, _p=pattern, _c=category):
+            blob = normalizar(label or "").lower() + " " + urlparse(url).path.lower()
+            return _c if re.search(_p, blob, re.I) else None
+
+        for url, _ in select_interior_links(
+            links,
+            domain,
+            categories=[category],
+            exclude=exclude | {u for u, _ in chosen},
+            limit=1,
+            classifier=only,
+        ):
+            chosen.append((url, category))
+    return chosen[:limit]
 
 
 @dataclass(frozen=True)
@@ -299,6 +403,44 @@ def classify_domain_evidence(razon_social: str, ruc: str, page_text: str) -> tup
     return "no_encontrado", "sin_coincidencia"
 
 
+_REDIRECT_CODES = (301, 302, 303, 307, 308)
+_NON_COMPANY_REDIRECT_HOSTS = (
+    "facebook.com",
+    "instagram.com",
+    "linkedin.com",
+    "twitter.com",
+    "x.com",
+    "youtube.com",
+    "google.com",
+    "wa.me",
+)
+IDENTITY_PAGES = 3
+
+
+def _page_text(body: bytes) -> str:
+    html = body.decode("utf-8", errors="replace")
+    visible = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", html)
+    return unescape(re.sub(r"<[^>]*>", " ", visible))
+
+
+def _redirect_target(error: urllib.error.HTTPError, domain: str) -> str | None:
+    """Host HTTPS distinto al que apunta una redirección entre sitios, si es un dominio público."""
+    location = error.headers.get("Location") if error.headers else None
+    if not location:
+        return None
+    target = urlparse(urljoin(f"https://{domain}/", location))
+    host = (target.hostname or "").lower()
+    if (
+        target.scheme != "https"
+        or target.port not in (None, 443)
+        or not valid_domain(host)
+        or host.removeprefix("www.") == domain.removeprefix("www.")
+        or host.removeprefix("www.").endswith(_NON_COMPANY_REDIRECT_HOSTS)
+    ):
+        return None
+    return host
+
+
 def discover_and_validate_domain(
     razon_social: str,
     ruc: str,
@@ -309,39 +451,19 @@ def discover_and_validate_domain(
     official_trade_name: str = "",
     destination: Path | None = None,
 ) -> dict:
-    """Prueba cada candidato (home page); clasifica el primero verificado o el mejor ambiguo."""
+    """Prueba cada candidato (portada); clasifica el primero verificado o el mejor ambiguo.
+
+    Una redirección entre sitios se sigue una sola vez y el destino debe superar la misma
+    verificación de identidad. Si la portada no basta, se consultan hasta tres páginas del
+    mismo sitio (contacto, legal, nosotros) enlazadas desde ella."""
+    from etl.procesamiento.company_profiles import extract_links
+
     attempts: list[dict] = []
     best: dict = {"dominio": None, "estado": "no_encontrado", "evidencia": "sin_candidatos"}
     if len(candidates) > 1:
         return {**best, "estado": "ambiguo", "evidencia": "varios_dominios", "intentos": []}
-    for domain, source in candidates.items():
-        throttle.wait(domain, None)
-        parser = read_robots(domain)
-        url = f"https://{domain}/"
-        if not parser.can_fetch(USER_AGENT, url):
-            attempts.append(
-                {"dominio": domain, "estado": "no_encontrado", "evidencia": "bloqueado_por_robots"}
-            )
-            continue
-        throttle.wait(domain, float(parser.crawl_delay(USER_AGENT) or 0.0) or None)
-        try:
-            status, body, content_type = fetch(url)
-        except (urllib.error.URLError, OSError) as error:
-            attempts.append(
-                {"dominio": domain, "estado": "no_encontrado", "evidencia": f"error:{error}"}
-            )
-            continue
-        if status != 200:
-            attempts.append(
-                {"dominio": domain, "estado": "no_encontrado", "evidencia": f"http_{status}"}
-            )
-            continue
-        if content_type.split(";")[0].lower() != "text/html":
-            attempts.append({"dominio": domain, "evidencia": "respuesta_no_html"})
-            continue
-        html = body.decode("utf-8", errors="replace")
-        visible = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", html)
-        page_text = unescape(re.sub(r"<[^>]*>", " ", visible))
+
+    def judge(page_text: str) -> tuple[str, str]:
         estado, evidencia = classify_domain_evidence(razon_social, ruc, page_text)
         for candidate_brand, evidence_name in (
             (official_trade_name, "nombre_comercial_sri_en_pagina"),
@@ -355,6 +477,75 @@ def discover_and_validate_domain(
                 and f" {normalized_brand} " in f" {normalizar(page_text)} "
             ):
                 estado, evidencia = "verificado", evidence_name
+        return estado, evidencia
+
+    queue = [(domain, source, False) for domain, source in candidates.items()]
+    visited: set[str] = set()
+    while queue:
+        domain, source, redirected = queue.pop(0)
+        if domain in visited:
+            continue
+        visited.add(domain)
+        throttle.wait(domain, None)
+        parser = read_robots(domain)
+        url = f"https://{domain}/"
+        if not parser.can_fetch(USER_AGENT, url):
+            attempts.append(
+                {"dominio": domain, "estado": "no_encontrado", "evidencia": "bloqueado_por_robots"}
+            )
+            continue
+        throttle.wait(domain, float(parser.crawl_delay(USER_AGENT) or 0.0) or None)
+        try:
+            status, body, content_type = fetch(url)
+        except urllib.error.HTTPError as error:
+            target = _redirect_target(error, domain) if error.code in _REDIRECT_CODES else None
+            if target and not redirected:
+                attempts.append(
+                    {"dominio": domain, "estado": "redirigido", "evidencia": f"redirige_a:{target}"}
+                )
+                queue.append((target, f"{source}|redirigido_desde:{domain}", True))
+            else:
+                attempts.append(
+                    {"dominio": domain, "estado": "no_encontrado", "evidencia": f"error:{error}"}
+                )
+            continue
+        except (urllib.error.URLError, OSError) as error:
+            attempts.append(
+                {"dominio": domain, "estado": "no_encontrado", "evidencia": f"error:{error}"}
+            )
+            continue
+        if status != 200:
+            attempts.append(
+                {"dominio": domain, "estado": "no_encontrado", "evidencia": f"http_{status}"}
+            )
+            continue
+        if content_type.split(";")[0].lower() != "text/html":
+            attempts.append({"dominio": domain, "evidencia": "respuesta_no_html"})
+            continue
+        estado, evidencia = judge(_page_text(body))
+        if estado != "verificado" and not evidencia.startswith(
+            ("ruc_distinto_en_pagina:", "sin_contenido")
+        ):
+            seen = {url}
+            for link, category in identity_links(
+                extract_links(body, page_url=url), domain, exclude=seen, limit=IDENTITY_PAGES
+            ):
+                if not parser.can_fetch(USER_AGENT, link):
+                    continue
+                throttle.wait(domain, float(parser.crawl_delay(USER_AGENT) or 0.0) or None)
+                try:
+                    inner_status, inner, inner_type = fetch(link)
+                except (urllib.error.URLError, OSError):
+                    continue
+                if inner_status != 200 or inner_type.split(";")[0].lower() != "text/html":
+                    continue
+                inner_estado, inner_evidencia = judge(_page_text(inner))
+                if inner_estado == "verificado":
+                    estado, evidencia = "verificado", f"{inner_evidencia}_interior:{category}"
+                    break
+                if inner_evidencia.startswith("ruc_distinto_en_pagina:"):
+                    estado, evidencia = "ambiguo", inner_evidencia
+                    break
         evidencia = f"{evidencia}|{source}"
         attempts.append({"dominio": domain, "estado": estado, "evidencia": evidencia})
         if estado == "verificado":
@@ -409,29 +600,105 @@ def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrott
     throttle.wait(target.dominio, None)
     parser = read_robots(target.dominio)
     crawl_delay = parser.crawl_delay(USER_AGENT)
-    throttle.wait(target.dominio, crawl_delay)
-    pages = discover_pages(target.dominio, parser)
+    delay = float(crawl_delay) if crawl_delay else None
+    home_url = f"https://{target.dominio}/"
     captured = [target.portada] if target.portada else []
-    for url in pages:
-        if target.portada and url == target.portada["url"]:
-            continue
-        throttle.wait(target.dominio, float(crawl_delay) if crawl_delay else None)
-        try:
-            status, body, content_type = fetch(url)
-        except (urllib.error.URLError, OSError) as error:
-            captured.append({"url": url, "status": None, "error": str(error)})
-            continue
-        if status != 200 or content_type.split(";")[0].lower() != "text/html":
-            captured.append({"url": url, "status": status, "error": "respuesta_no_html"})
-            continue
-        captured.append(save_page(destino, target.dominio, url, body, content_type))
+    home_body = None
+    if target.portada:
+        home_body = Path(target.portada["path"]).read_bytes()
+    elif parser.can_fetch(USER_AGENT, home_url):
+        throttle.wait(target.dominio, delay)
+        home = _capture_page(destino, target.dominio, home_url, throttle, delay)
+        captured.append(home)
+        if home.get("path"):
+            home_body = Path(home["path"]).read_bytes()
+    if home_body is not None:
+        captured.extend(
+            crawl_interior(target.dominio, home_url, home_body, parser, destino, throttle, delay)
+        )
     return {
         "expediente": target.expediente,
         "ruc_referencia": target.ruc_referencia,
         "nombre": target.nombre,
         "dominio": target.dominio,
+        "estrategia": CRAWL_STRATEGY,
         "paginas": captured,
     }
+
+
+def _capture_page(destino: Path, domain: str, url: str, throttle, delay) -> dict:
+    """Descarga una página HTML y la guarda por hash. Los errores se registran, no se ocultan."""
+    try:
+        status, body, content_type = fetch(url)
+    except (urllib.error.URLError, OSError) as error:
+        return {"url": url, "status": None, "error": str(error)}
+    if status != 200 or content_type.split(";")[0].lower() != "text/html":
+        return {"url": url, "status": status, "error": "respuesta_no_html"}
+    return save_page(destino, domain, url, body, content_type)
+
+
+def crawl_interior(
+    domain: str,
+    home_url: str,
+    home_body: bytes,
+    parser,
+    destino: Path,
+    throttle: DomainThrottle,
+    delay: float | None,
+    *,
+    max_pages: int = MAX_PAGES_PER_DOMAIN,
+) -> list[dict]:
+    """Páginas interiores alcanzadas por enlaces reales: profundidad máxima 2, una por categoría.
+
+    El nivel 1 sale de la portada. El nivel 2 solo sale de las páginas "nosotros" o
+    "misión/visión", para historia, valores y contacto. Si la portada no ofrece enlaces
+    útiles, se usan las rutas del sitemap con las mismas palabras clave.
+    """
+    from etl.procesamiento.company_profiles import extract_links
+
+    captured: list[dict] = []
+    seen = {home_url}
+    budget = max_pages - 1
+
+    def follow(selection, depth, origin):
+        nonlocal budget
+        for url, category in selection:
+            if budget <= 0:
+                return
+            if url in seen or not parser.can_fetch(USER_AGENT, url):
+                continue
+            seen.add(url)
+            throttle.wait(domain, delay)
+            page = _capture_page(destino, domain, url, throttle, delay)
+            page |= {"categoria": category, "profundidad": depth, "origen": origin}
+            captured.append(page)
+            budget -= 1
+
+    links = extract_links(home_body, page_url=home_url)
+    first = select_interior_links(
+        links, domain, categories=_INTERIOR_CATEGORIES, exclude=seen, limit=budget
+    )
+    if not first:
+        first = [
+            (url, classify_link(url, "") or "nosotros")
+            for url in discover_pages(domain, parser)[1:]
+        ][:budget]
+    follow(first, 1, home_url)
+    if MAX_CRAWL_DEPTH >= 2 and budget > 0:
+        covered = {p["categoria"] for p in captured if p.get("status") == 200}
+        for parent in [
+            p for p in captured if p.get("path") and p["categoria"] in {"nosotros", "mision_vision"}
+        ]:
+            missing = [c for c in _INTERIOR_CATEGORIES if c not in covered]
+            if not missing or budget <= 0:
+                break
+            inner = extract_links(Path(parent["path"]).read_bytes(), page_url=parent["url"])
+            chosen = select_interior_links(
+                inner, domain, categories=missing, exclude=seen, limit=budget
+            )
+            follow(chosen, 2, parent["url"])
+            covered |= {c for _, c in chosen}
+    return captured
 
 
 def capture_pilot(targets: list[VerifiedDomain], destino: Path) -> list[dict]:

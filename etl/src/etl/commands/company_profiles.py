@@ -293,6 +293,16 @@ def historico_descubrir_dominios_perfiles(
         temp.write_text(json.dumps(dict(digest=digest, rows=discovered)))
         temp.replace(checkpoint)
         results.extend(discovered)
+    verified_domains: dict[str, int] = {}
+    for row in results:
+        if row.get("estado") == "verificado":
+            verified_domains[row["dominio"]] = verified_domains.get(row["dominio"], 0) + 1
+    for row in results:
+        # Una redirección puede llevar a varias empresas al mismo sitio (grupo o matriz).
+        if row.get("estado") == "verificado" and verified_domains[row["dominio"]] > 1:
+            row["evidencia"] = "dominio_compartido_tras_verificar|" + row["evidencia"]
+            row["estado"] = "ambiguo"
+            row.pop("portada", None)
     for row in results:
         reason = row["evidencia"]
         if reason in {"terminos_pendientes_o_restrictivos", "bloqueado_por_robots"}:
@@ -405,7 +415,13 @@ def historico_descubrir_sitios_sercop(
             "empresas_con_url_masiva": len(found),
             "filas_nuevas_cache": record_bulk(found, cache),
         }
-    summary = harvest(processes, cache, max_requests=limite_solicitudes)
+    # La API por proceso publica los mismos registros que los paquetes JSON anuales (268 de 269
+    # consultas coincidieron). Con todos los años presentes solo agrega tiempo y llamadas.
+    covered = bool(json_packages) and {p.stem for p in packages} <= {p.stem for p in json_packages}
+    summary = harvest(processes, cache, max_requests=0 if covered else limite_solicitudes)
+    if covered:
+        summary |= {"empresas_pendientes": 0, "api_por_proceso": "omitida_por_paquetes_json"}
+        summary["detenido_por"] = None
     rows = source_rows(companies, cache, seed)
     destino.parent.mkdir(parents=True, exist_ok=True)
     temp = destino.with_suffix(".tmp")
@@ -432,6 +448,52 @@ def historico_descubrir_sitios_sercop(
     )
 
 
+def historico_descubrir_sitios_exportadores(
+    universo: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    semilla: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    destino: Annotated[Path, typer.Option()] = config.DATOS
+    / "seleccion/perfiles_corporativos/sitios_exportadores.csv",
+    forzar: Annotated[
+        bool, typer.Option(help="Descarga de nuevo aunque haya un listado reciente")
+    ] = False,
+) -> None:
+    """Reúne sitios que las empresas registraron en el Directorio de Exportadores de ProEcuador."""
+    from etl.fuentes.exporter_directory import download_directory, source_rows
+    from etl.fuentes.sercop_websites import SOURCE_FIELDS
+
+    with universo.open(encoding="utf-8") as f:
+        companies = list(csv.DictReader(f))
+    with semilla.open(encoding="utf-8") as f:
+        seed = list(csv.DictReader(f))
+    directory = download_directory(config.CRUDO / "proecuador", force=forzar)
+    rows = source_rows(companies, directory, seed)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    temp = destino.with_suffix(".tmp")
+    with temp.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=SOURCE_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    retain_artifact(destino)
+    temp.replace(destino)
+    retain_artifact(destino)
+    listed = json.loads(directory.read_text(encoding="utf-8"))["filas"]
+    cohort = {c["ruc_referencia"] for c in companies}
+    typer.echo(
+        json.dumps(
+            {
+                "status": "sitios_exportadores_reunidos",
+                "listado": directory.name,
+                "empresas_listadas": len({r["ruc"] for r in listed}),
+                "empresas_de_la_cohorte": len({r["ruc"] for r in listed} & cohort),
+                "fuentes_nuevas": len(rows),
+                "destino": str(destino),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+
+
 def historico_capturar_perfiles(
     dominios: Annotated[
         Path,
@@ -446,7 +508,7 @@ def historico_capturar_perfiles(
     ] = False,
 ) -> None:
     """Captura lo ya verificado (automático o confirmado a mano); nunca busca un dominio."""
-    from etl.fuentes.company_profiles import VerifiedDomain, capture_pilot
+    from etl.fuentes.company_profiles import CRAWL_STRATEGY, VerifiedDomain, capture_pilot
 
     targets = []
     discovery_meta = {}
@@ -485,6 +547,8 @@ def historico_capturar_perfiles(
     reusable = {}
     if manifest.exists():
         for previous in json.loads(manifest.read_text()):
+            if previous.get("estrategia") != CRAWL_STRATEGY:
+                continue  # capturas hechas con otra estrategia de rastreo no se reutilizan
             pages = previous["paginas"]
             if reuse_partial:
                 pages = [p for p in pages if p.get("status") == 200 and p.get("path")]
@@ -600,6 +664,31 @@ def historico_cargar_perfiles(
         for row in rows
     ):
         raise ValueError("Captura sin evidencia publicable")
+    from etl.procesamiento.company_profiles import PROFILE_FIELDS
+
+    content_columns = [col for name in PROFILE_FIELDS for col in (name, f"{name}_fuente")]
+    parameters = [
+        "expediente",
+        "ruc_referencia",
+        "dominio",
+        "estado_descubrimiento",
+        "evidencia_descubrimiento",
+        "sitio_web",
+        "estado_verificacion",
+        "content_sha256",
+        *content_columns,
+    ]
+    upsert = f"""
+        INSERT INTO public.perfil_empresa ({", ".join(parameters)}, paginas_usadas, actualizado_en)
+        VALUES ({", ".join(":" + name for name in parameters)},
+                CAST(:paginas_usadas AS jsonb), now())
+        ON CONFLICT (expediente) DO UPDATE SET
+            {", ".join(f"{name} = EXCLUDED.{name}" for name in parameters[1:])},
+            paginas_usadas = EXCLUDED.paginas_usadas,
+            capturado_en = now(), actualizado_en = now()
+        WHERE public.perfil_empresa.content_sha256 != EXCLUDED.content_sha256
+           OR public.perfil_empresa.estado_descubrimiento <> 'verificado'
+    """
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     published = []
     try:
@@ -619,93 +708,9 @@ def historico_cargar_perfiles(
                 row = merge_previous_profile(row, dict(previous) if previous else None)
                 published.append(row)
                 c.execute(
-                    text("""
-                        INSERT INTO public.perfil_empresa (
-                            expediente, ruc_referencia, dominio, estado_descubrimiento,
-                            evidencia_descubrimiento, nombre_comercial, nombre_comercial_fuente,
-                            logo, logo_fuente, descripcion, descripcion_fuente, mision,
-                            mision_fuente, vision, vision_fuente, productos, productos_fuente,
-                            servicios, servicios_fuente, ubicacion, ubicacion_fuente, sitio_web,
-                            estado_verificacion, content_sha256, paginas_usadas, actualizado_en,
-                            correo_corporativo, correo_corporativo_fuente, telefono, telefono_fuente
-                        ) VALUES (
-                            :expediente, :ruc_referencia, :dominio, :estado_descubrimiento,
-                            :evidencia_descubrimiento, :nombre_comercial, :nombre_comercial_fuente,
-                            :logo, :logo_fuente, :descripcion, :descripcion_fuente, :mision,
-                            :mision_fuente, :vision, :vision_fuente, :productos, :productos_fuente,
-                            :servicios, :servicios_fuente, :ubicacion, :ubicacion_fuente,
-                            :sitio_web, :estado_verificacion, :content_sha256,
-                            CAST(:paginas_usadas AS jsonb), now(),
-                            :correo_corporativo, :correo_corporativo_fuente,
-                            :telefono, :telefono_fuente
-                        )
-                        ON CONFLICT (expediente) DO UPDATE SET
-                            ruc_referencia = EXCLUDED.ruc_referencia,
-                            dominio = EXCLUDED.dominio,
-                            estado_descubrimiento = EXCLUDED.estado_descubrimiento,
-                            evidencia_descubrimiento = EXCLUDED.evidencia_descubrimiento,
-                            nombre_comercial = EXCLUDED.nombre_comercial,
-                            nombre_comercial_fuente = EXCLUDED.nombre_comercial_fuente,
-                            logo = EXCLUDED.logo,
-                            logo_fuente = EXCLUDED.logo_fuente,
-                            descripcion = EXCLUDED.descripcion,
-                            descripcion_fuente = EXCLUDED.descripcion_fuente,
-                            mision = EXCLUDED.mision,
-                            mision_fuente = EXCLUDED.mision_fuente,
-                            vision = EXCLUDED.vision,
-                            vision_fuente = EXCLUDED.vision_fuente,
-                            productos = EXCLUDED.productos,
-                            productos_fuente = EXCLUDED.productos_fuente,
-                            servicios = EXCLUDED.servicios,
-                            servicios_fuente = EXCLUDED.servicios_fuente,
-                            ubicacion = EXCLUDED.ubicacion,
-                            ubicacion_fuente = EXCLUDED.ubicacion_fuente,
-                            correo_corporativo = EXCLUDED.correo_corporativo,
-                            correo_corporativo_fuente = EXCLUDED.correo_corporativo_fuente,
-                            telefono = EXCLUDED.telefono,
-                            telefono_fuente = EXCLUDED.telefono_fuente,
-                            sitio_web = EXCLUDED.sitio_web,
-                            estado_verificacion = EXCLUDED.estado_verificacion,
-                            content_sha256 = EXCLUDED.content_sha256,
-                            paginas_usadas = EXCLUDED.paginas_usadas,
-                            capturado_en = now(), actualizado_en = now()
-                        WHERE public.perfil_empresa.content_sha256 != EXCLUDED.content_sha256
-                           OR public.perfil_empresa.estado_descubrimiento <> 'verificado'
-                    """),
+                    text(upsert),
                     {
-                        **{
-                            k: row.get(k)
-                            for k in (
-                                "expediente",
-                                "ruc_referencia",
-                                "dominio",
-                                "estado_descubrimiento",
-                                "evidencia_descubrimiento",
-                                "nombre_comercial",
-                                "nombre_comercial_fuente",
-                                "logo",
-                                "logo_fuente",
-                                "descripcion",
-                                "descripcion_fuente",
-                                "mision",
-                                "mision_fuente",
-                                "vision",
-                                "vision_fuente",
-                                "productos",
-                                "productos_fuente",
-                                "servicios",
-                                "servicios_fuente",
-                                "ubicacion",
-                                "ubicacion_fuente",
-                                "correo_corporativo",
-                                "correo_corporativo_fuente",
-                                "telefono",
-                                "telefono_fuente",
-                                "sitio_web",
-                                "estado_verificacion",
-                                "content_sha256",
-                            )
-                        },
+                        **{k: row.get(k) for k in parameters},
                         "paginas_usadas": json.dumps(row.get("paginas_usadas") or []),
                     },
                 )
@@ -733,9 +738,27 @@ def historico_evaluar_perfiles(
     / "seleccion/perfiles_corporativos/perfiles.json",
     destino: Annotated[Path, typer.Option()] = config.DATOS
     / "seleccion/perfiles_corporativos/evaluacion_calidad.json",
+    muestra: Annotated[
+        int, typer.Option(min=0, help="Tamaño de la muestra de identidad. 0 no la genera")
+    ] = 0,
+    semilla: Annotated[str, typer.Option(help="Semilla de la muestra reproducible")] = (
+        "observatorio-epn-2026"
+    ),
+    anotaciones: Annotated[
+        Path | None,
+        typer.Option(exists=True, dir_okay=False, help="CSV con revisor y veredicto por caso"),
+    ] = None,
 ) -> None:
     """Mide cobertura, evidencia de identidad, rechazos y campos sin inferir precisión."""
-    from etl.procesamiento.company_profiles import evaluate_quality
+    from sqlalchemy import create_engine, text
+
+    from etl.procesamiento.company_profiles import (
+        coverage_audit,
+        evaluate_quality,
+        identity_sample,
+        page_identity_signals,
+        score_identity_annotations,
+    )
 
     with dominios.open(encoding="utf-8") as stream:
         discovery_rows = list(csv.DictReader(stream))
@@ -744,6 +767,57 @@ def historico_evaluar_perfiles(
         json.loads(manifiesto.read_text(encoding="utf-8")),
         json.loads(perfiles.read_text(encoding="utf-8")),
     )
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SET TRANSACTION READ ONLY"))
+            divisions = {
+                str(r[0]): (r[1] or "sin_ciiu")[:3]
+                for r in connection.execute(
+                    text("SELECT expediente, ciiu FROM public.v_ficha_empresa")
+                )
+            }
+    finally:
+        engine.dispose()
+    result |= coverage_audit(discovery_rows, divisions)
+    if muestra:
+        captures = {
+            str(c["expediente"]): c for c in json.loads(manifiesto.read_text(encoding="utf-8"))
+        }
+        sample = identity_sample(discovery_rows, size=muestra, seed=semilla)
+        sample_file = destino.with_name("muestra_identidad.csv")
+        retain_artifact(sample_file)
+        columns = [
+            "expediente", "ruc_referencia", "nombre", "categoria_referencia", "estrato",
+            "dominio_descubierto", "evidencia", "ruc_en_paginas", "razon_social_en_paginas",
+            "otros_ruc_en_paginas", "revisor", "veredicto", "observacion",
+        ]  # fmt: skip
+        with sample_file.with_suffix(".tmp").open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=columns)
+            writer.writeheader()
+            for row in sample:
+                signals = page_identity_signals(
+                    row["ruc_referencia"],
+                    row["nombre"],
+                    captures.get(str(row["expediente"]), {}).get("paginas", []),
+                )
+                writer.writerow(
+                    {k: row.get(k, "") for k in columns}
+                    | {k: ";".join(v) for k, v in signals.items()}
+                )
+        sample_file.with_suffix(".tmp").replace(sample_file)
+        retain_artifact(sample_file)
+        result["muestra_identidad"] = {
+            "archivo": str(sample_file),
+            "semilla": semilla,
+            "casos": len(sample),
+            "estratos": len({r["estrato"] for r in sample}),
+        }
+        if anotaciones:
+            with anotaciones.open(encoding="utf-8") as stream:
+                result["muestra_identidad"]["puntuacion"] = score_identity_annotations(
+                    sample, list(csv.DictReader(stream))
+                )
     result["entradas"] = {
         str(path): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in (dominios, manifiesto, perfiles)
@@ -764,6 +838,7 @@ def register(app: typer.Typer) -> None:
     app.command("seleccionar-piloto-perfiles")(historico_seleccionar_piloto_perfiles)
     app.command("descubrir-dominios-perfiles")(historico_descubrir_dominios_perfiles)
     app.command("descubrir-sitios-sercop")(historico_descubrir_sitios_sercop)
+    app.command("descubrir-sitios-exportadores")(historico_descubrir_sitios_exportadores)
     app.command("capturar-perfiles")(historico_capturar_perfiles)
     app.command("extraer-perfiles")(historico_extraer_perfiles)
     app.command("cargar-perfiles")(historico_cargar_perfiles)
