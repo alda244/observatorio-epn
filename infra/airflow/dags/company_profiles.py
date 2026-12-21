@@ -83,14 +83,17 @@ def company_profiles():
                 if not Path(base, name).is_file():
                     raise ValueError("Falta evidencia local para revisar sin red: " + name)
             return {"status": "fuentes_locales_reutilizadas", "network_requests": 0}
-        return run_etl(
+        common = [
+            "--universo",
+            f"{base}/universo.csv",
+            "--semilla",
+            "/workspace/etl/seed/dominios.csv",
+        ]
+        sercop = run_etl(
             [
                 "historico",
                 "descubrir-sitios-sercop",
-                "--universo",
-                f"{base}/universo.csv",
-                "--semilla",
-                "/workspace/etl/seed/dominios.csv",
+                *common,
                 "--destino",
                 f"{base}/sitios_sercop.csv",
                 "--limite-solicitudes",
@@ -99,17 +102,31 @@ def company_profiles():
             timeout=3600,
             parse_json=True,
         )
+        exporters = run_etl(
+            [
+                "historico",
+                "descubrir-sitios-exportadores",
+                *common,
+                "--destino",
+                f"{base}/sitios_exportadores.csv",
+            ],
+            timeout=1800,
+            parse_json=True,
+        )
+        return {"sercop": sercop, "exportadores": exporters}
 
     @task(pool="etl_io", execution_timeout=timedelta(hours=4))
     def discover_domains(_collect):
         from pathlib import Path
 
         base = _scope()[0]
-        sources = [f"{base}/sitios_sercop.csv", "/workspace/etl/seed/dominios.csv"]
-        if base != BASE and Path(f"{BASE}/sitios_sercop.csv").is_file():
+        names = ("sitios_exportadores.csv", "sitios_sercop.csv")
+        sources = [f"{base}/{name}" for name in names if Path(base, name).is_file()]
+        sources.append("/workspace/etl/seed/dominios.csv")
+        if base != BASE:
             # Un lote acotado necesita las fuentes de toda la cohorte para detectar dominios
             # compartidos con empresas que no pertenecen al lote.
-            sources.insert(0, f"{BASE}/sitios_sercop.csv")
+            sources = [f"{BASE}/{name}" for name in names if Path(BASE, name).is_file()] + sources
         args = ["historico", "descubrir-dominios-perfiles"]
         if _reuse_captures():
             args += ["--revalidar-capturas"]
@@ -181,6 +198,8 @@ def company_profiles():
                 f"{base}/perfiles_publicados.json",
                 "--destino",
                 f"{base}/evaluacion_calidad.json",
+                "--muestra",
+                "150",
             ],
             timeout=300,
             parse_json=True,

@@ -121,6 +121,8 @@ class CompanyProfilePilot(BaseModel):
     description: str | None = Field(default=None, alias="descripcion")
     mission: str | None = Field(default=None, alias="mision")
     vision: str | None = Field(default=None, alias="vision")
+    history: str | None = Field(default=None, alias="historia")
+    values: str | None = Field(default=None, alias="valores")
     products: str | None = Field(default=None, alias="productos")
     services: str | None = Field(default=None, alias="servicios")
     address: str | None = Field(default=None, alias="ubicacion")

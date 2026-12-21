@@ -114,6 +114,8 @@ def get_company_profile_pilot(
             "descripcion",
             "mision",
             "vision",
+            "historia",
+            "valores",
             "productos",
             "servicios",
             "ubicacion",

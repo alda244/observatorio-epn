@@ -149,7 +149,7 @@ async function show(row,tr,scroll){
    logo.style.maxWidth='180px';logo.style.maxHeight='90px'
   }
   if(web.descripcion)add(box,'p',web.descripcion)
-  for(const [field,label] of [['mision','Misión'],['vision','Visión'],
+  for(const [field,label] of [['historia','Historia'],['mision','Misión'],['vision','Visión'],['valores','Valores'],
    ['productos','Productos'],['servicios','Servicios'],['ubicacion','Ubicación'],
    ['correo_corporativo','Correo corporativo'],['telefono','Teléfono']]){
    if(web[field]){add(box,'h4',label);add(box,'p',web[field])}
