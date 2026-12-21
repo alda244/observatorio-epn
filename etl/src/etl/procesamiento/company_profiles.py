@@ -20,7 +20,91 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 
-from etl.common import sha256_bytes
+from etl.common import normalizar, sha256_bytes
+
+PROFILE_FIELDS = (
+    "nombre_comercial",
+    "logo",
+    "descripcion",
+    "mision",
+    "vision",
+    "productos",
+    "servicios",
+    "ubicacion",
+    "correo_corporativo",
+    "telefono",
+)
+
+
+def _navigation_description(value: str) -> bool:
+    return bool(
+        re.search(
+            r"\b(?:alternar men[uú]|toggle menu|skip to content|saltar al contenido)\b", value, re.I
+        )
+    )
+
+
+def _generic_name(value: str) -> bool:
+    return normalizar(value).casefold() in {
+        "home",
+        "inicio",
+        "index",
+        "ecommerce",
+        "mi sitio",
+        "pagina principal",
+        "bienvenidos",
+        "website",
+        "wordpress",
+    }
+
+
+def merge_previous_profile(current: dict, previous: dict | None) -> dict:
+    """Keep earlier evidence only for the exact same company and verified domain."""
+    result = dict(current)
+    if previous and previous["ruc_referencia"] != current["ruc_referencia"]:
+        raise ValueError("RUC del perfil no coincide con la identidad persistida")
+    if previous and previous.get("dominio") == current["dominio"]:
+        retained = False
+        for name in PROFILE_FIELDS:
+            if (
+                not result.get(name)
+                and previous.get(name)
+                and not (name == "descripcion" and _navigation_description(previous[name]))
+                and not (name == "nombre_comercial" and _generic_name(previous[name]))
+            ):
+                result[name] = previous[name]
+                result[f"{name}_fuente"] = previous.get(f"{name}_fuente")
+                retained = True
+        if retained:
+            pages = previous.get("paginas_usadas") or []
+            result["paginas_usadas"] = list(
+                {
+                    (p["url"], p.get("sha256")): p for p in [*pages, *result["paginas_usadas"]]
+                }.values()
+            )
+        result["estado_verificacion"] = (
+            "completo"
+            if all(
+                result.get(name)
+                for name in (
+                    "nombre_comercial",
+                    "descripcion",
+                    "mision",
+                    "vision",
+                    "productos",
+                    "servicios",
+                )
+            )
+            else "parcial"
+            if any(result.get(name) for name in PROFILE_FIELDS)
+            else "sin_evidencia"
+        )
+    result.pop("content_sha256", None)
+    result["content_sha256"] = sha256_bytes(
+        json.dumps(result, sort_keys=True, default=str).encode()
+    )
+    return result
+
 
 _ORGANIZATION_TYPES = {"organization", "corporation", "localbusiness"}
 _SKIP_TEXT_TAGS = {"script", "style", "noscript", "template"}
@@ -49,6 +133,8 @@ class CompanyProfileFields:
     servicios: FieldEvidence = field(default_factory=FieldEvidence)
     sitio_web: FieldEvidence = field(default_factory=FieldEvidence)
     ubicacion: FieldEvidence = field(default_factory=FieldEvidence)
+    correo_corporativo: FieldEvidence = field(default_factory=FieldEvidence)
+    telefono: FieldEvidence = field(default_factory=FieldEvidence)
 
 
 class _HtmlExtractor(HTMLParser):
@@ -60,6 +146,9 @@ class _HtmlExtractor(HTMLParser):
         self.meta: dict[str, str] = {}
         self.json_ld: list[dict] = []
         self.icon_href: str | None = None
+        self.logo_src: str | None = None
+        self.email: str | None = None
+        self.phone: str | None = None
         self.text_parts: list[str] = []
         self._in_title = False
         self._script_ld_buffer: list[str] | None = None
@@ -84,6 +173,23 @@ class _HtmlExtractor(HTMLParser):
             self.icon_href = attrs_d.get("href")
         elif tag == "script" and (attrs_d.get("type") or "").lower() == "application/ld+json":
             self._script_ld_buffer = []
+        elif tag == "a":
+            href = attrs_d.get("href") or ""
+            if href.lower().startswith("mailto:"):
+                self.email = self.email or href[7:].split("?", 1)[0]
+            elif href.lower().startswith("tel:"):
+                self.phone = self.phone or href[4:]
+        elif tag == "img" and re.search(
+            r"\blogo\b", " ".join(attrs_d.get(key) or "" for key in ("alt", "class", "id")), re.I
+        ):
+            self.logo_src = self.logo_src or next(
+                (
+                    attrs_d[key]
+                    for key in ("data-src", "data-lazy-src", "src")
+                    if attrs_d.get(key) and not attrs_d[key].startswith("data:")
+                ),
+                None,
+            )
         elif tag in _SKIP_TEXT_TAGS:
             self._skip_depth += 1
 
@@ -194,13 +300,23 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
         current: FieldEvidence = getattr(fields, attr)
         if current.value is None and value:
             clean = str(value).strip()
+            if attr == "correo_corporativo":
+                clean = clean.removeprefix("mailto:").strip()
+                if not re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[a-zA-Z]{2,}", clean):
+                    return
+            if attr == "telefono" and not re.fullmatch(r"[+()\d .-]{7,30}", clean):
+                return
             if attr == "logo":
                 clean = urljoin(page_url, clean)
                 if not clean.startswith("https://"):
                     return
             if attr == "nombre_comercial":
                 clean = re.sub(r"^(home|inicio)\s*[|–-]\s*", "", clean, flags=re.I)
-                clean = re.split(r"\s+[|–-]\s+", clean)[0]
+                clean = re.split(r"\s+[|–—-]\s+", clean)[0]
+                if _generic_name(clean):
+                    return
+            if attr == "descripcion" and _navigation_description(clean):
+                return
             if (
                 attr == "descripcion"
                 and source == "meta"
@@ -224,6 +340,8 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
         set_field("descripcion", organization.get("description"), "json_ld")
         set_field("sitio_web", organization.get("url"), "json_ld")
         set_field("ubicacion", _address_text(organization.get("address")), "json_ld")
+        set_field("correo_corporativo", organization.get("email"), "json_ld")
+        set_field("telefono", organization.get("telephone"), "json_ld")
 
     if re.search(r"(?:logo|marca)", parser.meta.get("og:image", ""), re.I):
         set_field("logo", urljoin(page_url, parser.meta["og:image"]), "meta")
@@ -233,8 +351,16 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
     set_field("descripcion", parser.meta.get("og:description"), "meta")
     set_field("descripcion", parser.meta.get("description"), "meta")
     set_field("sitio_web", parser.meta.get("og:url"), "meta")
+    set_field("logo", parser.logo_src, "image_logo")
+    set_field("correo_corporativo", parser.email, "contact_link")
+    set_field("telefono", parser.phone, "contact_link")
 
     text = parser.visible_text
+    set_field(
+        "descripcion",
+        _section_after_label(text, r"qui[eé]nes somos|nosotros|nuestra empresa"),
+        "heading_section",
+    )
     set_field("mision", _section_after_label(text, _SECTION_LABELS["mision"]), "heading_section")
     set_field("vision", _section_after_label(text, _SECTION_LABELS["vision"]), "heading_section")
     set_field(
@@ -257,16 +383,27 @@ def consolidate_profile(
         if capture.get("status") != 200 or not path:
             continue
         html = Path(path).read_bytes()
+        if sha256_bytes(html) != capture.get("sha256"):
+            raise ValueError("La captura no coincide con su SHA-256 registrado")
         fields = extract_fields(html, page_url=capture["url"])
         used_this_page = False
+        fields_used = []
         for attr in vars(merged):
             current: FieldEvidence = getattr(merged, attr)
             incoming: FieldEvidence = getattr(fields, attr)
             if current.value is None and incoming.value is not None:
                 setattr(merged, attr, incoming)
                 used_this_page = True
-        if used_this_page:
-            pages_used.append({"url": capture["url"], "sha256": capture.get("sha256")})
+                fields_used.append(attr)
+        if used_this_page or not pages_used:
+            pages_used.append(
+                {
+                    "url": capture["url"],
+                    "sha256": capture.get("sha256"),
+                    "fecha_captura": capture.get("fecha_captura"),
+                    "campos": fields_used,
+                }
+            )
     record = {
         "expediente": expediente,
         "ruc_referencia": ruc_referencia,
@@ -283,6 +420,8 @@ def consolidate_profile(
         "productos",
         "servicios",
         "ubicacion",
+        "correo_corporativo",
+        "telefono",
     ):
         evidence: FieldEvidence = getattr(merged, attr)
         record[attr] = evidence.value
@@ -302,17 +441,7 @@ def consolidate_profile(
             )
         )
         else "parcial"
-        if any(
-            record[attr] is not None
-            for attr in (
-                "nombre_comercial",
-                "descripcion",
-                "mision",
-                "vision",
-                "productos",
-                "servicios",
-            )
-        )
+        if any(record[attr] is not None for attr in PROFILE_FIELDS)
         else "sin_evidencia"
     )
     record["content_sha256"] = sha256_bytes(
@@ -347,9 +476,54 @@ def evaluate_quality(
         "productos",
         "servicios",
         "ubicacion",
+        "correo_corporativo",
+        "telefono",
     )
+    by_company = {str(p.get("expediente")): p for p in profiles}
+    categories = {}
+    for category in sorted(
+        {r.get("categoria_referencia") or "sin_categoria" for r in discovery_rows}
+    ):
+        members = [
+            r
+            for r in discovery_rows
+            if (r.get("categoria_referencia") or "sin_categoria") == category
+        ]
+        selected = [
+            by_company[str(r.get("expediente"))]
+            for r in members
+            if str(r.get("expediente")) in by_company
+        ]
+        categories[category] = {
+            "universo": len(members),
+            "dominios": dict(Counter(r.get("estado_descubrimiento") for r in members)),
+            "perfiles": len(selected),
+            "sitios_oficiales_verificados": sum(
+                r.get("estado_descubrimiento") == "verificado" for r in members
+            ),
+            "actividad_economica_sri_con_evidencia": sum(
+                bool(r.get("actividad_economica_sri")) for r in members
+            ),
+            "identidad_por_evidencia": dict(
+                Counter(
+                    (r.get("evidencia") or "sin_motivo").split("|")[0]
+                    for r in members
+                    if r.get("estado_descubrimiento") == "verificado"
+                )
+            ),
+            "campos": {
+                name: {
+                    "con_evidencia": sum(bool(p.get(name)) for p in selected),
+                    "denominador_cohorte": len(members),
+                    "denominador_perfiles": len(selected),
+                    "precision_independiente": None,
+                }
+                for name in field_names
+            },
+        }
     return {
         "universo": len(discovery_rows),
+        "por_categoria": categories,
         "dominios": dict(domain_states),
         "motivos_no_verificados": dict(rejection_reasons),
         "capturas_http": dict(http_statuses),
@@ -366,7 +540,11 @@ def evaluate_quality(
                 "ruc_en_pagina" in (row.get("evidencia") or "") for row in discovery_rows
             ),
             "dominio_documentado_y_marca_en_pagina": sum(
-                row.get("estado_descubrimiento") == "verificado" for row in discovery_rows
+                row.get("estado_descubrimiento") == "verificado"
+                and (row.get("evidencia") or "").startswith(
+                    ("nombre_comercial", "marca_documentada")
+                )
+                for row in discovery_rows
             ),
             "precision_independiente": None,
             "nota": (

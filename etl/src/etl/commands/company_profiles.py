@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
@@ -26,6 +27,33 @@ CAMPOS_DESCUBRIMIENTO = [
     "estado_contribuyente_sri",
     "establecimientos_sri",
 ]
+
+
+def retain_artifact(path: Path) -> None:
+    """Retain immutable pipeline evidence before replacing a current artifact."""
+    if not path.is_file():
+        return
+    body = path.read_bytes()
+    digest = hashlib.sha256(body).hexdigest()
+    history = path.parent / "historial" / path.name
+    history.mkdir(parents=True, exist_ok=True)
+    target = history / digest
+    if not target.exists():
+        with target.open("xb") as stream:
+            stream.write(body)
+    if target.read_bytes() != body:
+        raise ValueError("Evidencia histórica alterada")
+    with (history / "eventos.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(
+            json.dumps(
+                {
+                    "fecha": datetime.now(UTC).isoformat(),
+                    "run_id": os.getenv("AIRFLOW_CTX_DAG_RUN_ID"),
+                    "sha256": digest,
+                }
+            )
+            + "\n"
+        )
 
 
 def historico_seleccionar_piloto_perfiles(
@@ -55,10 +83,14 @@ def historico_seleccionar_piloto_perfiles(
     finally:
         engine.dispose()
     destino.parent.mkdir(parents=True, exist_ok=True)
-    with destino.open("w", newline="", encoding="utf-8") as f:
+    retain_artifact(destino)
+    temp = destino.with_suffix(".tmp")
+    with temp.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=CAMPOS_UNIVERSO)
         writer.writeheader()
         writer.writerows(rows)
+    temp.replace(destino)
+    retain_artifact(destino)
     typer.echo(
         json.dumps(
             {
@@ -84,17 +116,75 @@ def historico_descubrir_dominios_perfiles(
     ],
     destino: Annotated[Path, typer.Option()] = config.DATOS
     / "seleccion/perfiles_corporativos/universo_con_dominios.csv",
+    revalidate_captures: Annotated[
+        bool,
+        typer.Option("--revalidar-capturas", help="Revisa RUC de las portadas locales, sin red"),
+    ] = False,
 ) -> None:
     """Valida fuentes de dominio documentadas con identidad y nombres publicados por SRI."""
     from sqlalchemy import create_engine, text
 
     from etl.fuentes.company_profiles import (
+        classify_domain_evidence,
         declared_domains,
         discover_pilot_domains,
         domain_sources,
         official_registry_attributes,
         publish_discovery,
     )
+
+    if revalidate_captures:
+        import re
+        from html import unescape
+
+        with destino.open(encoding="utf-8") as stream:
+            reader = csv.DictReader(stream)
+            fieldnames = reader.fieldnames
+            rows = list(reader)
+        changed = []
+        for row in rows:
+            if row["estado_descubrimiento"] != "verificado":
+                continue
+            page = json.loads(row["portada"])
+            body = Path(page["path"]).read_bytes()
+            if hashlib.sha256(body).hexdigest() != page["sha256"]:
+                raise ValueError("Captura alterada en revisión de identidad")
+            html = re.sub(
+                r"(?is)<(script|style)\b.*?</\1>", " ", body.decode("utf-8", errors="replace")
+            )
+            text_body = unescape(re.sub(r"<[^>]*>", " ", html))
+            state, reason = classify_domain_evidence(
+                row["nombre"], row["ruc_referencia"], text_body
+            )
+            if reason.startswith("ruc_distinto_en_pagina:"):
+                row["estado_descubrimiento"] = state
+                row["evidencia"] = reason + "|" + row["evidencia"]
+                changed.append({**row, "estado": state, "dominio": row["dominio_descubierto"]})
+        engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+        try:
+            if changed:
+                with engine.begin() as connection:
+                    publish_discovery(connection, changed)
+                retain_artifact(destino)
+                temp = destino.with_suffix(".tmp")
+                with temp.open("w", newline="", encoding="utf-8") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=fieldnames)
+                    writer.writeheader()
+                    writer.writerows(rows)
+                temp.replace(destino)
+                retain_artifact(destino)
+        finally:
+            engine.dispose()
+        typer.echo(
+            json.dumps(
+                {
+                    "status": "identidad_revisada_sin_red",
+                    "cambios": len(changed),
+                    "expedientes": [r["expediente"] for r in changed],
+                }
+            )
+        )
+        return
 
     with universo.open(encoding="utf-8") as f:
         companies = list(csv.DictReader(f))
@@ -248,7 +338,9 @@ def historico_descubrir_dominios_perfiles(
                     "establecimientos_sri": row.get("establecimientos_sri", 0),
                 }
             )
+    retain_artifact(destino)
     temp.replace(destino)
+    retain_artifact(destino)
     by_status: dict[str, int] = {}
     for row in results:
         by_status[row["estado"]] = by_status.get(row["estado"], 0) + 1
@@ -281,6 +373,7 @@ def historico_descubrir_sitios_sercop(
     from etl.fuentes.sercop_websites import (
         SOURCE_FIELDS,
         bulk_declared_urls,
+        ensure_json_packages,
         harvest,
         record_bulk,
         source_rows,
@@ -297,7 +390,14 @@ def historico_descubrir_sitios_sercop(
     processes = supplier_processes(packages, {c["ruc_referencia"] for c in companies})
     cache = destino.with_suffix(".cache.jsonl")
     bulk = {}
-    json_packages = sorted((config.CRUDO / "sercop/json").glob("releases_????.zip"))
+    json_packages = (
+        ensure_json_packages(
+            [int(p.stem.removeprefix("releases_")) for p in packages],
+            config.CRUDO / "sercop/json",
+        )
+        if paquetes_json
+        else []
+    )
     if paquetes_json and json_packages:
         found = bulk_declared_urls(json_packages, {c["ruc_referencia"] for c in companies})
         bulk = {
@@ -313,7 +413,9 @@ def historico_descubrir_sitios_sercop(
         writer = csv.DictWriter(f, fieldnames=SOURCE_FIELDS)
         writer.writeheader()
         writer.writerows(rows)
+    retain_artifact(destino)
     temp.replace(destino)
+    retain_artifact(destino)
     typer.echo(
         json.dumps(
             {
@@ -336,6 +438,12 @@ def historico_capturar_perfiles(
         typer.Option(exists=True, dir_okay=False, help="CSV de descubrir-dominios-perfiles"),
     ],
     destino: Annotated[Path, typer.Option()] = config.DATOS / "seleccion/perfiles/capturas",
+    reuse_partial: Annotated[
+        bool,
+        typer.Option(
+            "--reutilizar-parciales", help="Usa capturas locales válidas sin nuevas solicitudes"
+        ),
+    ] = False,
 ) -> None:
     """Captura lo ya verificado (automático o confirmado a mano); nunca busca un dominio."""
     from etl.fuentes.company_profiles import VerifiedDomain, capture_pilot
@@ -378,9 +486,14 @@ def historico_capturar_perfiles(
     if manifest.exists():
         for previous in json.loads(manifest.read_text()):
             pages = previous["paginas"]
+            if reuse_partial:
+                pages = [p for p in pages if p.get("status") == 200 and p.get("path")]
             if not pages or not all(
                 page.get("status") == 200
+                and page.get("path")
                 and Path(page["path"]).is_file()
+                and page.get("fecha_captura")
+                and page.get("sha256")
                 and 0
                 <= (
                     datetime.now(UTC) - datetime.fromisoformat(page["fecha_captura"])
@@ -404,6 +517,8 @@ def historico_capturar_perfiles(
         ):
             results.append(cached)
         else:
+            if reuse_partial:
+                raise ValueError("Falta captura local válida para " + str(target.expediente))
             pending.append(target)
     results.extend(capture_pilot(pending, destino))
     results.sort(key=lambda r: r["expediente"])
@@ -412,7 +527,9 @@ def historico_capturar_perfiles(
     destino.mkdir(parents=True, exist_ok=True)
     temp = manifest.with_suffix(".tmp")
     temp.write_text(json.dumps(results, ensure_ascii=False, indent=2))
+    retain_artifact(manifest)
     temp.replace(manifest)
+    retain_artifact(manifest)
     typer.echo(
         json.dumps(
             {
@@ -446,9 +563,12 @@ def historico_extraer_perfiles(
         for c in captures
         if any(page.get("path") and page.get("status") == 200 for page in c["paginas"])
     ]
-    profiles = [p for p in profiles if p["estado_verificacion"] != "sin_evidencia"]
     destino.parent.mkdir(parents=True, exist_ok=True)
-    destino.write_text(json.dumps(profiles, ensure_ascii=False, indent=2, default=str))
+    retain_artifact(destino)
+    temp = destino.with_suffix(".tmp")
+    temp.write_text(json.dumps(profiles, ensure_ascii=False, indent=2, default=str))
+    temp.replace(destino)
+    retain_artifact(destino)
     by_status: dict[str, int] = {}
     for p in profiles:
         by_status[p["estado_verificacion"]] = by_status.get(p["estado_verificacion"], 0) + 1
@@ -472,15 +592,32 @@ def historico_cargar_perfiles(
     """Carga (upsert por expediente) en public.perfil_empresa; nunca toca Gold."""
     from sqlalchemy import create_engine, text
 
+    from etl.procesamiento.company_profiles import merge_previous_profile
+
     rows = json.loads(perfiles.read_text())
     if not rows or any(
-        not row["paginas_usadas"] or row["estado_verificacion"] == "sin_evidencia" for row in rows
+        not row["paginas_usadas"] or row.get("estado_descubrimiento") != "verificado"
+        for row in rows
     ):
         raise ValueError("Captura sin evidencia publicable")
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    published = []
     try:
         with engine.begin() as c:
             for row in rows:
+                previous = (
+                    c.execute(
+                        text(
+                            "SELECT * FROM public.perfil_empresa "
+                            "WHERE expediente=:expediente FOR UPDATE"
+                        ),
+                        {"expediente": row["expediente"]},
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
+                row = merge_previous_profile(row, dict(previous) if previous else None)
+                published.append(row)
                 c.execute(
                     text("""
                         INSERT INTO public.perfil_empresa (
@@ -489,7 +626,8 @@ def historico_cargar_perfiles(
                             logo, logo_fuente, descripcion, descripcion_fuente, mision,
                             mision_fuente, vision, vision_fuente, productos, productos_fuente,
                             servicios, servicios_fuente, ubicacion, ubicacion_fuente, sitio_web,
-                            estado_verificacion, content_sha256, paginas_usadas, actualizado_en
+                            estado_verificacion, content_sha256, paginas_usadas, actualizado_en,
+                            correo_corporativo, correo_corporativo_fuente, telefono, telefono_fuente
                         ) VALUES (
                             :expediente, :ruc_referencia, :dominio, :estado_descubrimiento,
                             :evidencia_descubrimiento, :nombre_comercial, :nombre_comercial_fuente,
@@ -497,7 +635,9 @@ def historico_cargar_perfiles(
                             :mision_fuente, :vision, :vision_fuente, :productos, :productos_fuente,
                             :servicios, :servicios_fuente, :ubicacion, :ubicacion_fuente,
                             :sitio_web, :estado_verificacion, :content_sha256,
-                            CAST(:paginas_usadas AS jsonb), now()
+                            CAST(:paginas_usadas AS jsonb), now(),
+                            :correo_corporativo, :correo_corporativo_fuente,
+                            :telefono, :telefono_fuente
                         )
                         ON CONFLICT (expediente) DO UPDATE SET
                             ruc_referencia = EXCLUDED.ruc_referencia,
@@ -520,6 +660,10 @@ def historico_cargar_perfiles(
                             servicios_fuente = EXCLUDED.servicios_fuente,
                             ubicacion = EXCLUDED.ubicacion,
                             ubicacion_fuente = EXCLUDED.ubicacion_fuente,
+                            correo_corporativo = EXCLUDED.correo_corporativo,
+                            correo_corporativo_fuente = EXCLUDED.correo_corporativo_fuente,
+                            telefono = EXCLUDED.telefono,
+                            telefono_fuente = EXCLUDED.telefono_fuente,
                             sitio_web = EXCLUDED.sitio_web,
                             estado_verificacion = EXCLUDED.estado_verificacion,
                             content_sha256 = EXCLUDED.content_sha256,
@@ -553,6 +697,10 @@ def historico_cargar_perfiles(
                                 "servicios_fuente",
                                 "ubicacion",
                                 "ubicacion_fuente",
+                                "correo_corporativo",
+                                "correo_corporativo_fuente",
+                                "telefono",
+                                "telefono_fuente",
                                 "sitio_web",
                                 "estado_verificacion",
                                 "content_sha256",
@@ -563,6 +711,12 @@ def historico_cargar_perfiles(
                 )
     finally:
         engine.dispose()
+    artifact = perfiles.with_name("perfiles_publicados.json")
+    retain_artifact(artifact)
+    temp = artifact.with_suffix(".tmp")
+    temp.write_text(json.dumps(published, ensure_ascii=False, indent=2, default=str))
+    temp.replace(artifact)
+    retain_artifact(artifact)
     typer.echo(
         json.dumps(
             {"status": "perfiles_cargados", "empresas": len(rows)}, ensure_ascii=False, indent=2
@@ -595,7 +749,11 @@ def historico_evaluar_perfiles(
         for path in (dominios, manifiesto, perfiles)
     }
     destino.parent.mkdir(parents=True, exist_ok=True)
-    destino.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    retain_artifact(destino)
+    temp = destino.with_suffix(".tmp")
+    temp.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp.replace(destino)
+    retain_artifact(destino)
     typer.echo(
         json.dumps({"status": "evaluacion_perfiles", **result}, ensure_ascii=False, indent=2)
     )

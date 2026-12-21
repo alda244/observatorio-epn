@@ -37,6 +37,9 @@ _RELEVANT_PATH_HINTS = (
     "compania",
     "productos",
     "servicios",
+    "contacto",
+    "mision",
+    "vision",
 )
 
 
@@ -278,6 +281,11 @@ def classify_domain_evidence(razon_social: str, ruc: str, page_text: str) -> tup
         return "no_encontrado", "sin_contenido"
     if ruc and re.search(rf"\b{re.escape(ruc)}\b", page_text):
         return "verificado", "ruc_en_pagina"
+    conflicts = sorted(
+        set(re.findall(r"\bR\.?U\.?C\.?\s*[:#.-]?\s*([0-9]{13})\b", page_text, re.I)) - {ruc}
+    )
+    if conflicts:
+        return "ambiguo", "ruc_distinto_en_pagina:" + ",".join(conflicts)
     base, comercial = partes_nombre(razon_social)
     normalized_text = normalizar(page_text)
     if len(base.split()) >= 2 and f" {base} " in f" {normalized_text} ":
@@ -342,6 +350,7 @@ def discover_and_validate_domain(
             normalized_brand = normalizar(candidate_brand)
             if (
                 estado != "verificado"
+                and not evidencia.startswith("ruc_distinto_en_pagina:")
                 and len(normalized_brand) >= 4
                 and f" {normalized_brand} " in f" {normalizar(page_text)} "
             ):
@@ -442,7 +451,8 @@ def discover_pilot_domains(
     """`companies`: dicts con expediente/ruc_referencia/nombre; añade el resultado del discovery."""
     owners = {}
     for ruc, domains in (shared_sources or sources).items():
-        for domain in domains:
+        for raw_domain in domains:
+            domain = raw_domain.lower().removeprefix("www.")
             if domain in owners and owners[domain] != ruc:
                 owners[domain] = None
                 continue
@@ -451,7 +461,7 @@ def discover_pilot_domains(
     def discover(c):
         ruc = c["ruc_referencia"]
         candidates = sources.get(ruc, {})
-        if any(owners[d] is None for d in candidates):
+        if any(owners[d.lower().removeprefix("www.")] is None for d in candidates):
             return dict(dominio=None, estado="ambiguo", evidencia="dominio_compartido", intentos=[])
         if c.get("rechazo"):
             return dict(dominio=None, estado="no_encontrado", evidencia=c["rechazo"], intentos=[])
@@ -495,6 +505,8 @@ def load_company_directory(connection, path: Path, companies: list[dict]) -> int
             "CIUDAD",
         ]:
             raise ValueError("Encabezado inesperado en directorio SCVS")
+        if headers[12:17] != ["CALLE", "NÚMERO", "INTERSECCIÓN", "BARRIO", "TELÉFONO"]:
+            raise ValueError("Campos de contacto inesperados en directorio SCVS")
         day = datetime.strptime(updated[0].split(": ", 1)[1], "%d/%m/%Y %H:%M:%S").date()
         payload = []
         seen = 0
@@ -508,6 +520,13 @@ def load_company_directory(connection, path: Path, companies: list[dict]) -> int
                 provincia=row[9] or None,
                 canton=row[10] or None,
                 ciudad=row[11] or None,
+                telefono=str(row[16]).strip() if row[16] else None,
+                direccion={
+                    "calle": row[12] or None,
+                    "numero": row[13] or None,
+                    "interseccion": row[14] or None,
+                    "barrio": row[15] or None,
+                },
                 origen="https://mercadodevalores.supercias.gob.ec/reportes/excel/directorio_companias.xlsx",
             )
             payload.append(
@@ -533,11 +552,14 @@ def load_company_directory(connection, path: Path, companies: list[dict]) -> int
          transform_version,licencia,cobertura)
         VALUES ('scvs',cast(:key as text),cast(:key as bigint),:ruc,:day,
                 cast(:data as jsonb),:file,:digest,
-                1,'no_verificada','directorio_societario')
+                2,'no_verificada','directorio_societario')
         ON CONFLICT (fuente,clave) DO UPDATE SET datos=excluded.datos,
           archivo_sha256=excluded.archivo_sha256, archivo_origen=excluded.archivo_origen,
-          periodo=excluded.periodo,ruc=excluded.ruc, actualizado_en=now()
-        WHERE old.archivo_sha256 <> excluded.archivo_sha256 AND old.periodo <= excluded.periodo
+          periodo=excluded.periodo,ruc=excluded.ruc,
+          transform_version=excluded.transform_version, actualizado_en=now()
+        WHERE (old.archivo_sha256,old.transform_version) IS DISTINCT FROM
+              (excluded.archivo_sha256,excluded.transform_version)
+          AND old.periodo <= excluded.periodo
     """),
         payload,
     )
@@ -552,17 +574,28 @@ def publish_discovery(connection, results):
         text("""
         INSERT INTO public.perfil_empresa AS old
         (expediente,ruc_referencia,dominio,estado_descubrimiento,evidencia_descubrimiento,
-        estado_verificacion,content_sha256,capturado_en)
-        SELECT expediente,ruc_referencia,dominio,estado,evidencia,'sin_evidencia',digest,NULL
+        estado_verificacion,content_sha256,capturado_en,sitio_web)
+        SELECT expediente,ruc_referencia,dominio,estado,evidencia,'sin_evidencia',digest,
+               CASE WHEN estado='verificado' THEN now() END,
+               CASE WHEN estado='verificado' THEN 'https://' || dominio || '/' END
         FROM jsonb_to_recordset(cast(:rows as jsonb))
         AS x(expediente bigint,ruc_referencia text,dominio text,estado text,
              evidencia text,digest text)
         ON CONFLICT (expediente) DO UPDATE SET
-        estado_descubrimiento=excluded.estado_descubrimiento,
+        dominio=coalesce(old.dominio,excluded.dominio),
+        capturado_en=CASE WHEN excluded.estado_descubrimiento='verificado'
+                         THEN coalesce(old.capturado_en, now()) ELSE old.capturado_en END,
+        sitio_web=CASE WHEN excluded.estado_descubrimiento='verificado'
+                           AND (old.dominio IS NULL OR old.dominio=excluded.dominio)
+                      THEN 'https://' || excluded.dominio || '/' ELSE old.sitio_web END,
+        estado_descubrimiento=CASE WHEN excluded.estado_descubrimiento='verificado'
+             AND old.dominio IS NOT NULL AND old.dominio<>excluded.dominio
+             THEN 'pendiente_revision' ELSE excluded.estado_descubrimiento END,
         evidencia_descubrimiento=excluded.evidencia_descubrimiento,actualizado_en=now()
         WHERE old.ruc_referencia=excluded.ruc_referencia AND
-        (old.estado_descubrimiento,old.evidencia_descubrimiento) IS DISTINCT FROM
-        (excluded.estado_descubrimiento,excluded.evidencia_descubrimiento)
+        (old.estado_descubrimiento,old.evidencia_descubrimiento,old.dominio) IS DISTINCT FROM
+        (excluded.estado_descubrimiento,excluded.evidencia_descubrimiento,
+         coalesce(excluded.dominio,old.dominio))
     """),
         {
             "rows": json.dumps(
@@ -576,7 +609,6 @@ def publish_discovery(connection, results):
                         digest=sha256_bytes(r["evidencia"].encode()),
                     )
                     for r in results
-                    if r["estado"] != "verificado"
                 ]
             )
         },

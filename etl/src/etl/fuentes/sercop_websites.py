@@ -11,6 +11,7 @@ import csv
 import io
 import json
 import re
+import shutil
 import time
 import urllib.error
 import urllib.request
@@ -79,15 +80,18 @@ def supplier_processes(packages: Iterable[Path], rucs: set[str]) -> dict[str, li
 
 def normalize_declared_url(value: str) -> str | None:
     """Host HTTPS de una URL declarada. Descarta correos, redes sociales y valores no públicos."""
-    raw = (value or "").strip().lower()
+    if not isinstance(value, str):
+        return None
+    raw = value.strip().lower()
     if not raw or "@" in raw or " " in raw:
         return None
     try:
         parsed = urlparse(raw if "://" in raw else "https://" + raw)
         host = parsed.hostname or ""
+        port = parsed.port
     except ValueError:
         return None
-    if parsed.scheme not in {"http", "https"} or parsed.port not in (None, 80, 443):
+    if parsed.scheme not in {"http", "https"} or port not in (None, 80, 443):
         return None
     if not valid_domain(host) or host.removeprefix("www.") in NOT_COMPANY_HOSTS:
         return None
@@ -132,6 +136,40 @@ def fetch_record(ocid: str, *, sleep=time.sleep) -> dict:
 
 BULK_KEY = "paquete_json"
 DOWNLOAD_API = "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/download?type=json&year="
+
+
+def ensure_json_packages(years: Iterable[int], destination: Path) -> list[Path]:
+    """Reuse local archives; atomically download missing official JSON packages."""
+    destination.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for year in sorted(set(years)):
+        if not 2015 <= year <= datetime.now(UTC).year:
+            raise ValueError("Año SERCOP fuera de cobertura")
+        target = destination / f"releases_{year}.zip"
+        if not target.exists():
+            if shutil.disk_usage(destination).free < 2_000_000_000:
+                raise OSError("Espacio insuficiente para descargar SERCOP")
+            request = urllib.request.Request(
+                f"{DOWNLOAD_API}{year}&month=0&method=all",
+                headers={"User-Agent": USER_AGENT},
+            )
+            partial = target.with_suffix(".part")
+            total = 0
+            with (
+                urllib.request.urlopen(request, timeout=60) as response,
+                partial.open("wb") as sink,
+            ):
+                while chunk := response.read(1024 * 1024):
+                    total += len(chunk)
+                    if total > 1_000_000_000 or shutil.disk_usage(destination).free < 1_000_000_000:
+                        raise OSError("Descarga excede presupuesto de almacenamiento")
+                    sink.write(chunk)
+            with ZipFile(partial) as archive:
+                if f"releases_{year}.json" not in archive.namelist() or archive.testzip():
+                    raise ValueError("Paquete JSON SERCOP incompleto")
+            partial.replace(target)
+        paths.append(target)
+    return paths
 
 
 def _json_objects(stream):
@@ -179,7 +217,7 @@ def dominant_hosts(by_year: dict[int, dict]) -> tuple[list[str], int]:
             counts[key] = counts.get(key, 0) + count
     ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
     top = ranked[0][1]
-    return [h for h, c in ranked if c * 2 > top], sum(counts.values())
+    return [h for h, c in ranked if c * 2 >= top], sum(counts.values())
 
 
 def record_bulk(found: dict[str, dict[int, dict]], cache_path: Path) -> int:

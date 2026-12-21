@@ -14,6 +14,44 @@ RUC = "1790319857001"
 OTHER = "0991327371001"
 
 
+def test_malformed_declared_url_does_not_abort_a_bulk_package():
+    for value in ("https://empresa.ec:invalido/", 123, {"url": "https://empresa.ec"}):
+        assert web.normalize_declared_url(value) is None
+
+
+def test_bulk_host_at_exact_half_frequency_remains_ambiguous():
+    assert web.dominant_hosts({2025: {"a.ec": 4, "b.ec": 2}})[0] == ["a.ec", "b.ec"]
+
+
+def test_missing_bulk_package_downloads_atomically_and_then_reuses(tmp_path, monkeypatch):
+    content = io.BytesIO()
+    with ZipFile(content, "w") as archive:
+        archive.writestr("releases_2025.json", "[]")
+    calls = []
+
+    def download(request, timeout):
+        calls.append(request.full_url)
+        return io.BytesIO(content.getvalue())
+
+    monkeypatch.setattr(web.urllib.request, "urlopen", download)
+    paths = web.ensure_json_packages([2025], tmp_path)
+    assert paths[0].is_file()
+    assert web.ensure_json_packages([2025], tmp_path) == paths
+    assert len(calls) == 1
+    assert not paths[0].with_suffix(".part").exists()
+
+
+def test_invalid_bulk_download_never_becomes_a_source(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        web.urllib.request, "urlopen", lambda *a, **kw: io.BytesIO(b"<html>error</html>")
+    )
+    from zipfile import BadZipFile
+
+    with pytest.raises(BadZipFile):
+        web.ensure_json_packages([2025], tmp_path)
+    assert not (tmp_path / "releases_2025.zip").exists()
+
+
 def _package(path, year, rows):
     buffer = io.StringIO()
     writer = csv.writer(buffer)

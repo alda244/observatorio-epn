@@ -15,7 +15,14 @@ PARAMS = {
     # de cada categoría y escribe en un directorio aislado sin tocar los artefactos completos.
     "companies_per_category": Param(0, type="integer", minimum=0, maximum=14080),
     "sercop_requests": Param(120, type="integer", minimum=0, maximum=600),
+    "reuse_captures": Param(False, type="boolean"),
 }
+
+
+def _reuse_captures():
+    from airflow.sdk import get_current_context
+
+    return bool(get_current_context()["params"].get("reuse_captures", False))
 
 
 def _scope():
@@ -65,6 +72,17 @@ def company_profiles():
     @task(pool="etl_io", execution_timeout=timedelta(hours=1))
     def collect_declared_sites(_select):
         base, _, requests = _scope()
+        if _reuse_captures():
+            from pathlib import Path
+
+            for name in (
+                "sitios_sercop.csv",
+                "universo_con_dominios.csv",
+                "capturas/manifiesto.json",
+            ):
+                if not Path(base, name).is_file():
+                    raise ValueError("Falta evidencia local para revisar sin red: " + name)
+            return {"status": "fuentes_locales_reutilizadas", "network_requests": 0}
         return run_etl(
             [
                 "historico",
@@ -93,6 +111,8 @@ def company_profiles():
             # compartidos con empresas que no pertenecen al lote.
             sources.insert(0, f"{BASE}/sitios_sercop.csv")
         args = ["historico", "descubrir-dominios-perfiles"]
+        if _reuse_captures():
+            args += ["--revalidar-capturas"]
         for source in sources:
             args += ["--fuentes", source]
         return run_etl(
@@ -110,15 +130,18 @@ def company_profiles():
     @task(pool="etl_io", execution_timeout=timedelta(hours=3))
     def capture(_discovery):
         base = _scope()[0]
+        args = [
+            "historico",
+            "capturar-perfiles",
+            "--dominios",
+            f"{base}/universo_con_dominios.csv",
+            "--destino",
+            f"{base}/capturas",
+        ]
+        if _reuse_captures():
+            args += ["--reutilizar-parciales"]
         return run_etl(
-            [
-                "historico",
-                "capturar-perfiles",
-                "--dominios",
-                f"{base}/universo_con_dominios.csv",
-                "--destino",
-                f"{base}/capturas",
-            ],
+            args,
             timeout=3 * 3600,
         )
 
@@ -141,11 +164,28 @@ def company_profiles():
     @task(pool="etl_io", execution_timeout=timedelta(minutes=5))
     def load(_extract):
         base = _scope()[0]
-        return run_etl(
+        loaded = run_etl(
             ["historico", "cargar-perfiles", "--perfiles", f"{base}/perfiles.json"],
             timeout=300,
             parse_json=True,
         )
+        quality = run_etl(
+            [
+                "historico",
+                "evaluar-perfiles",
+                "--dominios",
+                f"{base}/universo_con_dominios.csv",
+                "--manifiesto",
+                f"{base}/capturas/manifiesto.json",
+                "--perfiles",
+                f"{base}/perfiles_publicados.json",
+                "--destino",
+                f"{base}/evaluacion_calidad.json",
+            ],
+            timeout=300,
+            parse_json=True,
+        )
+        return {"load": loaded, "quality": quality}
 
     approval = authorize_pilot()
     load(extract(capture(discover_domains(collect_declared_sites(select_universe(approval))))))

@@ -16,7 +16,174 @@ RAZON_SOCIAL = "PROCESADORA NACIONAL DE ALIMENTOS C.A. PRONACA"
 RUC = "1790319857001"
 
 
+def test_extract_contacts_and_logo_from_explicit_links():
+    fields = extract.extract_fields(
+        b'<img class="logo" src="/marca.svg"><a href="mailto:info@empresa.ec">Contacto</a>'
+        b'<a href="tel:+59322222222">Llamar</a>',
+        page_url="https://empresa.ec/",
+    )
+    assert fields.logo.value == "https://empresa.ec/marca.svg"
+    assert fields.correo_corporativo.value == "info@empresa.ec"
+    assert fields.telefono.value == "+59322222222"
+    assert fields.correo_corporativo.source == "contact_link"
+
+
+def test_navigation_is_not_a_description_or_preserved_as_valid_evidence():
+    fields = extract.extract_fields(
+        b'<title>Empresa -- Servicios</title><meta name="description" '
+        b'content="Toggle menu Nuestros servicios Nuestros Equipos Nuestro Clientes">',
+        page_url="https://empresa.ec/",
+    )
+    assert fields.descripcion.value is None
+    previous = dict(
+        ruc_referencia=RUC,
+        dominio="empresa.ec",
+        descripcion="Alternar men\u00fa Nuestros servicios",
+    )
+    merged = extract.merge_previous_profile(
+        dict(ruc_referencia=RUC, dominio="empresa.ec", descripcion=None, paginas_usadas=[]),
+        previous,
+    )
+    assert merged["descripcion"] is None
+
+
+def test_default_storefront_title_is_not_a_company_name():
+    assert (
+        extract.extract_fields(
+            b"<title>Ecommerce</title>", page_url="https://empresa.ec/"
+        ).nombre_comercial.value
+        is None
+    )
+
+
+def test_extraction_records_field_page_and_capture_date(tmp_path):
+    path = tmp_path / "page.html"
+    path.write_text('<title>Empresa</title><a href="mailto:info@empresa.ec">Contacto</a>')
+    result = extract.consolidate_profile(
+        1,
+        RUC,
+        "Empresa",
+        "empresa.ec",
+        [
+            {
+                "path": str(path),
+                "status": 200,
+                "url": "https://empresa.ec/",
+                "sha256": extract.sha256_bytes(path.read_bytes()),
+                "fecha_captura": "2026-12-20T00:00:00+00:00",
+            }
+        ],
+    )
+    assert result["correo_corporativo"] == "info@empresa.ec"
+    assert "correo_corporativo" in result["paginas_usadas"][0]["campos"]
+    assert result["paginas_usadas"][0]["fecha_captura"] == "2026-12-20T00:00:00+00:00"
+
+
+def test_extraction_rejects_modified_capture(tmp_path):
+    import pytest
+
+    path = tmp_path / "page.html"
+    path.write_bytes(b"<title>Alterado</title>")
+    with pytest.raises(ValueError, match="SHA-256"):
+        extract.consolidate_profile(
+            1,
+            RUC,
+            "Empresa",
+            "empresa.ec",
+            [
+                {
+                    "path": str(path),
+                    "url": "https://empresa.ec/",
+                    "status": 200,
+                    "sha256": "0" * 64,
+                }
+            ],
+        )
+
+
+def test_lazy_logo_alone_is_publishable_without_inventing_text(tmp_path):
+    path = tmp_path / "page.html"
+    path.write_bytes(
+        b'<img class="custom-logo lazyload" src="data:image/svg+xml;base64,eA==" '
+        b'data-src="https://empresa.ec/logo.png">'
+    )
+    result = extract.consolidate_profile(
+        1,
+        RUC,
+        "Empresa",
+        "empresa.ec",
+        [
+            {
+                "status": 200,
+                "path": str(path),
+                "url": "https://empresa.ec/",
+                "sha256": extract.sha256_bytes(path.read_bytes()),
+            }
+        ],
+    )
+    assert result["logo"] == "https://empresa.ec/logo.png"
+    assert result["estado_verificacion"] == "parcial"
+    assert result["nombre_comercial"] is None and result["descripcion"] is None
+
+
 SOURCES = {"pronaca.com.ec": "https://fuente.ec/"}
+
+
+def test_reuse_handles_http_200_without_an_html_path(tmp_path, monkeypatch):
+    import csv
+    import json
+    from datetime import UTC, datetime
+
+    from etl.commands.company_profiles import historico_capturar_perfiles
+
+    folder = tmp_path / "capturas"
+    folder.mkdir()
+    path = folder / "home.html"
+    path.write_bytes(b"<title>Empresa</title>")
+    page = dict(
+        url="https://empresa.ec/",
+        status=200,
+        path=str(path),
+        sha256=extract.sha256_bytes(path.read_bytes()),
+        fecha_captura=datetime.now(UTC).isoformat(),
+    )
+    previous = dict(
+        expediente=1,
+        ruc_referencia=RUC,
+        nombre="Empresa",
+        dominio="empresa.ec",
+        paginas=[
+            page,
+            {"url": "https://empresa.ec/documento", "status": 200, "error": "respuesta_no_html"},
+        ],
+    )
+    (folder / "manifiesto.json").write_text(json.dumps([previous]))
+    row = dict(
+        expediente=1,
+        ruc_referencia=RUC,
+        nombre="Empresa",
+        dominio_descubierto="empresa.ec",
+        estado_descubrimiento="verificado",
+        portada=json.dumps(page),
+        evidencia="ruc_en_pagina",
+    )
+    source = tmp_path / "dominios.csv"
+    with source.open("w") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+    seen = []
+
+    def fetch(targets, destination):
+        seen.append(len(targets))
+        return [previous] if targets else []
+
+    monkeypatch.setattr(capture, "capture_pilot", fetch)
+    historico_capturar_perfiles(source, folder, reuse_partial=True)
+    assert seen == [0]
+    assert len(json.loads((folder / "manifiesto.json").read_text())[0]["paginas"]) == 2
+    historico_capturar_perfiles(source, folder, reuse_partial=False)
+    assert seen == [0, 1]
 
 
 def test_only_documented_domains_are_candidates():
@@ -41,6 +208,22 @@ def test_classify_domain_evidence_ruc_is_the_strongest_signal():
         RAZON_SOCIAL, RUC, f"Bienvenido a PRONACA, RUC {RUC}, lider en alimentos"
     )
     assert (estado, evidencia) == ("verificado", "ruc_en_pagina")
+
+
+def test_other_explicit_ruc_overrules_a_matching_brand(monkeypatch):
+    monkeypatch.setattr(capture, "read_robots", lambda _domain: _no_crawl_delay_robots())
+    monkeypatch.setattr(
+        capture, "fetch", lambda _url: (200, b"<p>PRONACA RUC: 0993060577001</p>", "text/html")
+    )
+    result = capture.discover_and_validate_domain(
+        RAZON_SOCIAL,
+        RUC,
+        capture.DomainThrottle(min_interval=0),
+        SOURCES,
+        official_trade_name="PRONACA",
+    )
+    assert result["estado"] == "ambiguo"
+    assert result["evidencia"].startswith("ruc_distinto_en_pagina:")
 
 
 def test_classify_domain_evidence_trade_name_without_ruc_is_also_verified():
@@ -435,8 +618,18 @@ def test_consolidate_profile_merges_pages_and_reports_verification_status(tmp_pa
         b"<html><body><h2>Productos</h2><p>Tornillos y pernos industriales.</p></body></html>"
     )
     captures = [
-        {"url": "https://empresa.ec/", "status": 200, "path": str(page_a), "sha256": "a"},
-        {"url": "https://empresa.ec/productos", "status": 200, "path": str(page_b), "sha256": "b"},
+        {
+            "url": "https://empresa.ec/",
+            "status": 200,
+            "path": str(page_a),
+            "sha256": extract.sha256_bytes(page_a.read_bytes()),
+        },
+        {
+            "url": "https://empresa.ec/productos",
+            "status": 200,
+            "path": str(page_b),
+            "sha256": extract.sha256_bytes(page_b.read_bytes()),
+        },
         {"url": "https://empresa.ec/caida", "status": None, "path": None, "sha256": None},
     ]
     record = extract.consolidate_profile(1, "1790000000001", "Empresa Uno", "empresa.ec", captures)
@@ -450,10 +643,17 @@ def test_consolidate_profile_merges_pages_and_reports_verification_status(tmp_pa
 def test_consolidate_profile_reports_sin_evidencia_when_nothing_matches(tmp_path):
     page = tmp_path / "vacio.html"
     page.write_bytes(b"<html><body>Pagina sin nada util.</body></html>")
-    captures = [{"url": "https://empresa.ec/", "status": 200, "path": str(page), "sha256": "x"}]
+    captures = [
+        {
+            "url": "https://empresa.ec/",
+            "status": 200,
+            "path": str(page),
+            "sha256": extract.sha256_bytes(page.read_bytes()),
+        }
+    ]
     record = extract.consolidate_profile(1, "1790000000001", "Empresa Uno", "empresa.ec", captures)
     assert record["estado_verificacion"] == "sin_evidencia"
-    assert record["paginas_usadas"] == []
+    assert record["paginas_usadas"][0]["campos"] == []
 
 
 def test_robots_http_error_denies_access(monkeypatch):
@@ -531,3 +731,242 @@ def test_domain_shared_with_a_company_outside_the_batch_is_ambiguous(monkeypatch
     cohort_sources = {**batch_sources, "0991327371001": {"pronaca.com.ec": "https://otra.ec/"}}
     result = capture.discover_pilot_domains([company], batch_sources, shared_sources=cohort_sources)
     assert result[0]["estado"] == "ambiguo" and result[0]["evidencia"] == "dominio_compartido"
+
+
+def test_shared_domain_www_alias_is_also_ambiguous():
+    result = capture.discover_pilot_domains(
+        [{"ruc_referencia": RUC, "nombre": RAZON_SOCIAL}],
+        {RUC: {"www.empresa.ec": "https://fuente.ec/"}},
+        shared_sources={RUC: {"www.empresa.ec": "x"}, "otro": {"empresa.ec": "y"}},
+    )
+    assert result[0]["evidencia"] == "dominio_compartido"
+
+
+def test_incomplete_capture_preserves_fields_and_original_page_evidence():
+    previous = dict(
+        ruc_referencia=RUC,
+        dominio="empresa.ec",
+        mision="Misión publicada",
+        mision_fuente="heading_section",
+        paginas_usadas=[{"url": "old", "sha256": "a"}],
+    )
+    current = dict(
+        ruc_referencia=RUC,
+        dominio="empresa.ec",
+        mision=None,
+        paginas_usadas=[{"url": "new", "sha256": "b"}],
+    )
+    merged = extract.merge_previous_profile(current, previous)
+    assert merged["mision"] == previous["mision"]
+    assert merged["mision_fuente"] == "heading_section"
+    assert len(merged["paginas_usadas"]) == 2
+    assert (
+        extract.merge_previous_profile(current, {**previous, "dominio": "otro.ec"})["mision"]
+        is None
+    )
+
+
+def test_quality_category_denominators_include_missing_profiles():
+    report = extract.evaluate_quality(
+        [
+            {
+                "expediente": "1",
+                "categoria_referencia": "TEC",
+                "estado_descubrimiento": "verificado",
+            },
+            {"expediente": "2", "categoria_referencia": "TEC", "estado_descubrimiento": "ambiguo"},
+        ],
+        [],
+        [{"expediente": 1, "logo": "https://empresa.ec/logo.png"}],
+    )
+    logo = report["por_categoria"]["TEC"]["campos"]["logo"]
+    assert logo == dict(
+        con_evidencia=1, denominador_cohorte=2, denominador_perfiles=1, precision_independiente=None
+    )
+
+
+def test_artifact_revisions_keep_both_contents(tmp_path):
+    from etl.commands.company_profiles import retain_artifact
+
+    artifact = tmp_path / "universo.csv"
+    artifact.write_text("antes")
+    retain_artifact(artifact)
+    artifact.write_text("después")
+    retain_artifact(artifact)
+    versions = [
+        p.read_text()
+        for p in (tmp_path / "historial/universo.csv").iterdir()
+        if p.name != "eventos.jsonl"
+    ]
+    assert sorted(versions) == ["antes", "después"]
+
+
+def test_discovery_publication_isolated_sql_rollback():
+    import os
+
+    import pytest
+    from sqlalchemy import create_engine, text
+
+    from etl.config import database_url
+
+    if os.getenv("PROFILE_SQL_TESTS") != "1":
+        pytest.skip("Opt-in pg_temp integration")
+    engine = create_engine(database_url())
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            connection.execute(
+                text(
+                    "CREATE TEMP TABLE perfil_empresa (LIKE public.perfil_empresa "
+                    "INCLUDING DEFAULTS INCLUDING CONSTRAINTS INCLUDING INDEXES) ON COMMIT DROP"
+                )
+            )
+
+            class Isolated:
+                def execute(self, statement, params):
+                    return connection.execute(
+                        text(
+                            str(statement).replace(
+                                "public.perfil_empresa", "pg_temp.perfil_empresa"
+                            )
+                        ),
+                        params,
+                    )
+
+            row = dict(
+                expediente=732775,
+                ruc_referencia="1191790908001",
+                dominio="empresa.ec",
+                estado="verificado",
+                evidencia="nombre_comercial_sri_en_pagina|fuente",
+            )
+            capture.publish_discovery(Isolated(), [row])
+            record = (
+                connection.execute(text("SELECT * FROM pg_temp.perfil_empresa")).mappings().one()
+            )
+            assert record["estado_descubrimiento"] == "verificado"
+            assert record["estado_verificacion"] == "sin_evidencia"
+            assert record["capturado_en"] is not None
+            connection.execute(
+                text(
+                    "UPDATE pg_temp.perfil_empresa SET mision='Texto válido', "
+                    "mision_fuente='heading_section'"
+                )
+            )
+            capture.publish_discovery(
+                Isolated(),
+                [
+                    {
+                        **row,
+                        "estado": "pendiente_revision",
+                        "dominio": None,
+                        "evidencia": "error:timeout",
+                    }
+                ],
+            )
+            record = (
+                connection.execute(text("SELECT * FROM pg_temp.perfil_empresa")).mappings().one()
+            )
+            assert record["mision"] == "Texto válido"
+            assert record["dominio"] == "empresa.ec"
+            assert record["estado_descubrimiento"] == "pendiente_revision"
+            capture.publish_discovery(Isolated(), [{**row, "dominio": "nuevo.ec"}])
+            record = (
+                connection.execute(text("SELECT * FROM pg_temp.perfil_empresa")).mappings().one()
+            )
+            assert record["dominio"] == "empresa.ec"
+            assert record["estado_descubrimiento"] == "pendiente_revision"
+        finally:
+            transaction.rollback()
+    engine.dispose()
+
+
+def test_profile_loader_preserves_values_in_sql_and_rolls_back(tmp_path, monkeypatch):
+    import json
+    import os
+    from contextlib import contextmanager
+
+    import pytest
+    import sqlalchemy
+    from sqlalchemy import text
+
+    from etl.commands.company_profiles import historico_cargar_perfiles
+    from etl.config import database_url
+
+    if os.getenv("PROFILE_SQL_TESTS") != "1":
+        pytest.skip("Opt-in pg_temp integration")
+    engine = sqlalchemy.create_engine(database_url())
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            connection.execute(
+                text(
+                    "CREATE TEMP TABLE perfil_empresa (LIKE public.perfil_empresa "
+                    "INCLUDING DEFAULTS INCLUDING CONSTRAINTS INCLUDING INDEXES) ON COMMIT DROP"
+                )
+            )
+
+            class Isolated:
+                @contextmanager
+                def begin(self):
+                    yield self
+
+                def execute(self, statement, params):
+                    return connection.execute(
+                        text(
+                            str(statement).replace(
+                                "public.perfil_empresa", "pg_temp.perfil_empresa"
+                            )
+                        ),
+                        params,
+                    )
+
+                def dispose(self):
+                    pass
+
+            monkeypatch.setattr(sqlalchemy, "create_engine", lambda *a, **kw: Isolated())
+            html = tmp_path / "page.html"
+            html.write_text(
+                "<title>Empresa</title><h2>Misión</h2>"
+                "<p>Servir a todas nuestras empresas clientes.</p>"
+            )
+            record = extract.consolidate_profile(
+                1,
+                RUC,
+                "Empresa",
+                "empresa.ec",
+                [
+                    {
+                        "status": 200,
+                        "path": str(html),
+                        "url": "https://empresa.ec/",
+                        "sha256": extract.sha256_bytes(html.read_bytes()),
+                    }
+                ],
+            )
+            record.update(
+                estado_descubrimiento="verificado", evidencia_descubrimiento="ruc_en_pagina"
+            )
+            profiles = tmp_path / "perfiles.json"
+            profiles.write_text(json.dumps([record]))
+            historico_cargar_perfiles(profiles)
+            first = dict(
+                connection.execute(text("SELECT * FROM pg_temp.perfil_empresa")).mappings().one()
+            )
+            record.update(mision=None, mision_fuente=None, content_sha256="changed")
+            profiles.write_text(json.dumps([record]))
+            historico_cargar_perfiles(profiles)
+            second = dict(
+                connection.execute(text("SELECT * FROM pg_temp.perfil_empresa")).mappings().one()
+            )
+            assert second["mision"] == first["mision"]
+            assert second["mision_fuente"] == first["mision_fuente"]
+            assert second["content_sha256"] == first["content_sha256"]
+            assert second["actualizado_en"] == first["actualizado_en"]
+            assert (
+                json.loads((tmp_path / "perfiles_publicados.json").read_text())[0]["mision"]
+                == first["mision"]
+            )
+        finally:
+            transaction.rollback()
+    engine.dispose()
