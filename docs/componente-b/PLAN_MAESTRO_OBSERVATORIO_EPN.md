@@ -2053,7 +2053,7 @@ La corrida `a` modificó siete filas, todas dentro del lote y con evidencia regi
 
 **API.** `GET /v1/empresas/721037/perfil-corporativo` devolvió 200 con dominio, evidencia de descubrimiento (`razon_social_en_pagina|https://tuti.com.ec/politica-de-privacidad/`), `estado_verificacion` y `fuentes` por campo (json_ld, meta, heading_section). `GET /v1/privado/empresas/721037/ficha` devolvió 200 con Bearer y 401 sin credencial, con `estado_web`, `evidencia_web` y `sitio_web`. El expediente 89655, no verificado, devolvió 404.
 
-**Verificaciones separadas.** `dbt parse` pasó. Las pruebas Gold de dbt (`tests/gold/*`) siguen pendientes de ejecución: `gold_dataset` exige el contrato de contenido del comando ETL y no se regeneró Gold. La suite pytest terminó con 416 pruebas exitosas y 18 omitidas. No se lanzó una corrida masiva nueva de la cohorte completa con el DAG modificado.
+**Verificaciones separadas.** Corrección del 21-12-2026: `dbt parse` simple **no** pasó. Termina con código 2 porque `gold_dataset` exige el contrato de contenido que solo entrega el comando ETL, una guarda intencional contra regenerar Gold. En ese momento las pruebas Gold de dbt (`tests/gold/*`) no se habían ejecutado. Después `etl historico construir-vistas-gold --solo-pruebas` las ejecutó con el contrato y PostgreSQL en solo lectura: `gold_dbt_tests_passed`, 3 pruebas y 0 modelos. No se regeneró Gold. La suite pytest terminó con 416 pruebas exitosas y 18 omitidas. No se lanzó una corrida masiva nueva de la cohorte completa con el DAG modificado.
 
 ### Seguimiento de las 50 historias
 

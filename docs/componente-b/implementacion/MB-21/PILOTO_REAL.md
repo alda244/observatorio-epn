@@ -285,7 +285,9 @@ Durante la corrida el espacio libre bajó a 3,7 GiB por el crecimiento de `~/.an
 | `manual__20261221_cohorte_enlaces_2` | Cohorte completa | `discover_domains` falló por un `href` con host malformado de WordPress (`ValueError`). Corregido |
 | `manual__20261221_cohorte_enlaces_3` | Cohorte completa | 7/7 éxito: 720 verificadas, 36 completos. Aún sin candidatos de ProEcuador por la regla HTTPS |
 | `manual__20261221_cohorte_enlaces_4` | Cohorte completa | 7/7 éxito: **835 verificadas, 39 completos, 796 parciales**. 14.080 filas, expedientes y RUC distintos |
-@@IDEMPOTENCIA@@
+| `manual__20261221_cohorte_enlaces_5_idempotencia` | Repetición idéntica de la cohorte completa | 7/7 éxito: 835 verificadas, 39 completos, 796 parciales. Frente a `_4` cambió una de 14.080 filas |
+
+**Idempotencia.** La repetición no duplicó perfiles: la tabla mantuvo 14.080 filas, 14.080 expedientes y 14.080 RUC distintos, con las mismas 835 verificadas y los mismos 835 perfiles. La única fila distinta es el RUC 0992387920001 (expediente 117938): `bloqueado_por_robots` pasó a `token_parcial_en_pagina:TRANSLATIN`, porque el sitio respondió distinto a la consulta de `robots.txt`. La causa queda en `evidencia_descubrimiento`; no se puede acreditar por qué cambió la respuesta. El descubrimiento volvió a consultar los sitios (72 min) porque la huella de cada lote incluye la evidencia previa de las verificadas, que cambia entre corridas. La captura tardó 5 min frente a unos 50 min en la primera corrida, porque reutiliza por dominio las capturas de menos de 24 h hechas con la misma estrategia. La extracción y la carga tardaron 24 s y 10 s. La corrida final dejó 2.738 páginas HTTP 200 en 835 dominios (3,3 por dominio).
 
 **Comparativa antes → después** (empresas verificadas con el campo; antes de esta ampliación → después):
 
@@ -300,13 +302,17 @@ Durante la corrida el espacio libre bajó a 3,7 GiB por el crecimiento de `~/.an
 
 Las categorías son `categoria_referencia` (TEC, G, C, M, K). El detalle por división CIIU está en `evaluacion_calidad.json` (`por_division_ciiu`). Perfiles: 4 → 39 completos y 597 → 796 parciales. La cobertura de empresas verificadas pasa de 4,28 % a 5,93 %.
 
-Origen de las 835 verificadas: 623 con sitio declarado solo en SERCOP, 164 solo en ProEcuador, 3 en ambos, 11 con la semilla (Turismo, SRI y fuentes documentadas; 2 también en ProEcuador) y 34 por redirección a un host nuevo. Estado final: 11.883 no encontradas, 644 ambiguas, 591 restringidas y 127 pendientes. El aumento de ambiguas y restringidas se debe a los nuevos candidatos de ProEcuador.
+Origen de las 835 verificadas: 623 con sitio declarado solo en SERCOP, 164 solo en ProEcuador, 3 en ambos, 11 con la semilla (Turismo, SRI y fuentes documentadas; 2 también en ProEcuador) y 34 por redirección a un host nuevo. Estado final: 11.883 no encontradas, 645 ambiguas, 590 restringidas y 127 pendientes. El aumento de ambiguas y restringidas se debe a los nuevos candidatos de ProEcuador.
 
-@@PRESERVACION@@
+**Procedencia.** La ficha del expediente 26266 (Banaplast) devuelve 200 en `/v1/empresas/26266/perfil-corporativo` con `historia`, `valores`, `mision`, `vision` y `productos`, siete fuentes por campo (`heading_section`, `meta`, `contact_link`) y evidencia de descubrimiento `razon_social_en_pagina_interior:nosotros|<fuente SERCOP>`. Su `paginas_usadas` conserva URL, SHA-256, fecha de captura y los campos que salieron de cada página. `GET /v1/privado/empresas/26266/ficha` responde 200 con Bearer y 401 sin credencial, con `estado_web` y `evidencia_web`. Un expediente no verificado devuelve 404. `/openapi.json` publica la versión 1.13.0 y `/portal` y `/docs` responden 200. El portal muestra historia y valores.
+
+**Conservación.** Después de las corridas: 33 tablas B en `public`, 60 en `airflow`, `rol_asistente`, la versión Alembic `0034_profile_history_values` (migración aditiva, sin tablas nuevas), 14.080 fichas y el release Gold activo `cff679948720a8a05f966e659cf3a97b2b703c1e92d69a5efef91a7a124d9cd3` sin cambios. `etl historico verificar-consumo` pasó contra la API (401 anónimo, 14.080 empresas en el directorio). Las 3 pruebas Gold de dbt se ejecutaron con el contrato y PostgreSQL en solo lectura (`gold_dbt_tests_passed`). `dbt parse` simple falla por diseño, con código 2, porque `gold_dataset` exige ese contrato: no es una prueba aprobada. No se materializó ni desplegó Gold.
+
+**Evidencias.** [COBERTURA_ANTES_20261221.json](evidencias/COBERTURA_ANTES_20261221.json), [EVALUACION_CALIDAD_20261221.json](evidencias/EVALUACION_CALIDAD_20261221.json), [MUESTRA_IDENTIDAD_20261221.csv](evidencias/MUESTRA_IDENTIDAD_20261221.csv) y [CIERRE_ENRIQUECIMIENTO_20261221.json](evidencias/CIERRE_ENRIQUECIMIENTO_20261221.json).
 
 ### 7. Pruebas
 
-La suite de B terminó con 400 pruebas aprobadas y 20 omitidas (432 y 20 al inicio, antes de los cambios de este corte). Se ejecutaron los grupos opt-in que operan solo en tablas temporales o con rollback exterior: `PROFILE_SQL_TESTS` (2), `PUBLIC_LAYOUT_TESTS` (2) y `TEST_DATABASE_URL` (8). Todos pasaron. Quedan 7 omitidas por diseño: 3 de la disposición de metadatos de Airflow (no se tocan las 60 tablas vivas), 3 de Gold (ejecución, proyección y activación) y 1 de transición de modelo. No se ejecutaron porque Gold requiere autorización específica.
+La suite completa terminó con 454 pruebas aprobadas y 20 omitidas (432 y 20 al inicio de este corte), con Ruff sin hallazgos en `etl`, `api`, `infra` y `analytics`. Se ejecutaron los grupos opt-in que operan solo en tablas temporales o con rollback exterior: `PROFILE_SQL_TESTS` (2), `PUBLIC_LAYOUT_TESTS` (2) y `TEST_DATABASE_URL` (8). Todos pasaron. Quedan 7 omitidas por diseño: 3 de la disposición de metadatos de Airflow (no se tocan las 60 tablas vivas), 3 de Gold (ejecución, proyección y activación) y 1 de transición de modelo. No se ejecutaron porque Gold requiere autorización específica.
 
 ### 8. Límites y bloqueos
 
