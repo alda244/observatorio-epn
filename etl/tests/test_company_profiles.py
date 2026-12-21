@@ -1292,3 +1292,50 @@ def test_malformed_hrefs_are_ignored_instead_of_stopping_the_run():
     assert extract_links(html, page_url="https://empresa.ec/") == [
         ("https://empresa.ec/nosotros", "Nosotros")
     ]
+
+
+def test_an_unexpected_error_in_one_company_is_recorded_and_the_others_continue(monkeypatch):
+    def flaky(razon_social, ruc, throttle, candidates, **kwargs):
+        if ruc == "9999999999999":
+            raise RuntimeError("html inesperado")
+        return dict(dominio=None, estado="no_encontrado", evidencia="sin_coincidencia", intentos=[])
+
+    monkeypatch.setattr(capture, "discover_and_validate_domain", flaky)
+    companies = [
+        dict(expediente="1", ruc_referencia="9999999999999", nombre="A"),
+        dict(expediente="2", ruc_referencia=RUC, nombre="B"),
+    ]
+    sources = {
+        c["ruc_referencia"]: {f"sitio{i}.ec": "https://f.ec/"} for i, c in enumerate(companies)
+    }
+    result = capture.discover_pilot_domains(companies, sources)
+    assert result[0]["evidencia"].startswith("error:inesperado:RuntimeError:html inesperado")
+    assert result[1]["evidencia"] == "sin_coincidencia"
+    assert extract.cause_group({**result[0], "estado_descubrimiento": "no_encontrado"}) == (
+        "error_de_acceso",
+        "reintentable",
+    )
+
+
+def test_a_failing_interior_crawl_keeps_the_home_page_and_records_the_reason(monkeypatch, tmp_path):
+    def broken(*args, **kwargs):
+        raise ValueError("enlace roto")
+
+    monkeypatch.setattr(capture, "crawl_interior", broken)
+    monkeypatch.setattr(
+        capture,
+        "read_robots",
+        lambda d: SimpleNamespace(crawl_delay=lambda a: None, can_fetch=lambda a, u: True),
+    )
+    home = tmp_path / "empresa.ec"
+    home.mkdir()
+    body = b"<html>inicio</html>"
+    digest = capture.sha256_bytes(body)
+    (home / f"{digest}.html").write_bytes(body)
+    portada = dict(
+        url="https://empresa.ec/", status=200, sha256=digest, path=str(home / f"{digest}.html")
+    )
+    target = capture.VerifiedDomain(1, RUC, RAZON_SOCIAL, "empresa.ec", portada)
+    result = capture.capture_domain(target, tmp_path, capture.DomainThrottle(min_interval=0))
+    assert result["paginas"][0] == portada
+    assert result["paginas"][1]["error"].startswith("rastreo_interior:ValueError:enlace roto")

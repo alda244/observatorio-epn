@@ -620,9 +620,16 @@ def capture_domain(target: VerifiedDomain, destino: Path, throttle: DomainThrott
         if home.get("path"):
             home_body = Path(home["path"]).read_bytes()
     if home_body is not None:
-        captured.extend(
-            crawl_interior(target.dominio, home_url, home_body, parser, destino, throttle, delay)
-        )
+        try:
+            captured.extend(
+                crawl_interior(
+                    target.dominio, home_url, home_body, parser, destino, throttle, delay
+                )
+            )
+        except Exception as error:  # noqa: BLE001
+            # Se conserva la portada y se registra por qué no se rastreó el interior.
+            reason = f"rastreo_interior:{type(error).__name__}:{str(error)[:80]}"
+            captured.append({"url": home_url, "status": None, "error": reason})
     return {
         "expediente": target.expediente,
         "ruc_referencia": target.ruc_referencia,
@@ -744,15 +751,20 @@ def discover_pilot_domains(
             host = cached["dominio"]
             if host in candidates and cached["evidencia"].endswith("|" + candidates[host]):
                 return cached
-        return discover_and_validate_domain(
-            c["nombre"],
-            ruc,
-            throttle,
-            candidates,
-            brand=c.get("marca", ""),
-            official_trade_name=c.get("nombre_comercial_sri", ""),
-            destination=destination,
-        )
+        try:
+            return discover_and_validate_domain(
+                c["nombre"],
+                ruc,
+                throttle,
+                candidates,
+                brand=c.get("marca", ""),
+                official_trade_name=c.get("nombre_comercial_sri", ""),
+                destination=destination,
+            )
+        except Exception as error:  # noqa: BLE001
+            # Un sitio con HTML o enlaces inesperados no debe detener a las demás empresas.
+            reason = f"error:inesperado:{type(error).__name__}:{str(error)[:80]}"
+            return dict(dominio=None, estado="no_encontrado", evidencia=reason, intentos=[])
 
     throttle = DomainThrottle()
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENT_DOMAINS) as pool:
