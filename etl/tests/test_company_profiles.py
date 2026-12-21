@@ -1280,3 +1280,15 @@ def test_interior_links_with_accents_are_percent_encoded_and_fetch_errors_are_co
     monkeypatch.setattr(capture, "fetch", boom)
     page = capture._capture_page(tmp_path, "empresa.ec", "https://empresa.ec/x", None, None)
     assert page["status"] is None and "fixture" in page["error"]
+
+
+def test_malformed_hrefs_are_ignored_instead_of_stopping_the_run():
+    from etl.procesamiento.company_profiles import extract_links
+
+    html = (
+        b'<a href="https://[extra_menu_list title=Routers link=url:https%3A%2F%2Fx.com]">Rutas</a>'
+        b'<a href="/nosotros">Nosotros</a>'
+    )
+    assert extract_links(html, page_url="https://empresa.ec/") == [
+        ("https://empresa.ec/nosotros", "Nosotros")
+    ]

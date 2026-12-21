@@ -312,7 +312,10 @@ def extract_links(html: bytes, *, page_url: str) -> list[tuple[str, str]]:
     parser.feed(html.decode("utf-8", errors="replace"))
     links = []
     for href, label in parser.links:
-        absolute = urljoin(page_url, href.strip()).split("#", 1)[0]
+        try:
+            absolute = urljoin(page_url, href.strip()).split("#", 1)[0]
+        except ValueError:  # p. ej. shortcodes de WordPress como https://[extra_menu_list ...]
+            continue
         if absolute:
             links.append((absolute, label))
     return links
