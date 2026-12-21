@@ -142,7 +142,19 @@ async function show(row,tr,scroll){
   const web=await read(path+'/perfil-corporativo')
   if(id!==selection)return
   add(box,'h3','Información corporativa')
+  if(web.logo?.startsWith('https://')){
+   const logo=add(box,'img')
+   logo.src=web.logo;logo.alt='Logo de '+(web.nombre_comercial||web.dominio)
+   logo.loading='lazy';logo.referrerPolicy='no-referrer'
+   logo.style.maxWidth='180px';logo.style.maxHeight='90px'
+  }
   if(web.descripcion)add(box,'p',web.descripcion)
+  for(const [field,label] of [['mision','Misión'],['vision','Visión'],
+   ['productos','Productos'],['servicios','Servicios'],['ubicacion','Ubicación'],
+   ['correo_corporativo','Correo corporativo'],['telefono','Teléfono']]){
+   if(web[field]){add(box,'h4',label);add(box,'p',web[field])}
+  }
+  if(web.estado_verificacion==='sin_evidencia')add(box,'p','Sitio verificado; sin información corporativa extraíble.')
   if(web.sitio_web?.startsWith('https://')){
    const link=add(box,'a',web.dominio+' ↗')
    link.href=web.sitio_web;link.rel='noreferrer';link.target='_blank'

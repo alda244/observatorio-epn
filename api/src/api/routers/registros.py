@@ -393,6 +393,14 @@ def consolidated_profile(expediente: Annotated[int, Path(ge=1)]):
         params.update(
             sector=company["sector"], release=company.pop("release_key"), ruc=company["ruc"]
         )
+        directory = records("""
+            SELECT datos->>'telefono' AS telefono, datos->'direccion' AS direccion,
+                   datos->>'origen' AS origen, periodo AS corte,
+                   archivo_sha256 AS sha256, licencia
+            FROM public.registro_empresa_fuente WHERE expediente=:expediente
+                AND ruc=:ruc AND fuente='scvs' AND clave=CAST(:expediente AS text)
+        """)
+        company["contacto_registrado_scvs"] = directory[0] if directory else None
         company["establecimientos_sri"] = records("""
             SELECT datos->>'establecimiento' AS numero,datos->>'estado' AS estado,
                    datos->>'provincia' AS provincia,datos->>'canton' AS canton,
@@ -420,6 +428,7 @@ def consolidated_profile(expediente: Annotated[int, Path(ge=1)]):
         """)
         profiles = records("""
             SELECT nombre_comercial,logo,descripcion,mision,vision,productos,servicios,
+                   correo_corporativo,correo_corporativo_fuente,telefono,telefono_fuente,
                    ubicacion,logo_fuente,descripcion_fuente,mision_fuente,vision_fuente,
                    productos_fuente,servicios_fuente,nombre_comercial_fuente,ubicacion_fuente
             FROM public.perfil_empresa WHERE expediente=:expediente AND ruc_referencia=:ruc

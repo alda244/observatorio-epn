@@ -108,6 +108,9 @@ class CompanyProfilePilot(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
+    corporate_email: str | None = Field(default=None, alias="correo_corporativo")
+    phone: str | None = Field(default=None, alias="telefono")
+
     domain: str = Field(alias="dominio")
     discovery_status: Literal["verificado", "ambiguo", "no_encontrado"] = Field(
         alias="estado_descubrimiento"

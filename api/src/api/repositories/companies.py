@@ -219,6 +219,10 @@ def get_company(company_id: int) -> tuple[RowMapping, list[RowMapping], RowMappi
 
 
 _PROFILE_PILOT_COLUMNS = (
+    "correo_corporativo",
+    "correo_corporativo_fuente",
+    "telefono",
+    "telefono_fuente",
     "dominio",
     "estado_descubrimiento",
     "evidencia_descubrimiento",

@@ -107,6 +107,8 @@ def get_company_profile_pilot(
     sources = {
         field: row[f"{field}_fuente"]
         for field in (
+            "correo_corporativo",
+            "telefono",
             "nombre_comercial",
             "logo",
             "descripcion",
