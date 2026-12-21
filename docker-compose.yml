@@ -33,7 +33,7 @@ services:
         condition: service_healthy
     environment:
       <<: *business-connection
-      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:-cambie-este-token}
+      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:?Ejecute infra/scripts/prepare_environment.py}
       ETL_DATOS_DIR: /app/etl/datos
     volumes:
       - ${ETL_DATOS_DIR:-./etl/datos}:/app/etl/datos:rw
@@ -51,8 +51,8 @@ services:
     environment:
       <<: *business-connection
       API_RELEASE_STORAGE_ROOT: /var/lib/observatorio/objects
-      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:-cambie-este-token}
-      API_CURSOR_SECRET: ${API_CURSOR_SECRET:-cambie-este-secreto}
+      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:?Ejecute infra/scripts/prepare_environment.py}
+      API_CURSOR_SECRET: ${API_CURSOR_SECRET:?Ejecute infra/scripts/prepare_environment.py}
       ETL_DATOS_DIR: /app/etl/datos
     volumes:
       - ${ETL_DATOS_DIR:-./etl/datos}:/app/etl/datos:ro
@@ -79,9 +79,9 @@ services:
       AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Run prepare_environment.py and preserve the existing key}
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/local-auth-passwords.json
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
-      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-cambie-este-secreto}
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?Ejecute infra/scripts/prepare_environment.py}
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:-cambie-este-token}
+      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:?Ejecute infra/scripts/prepare_environment.py}
       AIRFLOW__CORE__DAGS_FOLDER: /workspace/infra/airflow/dags
       ETL_DATOS_DIR: /var/lib/observatorio/datos
       ETL_ALMACENAMIENTO: /var/lib/observatorio/objects

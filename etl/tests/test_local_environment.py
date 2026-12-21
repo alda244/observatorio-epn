@@ -106,3 +106,37 @@ def test_existing_runtime_without_root_fernet_key_fails_closed(tmp_path):
         PREPARE.prepare(tmp_path)
     assert env.read_bytes() == before
     assert (runtime / "auth-passwords.json").read_text() == '{"admin":"preserved"}'
+
+
+def test_verify_reports_matches_and_status_codes_without_exposing_secrets(tmp_path):
+    token = "t" * 32
+    (tmp_path / ".env").write_text(
+        f"API_PRIVATE_TOKEN='{token}'\nAPI_CURSOR_SECRET='{'c' * 32}'\n"
+        "POSTGRES_PASSWORD='postgres'\n"
+    )
+
+    def container(service, key, root):
+        return {"API_PRIVATE_TOKEN": token, "API_CURSOR_SECRET": "c" * 32}.get(key, "postgres")
+
+    ok = PREPARE.verify(
+        tmp_path,
+        container_value=container,
+        status=lambda url, bearer: 200 if bearer == token else 401,
+    )
+    assert ok["status"] == "environment_consistent"
+    assert ok["autenticacion_http"] == {"con_token": 200, "sin_token": 401}
+    assert token not in json.dumps(ok) and len(ok["huella_token"]) == 12
+    drift = PREPARE.verify(
+        tmp_path,
+        container_value=lambda s, k, r: "otro" if k == "API_PRIVATE_TOKEN" else container(s, k, r),
+        status=lambda url, bearer: 401,
+    )
+    assert drift["status"] == "environment_inconsistent"
+    assert drift["coinciden_con_env"]["API_PRIVATE_TOKEN"] == {"api": False, "airflow": False}
+
+
+def test_compose_has_no_insecure_default_for_secrets():
+    compose = (Path(__file__).resolve().parents[2] / "docker-compose.yml").read_text()
+    assert "cambie-este" not in compose
+    for key in ("API_PRIVATE_TOKEN", "API_CURSOR_SECRET", "AIRFLOW_JWT_SECRET"):
+        assert f"${{{key}:?" in compose

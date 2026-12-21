@@ -2,9 +2,13 @@
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import secrets
+import subprocess
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from dotenv import dotenv_values, set_key, unset_key
@@ -129,9 +133,75 @@ def prepare(root: Path = ROOT) -> dict:
     }
 
 
+# Variable -> servicios donde debe coincidir con el `.env` raíz, la única fuente local.
+RUNTIME_SECRETS = {
+    "API_PRIVATE_TOKEN": ("api", "airflow"),
+    "API_CURSOR_SECRET": ("api",),
+    "POSTGRES_PASSWORD": ("db", "api", "airflow"),
+}
+PRIVATE_PROBE = "http://127.0.0.1:8001/v1/privado/empresas/ranking?limite=1"
+
+
+def _digest(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()[:12]
+
+
+def _container_value(service: str, key: str, root: Path) -> str:
+    done = subprocess.run(
+        ["docker", "compose", "exec", "-T", service, "sh", "-c", f'printf %s "${key}"'],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return done.stdout
+
+
+def _status(url: str, token: str | None) -> int:
+    request = urllib.request.Request(
+        url, headers={"Authorization": f"Bearer {token}"} if token else {}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310
+            return response.status
+    except urllib.error.HTTPError as error:
+        return error.code
+
+
+def verify(root: Path = ROOT, *, container_value=_container_value, status=_status) -> dict:
+    """Compara `.env` con los contenedores en ejecución y prueba la autenticación real.
+
+    Solo informa coincidencias, huellas truncadas y códigos HTTP; nunca el valor de un secreto.
+    El valor se lee con el analizador de dotenv, que quita las comillas con que se guarda."""
+    values = dotenv_values(root / ".env")
+    secrets_check = {
+        key: {
+            service: container_value(service, key, root) == values.get(key) for service in services
+        }
+        for key, services in RUNTIME_SECRETS.items()
+    }
+    token = values.get("API_PRIVATE_TOKEN")
+    auth = {"con_token": status(PRIVATE_PROBE, token), "sin_token": status(PRIVATE_PROBE, None)}
+    ok = all(all(v.values()) for v in secrets_check.values())
+    ok = ok and auth["con_token"] == 200 and auth["sin_token"] == 401
+    return {
+        "status": "environment_consistent" if ok else "environment_inconsistent",
+        "coinciden_con_env": secrets_check,
+        "autenticacion_http": auth,
+        "huella_token": _digest(token or ""),
+    }
+
+
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
-    print(json.dumps(prepare(), ensure_ascii=False))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--verify", action="store_true", help="Comprueba .env, contenedores y autenticación"
+    )
+    arguments = parser.parse_args()
+    result = verify() if arguments.verify else prepare()
+    print(json.dumps(result, ensure_ascii=False))
+    if arguments.verify and result["status"] != "environment_consistent":
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
