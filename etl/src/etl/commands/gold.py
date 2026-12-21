@@ -187,6 +187,9 @@ def historico_verificar_postgres_gold(
 def historico_construir_vistas_gold(
     huella: Annotated[str | None, typer.Option()] = None,
     solo_vistas: Annotated[bool, typer.Option()] = False,
+    solo_pruebas: Annotated[
+        bool, typer.Option(help="Ejecuta únicamente tests dbt con PostgreSQL en solo lectura")
+    ] = False,
 ) -> None:
     """dbt build y tests del único proyecto, fijados al release Gold cargado."""
     from sqlalchemy import create_engine
@@ -197,7 +200,9 @@ def historico_construir_vistas_gold(
     huella = local_fingerprint(config.ORO / "historico", huella)
     engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     try:
-        result = build_views(engine, huella, config.ETL.parent, run_only=solo_vistas)
+        result = build_views(
+            engine, huella, config.ETL.parent, run_only=solo_vistas, tests_only=solo_pruebas
+        )
     finally:
         engine.dispose()
     typer.echo(json.dumps(result, ensure_ascii=False, indent=2))

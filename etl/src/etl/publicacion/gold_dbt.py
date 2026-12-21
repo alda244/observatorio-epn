@@ -13,7 +13,11 @@ from etl.publicacion.build import validate_artifacts
 from etl.publicacion.gold_schema import CONTRACT
 
 
-def build_views(engine, fingerprint: str, root: Path, *, run_only: bool = False):
+def build_views(
+    engine, fingerprint: str, root: Path, *, run_only: bool = False, tests_only: bool = False
+):
+    if run_only and tests_only:
+        raise ValueError("Seleccione solo vistas o solo pruebas")
     with engine.connect() as c:
         if c.scalar(text("SELECT current_database()")) != "observatorio_local":
             raise ValueError("Expected observatorio_local")
@@ -35,7 +39,7 @@ def build_views(engine, fingerprint: str, root: Path, *, run_only: bool = False)
     target.mkdir(parents=True, exist_ok=False)
     command = [
         str(executable),
-        "run" if run_only else "build",
+        "test" if tests_only else "run" if run_only else "build",
         "--project-dir",
         str(root / "analytics"),
         "--profiles-dir",
@@ -56,6 +60,11 @@ def build_views(engine, fingerprint: str, root: Path, *, run_only: bool = False)
         "DBT_SEND_ANONYMOUS_USAGE_STATS": "false",
         "DO_NOT_TRACK": "1",
     }
+    if tests_only:
+        command += ["--select", "path:tests/gold"]
+        env["PGOPTIONS"] = (
+            env.get("PGOPTIONS", "") + " -c default_transaction_read_only=on"
+        ).strip()
     with (target / "console.txt").open("w") as console:
         result = subprocess.run(
             command, env=env, stdout=console, stderr=subprocess.STDOUT, check=False
@@ -64,14 +73,18 @@ def build_views(engine, fingerprint: str, root: Path, *, run_only: bool = False)
         raise ValueError("dbt build failed; inspect " + str(target / "console.txt"))
     manifest = (target / "manifest.json").read_bytes()
     results = (target / "run_results.json").read_bytes()
-    if run_only:
+    if run_only or tests_only:
         graph, run = json.loads(manifest), json.loads(results)
         invocation = graph["metadata"]["invocation_id"]
-        expected = {key for key, node in graph["nodes"].items() if node["resource_type"] == "model"}
+        expected = {
+            key
+            for key, node in graph["nodes"].items()
+            if node["resource_type"] == ("test" if tests_only else "model")
+        }
         if (
             invocation != run["metadata"]["invocation_id"]
             or {row["unique_id"] for row in run["results"]} != expected
-            or any(row["status"] != "success" for row in run["results"])
+            or any(row["status"] != ("pass" if tests_only else "success") for row in run["results"])
         ):
             raise ValueError("Incomplete Gold projection run")
     else:
@@ -81,16 +94,20 @@ def build_views(engine, fingerprint: str, root: Path, *, run_only: bool = False)
     expected_models = {"gold_" + name for name in CONTRACT["tables"]} | {
         "gold_release",
         "gold_dataset",
+        "registro_sri_empresa_resumen",
+        "registro_sercop_adjudicacion_anual_entidad",
     }
     tests = {node["name"] for node in nodes if node["resource_type"] == "test"}
     expected_tests = {path.stem for path in (root / "analytics/tests/gold").glob("*.sql")}
     if models != expected_models or tests != expected_tests:
-        raise ValueError("Unexpected dbt graph; legacy models must remain disabled")
+        raise ValueError("Unexpected dbt graph outside Gold and official company registries")
     return {
-        "status": "gold_views_projected_tests_pending" if run_only else "gold_dbt_build_passed",
+        "status": "gold_dbt_tests_passed"
+        if tests_only
+        else ("gold_views_projected_tests_pending" if run_only else "gold_dbt_build_passed"),
         "fingerprint": fingerprint,
         "invocation_id": invocation,
         "target": str(target),
-        "models": len(models),
+        "models": 0 if tests_only else len(models),
         "tests": 0 if run_only else len(tests),
     }
