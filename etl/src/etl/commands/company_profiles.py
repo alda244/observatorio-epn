@@ -759,6 +759,7 @@ def historico_evaluar_perfiles(
     """Mide cobertura, evidencia de identidad, rechazos y campos sin inferir precisión."""
     from sqlalchemy import create_engine, text
 
+    from etl.common import normalizar
     from etl.procesamiento.company_profiles import (
         coverage_audit,
         evaluate_quality,
@@ -798,10 +799,17 @@ def historico_evaluar_perfiles(
         sample = identity_sample(discovery_rows, size=muestra, seed=semilla)
         sample_file = destino.with_name("muestra_identidad.csv")
         retain_artifact(sample_file)
+        by_domain: dict[str, int] = {}
+        for row in discovery_rows:
+            if row.get("dominio_descubierto"):
+                by_domain[row["dominio_descubierto"]] = (
+                    by_domain.get(row["dominio_descubierto"], 0) + 1
+                )
         columns = [
-            "expediente", "ruc_referencia", "nombre", "categoria_referencia", "estrato",
-            "dominio_descubierto", "evidencia", "ruc_en_paginas", "razon_social_en_paginas",
-            "otros_ruc_en_paginas", "revisor", "veredicto", "observacion",
+            "expediente", "ruc_referencia", "nombre", "nombre_comercial_sri",
+            "categoria_referencia", "estrato", "dominio_descubierto", "evidencia", "ruc_en_paginas",
+            "razon_social_en_paginas", "otros_ruc_en_paginas", "empresas_con_el_mismo_dominio",
+            "marca_distinta_de_la_razon_social", "revisor", "veredicto", "observacion",
         ]  # fmt: skip
         with sample_file.with_suffix(".tmp").open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=columns)
@@ -812,9 +820,18 @@ def historico_evaluar_perfiles(
                     row["nombre"],
                     captures.get(str(row["expediente"]), {}).get("paginas", []),
                 )
+                trade = normalizar(row.get("nombre_comercial_sri") or "")
                 writer.writerow(
                     {k: row.get(k, "") for k in columns}
                     | {k: ";".join(v) for k, v in signals.items()}
+                    | {
+                        "empresas_con_el_mismo_dominio": by_domain.get(
+                            row.get("dominio_descubierto"), 0
+                        ),
+                        "marca_distinta_de_la_razon_social": (
+                            "si" if trade and trade not in normalizar(row["nombre"]) else "no"
+                        ),
+                    }
                 )
         sample_file.with_suffix(".tmp").replace(sample_file)
         retain_artifact(sample_file)
