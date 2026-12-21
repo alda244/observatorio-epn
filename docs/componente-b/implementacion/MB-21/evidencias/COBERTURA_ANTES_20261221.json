@@ -1,0 +1,1549 @@
+{
+ "universo": 14080,
+ "por_categoria": {
+  "C": {
+   "universo": 1755,
+   "dominios": {
+    "verificado": 114,
+    "no_encontrado": 1429,
+    "restringido": 89,
+    "ambiguo": 91,
+    "pendiente_revision": 32
+   },
+   "perfiles": 114,
+   "sitios_oficiales_verificados": 114,
+   "actividad_economica_sri_con_evidencia": 1755,
+   "identidad_por_evidencia": {
+    "razon_social_en_pagina": 50,
+    "nombre_comercial_en_pagina": 5,
+    "nombre_comercial_sri_en_pagina": 58,
+    "ruc_en_pagina": 1
+   },
+   "campos": {
+    "nombre_comercial": {
+     "con_evidencia": 113,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "logo": {
+     "con_evidencia": 72,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "descripcion": {
+     "con_evidencia": 82,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "mision": {
+     "con_evidencia": 14,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "vision": {
+     "con_evidencia": 15,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "historia": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "valores": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "productos": {
+     "con_evidencia": 44,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "servicios": {
+     "con_evidencia": 26,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "ubicacion": {
+     "con_evidencia": 13,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "correo_corporativo": {
+     "con_evidencia": 49,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    },
+    "telefono": {
+     "con_evidencia": 41,
+     "denominador_cohorte": 1755,
+     "denominador_perfiles": 114,
+     "precision_independiente": null
+    }
+   }
+  },
+  "G": {
+   "universo": 5226,
+   "dominios": {
+    "ambiguo": 214,
+    "verificado": 263,
+    "restringido": 198,
+    "no_encontrado": 4487,
+    "pendiente_revision": 64
+   },
+   "perfiles": 263,
+   "sitios_oficiales_verificados": 263,
+   "actividad_economica_sri_con_evidencia": 5226,
+   "identidad_por_evidencia": {
+    "marca_documentada_en_pagina": 2,
+    "razon_social_en_pagina": 80,
+    "nombre_comercial_sri_en_pagina": 165,
+    "nombre_comercial_en_pagina": 13,
+    "ruc_en_pagina": 3
+   },
+   "campos": {
+    "nombre_comercial": {
+     "con_evidencia": 260,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "logo": {
+     "con_evidencia": 174,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "descripcion": {
+     "con_evidencia": 192,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "mision": {
+     "con_evidencia": 21,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "vision": {
+     "con_evidencia": 17,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "historia": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "valores": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "productos": {
+     "con_evidencia": 94,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "servicios": {
+     "con_evidencia": 54,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "ubicacion": {
+     "con_evidencia": 14,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "correo_corporativo": {
+     "con_evidencia": 113,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    },
+    "telefono": {
+     "con_evidencia": 94,
+     "denominador_cohorte": 5226,
+     "denominador_perfiles": 263,
+     "precision_independiente": null
+    }
+   }
+  },
+  "K": {
+   "universo": 522,
+   "dominios": {
+    "verificado": 9,
+    "no_encontrado": 489,
+    "ambiguo": 8,
+    "pendiente_revision": 9,
+    "restringido": 7
+   },
+   "perfiles": 9,
+   "sitios_oficiales_verificados": 9,
+   "actividad_economica_sri_con_evidencia": 522,
+   "identidad_por_evidencia": {
+    "marca_documentada_en_pagina": 1,
+    "nombre_comercial_sri_en_pagina": 5,
+    "razon_social_en_pagina": 2,
+    "nombre_comercial_en_pagina": 1
+   },
+   "campos": {
+    "nombre_comercial": {
+     "con_evidencia": 9,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "logo": {
+     "con_evidencia": 5,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "descripcion": {
+     "con_evidencia": 8,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "mision": {
+     "con_evidencia": 1,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "vision": {
+     "con_evidencia": 1,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "historia": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "valores": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "productos": {
+     "con_evidencia": 2,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "servicios": {
+     "con_evidencia": 3,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "ubicacion": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "correo_corporativo": {
+     "con_evidencia": 2,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    },
+    "telefono": {
+     "con_evidencia": 2,
+     "denominador_cohorte": 522,
+     "denominador_perfiles": 9,
+     "precision_independiente": null
+    }
+   }
+  },
+  "M": {
+   "universo": 652,
+   "dominios": {
+    "restringido": 36,
+    "verificado": 58,
+    "no_encontrado": 481,
+    "pendiente_revision": 19,
+    "ambiguo": 58
+   },
+   "perfiles": 58,
+   "sitios_oficiales_verificados": 58,
+   "actividad_economica_sri_con_evidencia": 652,
+   "identidad_por_evidencia": {
+    "marca_documentada_en_pagina": 1,
+    "razon_social_en_pagina": 21,
+    "nombre_comercial_sri_en_pagina": 35,
+    "ruc_en_pagina": 1
+   },
+   "campos": {
+    "nombre_comercial": {
+     "con_evidencia": 54,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "logo": {
+     "con_evidencia": 31,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "descripcion": {
+     "con_evidencia": 40,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "mision": {
+     "con_evidencia": 1,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "vision": {
+     "con_evidencia": 1,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "historia": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "valores": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "productos": {
+     "con_evidencia": 9,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "servicios": {
+     "con_evidencia": 26,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "ubicacion": {
+     "con_evidencia": 4,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "correo_corporativo": {
+     "con_evidencia": 23,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    },
+    "telefono": {
+     "con_evidencia": 15,
+     "denominador_cohorte": 652,
+     "denominador_perfiles": 58,
+     "precision_independiente": null
+    }
+   }
+  },
+  "TEC": {
+   "universo": 5925,
+   "dominios": {
+    "verificado": 158,
+    "ambiguo": 131,
+    "restringido": 182,
+    "no_encontrado": 5397,
+    "pendiente_revision": 57
+   },
+   "perfiles": 158,
+   "sitios_oficiales_verificados": 158,
+   "actividad_economica_sri_con_evidencia": 5923,
+   "identidad_por_evidencia": {
+    "nombre_comercial_sri_en_pagina": 116,
+    "razon_social_en_pagina": 38,
+    "nombre_comercial_en_pagina": 1,
+    "ruc_en_pagina": 3
+   },
+   "campos": {
+    "nombre_comercial": {
+     "con_evidencia": 155,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "logo": {
+     "con_evidencia": 96,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "descripcion": {
+     "con_evidencia": 112,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "mision": {
+     "con_evidencia": 12,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "vision": {
+     "con_evidencia": 15,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "historia": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "valores": {
+     "con_evidencia": 0,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "productos": {
+     "con_evidencia": 33,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "servicios": {
+     "con_evidencia": 60,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "ubicacion": {
+     "con_evidencia": 13,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "correo_corporativo": {
+     "con_evidencia": 71,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    },
+    "telefono": {
+     "con_evidencia": 50,
+     "denominador_cohorte": 5925,
+     "denominador_perfiles": 158,
+     "precision_independiente": null
+    }
+   }
+  }
+ },
+ "dominios": {
+  "verificado": 602,
+  "no_encontrado": 12283,
+  "restringido": 512,
+  "ambiguo": 502,
+  "pendiente_revision": 181
+ },
+ "motivos_no_verificados": {
+  "sin_fuente_documentada": 12133,
+  "terminos_pendientes_o_restrictivos": 4,
+  "varios_dominios": 32,
+  "vinculo_no_corroborado": 7,
+  "dominios_declarados": 47,
+  "bloqueado_por_robots": 508,
+  "url_historica_sin_permiso_actual": 24,
+  "error:HTTP Error 301: Moved Permanently": 60,
+  "token_parcial_en_pagina:CABLES,INCABLE": 1,
+  "dominio_compartido": 39,
+  "token_parcial_en_pagina:DAJAHU": 1,
+  "sin_coincidencia": 145,
+  "token_parcial_en_pagina:SOFTYS": 1,
+  "error:HTTP Error 403: Forbidden": 14,
+  "token_parcial_en_pagina:ALIMENTOS,SUPERIOR": 1,
+  "token_parcial_en_pagina:POLIGRAFICA": 1,
+  "token_parcial_en_pagina:INDUCTROC": 1,
+  "token_parcial_en_pagina:VIDA,LABOVIDA": 1,
+  "token_parcial_en_pagina:PLASTICOS,PANAMERICANOS,PLAPASA": 1,
+  "token_parcial_en_pagina:MINERALES,COLINA": 1,
+  "token_parcial_en_pagina:GENERAL,COGECOMSA": 1,
+  "token_parcial_en_pagina:TEXTIL,PADILLA": 1,
+  "token_parcial_en_pagina:ARROCESA": 1,
+  "token_parcial_en_pagina:LOGIKARD": 1,
+  "token_parcial_en_pagina:CALDEROS": 1,
+  "token_parcial_en_pagina:MATRICERIA,ECUAMATRIZ": 1,
+  "token_parcial_en_pagina:PROPHAR": 1,
+  "token_parcial_en_pagina:ETIQUETAS,INTERNACIONALES": 1,
+  "token_parcial_en_pagina:ROYALTEX": 1,
+  "token_parcial_en_pagina:TENARIS": 1,
+  "token_parcial_en_pagina:DIVERSQUIM": 1,
+  "token_parcial_en_pagina:DERMIGON,HORMIGON": 1,
+  "token_parcial_en_pagina:SERVICIO": 1,
+  "token_parcial_en_pagina:KRONOS,LABORATORIOS": 1,
+  "token_parcial_en_pagina:SORIA,INGENIERIA": 1,
+  "token_parcial_en_pagina:SPARTAN": 1,
+  "token_parcial_en_pagina:HOERBIGER": 1,
+  "token_parcial_en_pagina:ELEKTRON": 1,
+  "token_parcial_en_pagina:SINTOFIL": 1,
+  "token_parcial_en_pagina:QUIMICOS,TESQUIMSA": 1,
+  "token_parcial_en_pagina:MARIDUENA": 1,
+  "token_parcial_en_pagina:SEYQUIIN": 1,
+  "token_parcial_en_pagina:FLEXMAN": 1,
+  "token_parcial_en_pagina:CAJAS,EMPAQUES,CLUSTERPACK": 1,
+  "token_parcial_en_pagina:AISLAPOL": 1,
+  "token_parcial_en_pagina:MOTORMARKET": 1,
+  "error:HTTP Error 404: Not Found": 13,
+  "token_parcial_en_pagina:GLENMARK,PHARMACEUTICALS": 1,
+  "token_parcial_en_pagina:INDUSTRIA,ACERO,ANDES": 1,
+  "token_parcial_en_pagina:HOGAR,DESKANSA": 1,
+  "token_parcial_en_pagina:DOLMEN": 1,
+  "token_parcial_en_pagina:INGENIERIA": 1,
+  "token_parcial_en_pagina:HOLVIPLAS": 1,
+  "token_parcial_en_pagina:ENSA": 1,
+  "error:HTTP Error 302: Found": 8,
+  "token_parcial_en_pagina:INGENIERIA,MANTENIMIENTO,INMATOSA": 1,
+  "token_parcial_en_pagina:INNOVUX,INNOVUXIT": 1,
+  "token_parcial_en_pagina:DUQUEMATRIZ": 1,
+  "token_parcial_en_pagina:BANAPLAST": 1,
+  "token_parcial_en_pagina:BUESTAN": 1,
+  "token_parcial_en_pagina:BIOPRONEC": 1,
+  "token_parcial_en_pagina:EXPLOFRAP": 1,
+  "token_parcial_en_pagina:CONSTRUCTORA,HERAS,ASOCIADOS": 1,
+  "token_parcial_en_pagina:ENERGIA,TELECOMUNICACIONES,FIBRA": 1,
+  "token_parcial_en_pagina:BEITE": 1,
+  "token_parcial_en_pagina:MASTERSOLUTION": 1,
+  "token_parcial_en_pagina:VALVULAS,PACIFICO": 1,
+  "token_parcial_en_pagina:MTEC": 1,
+  "token_parcial_en_pagina:DOLDER": 1,
+  "sin_contenido": 5,
+  "token_parcial_en_pagina:KRON": 1,
+  "token_parcial_en_pagina:INCOPROV": 1,
+  "token_parcial_en_pagina:ECUACONDUCTOS": 1,
+  "error:HTTP Error 302: Moved Temporarily": 3,
+  "token_parcial_en_pagina:ADQUISICION,DATOS,CONTROL": 1,
+  "token_parcial_en_pagina:ITVAL,VIDRIO,ALUMINIO": 1,
+  "token_parcial_en_pagina:ECUAPETQUIM": 1,
+  "token_parcial_en_pagina:MEGAPINTURAS": 1,
+  "token_parcial_en_pagina:INDUSTRIA,CAUCHO,ECOCAUCHO": 1,
+  "token_parcial_en_pagina:INDIQUIMICA": 1,
+  "token_parcial_en_pagina:CAUCHOS,VIKINGO": 1,
+  "token_parcial_en_pagina:FUNDIEC": 1,
+  "token_parcial_en_pagina:IELMESA": 1,
+  "token_parcial_en_pagina:GRAFICOS": 1,
+  "token_parcial_en_pagina:GERZAPOSTE": 1,
+  "token_parcial_en_pagina:GRUAS,VALERIANO": 1,
+  "token_parcial_en_pagina:COTECMI": 1,
+  "token_parcial_en_pagina:ENGINEERING,VALIDATION,ANALYSIS": 1,
+  "token_parcial_en_pagina:LABORATORIOS,PRIMS,LABPRIMS": 1,
+  "token_parcial_en_pagina:AGRIPAC": 1,
+  "token_parcial_en_pagina:CORPETROLSA": 1,
+  "token_parcial_en_pagina:IASA": 1,
+  "error:HTTP Error 500: Internal Server Error": 8,
+  "token_parcial_en_pagina:MEDICAMENTA": 1,
+  "token_parcial_en_pagina:ROLDAN": 1,
+  "token_parcial_en_pagina:ABBOTT": 1,
+  "token_parcial_en_pagina:HIVIMAR": 1,
+  "token_parcial_en_pagina:CONORQUE": 1,
+  "token_parcial_en_pagina:FARMACEUTICA,FARMCORP": 1,
+  "token_parcial_en_pagina:WARTSILA": 1,
+  "error:The read operation timed out": 3,
+  "token_parcial_en_pagina:INVERNEG": 1,
+  "token_parcial_en_pagina:SIMED": 1,
+  "token_parcial_en_pagina:TERPEL,LUBRICANTES": 1,
+  "token_parcial_en_pagina:GANADERA,ELORDENO": 1,
+  "token_parcial_en_pagina:ELECTROLEG": 1,
+  "token_parcial_en_pagina:FEHIERRO": 1,
+  "token_parcial_en_pagina:HENRIQUES": 1,
+  "token_parcial_en_pagina:IOKARS": 1,
+  "token_parcial_en_pagina:FATOSLA": 1,
+  "token_parcial_en_pagina:DISAN": 1,
+  "token_parcial_en_pagina:MANSUERA": 1,
+  "token_parcial_en_pagina:MEDILABOR": 1,
+  "token_parcial_en_pagina:INCOREACABLES": 1,
+  "error:HTTP Error 503: Service Unavailable": 2,
+  "token_parcial_en_pagina:SONDA": 1,
+  "token_parcial_en_pagina:ECONOMIA,MIXTA,AUSTROGAS": 1,
+  "token_parcial_en_pagina:MARRIOTT": 1,
+  "token_parcial_en_pagina:PROBRISA": 1,
+  "token_parcial_en_pagina:SERVIFRENO": 1,
+  "token_parcial_en_pagina:CIMEXPORT": 1,
+  "token_parcial_en_pagina:FRENOSEGURO": 1,
+  "token_parcial_en_pagina:DISPROVEF": 1,
+  "token_parcial_en_pagina:ALITECNO,INSUMOS": 1,
+  "token_parcial_en_pagina:ECUAIRE": 1,
+  "token_parcial_en_pagina:CAMIONES,BUSES": 1,
+  "token_parcial_en_pagina:AGROTA": 1,
+  "token_parcial_en_pagina:SANTILLANA": 1,
+  "token_parcial_en_pagina:COMPUEQUIP": 1,
+  "token_parcial_en_pagina:COREPTEC": 1,
+  "token_parcial_en_pagina:TELCOMBAS": 1,
+  "token_parcial_en_pagina:ESPINOSA": 1,
+  "token_parcial_en_pagina:ALEMINSA": 1,
+  "token_parcial_en_pagina:REPYCOM": 1,
+  "token_parcial_en_pagina:ILIANZA": 1,
+  "token_parcial_en_pagina:PRODUCTIVE,BUSINESS,SOLUTIONS": 1,
+  "token_parcial_en_pagina:SUMELEC": 1,
+  "token_parcial_en_pagina:GRAMSA": 1,
+  "token_parcial_en_pagina:INFORMATICA,SISTEMAS,DINFORSYSMEGA": 1,
+  "token_parcial_en_pagina:RAPIDIAGNOSTICS": 1,
+  "token_parcial_en_pagina:MAXIMAMEDICAL": 1,
+  "token_parcial_en_pagina:ECUASURGICAL": 1,
+  "token_parcial_en_pagina:KRUGERCORPORATION": 1,
+  "token_parcial_en_pagina:GIMPROMED": 1,
+  "token_parcial_en_pagina:IMPORTADORA,ELECTRICA,IMPORCOELEC": 1,
+  "token_parcial_en_pagina:ECUAINSETEC": 1,
+  "token_parcial_en_pagina:TERMALIMEX": 1,
+  "token_parcial_en_pagina:TRANSFORMADORES": 1,
+  "token_parcial_en_pagina:INFAMOTOR": 1,
+  "token_parcial_en_pagina:EUROFARMA": 1,
+  "token_parcial_en_pagina:CEDEPA": 1,
+  "token_parcial_en_pagina:PETROPLAZA": 1,
+  "token_parcial_en_pagina:TECMAN": 1,
+  "token_parcial_en_pagina:RECTILABMOTOR,MOTORES": 1,
+  "token_parcial_en_pagina:ANCORP": 1,
+  "token_parcial_en_pagina:BLUE,TECHNOLOGIES": 1,
+  "token_parcial_en_pagina:NEYCO": 1,
+  "token_parcial_en_pagina:LOVATO": 1,
+  "token_parcial_en_pagina:CORPOMEDICA": 1,
+  "token_parcial_en_pagina:GPOWERGROUP": 1,
+  "token_parcial_en_pagina:EQUIPOS,INGENIERIA,ESERDING": 1,
+  "token_parcial_en_pagina:IMECANIC": 1,
+  "token_parcial_en_pagina:ARTHROSCORP": 1,
+  "token_parcial_en_pagina:SUMITOPO": 1,
+  "token_parcial_en_pagina:SERIPACAR": 1,
+  "token_parcial_en_pagina:MEDIMP": 1,
+  "token_parcial_en_pagina:DIESEL,DISA": 1,
+  "token_parcial_en_pagina:RESTREPO": 1,
+  "token_parcial_en_pagina:TUBERIAS,HECADU": 1,
+  "token_parcial_en_pagina:OPORCOM": 1,
+  "token_parcial_en_pagina:ANDEANTRADE": 1,
+  "token_parcial_en_pagina:VEHICULOS,VYCAST": 1,
+  "token_parcial_en_pagina:AUTOELEVACION": 1,
+  "token_parcial_en_pagina:SEMAGRO": 1,
+  "token_parcial_en_pagina:CIBERC": 1,
+  "token_parcial_en_pagina:ASTAP": 1,
+  "token_parcial_en_pagina:EBTEL": 1,
+  "token_parcial_en_pagina:DIGITEC": 1,
+  "token_parcial_en_pagina:LABORATORIOS,SANTA,RITA": 1,
+  "token_parcial_en_pagina:SUDAMERICANA,SUDACAM": 1,
+  "token_parcial_en_pagina:IRVIX": 1,
+  "token_parcial_en_pagina:GENECOM": 1,
+  "token_parcial_en_pagina:AUTOLINE": 1,
+  "token_parcial_en_pagina:PHARMEDIC": 1,
+  "token_parcial_en_pagina:COMERCIALIZADORA,BIOCOMBUS": 1,
+  "token_parcial_en_pagina:INCOPET": 1,
+  "token_parcial_en_pagina:PERFECTECH": 1,
+  "token_parcial_en_pagina:REPRESENTACIONES,MEDICAS": 1,
+  "token_parcial_en_pagina:MAQMOTORES": 1,
+  "token_parcial_en_pagina:LABOMERSA": 1,
+  "token_parcial_en_pagina:CITYMEDICAL,IMPORTACIONES": 1,
+  "token_parcial_en_pagina:INNOVAMEDIKAL": 1,
+  "token_parcial_en_pagina:GAMAPARTES": 1,
+  "token_parcial_en_pagina:GLOBAL,ELECTRIC,GLOBALELECTRIC": 1,
+  "token_parcial_en_pagina:INMERA": 1,
+  "token_parcial_en_pagina:GENSYSTEMS": 1,
+  "token_parcial_en_pagina:CORPMEDEC": 1,
+  "token_parcial_en_pagina:VENEGAS,REPRESENTACIONES": 1,
+  "token_parcial_en_pagina:IBAMOTORS": 1,
+  "token_parcial_en_pagina:MOTOROLA,SOLUTIONS": 1,
+  "token_parcial_en_pagina:ETICAL,LABORATORIOS,ETICAL": 1,
+  "token_parcial_en_pagina:DISTRIDENTAL": 1,
+  "token_parcial_en_pagina:SUMINISTROS,ELECTRICOS,BAJA": 1,
+  "token_parcial_en_pagina:IMPORTADORA,FILTROS,LUBRICANTES": 1,
+  "token_parcial_en_pagina:ONEROM": 1,
+  "token_parcial_en_pagina:CORPMASTER": 1,
+  "token_parcial_en_pagina:PROSONIDO": 1,
+  "token_parcial_en_pagina:SISTEMAS,ARQUITECTONICOS,ARKILIT": 1,
+  "token_parcial_en_pagina:MULTIOFICINAS": 1,
+  "error:HTTP Error 523: <none>": 1,
+  "token_parcial_en_pagina:SKYTEC": 1,
+  "token_parcial_en_pagina:PROOFCHEMICAL": 1,
+  "token_parcial_en_pagina:AGILIDER": 1,
+  "token_parcial_en_pagina:INSTRUMENTAL,OPTICA": 1,
+  "token_parcial_en_pagina:TECHDAMI": 1,
+  "token_parcial_en_pagina:BIOPROEC": 1,
+  "token_parcial_en_pagina:EMINKATECH": 1,
+  "token_parcial_en_pagina:REDCOMPUT": 1,
+  "token_parcial_en_pagina:COMERQUIMICOR": 1,
+  "token_parcial_en_pagina:PERFORMANCE,PARTS": 1,
+  "token_parcial_en_pagina:IMPORTADORA,SISTEMAS,MEDICOS": 1,
+  "token_parcial_en_pagina:ADEUCARPI": 1,
+  "token_parcial_en_pagina:TECNOPLUS": 1,
+  "token_parcial_en_pagina:PANTANERO": 1,
+  "token_parcial_en_pagina:IMPORTADORA,ARGUDO": 1,
+  "token_parcial_en_pagina:INTERMEDICA": 1,
+  "token_parcial_en_pagina:DENTALCORP": 1,
+  "token_parcial_en_pagina:SANCEV": 1,
+  "token_parcial_en_pagina:MACHINERY,STORE": 1,
+  "token_parcial_en_pagina:ELECSUM": 1,
+  "token_parcial_en_pagina:MVCORP": 1,
+  "token_parcial_en_pagina:SAVAIN": 1,
+  "token_parcial_en_pagina:URGENTONER": 1,
+  "token_parcial_en_pagina:ECUAPRIME": 1,
+  "token_parcial_en_pagina:GASTRI,TECH": 1,
+  "token_parcial_en_pagina:EXPERTEAM": 1,
+  "token_parcial_en_pagina:COMPUCIMA": 1,
+  "token_parcial_en_pagina:SERVIMANGUERAS": 1,
+  "token_parcial_en_pagina:CARDIOBENE": 1,
+  "token_parcial_en_pagina:NOVITAT": 1,
+  "token_parcial_en_pagina:KONTAGK": 1,
+  "token_parcial_en_pagina:FERROMEDICA": 1,
+  "token_parcial_en_pagina:REITAL": 1,
+  "token_parcial_en_pagina:FERROTOOLS": 1,
+  "token_parcial_en_pagina:ONDUCART": 1,
+  "token_parcial_en_pagina:LEAL,IMPORTACIONES": 1,
+  "token_parcial_en_pagina:POWER,ALTPOWER": 1,
+  "token_parcial_en_pagina:BOSQUE,AGRO,JARDINES": 1,
+  "token_parcial_en_pagina:GLOBAMEDICS": 1,
+  "token_parcial_en_pagina:MOROAQUA": 1,
+  "token_parcial_en_pagina:GASTROTECH": 1,
+  "token_parcial_en_pagina:MEDICAL,EQUIPOS,MEDICOS": 1,
+  "token_parcial_en_pagina:IAMECPRODUCTOS,INSUMOS,MEDICOS": 1,
+  "token_parcial_en_pagina:TROCETTI": 1,
+  "token_parcial_en_pagina:CAIMAN,MAQUINARIA": 1,
+  "token_parcial_en_pagina:ALDEBERAN": 1,
+  "token_parcial_en_pagina:ELLOIL": 1,
+  "token_parcial_en_pagina:PROINLAB": 1,
+  "token_parcial_en_pagina:PRECISION,PREINDEC": 1,
+  "token_parcial_en_pagina:PRODUCTOS,CONSTRUCCION,FERRETERIA": 1,
+  "token_parcial_en_pagina:ECUAROOFING": 1,
+  "token_parcial_en_pagina:POWERMEDICAL": 1,
+  "token_parcial_en_pagina:BIOSALMI,ANIMAL": 1,
+  "token_parcial_en_pagina:STOCKTIRE": 1,
+  "token_parcial_en_pagina:NOVAMOTORS": 1,
+  "token_parcial_en_pagina:CATERMACK": 1,
+  "token_parcial_en_pagina:IDIMA": 1,
+  "token_parcial_en_pagina:LAGARDSERVICE": 1,
+  "token_parcial_en_pagina:COMPUTACION,SYSTEMBOARD": 1,
+  "token_parcial_en_pagina:LABORATORIOS,ZUMBA": 1,
+  "token_parcial_en_pagina:FSCHEM": 1,
+  "token_parcial_en_pagina:TRADEMEDIC": 1,
+  "token_parcial_en_pagina:DATAFAST": 1,
+  "token_parcial_en_pagina:BOLSA,VALORES,QUITO": 1,
+  "token_parcial_en_pagina:CARDTECH": 1,
+  "token_parcial_en_pagina:PLUS,MEDICAL": 1,
+  "token_parcial_en_pagina:CARD,CAPTEC": 1,
+  "token_parcial_en_pagina:REAL,CASA,VALORES": 1,
+  "token_parcial_en_pagina:CASA,VALORES,FUTURO": 1,
+  "token_parcial_en_pagina:CREATIVO": 1,
+  "token_parcial_en_pagina:GRANCOMERCIO": 1,
+  "token_parcial_en_pagina:MEGAESTRUCTURAS": 1,
+  "token_parcial_en_pagina:ECUAMBIENTE": 1,
+  "token_parcial_en_pagina:ECOCOPTER": 1,
+  "token_parcial_en_pagina:APOLO": 1,
+  "token_parcial_en_pagina:CONSPECCIME": 1,
+  "token_parcial_en_pagina:EBICS": 1,
+  "token_parcial_en_pagina:CONSULEGIS": 1,
+  "token_parcial_en_pagina:PINO,ELIZALDE,ABOGADOS": 1,
+  "token_parcial_en_pagina:AMBIENTAL": 1,
+  "token_parcial_en_pagina:TERROCAL": 1,
+  "token_parcial_en_pagina:OUTDOORS,MEDIA,MEDIOS": 1,
+  "token_parcial_en_pagina:CENSUSCONSULTORES": 1,
+  "token_parcial_en_pagina:MOORE": 1,
+  "token_parcial_en_pagina:SISTEMAS,TECNICOS,MANTENIMIENTO": 1,
+  "token_parcial_en_pagina:KIWA": 1,
+  "token_parcial_en_pagina:APPLUS": 1,
+  "token_parcial_en_pagina:ECIJA,GUAYAQUIL": 1,
+  "token_parcial_en_pagina:INGENIERIA,SOLUCIONES,AMBIENTALES": 1,
+  "token_parcial_en_pagina:PETROENERGY": 1,
+  "token_parcial_en_pagina:NUQUES,LUQUE,INGENIEROS": 1,
+  "token_parcial_en_pagina:ORGANIZACIONAL,PROSIGMA": 1,
+  "token_parcial_en_pagina:CENTRO,REMEDIACION,AMBIENTAL": 1,
+  "token_parcial_en_pagina:REPRESENTACIONES,INSPECTORES,PETROLEO": 1,
+  "token_parcial_en_pagina:ATREVIA": 1,
+  "token_parcial_en_pagina:QUIMICO,MARCOS": 1,
+  "token_parcial_en_pagina:ASESORIA,ANAVANLAB": 1,
+  "token_parcial_en_pagina:COSTECAM": 1,
+  "token_parcial_en_pagina:SOLUCIONES": 1,
+  "token_parcial_en_pagina:CONSULTORIA,CONSTRUCCION": 1,
+  "token_parcial_en_pagina:PUBLIASESORES": 1,
+  "token_parcial_en_pagina:SERCORPVI": 1,
+  "token_parcial_en_pagina:BODERO,ASOCIADOS": 1,
+  "token_parcial_en_pagina:TELE,TELECOMUNICACIONES,REDES": 1,
+  "token_parcial_en_pagina:TAIMEC": 1,
+  "token_parcial_en_pagina:DAVIMEN": 1,
+  "token_parcial_en_pagina:PRODUCTOS,INDUSTRIALES": 1,
+  "token_parcial_en_pagina:ABOGADOS": 1,
+  "token_parcial_en_pagina:SATELITE": 1,
+  "error:<urlopen error [Errno -2] Name or service not known>": 1,
+  "token_parcial_en_pagina:IESCO": 1,
+  "token_parcial_en_pagina:AUDITING,TAXES": 1,
+  "token_parcial_en_pagina:SOLUCIONES,AUTOMATIZACION,MECANICA": 1,
+  "token_parcial_en_pagina:BINARIA": 1,
+  "token_parcial_en_pagina:AKROS": 1,
+  "token_parcial_en_pagina:ANYWAYBAC": 1,
+  "token_parcial_en_pagina:TELECOMUNICACIONES": 1,
+  "error:HTTP Error 525: <none>": 1,
+  "token_parcial_en_pagina:BAYTEQ": 1,
+  "token_parcial_en_pagina:LOGICALIS": 1,
+  "token_parcial_en_pagina:EASYNET": 1,
+  "token_parcial_en_pagina:GRUPOCONTEXT": 1,
+  "token_parcial_en_pagina:AMERICAS,SOLUCIONES": 1,
+  "token_parcial_en_pagina:TECNOLOGIA,INFORMACION,SETEINFO": 1,
+  "token_parcial_en_pagina:CONTROLES,EMPRESARIALES": 1,
+  "token_parcial_en_pagina:LATINUS,BUSINESS": 1,
+  "token_parcial_en_pagina:TECAVAN": 1,
+  "token_parcial_en_pagina:ARCHIVOS,CENTRALFILE": 1,
+  "token_parcial_en_pagina:URBAN": 1,
+  "token_parcial_en_pagina:YOVERI": 1,
+  "token_parcial_en_pagina:TECNOLOGIA,NANOTRONIC": 1,
+  "token_parcial_en_pagina:CONSULWARE": 1,
+  "token_parcial_en_pagina:BUSINESS,SOFTWARE": 1,
+  "token_parcial_en_pagina:DESARROLLO,PROCESOS,SODIG": 1,
+  "token_parcial_en_pagina:LINKZARTEC": 1,
+  "token_parcial_en_pagina:MIVILSOFT": 1,
+  "token_parcial_en_pagina:VIMEWORKS": 1,
+  "token_parcial_en_pagina:ITCABARIQUE": 1,
+  "token_parcial_en_pagina:TECHSUPPORT": 1,
+  "token_parcial_en_pagina:NETDIGITAL": 1,
+  "token_parcial_en_pagina:VOCE": 1,
+  "token_parcial_en_pagina:GREENDC": 1,
+  "token_parcial_en_pagina:DAYIRED": 1,
+  "token_parcial_en_pagina:ALPHA": 1,
+  "token_parcial_en_pagina:BUSINESS,WARE,TECNOLOGIA": 1,
+  "token_parcial_en_pagina:SEGURIDAD,TECNOLOGIA,INSETK": 1,
+  "token_parcial_en_pagina:ABSIDE": 1,
+  "token_parcial_en_pagina:SOLUCIONES,MEDICAS": 1,
+  "token_parcial_en_pagina:UNIPLEX": 1,
+  "token_parcial_en_pagina:CREATIVA,CREATOSCORP": 1,
+  "token_parcial_en_pagina:NDEVELOPER": 1,
+  "token_parcial_en_pagina:ZODISPAS": 1,
+  "token_parcial_en_pagina:BEESMARTEC": 1,
+  "token_parcial_en_pagina:WORD,MOUTH": 1,
+  "token_parcial_en_pagina:SENECA": 1,
+  "token_parcial_en_pagina:GREEN,SOFT": 1,
+  "token_parcial_en_pagina:MOVILWAY": 1,
+  "token_parcial_en_pagina:SISTEMAS,INTEGRALES,ATENCION": 1,
+  "token_parcial_en_pagina:TELEMATICS": 1,
+  "token_parcial_en_pagina:VENTURE,VENTI": 1,
+  "token_parcial_en_pagina:LINE,SOLUTIONS,GATEWAY": 1,
+  "token_parcial_en_pagina:TIKEE": 1,
+  "token_parcial_en_pagina:MEET2GO": 1,
+  "token_parcial_en_pagina:CONTROL": 1,
+  "token_parcial_en_pagina:KINETIC,TECH": 1,
+  "token_parcial_en_pagina:SYSNET": 1,
+  "token_parcial_en_pagina:AXXIS,SOLUCIONES,TECNOLOGICAS": 1,
+  "token_parcial_en_pagina:EMETRICPLUS": 1,
+  "token_parcial_en_pagina:SMART": 1,
+  "token_parcial_en_pagina:SOLUCIONES,VIRTUALIZACION,INFRAESTRUCTURA": 1,
+  "token_parcial_en_pagina:MONTECHCO": 1,
+  "token_parcial_en_pagina:BEETECH": 1,
+  "token_parcial_en_pagina:GEEK2NET": 1,
+  "token_parcial_en_pagina:CAYAMBE": 1,
+  "token_parcial_en_pagina:TECNOLOGIA,SEGURIDAD": 1,
+  "token_parcial_en_pagina:SISTEMAS,OPERATIVOS": 1,
+  "token_parcial_en_pagina:TECNOLOGIA,PROXIMA,GENERACION": 1,
+  "token_parcial_en_pagina:BYTEAM": 1,
+  "token_parcial_en_pagina:EQUINOXIUS": 1,
+  "token_parcial_en_pagina:SYSTEMS,DEVELOPMENT,CONSULTANTS": 1,
+  "token_parcial_en_pagina:ESTUDIOS,SOCIALES,POLITICOS": 1,
+  "token_parcial_en_pagina:ANALITICA,TRANSFORMACION,SERVICIO": 1,
+  "token_parcial_en_pagina:GREEN,INTEGRATION": 1,
+  "token_parcial_en_pagina:CORE": 1,
+  "token_parcial_en_pagina:SISTELDATA": 1,
+  "token_parcial_en_pagina:AMERICA,STEREO,QUITO": 1,
+  "token_parcial_en_pagina:SOLUCIONES,INFORMATICAS": 1,
+  "token_parcial_en_pagina:RIMTEL": 1,
+  "token_parcial_en_pagina:TECNOLOGIA,SOLUBRA": 1,
+  "token_parcial_en_pagina:PROASETEL": 1,
+  "token_parcial_en_pagina:SMARTCIDI": 1,
+  "token_parcial_en_pagina:LAVERIX": 1,
+  "token_parcial_en_pagina:IVERA": 1,
+  "token_parcial_en_pagina:DIRECTECH": 1,
+  "token_parcial_en_pagina:VILLOZAM": 1,
+  "token_parcial_en_pagina:CONEXION,INFORMATIVA": 1,
+  "token_parcial_en_pagina:AGILEDEPLOY": 1,
+  "token_parcial_en_pagina:INSAPPTEL": 1,
+  "token_parcial_en_pagina:SAILOR,BEAR,MARKETING": 1,
+  "token_parcial_en_pagina:NEXTCORE": 1,
+  "token_parcial_en_pagina:SIPSE,SIPSE": 1,
+  "token_parcial_en_pagina:EDIFIKTECH": 1,
+  "token_parcial_en_pagina:INFORMATION": 1,
+  "ruc_distinto_en_pagina:0993060577001": 1,
+  "token_parcial_en_pagina:ADERTEC": 1,
+  "token_parcial_en_pagina:PRECISOGPS": 1,
+  "token_parcial_en_pagina:COMQUEL": 1,
+  "token_parcial_en_pagina:SISTEMAS,TECNOPRO": 1,
+  "token_parcial_en_pagina:BYPROS": 1,
+  "token_parcial_en_pagina:DATTAINNOVA": 1,
+  "token_parcial_en_pagina:CONSULTORIA,TECNOLOGICA,MACOD": 1,
+  "token_parcial_en_pagina:CONSULTORA,ESTRATEGOS,SOFTWARE": 1,
+  "token_parcial_en_pagina:EQUIPOIL": 1,
+  "token_parcial_en_pagina:TECHNOBRIDGE": 1,
+  "token_parcial_en_pagina:WINCAP,PROYECTOS,CONSULTORIA": 1,
+  "token_parcial_en_pagina:WRITESOFT": 1,
+  "token_parcial_en_pagina:ADEVISION": 1,
+  "token_parcial_en_pagina:GISFAL": 1,
+  "token_parcial_en_pagina:TICADVISOR": 1,
+  "token_parcial_en_pagina:FIBERMEDIA": 1,
+  "token_parcial_en_pagina:SOLUTIONS,CLBS": 1,
+  "token_parcial_en_pagina:4NIVEL": 1,
+  "token_parcial_en_pagina:ZARCO,INNOVATION,TECHNOLOGY": 1,
+  "token_parcial_en_pagina:TECHNOPARK,PARK": 1,
+  "token_parcial_en_pagina:NBAPKA": 1,
+  "token_parcial_en_pagina:BUSINESS": 1,
+  "token_parcial_en_pagina:AUCONSIS": 1,
+  "token_parcial_en_pagina:EQUIMEDA": 1,
+  "token_parcial_en_pagina:CONSTRUBONANZA": 1,
+  "token_parcial_en_pagina:CODEC,WORLD": 1,
+  "token_parcial_en_pagina:CREAR,DIGITAL,NEGOCIOS": 1
+ },
+ "capturas_http": {
+  "200": 690,
+  "None": 3
+ },
+ "perfiles": {
+  "empresas": 602,
+  "estado": {
+   "parcial": 597,
+   "completo": 4,
+   "sin_evidencia": 1
+  },
+  "campos_con_evidencia": {
+   "nombre_comercial": 591,
+   "logo": 378,
+   "descripcion": 434,
+   "mision": 49,
+   "vision": 49,
+   "historia": 0,
+   "valores": 0,
+   "productos": 182,
+   "servicios": 169,
+   "ubicacion": 44,
+   "correo_corporativo": 258,
+   "telefono": 202
+  }
+ },
+ "validacion_identidad": {
+  "ruc_en_pagina": 8,
+  "dominio_documentado_y_marca_en_pagina": 403,
+  "precision_independiente": null,
+  "nota": "La precision requiere revisar identidad por RUC/razon social de forma independiente."
+ },
+ "por_division_ciiu": {
+  "C10": {
+   "universo": 416,
+   "verificadas": 7,
+   "porcentaje_verificado": 1.68,
+   "causas": {
+    "sin_fuente_documentada": 380,
+    "bloqueado_por_robots": 11,
+    "dominio_declarado_sin_verificar": 8,
+    "url_historica_sin_permiso": 5,
+    "identidad_parcial": 3,
+    "condiciones_restrictivas": 1,
+    "vinculo_no_corroborado": 1
+   }
+  },
+  "C11": {
+   "universo": 43,
+   "verificadas": 3,
+   "porcentaje_verificado": 6.98,
+   "causas": {
+    "sin_fuente_documentada": 38,
+    "dominio_declarado_sin_verificar": 1,
+    "bloqueado_por_robots": 1
+   }
+  },
+  "C12": {
+   "universo": 3,
+   "verificadas": 0,
+   "porcentaje_verificado": 0.0,
+   "causas": {
+    "sin_fuente_documentada": 3
+   }
+  },
+  "C13": {
+   "universo": 65,
+   "verificadas": 5,
+   "porcentaje_verificado": 7.69,
+   "causas": {
+    "sin_fuente_documentada": 53,
+    "identidad_parcial": 3,
+    "bloqueado_por_robots": 3,
+    "error_de_acceso": 1
+   }
+  },
+  "C14": {
+   "universo": 76,
+   "verificadas": 2,
+   "porcentaje_verificado": 2.63,
+   "causas": {
+    "sin_fuente_documentada": 70,
+    "bloqueado_por_robots": 2,
+    "identidad_parcial": 1,
+    "redireccion_entre_sitios": 1
+   }
+  },
+  "C15": {
+   "universo": 19,
+   "verificadas": 1,
+   "porcentaje_verificado": 5.26,
+   "causas": {
+    "sin_fuente_documentada": 16,
+    "bloqueado_por_robots": 1,
+    "identidad_parcial": 1
+   }
+  },
+  "C16": {
+   "universo": 45,
+   "verificadas": 0,
+   "porcentaje_verificado": 0.0,
+   "causas": {
+    "sin_fuente_documentada": 43,
+    "sitio_sin_coincidencia": 1,
+    "bloqueado_por_robots": 1
+   }
+  },
+  "C17": {
+   "universo": 63,
+   "verificadas": 2,
+   "porcentaje_verificado": 3.17,
+   "causas": {
+    "sin_fuente_documentada": 54,
+    "identidad_parcial": 5,
+    "bloqueado_por_robots": 1,
+    "redireccion_entre_sitios": 1
+   }
+  },
+  "C18": {
+   "universo": 59,
+   "verificadas": 6,
+   "porcentaje_verificado": 10.17,
+   "causas": {
+    "sin_fuente_documentada": 35,
+    "bloqueado_por_robots": 10,
+    "identidad_parcial": 3,
+    "redireccion_entre_sitios": 2,
+    "sitio_sin_coincidencia": 1,
+    "dominio_compartido_o_multiple": 1,
+    "error_de_acceso": 1
+   }
+  },
+  "C19": {
+   "universo": 14,
+   "verificadas": 3,
+   "porcentaje_verificado": 21.43,
+   "causas": {
+    "sin_fuente_documentada": 11
+   }
+  },
+  "C20": {
+   "universo": 169,
+   "verificadas": 15,
+   "porcentaje_verificado": 8.88,
+   "causas": {
+    "sin_fuente_documentada": 126,
+    "identidad_parcial": 13,
+    "bloqueado_por_robots": 7,
+    "dominio_compartido_o_multiple": 3,
+    "sitio_sin_coincidencia": 3,
+    "url_historica_sin_permiso": 1,
+    "redireccion_entre_sitios": 1
+   }
+  },
+  "C21": {
+   "universo": 88,
+   "verificadas": 14,
+   "porcentaje_verificado": 15.91,
+   "causas": {
+    "sin_fuente_documentada": 60,
+    "identidad_parcial": 5,
+    "bloqueado_por_robots": 4,
+    "dominio_compartido_o_multiple": 2,
+    "sitio_sin_coincidencia": 1,
+    "error_de_acceso": 1,
+    "redireccion_entre_sitios": 1
+   }
+  },
+  "C22": {
+   "universo": 154,
+   "verificadas": 11,
+   "porcentaje_verificado": 7.14,
+   "causas": {
+    "sin_fuente_documentada": 130,
+    "bloqueado_por_robots": 8,
+    "identidad_parcial": 2,
+    "error_de_acceso": 1,
+    "sitio_sin_contenido": 1,
+    "redireccion_entre_sitios": 1
+   }
+  },
+  "C23": {
+   "universo": 88,
+   "verificadas": 4,
+   "porcentaje_verificado": 4.55,
+   "causas": {
+    "sin_fuente_documentada": 67,
+    "bloqueado_por_robots": 7,
+    "identidad_parcial": 6,
+    "dominio_compartido_o_multiple": 2,
+    "redireccion_entre_sitios": 1,
+    "sitio_sin_coincidencia": 1
+   }
+  },
+  "C24": {
+   "universo": 51,
+   "verificadas": 2,
+   "porcentaje_verificado": 3.92,
+   "causas": {
+    "sin_fuente_documentada": 43,
+    "bloqueado_por_robots": 3,
+    "identidad_parcial": 2,
+    "vinculo_no_corroborado": 1
+   }
+  },
+  "C25": {
+   "universo": 104,
+   "verificadas": 5,
+   "porcentaje_verificado": 4.81,
+   "causas": {
+    "sin_fuente_documentada": 81,
+    "identidad_parcial": 8,
+    "bloqueado_por_robots": 6,
+    "url_historica_sin_permiso": 1,
+    "dominio_compartido_o_multiple": 1,
+    "sitio_sin_coincidencia": 1,
+    "redireccion_entre_sitios": 1
+   }
+  },
+  "C26": {
+   "universo": 26,
+   "verificadas": 4,
+   "porcentaje_verificado": 15.38,
+   "causas": {
+    "sin_fuente_documentada": 17,
+    "bloqueado_por_robots": 3,
+    "identidad_parcial": 2
+   }
+  },
+  "C27": {
+   "universo": 34,
+   "verificadas": 5,
+   "porcentaje_verificado": 14.71,
+   "causas": {
+    "sin_fuente_documentada": 21,
+    "bloqueado_por_robots": 4,
+    "identidad_parcial": 2,
+    "redireccion_entre_sitios": 2
+   }
+  },
+  "C28": {
+   "universo": 53,
+   "verificadas": 7,
+   "porcentaje_verificado": 13.21,
+   "causas": {
+    "sin_fuente_documentada": 32,
+    "identidad_parcial": 6,
+    "bloqueado_por_robots": 4,
+    "sitio_sin_coincidencia": 3,
+    "redireccion_entre_sitios": 1
+   }
+  },
+  "C29": {
+   "universo": 36,
+   "verificadas": 4,
+   "porcentaje_verificado": 11.11,
+   "causas": {
+    "sin_fuente_documentada": 25,
+    "sitio_sin_coincidencia": 3,
+    "identidad_parcial": 2,
+    "redireccion_entre_sitios": 1,
+    "bloqueado_por_robots": 1
+   }
+  },
+  "C30": {
+   "universo": 16,
+   "verificadas": 2,
+   "porcentaje_verificado": 12.5,
+   "causas": {
+    "sin_fuente_documentada": 12,
+    "sitio_sin_coincidencia": 1,
+    "bloqueado_por_robots": 1
+   }
+  },
+  "C31": {
+   "universo": 31,
+   "verificadas": 1,
+   "porcentaje_verificado": 3.23,
+   "causas": {
+    "sin_fuente_documentada": 26,
+    "bloqueado_por_robots": 2,
+    "error_de_acceso": 1,
+    "sitio_sin_coincidencia": 1
+   }
+  },
+  "C32": {
+   "universo": 13,
+   "verificadas": 1,
+   "porcentaje_verificado": 7.69,
+   "causas": {
+    "sin_fuente_documentada": 11,
+    "identidad_parcial": 1
+   }
+  },
+  "C33": {
+   "universo": 89,
+   "verificadas": 10,
+   "porcentaje_verificado": 11.24,
+   "causas": {
+    "sin_fuente_documentada": 56,
+    "identidad_parcial": 9,
+    "bloqueado_por_robots": 8,
+    "sitio_sin_coincidencia": 2,
+    "redireccion_entre_sitios": 2,
+    "error_de_acceso": 1,
+    "dominio_compartido_o_multiple": 1
+   }
+  },
+  "G45": {
+   "universo": 547,
+   "verificadas": 36,
+   "porcentaje_verificado": 6.58,
+   "causas": {
+    "sin_fuente_documentada": 423,
+    "bloqueado_por_robots": 34,
+    "identidad_parcial": 28,
+    "sitio_sin_coincidencia": 10,
+    "dominio_compartido_o_multiple": 7,
+    "redireccion_entre_sitios": 5,
+    "error_de_acceso": 3,
+    "dominio_declarado_sin_verificar": 1
+   }
+  },
+  "G46": {
+   "universo": 3610,
+   "verificadas": 193,
+   "porcentaje_verificado": 5.35,
+   "causas": {
+    "sin_fuente_documentada": 3044,
+    "bloqueado_por_robots": 136,
+    "identidad_parcial": 132,
+    "sitio_sin_coincidencia": 37,
+    "redireccion_entre_sitios": 21,
+    "dominio_compartido_o_multiple": 17,
+    "error_de_acceso": 13,
+    "dominio_declarado_sin_verificar": 8,
+    "url_historica_sin_permiso": 5,
+    "sitio_sin_contenido": 3,
+    "vinculo_no_corroborado": 1
+   }
+  },
+  "G47": {
+   "universo": 1069,
+   "verificadas": 34,
+   "porcentaje_verificado": 3.18,
+   "causas": {
+    "sin_fuente_documentada": 967,
+    "bloqueado_por_robots": 28,
+    "identidad_parcial": 19,
+    "dominio_compartido_o_multiple": 7,
+    "redireccion_entre_sitios": 5,
+    "dominio_declarado_sin_verificar": 4,
+    "sitio_sin_coincidencia": 3,
+    "url_historica_sin_permiso": 1,
+    "error_de_acceso": 1
+   }
+  },
+  "J58": {
+   "universo": 161,
+   "verificadas": 3,
+   "porcentaje_verificado": 1.86,
+   "causas": {
+    "sin_fuente_documentada": 145,
+    "identidad_parcial": 3,
+    "sitio_sin_coincidencia": 3,
+    "bloqueado_por_robots": 2,
+    "dominio_declarado_sin_verificar": 2,
+    "sitio_sin_contenido": 1,
+    "redireccion_entre_sitios": 1,
+    "error_de_acceso": 1
+   }
+  },
+  "J61": {
+   "universo": 1992,
+   "verificadas": 55,
+   "porcentaje_verificado": 2.76,
+   "causas": {
+    "sin_fuente_documentada": 1802,
+    "bloqueado_por_robots": 56,
+    "identidad_parcial": 31,
+    "sitio_sin_coincidencia": 16,
+    "dominio_declarado_sin_verificar": 10,
+    "dominio_compartido_o_multiple": 8,
+    "error_de_acceso": 6,
+    "redireccion_entre_sitios": 5,
+    "condiciones_restrictivas": 1,
+    "vinculo_no_corroborado": 1,
+    "ruc_contradictorio": 1
+   }
+  },
+  "J62": {
+   "universo": 3228,
+   "verificadas": 90,
+   "porcentaje_verificado": 2.79,
+   "causas": {
+    "sin_fuente_documentada": 2891,
+    "bloqueado_por_robots": 113,
+    "identidad_parcial": 73,
+    "sitio_sin_coincidencia": 33,
+    "redireccion_entre_sitios": 10,
+    "dominio_compartido_o_multiple": 6,
+    "error_de_acceso": 5,
+    "dominio_declarado_sin_verificar": 4,
+    "url_historica_sin_permiso": 2,
+    "condiciones_restrictivas": 1
+   }
+  },
+  "J63": {
+   "universo": 544,
+   "verificadas": 10,
+   "porcentaje_verificado": 1.84,
+   "causas": {
+    "sin_fuente_documentada": 498,
+    "bloqueado_por_robots": 9,
+    "identidad_parcial": 9,
+    "sitio_sin_coincidencia": 8,
+    "dominio_declarado_sin_verificar": 6,
+    "redireccion_entre_sitios": 2,
+    "error_de_acceso": 2
+   }
+  },
+  "K64": {
+   "universo": 362,
+   "verificadas": 1,
+   "porcentaje_verificado": 0.28,
+   "causas": {
+    "sin_fuente_documentada": 357,
+    "vinculo_no_corroborado": 1,
+    "bloqueado_por_robots": 1,
+    "dominio_declarado_sin_verificar": 1,
+    "identidad_parcial": 1
+   }
+  },
+  "K65": {
+   "universo": 19,
+   "verificadas": 2,
+   "porcentaje_verificado": 10.53,
+   "causas": {
+    "sin_fuente_documentada": 10,
+    "url_historica_sin_permiso": 2,
+    "dominio_compartido_o_multiple": 1,
+    "vinculo_no_corroborado": 1,
+    "redireccion_entre_sitios": 1,
+    "identidad_parcial": 1,
+    "bloqueado_por_robots": 1
+   }
+  },
+  "K66": {
+   "universo": 141,
+   "verificadas": 6,
+   "porcentaje_verificado": 4.26,
+   "causas": {
+    "sin_fuente_documentada": 122,
+    "identidad_parcial": 5,
+    "bloqueado_por_robots": 5,
+    "url_historica_sin_permiso": 3
+   }
+  },
+  "M69": {
+   "universo": 110,
+   "verificadas": 8,
+   "porcentaje_verificado": 7.27,
+   "causas": {
+    "sin_fuente_documentada": 84,
+    "identidad_parcial": 8,
+    "dominio_compartido_o_multiple": 5,
+    "bloqueado_por_robots": 4,
+    "error_de_acceso": 1
+   }
+  },
+  "M70": {
+   "universo": 153,
+   "verificadas": 8,
+   "porcentaje_verificado": 5.23,
+   "causas": {
+    "sin_fuente_documentada": 120,
+    "bloqueado_por_robots": 7,
+    "dominio_compartido_o_multiple": 5,
+    "identidad_parcial": 5,
+    "sitio_sin_coincidencia": 4,
+    "url_historica_sin_permiso": 3,
+    "dominio_declarado_sin_verificar": 1
+   }
+  },
+  "M71": {
+   "universo": 153,
+   "verificadas": 22,
+   "porcentaje_verificado": 14.38,
+   "causas": {
+    "sin_fuente_documentada": 91,
+    "identidad_parcial": 17,
+    "bloqueado_por_robots": 11,
+    "sitio_sin_coincidencia": 6,
+    "error_de_acceso": 2,
+    "vinculo_no_corroborado": 1,
+    "url_historica_sin_permiso": 1,
+    "redireccion_entre_sitios": 1,
+    "dominio_compartido_o_multiple": 1
+   }
+  },
+  "M72": {
+   "universo": 15,
+   "verificadas": 3,
+   "porcentaje_verificado": 20.0,
+   "causas": {
+    "sin_fuente_documentada": 8,
+    "condiciones_restrictivas": 1,
+    "bloqueado_por_robots": 1,
+    "identidad_parcial": 1,
+    "sitio_sin_coincidencia": 1
+   }
+  },
+  "M73": {
+   "universo": 134,
+   "verificadas": 10,
+   "porcentaje_verificado": 7.46,
+   "causas": {
+    "sin_fuente_documentada": 99,
+    "bloqueado_por_robots": 9,
+    "sitio_sin_coincidencia": 5,
+    "identidad_parcial": 4,
+    "dominio_compartido_o_multiple": 2,
+    "error_de_acceso": 2,
+    "redireccion_entre_sitios": 2,
+    "dominio_declarado_sin_verificar": 1
+   }
+  },
+  "M74": {
+   "universo": 80,
+   "verificadas": 7,
+   "porcentaje_verificado": 8.75,
+   "causas": {
+    "sin_fuente_documentada": 55,
+    "identidad_parcial": 8,
+    "bloqueado_por_robots": 3,
+    "redireccion_entre_sitios": 3,
+    "dominio_compartido_o_multiple": 2,
+    "sitio_sin_coincidencia": 1,
+    "error_de_acceso": 1
+   }
+  },
+  "M75": {
+   "universo": 7,
+   "verificadas": 0,
+   "porcentaje_verificado": 0.0,
+   "causas": {
+    "sin_fuente_documentada": 7
+   }
+  }
+ },
+ "causas_de_ausencia": [
+  {
+   "causa": "sin_fuente_documentada",
+   "recuperabilidad": "requiere_nueva_fuente",
+   "empresas": 12133
+  },
+  {
+   "causa": "bloqueado_por_robots",
+   "recuperabilidad": "no_recuperable_por_politica",
+   "empresas": 508
+  },
+  {
+   "causa": "identidad_parcial",
+   "recuperabilidad": "recuperable_con_paginas_interiores",
+   "empresas": 419
+  },
+  {
+   "causa": "sitio_sin_coincidencia",
+   "recuperabilidad": "recuperable_con_paginas_interiores",
+   "empresas": 145
+  },
+  {
+   "causa": "dominio_compartido_o_multiple",
+   "recuperabilidad": "requiere_revision_de_grupo",
+   "empresas": 71
+  },
+  {
+   "causa": "redireccion_entre_sitios",
+   "recuperabilidad": "recuperable_con_redireccion_controlada",
+   "empresas": 71
+  },
+  {
+   "causa": "dominio_declarado_sin_verificar",
+   "recuperabilidad": "recuperable_con_paginas_interiores",
+   "empresas": 47
+  },
+  {
+   "causa": "error_de_acceso",
+   "recuperabilidad": "reintentable",
+   "empresas": 43
+  },
+  {
+   "causa": "url_historica_sin_permiso",
+   "recuperabilidad": "requiere_condiciones_de_acceso",
+   "empresas": 24
+  },
+  {
+   "causa": "vinculo_no_corroborado",
+   "recuperabilidad": "requiere_revision_de_grupo",
+   "empresas": 7
+  },
+  {
+   "causa": "sitio_sin_contenido",
+   "recuperabilidad": "reintentable",
+   "empresas": 5
+  },
+  {
+   "causa": "condiciones_restrictivas",
+   "recuperabilidad": "no_recuperable_por_politica",
+   "empresas": 4
+  },
+  {
+   "causa": "ruc_contradictorio",
+   "recuperabilidad": "no_recuperable_sin_revision",
+   "empresas": 1
+  }
+ ],
+ "muestra_identidad": {
+  "archivo": "/home/miguel/Documents/EPN/Tesis/observatorio-epn/.local/datos/seleccion/perfiles_corporativos/muestra_identidad.csv",
+  "semilla": "observatorio-epn-2026",
+  "casos": 150,
+  "estratos": 20
+ },
+ "entradas": {
+  "/home/miguel/Documents/EPN/Tesis/observatorio-epn/.local/datos/seleccion/perfiles_corporativos/universo_con_dominios.csv": "187af0a69c9bba3dd1818937cbc8d6a485d91e05b8342c87e60e5dea64dc4e8b",
+  "/home/miguel/Documents/EPN/Tesis/observatorio-epn/.local/datos/seleccion/perfiles_corporativos/capturas/manifiesto.json": "69101839db4a75c008e9169e288031c10fb1f49505a4b8011094afc8486071e1",
+  "/home/miguel/Documents/EPN/Tesis/observatorio-epn/.local/datos/seleccion/perfiles_corporativos/perfiles.json": "c6ee8731066caa94c948074d7fd842fa6acf6580271c1b5737f16744a8377c3a"
+ }
+}

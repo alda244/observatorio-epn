@@ -2751,16 +2751,16 @@ Se verificaron los ocho grafos. Se restituyó el estado de pausa inicial. Había
 | MB-19 | Identidad por expediente y RUC verificada para toda la cohorte. |
 | MB-20 | Integridad y lectura comprobadas. Nueva materialización y despliegue sin ejecutar. |
 | MB-21 | Ficha base para 14.080 empresas. Contacto registral SCVS importado por identidad: 13.939 directorios coincidentes, 13.927 teléfonos publicados, separados del contacto web. |
-| MB-22 | Reutilizados 12 ZIP JSON SERCOP: 1.852 empresas con URL masiva y 1.853 con URL en el caché total. 120 solicitudes adicionales, 11 errores y 769 búsquedas pendientes según el recolector. Descarga automática de paquetes faltantes implementada y probada con fixtures. Las cifras no equivalen a dominios verificados. |
-| MB-23 | Captura completa ejecutada. Reutilización de evidencia parcial probada y ejecutada sin red; corregido HTTP 200 sin HTML ni path. |
+| MB-22 | Ampliación del 21-12-2026: SERCOP masivo (1.853 empresas con sitio) y ProEcuador DIREX (656 empresas de la cohorte, 580 fuentes nuevas) elevan las verificadas de 602 a 835. API por proceso cerrada por equivalencia (268 de 269). Faltan fuentes para 11.694 empresas. Antes: reutilizados 12 ZIP JSON SERCOP: 1.852 empresas con URL masiva y 1.853 con URL en el caché total. 120 solicitudes adicionales, 11 errores y 769 búsquedas pendientes según el recolector. Descarga automática de paquetes faltantes implementada y probada con fixtures. Las cifras no equivalen a dominios verificados. |
+| MB-23 | Captura completa ejecutada con rastreo de páginas interiores por enlaces reales (profundidad 2, hasta 8 páginas, robots, redirección controlada, reutilización por estrategia). Corregidos URLs con acentos y enlaces malformados. Corregido HTTP 200 sin HTML ni path. |
 | MB-24 | Extracción de logos diferidos, contactos explícitos y páginas con SHA-256; filtros de menús y títulos genéricos comprobados. Solo se conservan campos previos de la misma identidad y dominio, con sus páginas. Falta precisión independiente por campo. |
 | MB-25 | Enlaces de logo desde JSON-LD, metadatos e imágenes identificadas; carga diferida cubierta por regresión del caso 732775. PDF y binarios pendientes de permisos y retención. |
 | MB-26 | Selección por cohorte 2025 ejecutada sin muestreo. |
-| MB-27 | Campos institucionales parciales. Falta ampliar cobertura de páginas interiores. |
+| MB-27 | Páginas interiores ejecutadas: misión 49 → 303, visión 49 → 305, historia 0 → 151 y valores 0 → 169 en la cohorte completa. Precisión por campo sin anotar. |
 | MB-28 | Campaña completa y revisión de RUC ejecutadas, con revisiones inmutables de artefactos y transiciones reales de Airflow. |
-| MB-29 | 602 identidades verificadas consultables: 597 fichas parciales, cuatro completas y una sin campos. 732775 publica logo; GASDYNCA ya no publica Home; RAGAPO queda ambiguo por otro RUC en Interlive. Cero discrepancias CSV/SQL. |
+| MB-29 | 835 identidades verificadas consultables en la ampliación del 21-12-2026 (796 parciales y 39 completos), con historia y valores en API 1.13. Antes: 602 identidades verificadas consultables: 597 fichas parciales, cuatro completas y una sin campos. 732775 publica logo; GASDYNCA ya no publica Home; RAGAPO queda ambiguo por otro RUC en Interlive. Cero discrepancias CSV/SQL. |
 | MB-30 | Evaluación de IA opcional pendiente. |
-| MB-31 | Clasificación de 14.080 empresas y métricas por categoría/campo ejecutadas. 602 verificadas (4,28 %). Precisión independiente pendiente; no equivale a cobertura ni a ausencia de contradicciones de RUC. |
+| MB-31 | Clasificación de 14.080 empresas por categoría y división CIIU, con causas y recuperabilidad. 835 verificadas (5,93 %), antes 602 (4,28 %). Muestra de identidad de 150 casos preparada sin anotaciones, por lo que la precisión independiente sigue sin determinar. |
 | MB-32 | REEM transformado y reutilizado. |
 | MB-33 | Contexto por actividad disponible en la API privada. |
 | MB-34 | Tabulados y establecimientos procesados. Conservar grano y edición. |
@@ -2774,7 +2774,7 @@ Se verificaron los ocho grafos. Se restituyó el estado de pausa inicial. Había
 | MB-42 | Catastro SB consultado y procesado. Sin identificador empresarial en el listado. |
 | MB-43 | Conteos SB consultables. Estados financieros bancarios pendientes de recurso y condiciones. |
 | MB-44 | SENAE evaluado: sin identificador de importador, por lo que no hay vínculo por empresa. Contexto por subpartida pendiente de decisión. SENADI y ACTI pendientes. |
-| MB-45 | API 1.12.0 desplegada, contrato local versionado y campos opcionales de contacto. La ficha privada conserva por separado el contacto registral SCVS y su procedencia. |
+| MB-45 | API 1.13.0 desplegada con historia y valores (snapshot `openapi-v1.13.0.json`). Antes: API 1.12.0 desplegada, contrato local versionado y campos opcionales de contacto. La ficha privada conserva por separado el contacto registral SCVS y su procedencia. |
 | MB-46 | Portal financiero comprobado en Chrome con 14.080 empresas. Presenta campos corporativos disponibles y logo. Dashboard sectorial y catálogo pendientes. |
 | MB-47 | 150 consultas locales con tres lectores, mediana 36 ms, p95 204 ms y máximo 546 ms. Prueba acotada, sin garantía de capacidad sostenida. |
 | MB-48 | Sin copias nuevas ni restauración por restricción de esta ejecución. |
@@ -2845,3 +2845,19 @@ A, sus contratos o ADR compartidos. No se hicieron commits ni push.
 
 Informe único de perfiles, métricas completas y evidencias:
 [MB-21/PILOTO_REAL.md](implementacion/MB-21/PILOTO_REAL.md).
+
+## 32. Cobertura, enriquecimiento y calidad de Company Profiles · 21 de diciembre de 2026
+
+Informe completo, tablas por categoría y campo, y evidencias en [MB-21/PILOTO_REAL.md](implementacion/MB-21/PILOTO_REAL.md#continuidad--21-de-diciembre-de-2026).
+
+**Resultado.** La cohorte completa de 14.080 empresas se reprocesó con el DAG `observatorio_company_profiles`. Las verificadas pasaron de 602 a 835 (4,28 % a 5,93 %), los perfiles completos de 4 a 39 y los parciales de 597 a 796. Misión pasó de 49 a 303, visión de 49 a 305, logos de 378 a 541, descripciones de 435 a 649, correos de 258 a 443 y teléfonos de 202 a 306. Se agregaron historia (151) y valores (169).
+
+**Qué lo produjo.** Tres mecanismos: (1) la descarga masiva JSON de SERCOP, que sustituye a la API por proceso limitada a 60 solicitudes por hora y cuyas 769 búsquedas pendientes resultaron redundantes (268 de 269 consultas coinciden); (2) el Directorio de Exportadores de ProEcuador, con 656 empresas de la cohorte; (3) el rastreo de páginas interiores por enlaces reales, que además recuperó la identidad de 105 empresas en páginas de contacto, legales o "nosotros" y de 34 por redirección entre sitios. Se revisaron además el catálogo nacional (1.596 paquetes), SCVS, SRI y gremios. Ninguno otorga sitio web por RUC.
+
+**Calidad.** De las 835 verificadas, 17 muestran su RUC y 270 más su razón social completa en las páginas capturadas. 548 no muestran ninguno de los dos y, de ellas, 510 se aceptaron solo por el nombre comercial del SRI, el nombre comercial o una marca. No hay RUC contradictorio entre ellas. La precisión independiente sigue sin determinar: se preparó una muestra reproducible de 150 casos en 32 estratos, sin anotaciones humanas.
+
+**Defectos encontrados y corregidos durante la ejecución real.** Un enlace con acento detuvo la primera corrida completa. Un `href` con host malformado detuvo la segunda. La regla de fuente HTTPS descartó los 447 candidatos de ProEcuador y se corrigió con una excepción limitada a ese directorio. Se detectaron textos de pie de página y menús tomados como "valores" o "descripción" y se filtraron. Un error inesperado en una empresa ahora queda registrado como causa reintentable y no detiene la cohorte.
+
+**Almacenamiento.** Quedan 3,7 GiB libres por el crecimiento del emulador Android del usuario, ajeno al proyecto. El mayor duplicado es REEM (10,7 GB extraídos y 0,68 GB de original) y el historial Git contiene los mismos CSV. No se eliminó nada. Se necesita autorización para depurar.
+
+**Pendiente.** Fuentes para 11.694 empresas sin dominio documentado, anotación humana de la muestra, 587 sitios bloqueados por robots, licencias de SEPS y Superbancos, ADR0009 y la autorización de Gold. No se hizo push.

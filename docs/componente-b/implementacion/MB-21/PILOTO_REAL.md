@@ -198,3 +198,121 @@ derechos/retención de binarios y la calibración de coincidencias de marcas/gru
 permanecen pendientes. Los campos históricos preservados no se sirven como una
 verificación nueva: cuando el último descubrimiento es restringido, ambiguo o
 pendiente, la API mantiene el 404 corporativo y los datos anteriores siguen en SQL.
+
+## Continuidad · 21 de diciembre de 2026
+
+El trabajo recibido (cuatro commits locales `b569478`, `09608fc`, `8bac26f`, `abc70e8`) se preservó sin cambios de comportamiento. El punto de partida fue 602 identidades verificadas, 597 perfiles parciales, cuatro completos y uno sin campos. Este corte amplía descubrimiento, enriquecimiento y calidad. Todas las cifras proceden de la base `observatorio_local` y de ejecuciones del DAG `observatorio_company_profiles`.
+
+### 1. Auditoría de cobertura
+
+`etl historico evaluar-perfiles` ahora agrupa la ausencia por causa y por división CIIU (letra y dos dígitos, 41 divisiones). La línea base antes de esta ampliación está en [COBERTURA_ANTES_20261221.json](evidencias/COBERTURA_ANTES_20261221.json).
+
+| Causa (antes) | Empresas | Recuperabilidad con datos existentes |
+|---|---:|---|
+| Sin fuente documentada | 12.133 | Requiere una fuente nueva |
+| Bloqueado por `robots.txt` | 508 | No recuperable: se respeta la política del sitio |
+| Identidad parcial (tokens del nombre) | 419 | Recuperable con páginas interiores |
+| Sitio sin coincidencia de identidad | 145 | Recuperable con páginas interiores |
+| Dominio compartido o múltiple | 71 | Requiere revisión de grupo |
+| Redirección entre sitios (HTTP 301/302) | 71 | Recuperable con redirección controlada |
+| Dominio declarado sin verificar | 47 | Recuperable con páginas interiores |
+| Error de acceso | 43 | Reintentable |
+| URL histórica sin permiso actual | 24 | Requiere condiciones de acceso |
+| Otras (vínculo no corroborado, sin contenido, términos restrictivos, RUC contradictorio) | 17 | Revisión |
+
+Las oportunidades de recuperación con los datos existentes sumaban unas 730 empresas. Las 12.133 sin fuente solo se resuelven con mecanismos nuevos. La verificación por división CIIU iba de 0,28 % (K64, actividades financieras) a 8,9 % (C20, fabricación de sustancias químicas).
+
+### 2. Descubrimiento masivo: fuentes revisadas
+
+| Fuente | Qué se comprobó | Resultado |
+|---|---|---|
+| SCVS directorio (231.495 filas) | Columnas, teléfono, representante | Sin sitio web ni correo. Solo aporta teléfono registral |
+| SRI RUC (24 ZIP provinciales) y dos CSV de mercados en línea y agregadores | Diccionario y columnas | Sin URL ni correo. El nombre fantasía ya se usa como señal de identidad |
+| SERCOP, paquetes tabulares CSV | `suppliers_*.csv` | Sin URL del proveedor |
+| SERCOP, API por proceso | Límite `X-RateLimit-Limit: 60` y concordancia con la descarga masiva | De 269 consultas, 268 coinciden con la descarga masiva (la diferencia es una URL con `htpp://`). Las 769 búsquedas pendientes y los 11 errores de solicitud dejan de ser necesarios: con los 12 paquetes JSON presentes el recolector omite la API y lo registra |
+| SERCOP, descarga masiva JSON 2015–2026 | `contactPoint.url` por proveedor y RUC (CC BY 3.0 Ecuador) | 1,5 GB en `crudo/sercop/json/`. 1.853 de 2.396 empresas con adjudicaciones declaran sitio |
+| Catálogo nacional de datos abiertos | 1.596 paquetes y 10.247 recursos. Cabecera de un CSV por paquete (1.207 legibles) y de 375 hojas de cálculo | Solo el Catastro Turístico combina RUC y sitio web, y ya se usaba. Los demás conjuntos con una columna "web" o "sitio" son enlaces a documentos, sitios geográficos o federaciones deportivas, sin RUC de empresas |
+| ProEcuador, Directorio de Exportadores (DIREX) | Formulario público de 21 sectores, `robots.txt` 404, solo HTTP, sin licencia declarada | 2.384 filas y 2.133 RUC. 656 pertenecen a la cohorte. 580 fuentes nuevas de dominio |
+| Cámaras y gremios (CCQ, CIG, Fedexpor, CIP) | Robots y enlaces a directorios de socios | Sondeo acotado de `robots.txt` y de los enlaces de la portada. No se encontró un listado con RUC y sitio recorrible con condiciones verificables. Queda como bloqueo |
+
+El DIREX se descarga con 21 consultas (una por sector) a intervalos de 3 s, tarda unos 7 minutos por la lentitud del servidor y se conserva con SHA-256 en `crudo/proecuador/`. Se reutiliza durante siete días. Solo se publica por HTTP y no declara licencia: su listado no se redistribuye, solo propone un dominio que luego debe verificarse en el sitio HTTPS de la empresa. La exención de la regla "fuente HTTPS" está limitada a ese directorio. Una primera corrida descartó por error sus candidatos por esa regla. Se detectó por la aparición de la causa `sin_candidatos` en 447 empresas y se corrigió.
+
+### 3. Enriquecimiento con páginas interiores
+
+El rastreo parte de los enlaces `<a href>` reales de la portada, nunca de rutas adivinadas.
+
+- Una página por categoría: nosotros, historia, misión/visión/valores, productos, servicios y contacto.
+- Profundidad máxima 2 (el segundo nivel solo sale de las páginas "nosotros" o "misión/visión") y hasta 8 páginas por dominio.
+- Mismo sitio y HTTPS. Se excluyen consultas, archivos, rutas de más de tres segmentos, tiendas, carritos, cuentas, blog, noticias, promociones, empleo y búsquedas. Productos y servicios solo admiten rutas de hasta dos segmentos.
+- Se respeta `robots.txt`, `Crawl-delay`, tres dominios concurrentes, 3 s por dominio, reintentos y redirección solo al mismo host. Si la portada no ofrece enlaces útiles se usa el sitemap con las mismas palabras clave.
+- Las rutas con acentos se codifican y los enlaces malformados se ignoran. Un error inesperado en una empresa se registra como causa reintentable (`error:inesperado:…`) y no detiene la cohorte.
+- Cada página guarda URL, fecha, SHA-256, categoría, profundidad y origen. `paginas_usadas` registra qué campos salieron de cada página.
+- Para cada campo se prefiere la página dedicada a su categoría. Se descarta texto de pie de página, avisos legales y selectores de idioma, y ese texto no se conserva como evidencia previa.
+- Los campos nuevos `historia` y `valores` se agregan con la migración aditiva 0034. La API pasa a 1.13.0 y el portal los muestra.
+- Las capturas se reutilizan por dominio durante 24 horas solo si se hicieron con la misma estrategia de rastreo (`enlaces-v1`).
+
+### 4. Calidad e identidad
+
+Se agregó recuperación de identidad: si la portada no basta, se consultan hasta tres páginas del mismo sitio (contacto, legal, nosotros) y una redirección entre sitios se sigue una vez. El destino debe superar la misma verificación. Un RUC distinto en una página interior deja la empresa ambigua. Si dos empresas verifican el mismo dominio, ambas pasan a ambiguas (`dominio_compartido_tras_verificar`).
+
+Del descubrimiento final, 105 verificadas se aceptaron en una página interior (RUC 29, razón social 37, nombre comercial 39) y 34 por redirección a un nuevo host.
+
+**Corroboración de identidad** (todas las verificadas, sobre las páginas capturadas): 17 muestran su RUC, 270 más su razón social completa (275 con razón social en total) y 548 ninguno de los dos. Ninguna muestra un RUC distinto. De esas 548, 510 se aceptaron solo por el nombre comercial del SRI (486), el nombre comercial (20) o una marca documentada (4). Las otras 38 tuvieron el RUC o la razón social en una página de contacto o legal que el rastreo no conserva. Esto es una señal adicional y no mide precisión.
+
+**Precisión independiente.** `evaluar-perfiles --muestra 150 --semilla observatorio-epn-2026` genera una muestra reproducible estratificada por categoría y mecanismo (32 estratos) en `muestra_identidad.csv`, con RUC propio y razón social visibles, otros RUC, empresas que comparten el dominio y si la marca difiere de la razón social. Las columnas `revisor`, `veredicto` (`correcto`, `incorrecto`, `marca_o_grupo`, `no_determinable`) y `observacion` quedan vacías. `--anotaciones` calcula la precisión solo con casos de revisor humano identificado y veredicto cerrado. Sin anotaciones: **precisión independiente no determinada** y 150 casos sin resolver. No hay una referencia válida que permita certificar marcas, grupos o personas jurídicas distintas.
+
+### 5. Almacenamiento
+
+Auditoría al 21-12-2026 (disco de 270 GiB, 9,6 GiB libres al inicio):
+
+| Concepto | Tamaño | Decisión |
+|---|---:|---|
+| REEM microdatos extraídos (4 CSV) | 10,7 GB | Derivan del ZIP original (`originales/DATOS_ABIERTOS_REEM_2025.zip`, 679 MB, ZIP anidado). El ETL lee los CSV. No se eliminan: requiere autorización y verificar la reextracción |
+| Historial Git | 2,6 GiB | Contiene los mismos CSV de REEM en commits antiguos. `git gc` recuperó 0,2 GB. No se reescribe el historial |
+| Imágenes Docker | 12,6 GB (5,9 GB recuperables) | Candidatas: `observatorio-etl:workspace-trial`, `observatorio-local-etl` y `observatorio-mb12-runtime`, además de una imagen sin etiqueta de otro proyecto. No se eliminaron |
+| Caché de `uv` | 3,5 GB | Otro proceso de `uv` la mantenía bloqueada y no se podó |
+| Capturas de perfiles | 0,37 GB antes; 197 MB sin referencia en el manifiesto | Son evidencia por hash y no se comprimen ni eliminan |
+| Paquetes JSON de SERCOP | 1,5 GB | Originales descargados. Se leen en flujo y no se extraen |
+
+Durante la corrida el espacio libre bajó a 3,7 GiB por el crecimiento de `~/.android/avd/Medium_Phone.avd/userdata-qemu.img.qcow2` (15 GB) del emulador Android del usuario, ajeno al proyecto. La captura nueva añadió unas decenas de MB. Se vigiló el espacio con un umbral de 1,5 GiB. No se eliminaron originales, evidencias, datos ni volúmenes.
+
+### 6. Ejecución y validación real
+
+| Run | Alcance | Resultado |
+|---|---|---|
+| `manual__20261221_acotado_enlaces` | 200 empresas (40 por categoría) | 7/7 éxito. Verificadas 25 → 29; misión 4 → 13, historia 0 → 9, valores 0 → 10. Cero cambios fuera del lote |
+| `manual__20261221_cohorte_enlaces` | Cohorte completa | `discover_domains` falló por un enlace con acento (`UnicodeEncodeError`). Corregido |
+| `manual__20261221_cohorte_enlaces_2` | Cohorte completa | `discover_domains` falló por un `href` con host malformado de WordPress (`ValueError`). Corregido |
+| `manual__20261221_cohorte_enlaces_3` | Cohorte completa | 7/7 éxito: 720 verificadas, 36 completos. Aún sin candidatos de ProEcuador por la regla HTTPS |
+| `manual__20261221_cohorte_enlaces_4` | Cohorte completa | 7/7 éxito: **835 verificadas, 39 completos, 796 parciales**. 14.080 filas, expedientes y RUC distintos |
+@@IDEMPOTENCIA@@
+
+**Comparativa antes → después** (empresas verificadas con el campo; antes de esta ampliación → después):
+
+| Categoría | Universo | Verificadas | Logo | Descripción | Misión | Visión | Historia | Valores | Productos | Servicios | Correo | Teléfono | Ubicación |
+|---|---:|---:|---|---|---|---|---|---|---|---|---|---|---|
+| TEC | 5.925 | 158 → 176 | 96 → 105 | 112 → 134 | 12 → 51 | 15 → 52 | 0 → 12 | 0 → 25 | 33 → 49 | 61 → 74 | 71 → 94 | 50 → 63 | 13 → 16 |
+| G | 5.226 | 263 → 367 | 174 → 251 | 193 → 285 | 21 → 141 | 17 → 144 | 0 → 62 | 0 → 76 | 95 → 141 | 54 → 84 | 113 → 193 | 94 → 145 | 14 → 21 |
+| C | 1.755 | 114 → 206 | 72 → 137 | 82 → 161 | 14 → 83 | 15 → 80 | 0 → 62 | 0 → 49 | 44 → 92 | 26 → 41 | 49 → 109 | 41 → 69 | 13 → 22 |
+| M | 652 | 58 → 70 | 31 → 39 | 40 → 56 | 1 → 19 | 1 → 20 | 0 → 11 | 0 → 14 | 9 → 16 | 26 → 39 | 23 → 38 | 15 → 23 | 4 → 5 |
+| K | 522 | 9 → 16 | 5 → 9 | 8 → 13 | 1 → 9 | 1 → 9 | 0 → 4 | 0 → 5 | 2 → 3 | 3 → 6 | 2 → 9 | 2 → 6 | 0 → 0 |
+| **Total** | **14.080** | **602 → 835** | **378 → 541** | **435 → 649** | **49 → 303** | **49 → 305** | **0 → 151** | **0 → 169** | **183 → 301** | **170 → 244** | **258 → 443** | **202 → 306** | **44 → 64** |
+
+Las categorías son `categoria_referencia` (TEC, G, C, M, K). El detalle por división CIIU está en `evaluacion_calidad.json` (`por_division_ciiu`). Perfiles: 4 → 39 completos y 597 → 796 parciales. La cobertura de empresas verificadas pasa de 4,28 % a 5,93 %.
+
+Origen de las 835 verificadas: 623 con sitio declarado solo en SERCOP, 164 solo en ProEcuador, 3 en ambos, 11 con la semilla (Turismo, SRI y fuentes documentadas; 2 también en ProEcuador) y 34 por redirección a un host nuevo. Estado final: 11.883 no encontradas, 644 ambiguas, 591 restringidas y 127 pendientes. El aumento de ambiguas y restringidas se debe a los nuevos candidatos de ProEcuador.
+
+@@PRESERVACION@@
+
+### 7. Pruebas
+
+La suite de B terminó con 400 pruebas aprobadas y 20 omitidas (432 y 20 al inicio, antes de los cambios de este corte). Se ejecutaron los grupos opt-in que operan solo en tablas temporales o con rollback exterior: `PROFILE_SQL_TESTS` (2), `PUBLIC_LAYOUT_TESTS` (2) y `TEST_DATABASE_URL` (8). Todos pasaron. Quedan 7 omitidas por diseño: 3 de la disposición de metadatos de Airflow (no se tocan las 60 tablas vivas), 3 de Gold (ejecución, proyección y activación) y 1 de transición de modelo. No se ejecutaron porque Gold requiere autorización específica.
+
+### 8. Límites y bloqueos
+
+- Las 11.694 empresas sin fuente documentada no tienen mecanismo masivo autorizado. SCVS y SRI no publican sitio web. El catálogo nacional solo ofrece Turismo y ProEcuador. No se usó ningún buscador comercial.
+- Precisión de identidad sin medir. Hay 150 casos preparados y ninguna anotación humana.
+- 587 sitios bloquean por `robots.txt` y no se capturan.
+- 427 empresas con identidad parcial y 184 sin coincidencia siguen sin resolverse con las páginas que ofrece el sitio.
+- Faltan licencias de SEPS y Superbancos, un archivo corregido de ARCOTEL y ADR0009.
+- Sin autorización no se materializó ni desplegó Gold, no se retiraron sintéticos y no se cambiaron contratos compartidos. No se hizo push.
