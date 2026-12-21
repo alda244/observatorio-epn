@@ -140,3 +140,27 @@ def test_compose_has_no_insecure_default_for_secrets():
     assert "cambie-este" not in compose
     for key in ("API_PRIVATE_TOKEN", "API_CURSOR_SECRET", "AIRFLOW_JWT_SECRET"):
         assert f"${{{key}:?" in compose
+
+
+def test_example_has_no_secret_values_and_published_secrets_are_rotated(tmp_path):
+    root = Path(__file__).resolve().parents[2]
+    example = dotenv_values(root / ".env.example")
+    for key in (
+        "API_PRIVATE_TOKEN",
+        "API_CURSOR_SECRET",
+        "AIRFLOW_JWT_SECRET",
+        "AIRFLOW_FERNET_KEY",
+    ):
+        assert not example.get(key), f"{key} no debe tener valor en .env.example"
+
+    (tmp_path / ".env.example").write_text("API_PRIVATE_TOKEN='" + "p" * 40 + "'\n")
+    (tmp_path / ".env").write_text(
+        f"API_PRIVATE_TOKEN='{'p' * 40}'\nAPI_CURSOR_SECRET='{'c' * 32}'\n"
+        f"AIRFLOW_FERNET_KEY='{base64.urlsafe_b64encode(b'k' * 32).decode()}'\n"
+    )
+    result = PREPARE.prepare(tmp_path)
+    values = dotenv_values(tmp_path / ".env")
+    assert result["rotated_publicly_known_secrets"] == ["API_PRIVATE_TOKEN"]
+    assert values["API_PRIVATE_TOKEN"] != "p" * 40 and len(values["API_PRIVATE_TOKEN"]) >= 32
+    assert values["API_CURSOR_SECRET"] == "c" * 32  # no estaba publicado: se conserva
+    assert PREPARE.prepare(tmp_path)["rotated_publicly_known_secrets"] == []

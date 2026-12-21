@@ -67,6 +67,22 @@ def prepare(root: Path = ROOT) -> dict:
     ):
         raise ValueError("Import the existing Airflow Fernet key before preparing this runtime")
     generated = []
+    # Un secreto que figura en .env.example (versionado) es público: se regenera, salvo la clave
+    # Fernet, que cifra datos existentes de Airflow y no puede cambiarse sin migrarlos.
+    published = {
+        key: value
+        for key, value in dotenv_values(root / ".env.example").items()
+        if key in SECRET_KEYS and value
+    }
+    rotated = [
+        key
+        for key in SECRET_KEYS
+        if key != "AIRFLOW_FERNET_KEY"
+        and merged.get(key)
+        and any(merged[key] in value or value in merged[key] for value in published.values())
+    ]
+    for key in rotated:
+        merged[key] = None
     for key in SECRET_KEYS:
         if not merged.get(key):
             merged[key] = (
@@ -127,6 +143,7 @@ def prepare(root: Path = ROOT) -> dict:
     return {
         "status": "academic_local_environment_prepared",
         "generated_secret_keys": generated,
+        "rotated_publicly_known_secrets": rotated,
         "retired_generated_files": retired,
         "server_password_changed": False,
         "assistant_credentials_changed": False,

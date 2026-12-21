@@ -271,7 +271,24 @@ def valid_domain(domain: str) -> bool:
 
 
 def fetch(url: str) -> tuple[int, bytes, str]:
+    """Descarga una URL. Con `ETL_WEB_CACHE_MODE` graba o reproduce las respuestas."""
+    from etl.fuentes import web_cache
+
     url = ascii_url(url)
+    if web_cache.mode() == "replay":
+        return web_cache.replay(url)
+    try:
+        result = _fetch_live(url)
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        if web_cache.mode() == "record":
+            web_cache.record(url, error=error, kind=network_error_kind(error))
+        raise
+    if web_cache.mode() == "record":
+        web_cache.record(url, result=result)
+    return result
+
+
+def _fetch_live(url: str) -> tuple[int, bytes, str]:
     host = urlparse(url).hostname
     if not host:
         raise ValueError("URL sin host")
