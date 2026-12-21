@@ -386,3 +386,23 @@ La rama tiene 24 commits sobre `origin/feat/componente-b` (30 con los de este ci
 - **Secretos:** el hallazgo del `.env.example` descrito arriba. No hay tokens ni contraseñas nuevos en el diff.
 - **Código muerto:** ninguna función de los módulos de perfiles, SERCOP, ProEcuador ni REEM queda sin uso. Ruff sin hallazgos.
 - **Deuda técnica registrada:** `normalize_declared_url` (SERCOP) y la normalización de hosts de `declared_domains` (Turismo) duplican lógica y se consolidarán en un módulo común cuando se toque `declared_domains`.
+
+### Corrida de recuperación de accesos · 21-12-2026 (run `manual__20261221_recuperacion_acceso`)
+
+Cohorte completa (14.080). DAG en éxito en 1 h 26 min.
+
+| Estado de descubrimiento | Antes | Después |
+|---|---|---|
+| verificado | 835 | **1.096** (+261, ninguna dejó de estarlo) |
+| ambiguo | 645 | 427 |
+| restringido | 590 | 259 |
+| pendiente_revision | 127 | 400 |
+| no_encontrado | 11.883 | 11.898 |
+
+Origen de las 261 nuevas: 121 por «nombre distintivo en el título», 33 por «todos los tokens», 10 por un dominio entre varios declarados, 8 por variante con/sin `www`, el resto combinaciones con redirección o página interior. Las dos evidencias intermedias aportan unas 170 y **no son confirmación de identidad**: quedan etiquetadas y se evalúan por estrato en la muestra.
+
+Sin resolver: identidad parcial 307, bloqueado por robots (Disallow explícito o crawl-delay > 60 s) 255, sitio sin coincidencia 199, dominio que no resuelve 118, robots.txt no accesible 117 (reintentable), dominio compartido o múltiple 102.
+
+Captura: 1.096 dominios, 3.079 páginas, 3.039 con 200 y **40 con error** (28 de red, 12 otros) en 19 dominios; ninguno sin al menos una página 200. Detalle en `capturas/errores_de_captura.jsonl`. Perfiles cargados: 41 completos y 1.054 parciales.
+
+Muestra de identidad para revisión humana (152 casos, estratos mecanismo × nivel de evidencia, con probabilidad de selección y peso): [MUESTRA_IDENTIDAD_20261221_RECUPERACION.csv](evidencias/MUESTRA_IDENTIDAD_20261221_RECUPERACION.csv). **Sin anotar**: la precisión de identidad sigue sin determinar hasta que un revisor humano complete `revisor` y `veredicto`.
