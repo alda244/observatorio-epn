@@ -30,7 +30,7 @@ form{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0 18px}input{flex:1;min-wi
 .sec strong{display:block;font-size:15px}.sec .big{font-size:22px;letter-spacing:-.5px;font-weight:700;margin-top:4px}
 .bar{display:flex;height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%}.b1{background:var(--brand)}.b2{background:var(--brand-2)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
-.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;margin-top:22px;align-items:start}
+
 section{overflow:hidden}.line{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 18px}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 td,th{text-align:right;padding:11px 14px;border-top:1px solid var(--line)}th{color:var(--mute);font-size:12px;font-weight:600;background:transparent}
@@ -39,21 +39,21 @@ tr.active{background:var(--soft);box-shadow:inset 4px 0 var(--brand)}
 td button{border:0;background:transparent;padding:0;text-align:left;font-size:14px;overflow-wrap:anywhere}td small{display:block}
 .who{display:flex;gap:11px;align-items:center}.av{flex:none;width:34px;height:34px;border-radius:9px;background:var(--soft);color:var(--brand-ink);display:grid;place-items:center;font-weight:700;font-size:13px}
 .line button{padding:6px 12px}
-article{padding:22px;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}
+article{padding:26px 28px;margin-top:22px}
 .head{display:flex;gap:14px;align-items:center}.head .av{width:54px;height:54px;border-radius:14px;font-size:19px}.head img{width:54px;height:54px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--line);padding:4px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--brand-ink)}
 .tabs{display:flex;gap:2px;flex-wrap:wrap;margin:16px 0 8px;border-bottom:1px solid var(--line)}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:8px 12px;color:var(--mute)}
 .tabs button[aria-selected=true]{border-bottom-color:var(--brand);color:var(--brand-ink)}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}
 .facts div{background:var(--bg);border-radius:10px;padding:10px 12px}.facts small{display:block}.facts strong{font-size:15px;overflow-wrap:anywhere}
 #plot{display:flex;align-items:end;height:150px;gap:4px;border-bottom:1px solid var(--line);margin-top:14px;background:repeating-linear-gradient(to top,transparent 0,transparent 36px,var(--line) 36px,var(--line) 37px)}
 #plot button{flex:1;min-width:0;background:var(--brand);padding:0;border:0;border-radius:4px 4px 0 0;opacity:.85}#plot button:hover,#plot button:focus{opacity:1;background:var(--hero2)}
 .axis{display:flex;justify-content:space-between}#point{min-height:26px;color:var(--brand-ink);font-weight:650}
-article select{font-size:14px;padding:6px 10px}article p{font-size:14px}.scroll{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+article select{font-size:14px;padding:6px 10px}article p{font-size:14px}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start}.back{margin-bottom:16px}
 details{margin-top:16px;overflow:auto}summary{cursor:pointer}
 footer{margin:22px 0;text-align:center}
-@media(max-width:900px){.grid{grid-template-columns:1fr}article{position:static;max-height:none}.wrap{padding:0 14px}nav a{display:none}td,th{padding:10px}section td:last-child,section th:last-child{display:none}form>*{flex:1}}
+@media(max-width:900px){.cols{grid-template-columns:1fr}article{padding:18px}.wrap{padding:0 14px}nav a{display:none}td,th{padding:10px}section td:last-child,section th:last-child{display:none}form>*{flex:1}}
 </style>
 <header class="hero"><div class="wrap">
 <nav><strong>Observatorio EPN</strong><span>Ecuador · Empresas</span><a href="/docs">Documentación API ↗</a></nav>
@@ -73,14 +73,14 @@ footer{margin:22px 0;text-align:center}
 <select name="orden" aria-label="Orden"><option value="ventas">Mayor venta</option><option value="empleados">Más empleados</option><option value="nombre">Nombre A–Z</option></select>
 <button class="primary">Buscar</button>
 </form>
-<div class="grid">
+<div id="directory">
 <section>
 <div class="line"><strong id="total" role="status">Cargando empresas…</strong><small>Último ejercicio disponible</small></div>
 <table><thead><tr><th>Empresa</th><th>Ventas (USD)</th><th>Empleados</th></tr></thead><tbody id="companies"></tbody></table>
 <div class="line"><button id="prev" disabled>← Anterior</button><small id="page"></small><button id="next" disabled>Siguiente →</button></div>
 </section>
-<article id="detail" aria-live="polite">Selecciona una empresa para ver su ficha.</article>
 </div>
+<article id="detail" aria-live="polite" hidden></article>
 <footer class="hint">Fuente · Ranking empresarial SCVS 2012–2025, SRI, SERCOP. El guion indica que no hay un valor publicado.</footer>
 </main>
 <script>
@@ -128,7 +128,6 @@ async function list(){
  $('prev').disabled=$('next').disabled=true
  $('total').textContent='Consultando…'
  $('companies').replaceChildren()
- $('detail').textContent=''
  $('page').textContent=''
  try{
   const result=await read('?limit=10&offset='+offset+'&'+query)
@@ -141,12 +140,12 @@ async function list(){
    const tr=add($('companies'),'tr'),td=add(tr,'td'),who=add(td,'div'),text=add(who,'div')
    who.className='who';add(who,'span',initials(row.nombre)).className='av';who.prepend(who.lastChild)
    add(text,'button',row.nombre).onclick=()=>show(row,tr,true)
+   tr.onclick=e=>{if(e.target.tagName!=='BUTTON')show(row,tr,true)};tr.style.cursor='pointer'
    add(text,'small',[row.ruc,row.provincia].filter(Boolean).join(' · '))
    const sales=add(tr,'td',compact(row.ventas));sales.title=fmt(row.ventas)+' USD'
    add(tr,'td',fmt(row.empleados))
   }
-  if(result.datos.length)show(result.datos[0],$('companies').firstChild,false)
-  else $('detail').textContent='Sin coincidencias. Prueba otra razón social o sector.'
+  if(!result.datos.length)add($('companies'),'tr').append(Object.assign(document.createElement('td'),{colSpan:3,textContent:'Sin coincidencias. Prueba otra razón social o sector.'}))
  }catch{if(id===request)$('total').textContent='Consulta fallida. Pulsa Buscar para reintentar.'}
 }
 const num=v=>v==null||v===''?null:Number(v)
@@ -181,15 +180,16 @@ async function extended(expediente,id,facts,panels){
   select.setAttribute('aria-label','Ejercicio fiscal')
   for(const y of years)add(select,'option',y).value=y
   select.onchange=()=>{
-   out.replaceChildren()
+   out.replaceChildren();out.className='cols'
+   const left=add(out,'div'),right=add(out,'div')
    const year=Number(select.value)
    const figures=data.cifras.filter(r=>r.anio===year&&r.scope==='statement_total'&&r.status==='reported')
-   add(out,'h3','Estados financieros '+year+' (USD)')
-   if(figures.length)table(out,['Concepto','Valor'],figures.map(r=>[words(r.concept),fmt(num(r.valor))]))
-   else add(out,'p','Sin cifras reportadas para este ejercicio.')
+   add(left,'h3','Estados financieros '+year+' (USD)')
+   if(figures.length)table(left,['Concepto','Valor'],figures.map(r=>[words(r.concept),fmt(num(r.valor))]))
+   else add(left,'p','Sin cifras reportadas para este ejercicio.')
    const ind=data.indicadores.filter(r=>r.anio===year)
-   add(out,'h3','Indicadores '+year)
-   table(out,['Indicador','Valor','Estado'],ind.map(r=>[words(r.indicator),
+   add(right,'h3','Indicadores '+year)
+   table(right,['Indicador','Valor','Estado'],ind.map(r=>[words(r.indicator),
     r.status==='calculated'?fmt(num(r.valor)):'—',r.status==='calculated'?'calculado':'no calculable: '+words(r.reason||'sin dato')]))
   }
   select.onchange()
@@ -215,13 +215,16 @@ async function show(row,tr,scroll){
  const id=++selection,box=$('detail'),path='/'+row.expediente
  for(const item of $('companies').children)item.classList.toggle('active',item===tr)
  box.replaceChildren()
+ const back=add(box,'button','← Volver al directorio')
+ back.className='back'
+ back.onclick=()=>{box.hidden=true;$('directory').hidden=false;tr.scrollIntoView({block:'center'})}
+ box.hidden=false;$('directory').hidden=true;scrollTo(0,0)
  const head=add(box,'div'),title=add(head,'div'),avatar=add(head,'span',initials(row.nombre))
  head.className='head';avatar.className='av';head.prepend(avatar)
  add(title,'h2',row.nombre)
  add(title,'small','RUC '+(row.ruc||'—')+' · CIIU '+row.ciiu)
  const chips=add(title,'div');chips.className='chips'
  for(const c of [names[row.grupo],row.provincia,row.tamano&&({grande:'Empresa grande',mediana:'Empresa mediana',micro_pequena:'Micro y pequeña'}[row.tamano]||row.tamano)].filter(Boolean))add(chips,'span',c).className='chip'
- if(scroll&&innerWidth<=850)box.scrollIntoView()
  const tabs=add(box,'div'),panels={}
  tabs.className='tabs';tabs.setAttribute('role','tablist')
  for(const [key,label] of [['resumen','Resumen'],['finanzas','Finanzas'],['sucursales','Sucursales'],['contratacion','Contratación pública']]){
