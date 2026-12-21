@@ -303,3 +303,71 @@ def sector_summary() -> list[RowMapping]:
             .mappings()
             .all()
         )
+
+
+def extended_profile(company_id: int) -> dict | None:
+    """Ficha ampliada de una empresa de la cohorte activa: actividad y sucursales del SRI,
+    cifras e indicadores del Gold activo y contratación pública.
+
+    No incluye el contacto registrado en la SCVS, cuya licencia de reutilización no está
+    verificada. Ausencia de un dato no implica que valga cero."""
+    with read_only_connection(timeout="30s") as connection:
+
+        def rows(sql: str, **params) -> list[dict]:
+            return [dict(r) for r in connection.execute(text(sql), params).mappings()]
+
+        base = rows(
+            """SELECT release_key, ruc, razon_social, sector, ciiu, anio, estado_societario,
+                      provincia, canton, ciudad, tipo_compania, corte_directorio,
+                      nombre_comercial, actividad_economica, estado_contribuyente,
+                      establecimientos, ciiu_sri, estado_web, sitio_web
+               FROM public.v_ficha_empresa WHERE expediente=:expediente""",
+            expediente=company_id,
+        )
+        if not base:
+            return None
+        company = base[0]
+        release, ruc = company.pop("release_key"), company["ruc"]
+        offices = rows(
+            """SELECT datos->>'provincia' AS provincia, datos->>'canton' AS canton,
+                      count(*) AS total,
+                      count(*) FILTER (WHERE datos->>'estado' = 'ABI') AS abiertos
+               FROM public.registro_empresa_fuente
+               WHERE expediente=:expediente AND ruc=:ruc AND fuente='sri'
+               GROUP BY 1, 2 ORDER BY total DESC, provincia, canton""",
+            expediente=company_id,
+            ruc=ruc,
+        )
+        procurement = rows(
+            """SELECT extract(year FROM nullif(datos->>'fecha_adjudicacion','')::date)::int AS anio,
+                      count(*) AS adjudicaciones, count(datos->>'monto_usd') AS con_monto,
+                      sum((datos->>'monto_usd')::numeric) AS monto_adjudicado_usd
+               FROM public.registro_empresa_fuente
+               WHERE expediente=:expediente AND ruc=:ruc AND fuente='sercop'
+               GROUP BY 1 ORDER BY 1""",
+            expediente=company_id,
+            ruc=ruc,
+        )
+        figures = rows(
+            """SELECT anio, concept, scope, unit, value_exact AS valor, status
+               FROM public.v_gold_medida_conciliada
+               WHERE release_key=:release AND expediente=:expediente
+               ORDER BY anio, concept, scope, unit""",
+            release=release,
+            expediente=company_id,
+        )
+        indicators = rows(
+            """SELECT anio, indicator, unit, value_exact AS valor, status, reason
+               FROM public.v_gold_indicador
+               WHERE release_key=:release AND expediente=:expediente
+               ORDER BY anio, indicator""",
+            release=release,
+            expediente=company_id,
+        )
+    return {
+        "empresa": company,
+        "sucursales": offices,
+        "contratacion_publica": procurement,
+        "cifras": figures,
+        "indicadores": indicators,
+    }

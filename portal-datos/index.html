@@ -31,7 +31,13 @@ td small{display:block;font-size:12px}tr.active{background:#e0f4ef;box-shadow:in
 .legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .axis{display:flex;justify-content:space-between}#point{min-height:25px;color:#076553;font-weight:650}
 article select{font-size:14px;padding:6px}article p{font-size:14px}article a{color:#056756}
-footer{margin:16px 0}details{margin-top:16px;overflow:auto}summary{cursor:pointer}
+footer{margin:16px 0}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0 6px;border-bottom:1px solid #d8e1e7}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:8px 12px;color:#435d70}
+.tabs button[aria-selected=true]{border-bottom-color:#086956;color:#094d46}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.facts div{background:#f6f9fb;border-radius:8px;padding:9px 12px}.facts small{display:block}.facts strong{font-size:15px;overflow-wrap:anywhere}
+.scroll{max-height:380px;overflow:auto;border:1px solid #e5ebee;border-radius:8px}details{margin-top:16px;overflow:auto}summary{cursor:pointer}
 @media(max-width:850px){.grid{grid-template-columns:1fr}main,nav{padding:14px}td,th{padding:9px}section td:last-child,section th:last-child{display:none}nav{font-size:15px}nav a{display:none}form>*{flex:1}article{padding:15px}}
 </style>
 <header><nav><strong>Observatorio EPN</strong> Ecuador · Empresas <a href="/docs">Documentación API ↗</a></nav></header>
@@ -118,6 +124,68 @@ async function list(){
   else $('detail').textContent='Sin coincidencias. Prueba otra razón social o sector.'
  }catch{if(id===request)$('total').textContent='Consulta fallida. Pulsa Buscar para reintentar.'}
 }
+const num=v=>v==null||v===''?null:Number(v)
+const words=t=>t.replaceAll('_',' ')
+function table(parent,heads,rows){
+ const wrap=add(parent,'div'),t=add(wrap,'table'),h=add(t,'tr')
+ wrap.className='scroll'
+ for(const name of heads)add(h,'th',name)
+ for(const r of rows){const line=add(t,'tr');for(const c of r)add(line,'td',c)}
+ return wrap
+}
+async function extended(expediente,id,facts,panels){
+ let data
+ try{data=await read('/'+expediente+'/ficha-ampliada')}catch{
+  for(const k of ['finanzas','sucursales','contratacion'])add(panels[k],'p','No se pudo consultar esta sección.')
+  return
+ }
+ if(id!==selection)return
+ const c=data.empresa
+ for(const [label,value] of [['Actividad (SRI)',c.actividad_economica],['Estado del contribuyente',c.estado_contribuyente],
+  ['Estado societario',c.estado_societario],['Tipo de compañía',c.tipo_compania],['Establecimientos',c.establecimientos==null?null:fmt(c.establecimientos)],
+  ['Corte del directorio',c.corte_directorio]]){
+  if(!value)continue
+  const cell=add(facts,'div');add(cell,'small',label);add(cell,'strong',value)
+ }
+ facts.className='facts'
+ // Finanzas
+ const fin=panels.finanzas,years=[...new Set([...data.cifras,...data.indicadores].map(r=>r.anio))].sort((a,b)=>b-a)
+ if(!years.length)add(fin,'p','Sin cifras ni indicadores publicados para esta empresa.')
+ else{
+  const select=add(fin,'select'),out=add(fin,'div')
+  select.setAttribute('aria-label','Ejercicio fiscal')
+  for(const y of years)add(select,'option',y).value=y
+  select.onchange=()=>{
+   out.replaceChildren()
+   const year=Number(select.value)
+   const figures=data.cifras.filter(r=>r.anio===year&&r.scope==='statement_total'&&r.status==='reported')
+   add(out,'h3','Estados financieros '+year+' (USD)')
+   if(figures.length)table(out,['Concepto','Valor'],figures.map(r=>[words(r.concept),fmt(num(r.valor))]))
+   else add(out,'p','Sin cifras reportadas para este ejercicio.')
+   const ind=data.indicadores.filter(r=>r.anio===year)
+   add(out,'h3','Indicadores '+year)
+   table(out,['Indicador','Valor','Estado'],ind.map(r=>[words(r.indicator),
+    r.status==='calculated'?fmt(num(r.valor)):'—',r.status==='calculated'?'calculado':'no calculable: '+words(r.reason||'sin dato')]))
+  }
+  select.onchange()
+  add(fin,'small','Cifras reportadas a la SCVS; los indicadores se calculan solo cuando existen todos sus componentes.')
+ }
+ // Sucursales
+ const suc=panels.sucursales
+ if(!data.sucursales.length)add(suc,'p','Sin establecimientos registrados en el SRI para esta empresa.')
+ else{
+  const total=data.sucursales.reduce((a,r)=>a+r.total,0),open=data.sucursales.reduce((a,r)=>a+r.abiertos,0)
+  add(suc,'p',fmt(total)+' establecimientos registrados en el SRI, '+fmt(open)+' abiertos, en '+data.sucursales.length+' cantones.')
+  table(suc,['Provincia','Cantón','Abiertos','Total'],data.sucursales.map(r=>[r.provincia,r.canton,fmt(r.abiertos),fmt(r.total)]))
+ }
+ // Contratación
+ const con=panels.contratacion
+ if(!data.contratacion_publica.length)add(con,'p','Sin adjudicaciones registradas en SERCOP. La ausencia de registros no implica que la empresa no haya contratado con el Estado.')
+ else{
+  table(con,['Año','Adjudicaciones','Con monto','Monto adjudicado (USD)'],data.contratacion_publica.map(r=>[r.anio??'—',fmt(r.adjudicaciones),fmt(r.con_monto),fmt(num(r.monto_adjudicado_usd))]))
+  add(con,'small','Fuente: SERCOP (datos abiertos de contratación). Los montos suman solo adjudicaciones con valor informado.')
+ }
+}
 async function show(row,tr,scroll){
  const id=++selection,box=$('detail'),path='/'+row.expediente
  for(const item of $('companies').children)item.classList.toggle('active',item===tr)
@@ -126,17 +194,30 @@ async function show(row,tr,scroll){
  add(box,'h2',row.nombre)
  add(box,'small',[row.ruc,row.ciudad,row.provincia].filter(Boolean).join(' · '))
  if(scroll&&innerWidth<=850)box.scrollIntoView()
+ const tabs=add(box,'div'),panels={}
+ tabs.className='tabs';tabs.setAttribute('role','tablist')
+ for(const [key,label] of [['resumen','Resumen'],['finanzas','Finanzas'],['sucursales','Sucursales'],['contratacion','Contratación pública']]){
+  const tab=add(tabs,'button',label)
+  tab.setAttribute('role','tab');tab.dataset.key=key;tab.setAttribute('aria-selected',key==='resumen')
+  panels[key]=add(box,'div');panels[key].setAttribute('role','tabpanel');panels[key].hidden=key!=='resumen'
+  tab.onclick=()=>{
+   for(const k in panels)panels[k].hidden=k!==key
+   for(const t of tabs.children)t.setAttribute('aria-selected',t.dataset.key===key)
+  }
+ }
+ const main=panels.resumen,facts=add(main,'div')
+ extended(row.expediente,id,facts,panels)
  try{
   const company=await read(path)
   if(id!==selection)return
   const series=company.cifras.sort((a,b)=>a.anio-b.anio)
   if(series.length){
-   add(box,'h3','Evolución anual')
-   const select=add(box,'select')
+   add(main,'h3','Evolución anual')
+   const select=add(main,'select')
    select.setAttribute('aria-label','Indicador anual')
    const labels={ventas:'Ventas · USD',activo:'Activo · USD',empleados:'Empleados'}
    for(const key in labels)add(select,'option',labels[key]).value=key
-   const plot=add(box,'div'),axis=add(box,'div'),point=add(box,'div')
+   const plot=add(main,'div'),axis=add(main,'div'),point=add(main,'div')
    plot.id='plot';axis.className='axis';point.id='point'
    add(axis,'small',series[0].anio);add(axis,'small',series.at(-1).anio)
    select.onchange=()=>{
@@ -154,7 +235,7 @@ async function show(row,tr,scroll){
     }
    }
    select.onchange()
-   const details=add(box,'details')
+   const details=add(main,'details')
    add(details,'summary','Consultar cifras por año')
    const table=add(details,'table'),head=add(table,'tr')
    for(const name of ['Año','Ventas USD','Utilidad neta USD'])add(head,'th',name)
@@ -162,30 +243,30 @@ async function show(row,tr,scroll){
     const line=add(table,'tr')
     add(line,'td',r.anio);add(line,'td',fmt(r.ventas));add(line,'td',fmt(r.utilidad_neta))
    }
-  }else add(box,'p','Sin cifras disponibles en el directorio público.')
- }catch{if(id===selection)add(box,'p','No se pudo consultar la serie histórica.')}
+  }else add(main,'p','Sin cifras disponibles en el directorio público.')
+ }catch{if(id===selection)add(main,'p','No se pudo consultar la serie histórica.')}
  try{
   const web=await read(path+'/perfil-corporativo')
   if(id!==selection)return
-  add(box,'h3','Información corporativa')
+  add(main,'h3','Información corporativa')
   if(web.logo?.startsWith('https://')){
-   const logo=add(box,'img')
+   const logo=add(main,'img')
    logo.src=web.logo;logo.alt='Logo de '+(web.nombre_comercial||web.dominio)
    logo.loading='lazy';logo.referrerPolicy='no-referrer'
    logo.style.maxWidth='180px';logo.style.maxHeight='90px'
   }
-  if(web.descripcion)add(box,'p',web.descripcion)
+  if(web.descripcion)add(main,'p',web.descripcion)
   for(const [field,label] of [['historia','Historia'],['mision','Misión'],['vision','Visión'],['valores','Valores'],
    ['productos','Productos'],['servicios','Servicios'],['ubicacion','Ubicación'],
    ['correo_corporativo','Correo corporativo'],['telefono','Teléfono']]){
-   if(web[field]){add(box,'h4',label);add(box,'p',web[field])}
+   if(web[field]){add(main,'h4',label);add(main,'p',web[field])}
   }
-  if(web.estado_verificacion==='sin_evidencia')add(box,'p','Sitio verificado; sin información corporativa extraíble.')
+  if(web.estado_verificacion==='sin_evidencia')add(main,'p','Sitio verificado; sin información corporativa extraíble.')
   if(web.sitio_web?.startsWith('https://')){
-   const link=add(box,'a',web.dominio+' ↗')
+   const link=add(main,'a',web.dominio+' ↗')
    link.href=web.sitio_web;link.rel='noreferrer';link.target='_blank'
   }
- }catch(e){if(id===selection&&e.message!=='404')add(box,'p','Información corporativa no disponible.')}
+ }catch(e){if(id===selection&&e.message!=='404')add(main,'p','Información corporativa no disponible.')}
 }
 $('filters').onsubmit=e=>{
  e.preventDefault()

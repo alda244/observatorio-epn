@@ -172,3 +172,15 @@ class SectorSummary(BaseModel):
     partial_profiles: int = Field(alias="perfiles_parciales")
     divisions: list[SectorSummaryRow] = Field(alias="divisiones")
     note: str = Field(alias="nota")
+
+
+class ExtendedProfile(BaseModel):
+    """Datos adicionales de una empresa de la cohorte activa. Ausencia no implica cero."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    company: dict = Field(alias="empresa")
+    offices: list[dict] = Field(alias="sucursales")
+    public_procurement: list[dict] = Field(alias="contratacion_publica")
+    figures: list[dict] = Field(alias="cifras")
+    indicators: list[dict] = Field(alias="indicadores")

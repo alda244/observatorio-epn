@@ -86,3 +86,20 @@ def test_sector_summary_aggregates_divisions_without_individual_data(client, mon
     assert [d["division_ciiu"] for d in sector["divisiones"]] == ["G46", "G47"]
     assert "no implica" in sector["nota"]
     assert "ruc" not in str(sector).lower()
+
+
+def test_extended_profile_has_no_scvs_contact_and_missing_company_is_404(client, monkeypatch):
+    record = dict(
+        empresa=dict(ruc="1790000000001", razon_social="X", sector="G"),
+        sucursales=[dict(provincia="PICHINCHA", canton="QUITO", total=3, abiertos=2)],
+        contratacion_publica=[],
+        cifras=[dict(anio=2025, concept="ventas", valor="10.5", status="reported")],
+        indicadores=[dict(anio=2025, indicator="autonomia_patrimonial", valor="0.7")],
+    )
+    monkeypatch.setattr(companies, "extended_profile", lambda _: record)
+    body = client.get("/v1/empresas/5/ficha-ampliada").json()
+    assert set(body) == {"empresa", "sucursales", "contratacion_publica", "cifras", "indicadores"}
+    assert "contacto" not in str(body).lower()
+    monkeypatch.setattr(companies, "extended_profile", lambda _: None)
+    missing = client.get("/v1/empresas/5/ficha-ampliada")
+    assert missing.status_code == 404 and missing.json()["status"] == 404

@@ -15,6 +15,7 @@ from api.schemas.companies import (
     CompanyProfile,
     CompanyProfilePilot,
     CompanySummary,
+    ExtendedProfile,
     SectorSummary,
 )
 
@@ -69,6 +70,30 @@ def sector_summary() -> list[SectorSummary]:
             entry[key] += row[key]
         entry["divisiones"].append(dict(row))
     return [SectorSummary.model_validate(entry) for entry in sectors.values()]
+
+
+@router.get(
+    "/empresas/{expediente}/ficha-ampliada",
+    response_model=ExtendedProfile,
+    operation_id="obtenerFichaAmpliada",
+    responses={
+        404: {"content": {"application/problem+json": {}}, "description": "Empresa no encontrada"}
+    },
+)
+def get_extended_profile(
+    request: Request,
+    company_id: Annotated[int, Path(alias="expediente", ge=1)],
+) -> ExtendedProfile | JSONResponse:
+    """Actividad y sucursales del SRI, cifras e indicadores del Gold y contratación pública."""
+    record = companies.extended_profile(company_id)
+    if record is None:
+        return problem(
+            404,
+            "No encontrado",
+            f"No existe una empresa con el expediente {company_id}",
+            request.url.path,
+        )
+    return ExtendedProfile.model_validate(record)
 
 
 @router.get(
