@@ -740,3 +740,32 @@ def page_identity_signals(ruc: str, razon_social: str, pages: list[dict]) -> dic
         "razon_social_en_paginas": name_urls,
         "otros_ruc_en_paginas": sorted(others),
     }
+
+
+def identity_corroboration(discovery_rows: list[dict], captures: list[dict]) -> dict:
+    """Corroboración de identidad en las páginas capturadas de todas las verificadas.
+
+    Cuenta cuántas muestran el RUC propio, la razón social completa o un RUC distinto. Es una señal
+    adicional al mecanismo de aceptación y no equivale a precisión."""
+    by_company = {str(c["expediente"]): c for c in captures}
+    totals: dict[str, Counter] = {}
+    for row in discovery_rows:
+        if row.get("estado_descubrimiento") != "verificado":
+            continue
+        capture = by_company.get(str(row["expediente"]))
+        if not capture:
+            continue
+        signals = page_identity_signals(row["ruc_referencia"], row["nombre"], capture["paginas"])
+        bucket = totals.setdefault(identity_mechanism(row).split(":")[0], Counter())
+        bucket["verificadas"] += 1
+        bucket["ruc_propio_en_paginas"] += bool(signals["ruc_en_paginas"])
+        bucket["razon_social_en_paginas"] += bool(signals["razon_social_en_paginas"])
+        bucket["ruc_distinto_en_paginas"] += bool(signals["otros_ruc_en_paginas"])
+    overall = Counter()
+    for bucket in totals.values():
+        overall.update(bucket)
+    return {
+        "total": dict(overall),
+        "por_mecanismo": {key: dict(value) for key, value in sorted(totals.items())},
+        "nota": "Corroboracion en paginas capturadas; no es precision independiente.",
+    }

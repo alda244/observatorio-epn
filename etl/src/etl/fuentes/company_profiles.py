@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from html import unescape
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse
 from xml.etree import ElementTree
 
 from sqlalchemy import text
@@ -121,7 +121,7 @@ def select_interior_links(
         if category not in best or rank < best[category][0]:
             best[category] = (rank, url)
     ordered = [c for c in wanted if c in best]
-    return [(best[c][1], c) for c in ordered][:limit]
+    return [(ascii_url(best[c][1]), c) for c in ordered][:limit]
 
 
 def identity_links(
@@ -254,11 +254,18 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, response, code, message, headers, new_url)
 
 
+def ascii_url(url: str) -> str:
+    """Codifica la ruta de una URL con acentos o espacios; el host debe ser ASCII."""
+    parsed = urlparse(url)
+    return parsed._replace(path=quote(parsed.path, safe="/%:@!$&'()*+,;=-._~")).geturl()
+
+
 def valid_domain(domain: str) -> bool:
     return bool(re.fullmatch(r"(?:[a-z0-9][a-z0-9-]{0,62}\.)+[a-z]{2,63}", domain))
 
 
 def fetch(url: str) -> tuple[int, bytes, str]:
+    url = ascii_url(url)
     host = urlparse(url).hostname
     if not host:
         raise ValueError("URL sin host")
@@ -509,7 +516,7 @@ def discover_and_validate_domain(
                     {"dominio": domain, "estado": "no_encontrado", "evidencia": f"error:{error}"}
                 )
             continue
-        except (urllib.error.URLError, OSError) as error:
+        except (urllib.error.URLError, OSError, ValueError) as error:
             attempts.append(
                 {"dominio": domain, "estado": "no_encontrado", "evidencia": f"error:{error}"}
             )
@@ -535,7 +542,7 @@ def discover_and_validate_domain(
                 throttle.wait(domain, float(parser.crawl_delay(USER_AGENT) or 0.0) or None)
                 try:
                     inner_status, inner, inner_type = fetch(link)
-                except (urllib.error.URLError, OSError):
+                except (urllib.error.URLError, OSError, ValueError):
                     continue
                 if inner_status != 200 or inner_type.split(";")[0].lower() != "text/html":
                     continue
@@ -630,7 +637,7 @@ def _capture_page(destino: Path, domain: str, url: str, throttle, delay) -> dict
     """Descarga una página HTML y la guarda por hash. Los errores se registran, no se ocultan."""
     try:
         status, body, content_type = fetch(url)
-    except (urllib.error.URLError, OSError) as error:
+    except (urllib.error.URLError, OSError, ValueError) as error:
         return {"url": url, "status": None, "error": str(error)}
     if status != 200 or content_type.split(";")[0].lower() != "text/html":
         return {"url": url, "status": status, "error": "respuesta_no_html"}

@@ -1233,3 +1233,50 @@ def test_identity_sample_is_reproducible_stratified_and_annotations_are_never_im
     assert score["precision_identidad"] == 0.5
     empty = extract.score_identity_annotations(first, [])
     assert empty["precision_identidad"] is None
+
+
+def test_identity_corroboration_counts_own_ruc_name_and_contradicting_rucs(tmp_path):
+    def page(name, body):
+        path = tmp_path / name
+        path.write_text(body)
+        return dict(url="https://e.ec/" + name, status=200, path=str(path))
+
+    rows = [
+        {**_row(1, "verificado", "nombre_comercial_sri_en_pagina|x"), "nombre": RAZON_SOCIAL},
+        {**_row(2, "verificado", "ruc_en_pagina|x"), "nombre": "OTRA EMPRESA SA"},
+        _row(3, "no_encontrado", "sin_coincidencia"),
+    ]
+    rows[0]["ruc_referencia"] = RUC
+    captures = [
+        dict(
+            expediente=1,
+            paginas=[page("a", f"contacto RUC {RUC}"), page("b", "RUC: 0991327371001")],
+        ),
+        dict(expediente=2, paginas=[page("c", "sin datos")]),
+    ]
+    result = extract.identity_corroboration(rows, captures)
+    assert result["total"]["verificadas"] == 2 and result["total"]["ruc_propio_en_paginas"] == 1
+    assert result["por_mecanismo"]["nombre_comercial_sri"]["ruc_distinto_en_paginas"] == 1
+
+
+def test_interior_links_with_accents_are_percent_encoded_and_fetch_errors_are_contained(
+    monkeypatch, tmp_path
+):
+    links = [
+        ("https://empresa.ec/contáctanos", "Contáctanos"),
+        ("https://empresa.ec/qué somos", "Nosotros"),
+    ]
+    chosen = capture.select_interior_links(
+        links, "empresa.ec", categories=capture._INTERIOR_CATEGORIES, exclude=set(), limit=4
+    )
+    assert chosen and all(url.isascii() for url, _ in chosen)
+    assert capture.ascii_url("https://empresa.ec/misión y visión") == (
+        "https://empresa.ec/misi%C3%B3n%20y%20visi%C3%B3n"
+    )
+
+    def boom(url):
+        raise UnicodeEncodeError("ascii", "á", 0, 1, "fixture")
+
+    monkeypatch.setattr(capture, "fetch", boom)
+    page = capture._capture_page(tmp_path, "empresa.ec", "https://empresa.ec/x", None, None)
+    assert page["status"] is None and "fixture" in page["error"]

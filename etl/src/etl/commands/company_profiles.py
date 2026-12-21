@@ -755,6 +755,7 @@ def historico_evaluar_perfiles(
     from etl.procesamiento.company_profiles import (
         coverage_audit,
         evaluate_quality,
+        identity_corroboration,
         identity_sample,
         page_identity_signals,
         score_identity_annotations,
@@ -780,6 +781,9 @@ def historico_evaluar_perfiles(
     finally:
         engine.dispose()
     result |= coverage_audit(discovery_rows, divisions)
+    result["corroboracion_identidad"] = identity_corroboration(
+        discovery_rows, json.loads(manifiesto.read_text(encoding="utf-8"))
+    )
     if muestra:
         captures = {
             str(c["expediente"]): c for c in json.loads(manifiesto.read_text(encoding="utf-8"))
