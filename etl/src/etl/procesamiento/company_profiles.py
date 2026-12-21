@@ -977,3 +977,97 @@ def capture_errors(captures: list[dict]) -> dict:
         "errores_por_tipo": dict(kinds.most_common()),
         "filas": sorted(rows, key=lambda r: (r["expediente"], r["url"] or "")),
     }
+
+
+_VOLATILE = {"fecha_captura", "capturado_en", "actualizado_en", "reused", "path", "content_sha256"}
+
+
+def _stable(value):
+    """Quita lo que cambia por corrida (fechas, rutas, banderas de reutilización)."""
+    if isinstance(value, dict):
+        return {k: _stable(v) for k, v in sorted(value.items()) if k not in _VOLATILE}
+    if isinstance(value, list):
+        return [_stable(v) for v in value]
+    return value
+
+
+def _digest(value) -> str:
+    return sha256_bytes(json.dumps(value, sort_keys=True, ensure_ascii=False, default=str).encode())
+
+
+def run_snapshot(discovery_rows: list[dict], captures: list[dict], profiles: list[dict]) -> dict:
+    """Vista normalizada de una corrida por RUC para compararla con otra."""
+    discovery = {}
+    for row in discovery_rows:
+        portada = json.loads(row.get("portada") or "null") or {}
+        discovery[row["ruc_referencia"]] = {
+            "estado": row.get("estado_descubrimiento"),
+            "dominio": row.get("dominio_descubierto"),
+            "evidencia": row.get("evidencia"),
+            "portada_sha256": portada.get("sha256"),
+        }
+    pages = {
+        c["ruc_referencia"]: sorted(
+            (p.get("url"), p.get("status"), p.get("sha256"), p.get("error")) for p in c["paginas"]
+        )
+        for c in captures
+    }
+    domains = {c["ruc_referencia"]: c["dominio"] for c in captures}
+    domains |= {r: v["dominio"] for r, v in discovery.items() if v.get("dominio")}
+    return {
+        "descubrimiento": discovery,
+        "capturas": pages,
+        "perfiles": {p["ruc_referencia"]: _stable(p) for p in profiles},
+        "dominios": domains,
+    }
+
+
+def compare_runs(
+    a: dict, b: dict, responses_a: dict | None = None, responses_b: dict | None = None
+):
+    """Diferencias entre dos corridas y su origen.
+
+    `responses_*` mapea URL a (estado, sha256) de las respuestas grabadas. Una diferencia es
+    `externa` si alguna respuesta del dominio cambió entre corridas; `interna` si todas las
+    respuestas son idénticas y aun así el resultado difiere; `sin_grabacion` si no hay con qué
+    decidirlo."""
+    differences = []
+    for level in ("descubrimiento", "capturas", "perfiles"):
+        for ruc in sorted(set(a[level]) | set(b[level])):
+            left, right = a[level].get(ruc), b[level].get(ruc)
+            if left == right:
+                continue
+            fields = (
+                sorted(
+                    k
+                    for k in set(left or {}) | set(right or {})
+                    if (left or {}).get(k) != (right or {}).get(k)
+                )
+                if isinstance(left, dict) and isinstance(right, dict)
+                else ["presente_solo_en_" + ("a" if right is None else "b")]
+                if left is None or right is None
+                else ["paginas"]
+            )
+            domain = a["dominios"].get(ruc) or b["dominios"].get(ruc)
+            if responses_a is None or responses_b is None or not domain:
+                origin = "sin_grabacion"
+            else:
+                urls = {u for u in (*responses_a, *responses_b) if f"//{domain}/" in u + "/"}
+                changed = any(responses_a.get(u) != responses_b.get(u) for u in urls)
+                origin = "externa" if changed else "interna"
+            differences.append(
+                {"ruc": ruc, "nivel": level, "campos": fields, "dominio": domain, "origen": origin}
+            )
+    hashes = {
+        level: [_digest(a[level]), _digest(b[level])]
+        for level in ("descubrimiento", "capturas", "perfiles")
+    }
+    return {
+        "identicas": not differences,
+        "empresas": {"a": len(a["descubrimiento"]), "b": len(b["descubrimiento"])},
+        "huellas_normalizadas": hashes,
+        "diferencias": len(differences),
+        "por_origen": dict(Counter(d["origen"] for d in differences)),
+        "por_nivel": dict(Counter(d["nivel"] for d in differences)),
+        "detalle": differences[:200],
+    }

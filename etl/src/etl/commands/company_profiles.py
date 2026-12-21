@@ -501,6 +501,58 @@ def historico_descubrir_sitios_exportadores(
     )
 
 
+def _load_run(folder: Path) -> dict:
+    from etl.procesamiento.company_profiles import run_snapshot
+
+    with (folder / "universo_con_dominios.csv").open(encoding="utf-8") as stream:
+        discovery = list(csv.DictReader(stream))
+    manifest = json.loads((folder / "capturas/manifiesto.json").read_text(encoding="utf-8"))
+    profiles_file = folder / "perfiles_publicados.json"
+    profiles = json.loads(
+        (profiles_file if profiles_file.is_file() else folder / "perfiles.json").read_text()
+    )
+    return run_snapshot(discovery, manifest, profiles)
+
+
+def _recorded(folder: Path | None) -> dict | None:
+    if folder is None:
+        return None
+    responses = {}
+    for meta in folder.glob("*.json"):
+        data = json.loads(meta.read_text(encoding="utf-8"))
+        answer = data.get("respuesta")
+        responses[data["url"]] = (
+            (answer["estado"], answer["sha256"]) if answer else ("error", data["error"]["causa"])
+        )
+    return responses
+
+
+def historico_comparar_corridas_perfiles(
+    a: Annotated[
+        Path, typer.Option(exists=True, file_okay=False, help="Directorio de la corrida A")
+    ],
+    b: Annotated[
+        Path, typer.Option(exists=True, file_okay=False, help="Directorio de la corrida B")
+    ],
+    respuestas_a: Annotated[Path | None, typer.Option(exists=True, file_okay=False)] = None,
+    respuestas_b: Annotated[Path | None, typer.Option(exists=True, file_okay=False)] = None,
+    destino: Annotated[Path | None, typer.Option(help="Archivo JSON del resultado")] = None,
+) -> None:
+    """Compara dos corridas por RUC y separa variación externa de error interno."""
+    from etl.procesamiento.company_profiles import compare_runs
+
+    result = compare_runs(
+        _load_run(a), _load_run(b), _recorded(respuestas_a), _recorded(respuestas_b)
+    )
+    result["entradas"] = {"a": str(a), "b": str(b)}
+    text = json.dumps(result, ensure_ascii=False, indent=2)
+    if destino:
+        destino.write_text(text, encoding="utf-8")
+    typer.echo(text)
+    if not result["identicas"] and result["por_origen"].get("interna"):
+        raise typer.Exit(code=1)
+
+
 def historico_capturar_perfiles(
     dominios: Annotated[
         Path,
@@ -919,6 +971,7 @@ def register(app: typer.Typer) -> None:
     app.command("descubrir-dominios-perfiles")(historico_descubrir_dominios_perfiles)
     app.command("descubrir-sitios-sercop")(historico_descubrir_sitios_sercop)
     app.command("descubrir-sitios-exportadores")(historico_descubrir_sitios_exportadores)
+    app.command("comparar-corridas-perfiles")(historico_comparar_corridas_perfiles)
     app.command("capturar-perfiles")(historico_capturar_perfiles)
     app.command("extraer-perfiles")(historico_extraer_perfiles)
     app.command("cargar-perfiles")(historico_cargar_perfiles)

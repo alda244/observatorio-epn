@@ -20,7 +20,13 @@ def safe_run_key(run_id: str) -> str:
     return value
 
 
-def run_etl(arguments: list[str], *, timeout: int = 21600, parse_json: bool = False) -> dict:
+def run_etl(
+    arguments: list[str],
+    *,
+    timeout: int = 21600,
+    parse_json: bool = False,
+    env: dict[str, str] | None = None,
+) -> dict:
     """Run an existing CLI operation, retaining only bounded diagnostic output."""
     if not arguments or any(not part or part.startswith("-") for part in arguments[:1]):
         raise ValueError("Invalid ETL command")
@@ -33,6 +39,7 @@ def run_etl(arguments: list[str], *, timeout: int = 21600, parse_json: bool = Fa
                     **os.environ,
                     "PYTHONDONTWRITEBYTECODE": "1",
                     "PYTHONPATH": "/workspace/etl/src",
+                    **(env or {}),
                 },
                 stdout=output_file,
                 stderr=subprocess.STDOUT,

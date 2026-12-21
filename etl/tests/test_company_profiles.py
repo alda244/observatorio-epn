@@ -1,8 +1,11 @@
+import json
 import time
 import urllib.error
 import urllib.request
 from email.message import Message
 from types import SimpleNamespace
+
+import pytest
 
 from etl.fuentes import company_profiles as capture
 from etl.procesamiento import company_profiles as extract
@@ -1563,3 +1566,83 @@ def test_capture_errors_are_counted_by_domain_and_kind_even_when_the_run_succeed
     assert ledger["dominios_con_error"] == 2 and ledger["dominios_sin_ninguna_pagina_200"] == 1
     assert ledger["errores_por_tipo"] == {"red": 1, "http_404": 1, "rastreo_interior": 1}
     assert [r["expediente"] for r in ledger["filas"]] == [1, 1, 2]
+
+
+def _run(state="verificado", domain="a.ec", sha="h1", value="Empresa", date="2026-12-21"):
+    ruc = RUC
+    discovery = [
+        dict(
+            ruc_referencia=ruc,
+            estado_descubrimiento=state,
+            dominio_descubierto=domain,
+            evidencia="ruc_en_pagina|x",
+            portada=json.dumps({"sha256": sha, "fecha_captura": date}),
+        )
+    ]
+    captures = [
+        dict(
+            ruc_referencia=ruc,
+            dominio=domain,
+            paginas=[dict(url=f"https://{domain}/", status=200, sha256=sha, fecha_captura=date)],
+        )
+    ]
+    profiles = [
+        dict(ruc_referencia=ruc, nombre_comercial=value, capturado_en=date, content_sha256=date)
+    ]
+    return extract.run_snapshot(discovery, captures, profiles)
+
+
+def test_run_comparison_ignores_dates_and_classifies_differences_by_origin():
+    first, same = _run(date="2026-12-21"), _run(date="2026-12-22")
+    identical = extract.compare_runs(first, same)
+    assert (
+        identical["identicas"]
+        and identical["huellas_normalizadas"]["perfiles"][0]
+        == (identical["huellas_normalizadas"]["perfiles"][1])
+    )
+    changed = _run(sha="h2", value="Otra")
+    recorded_a = {"https://a.ec/": (200, "h1"), "https://a.ec/robots.txt": (404, "x")}
+    recorded_b = {"https://a.ec/": (200, "h2"), "https://a.ec/robots.txt": (404, "x")}
+    external = extract.compare_runs(first, changed, recorded_a, recorded_b)
+    assert external["por_origen"] == {"externa": 3} and external["por_nivel"]["perfiles"] == 1
+    internal = extract.compare_runs(first, changed, recorded_a, recorded_a)
+    assert internal["por_origen"] == {"interna": 3}
+    assert extract.compare_runs(first, changed)["por_origen"] == {"sin_grabacion": 3}
+
+
+def test_recording_replays_responses_and_errors_without_network(tmp_path, monkeypatch):
+    import socket
+
+    from etl.fuentes import web_cache
+
+    monkeypatch.setenv(web_cache.FOLDER, str(tmp_path))
+    monkeypatch.setenv(web_cache.MODE, "record")
+    calls = []
+
+    def live(url):
+        calls.append(url)
+        if url.endswith("/muerto"):
+            raise urllib.error.URLError(socket.gaierror(-2, "no resuelve"))
+        if url.endswith("/redirige"):
+            headers = Message()
+            headers["Location"] = "https://otro.ec/"
+            raise urllib.error.HTTPError(url, 301, "Moved", headers, None)
+        return 200, b"<html>hola</html>", "text/html"
+
+    monkeypatch.setattr(capture, "_fetch_live", live)
+    assert capture.fetch("https://a.ec/") == (200, b"<html>hola</html>", "text/html")
+    for path in ("/muerto", "/redirige"):
+        with pytest.raises((urllib.error.URLError, urllib.error.HTTPError)):
+            capture.fetch("https://a.ec" + path)
+    monkeypatch.setenv(web_cache.MODE, "replay")
+    monkeypatch.setattr(capture, "_fetch_live", lambda url: pytest.fail("no debe usar la red"))
+    assert capture.fetch("https://a.ec/") == (200, b"<html>hola</html>", "text/html")
+    with pytest.raises(urllib.error.URLError) as dead:
+        capture.fetch("https://a.ec/muerto")
+    assert capture.network_error_kind(dead.value) == "dns_no_resuelve"
+    with pytest.raises(urllib.error.HTTPError) as moved:
+        capture.fetch("https://a.ec/redirige")
+    assert moved.value.code == 301 and capture._redirect_target(moved.value, "a.ec") == "otro.ec"
+    with pytest.raises(web_cache.MissingRecording):
+        capture.fetch("https://a.ec/nunca")
+    assert len(calls) == 3

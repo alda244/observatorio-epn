@@ -16,7 +16,25 @@ PARAMS = {
     "companies_per_category": Param(0, type="integer", minimum=0, maximum=14080),
     "sercop_requests": Param(120, type="integer", minimum=0, maximum=600),
     "reuse_captures": Param(False, type="boolean"),
+    # record graba las respuestas web de la corrida y replay las reproduce sin red. Sirve para
+    # comprobar que, con las mismas respuestas, el pipeline produce exactamente el mismo resultado.
+    "web_cache_mode": Param("off", enum=["off", "record", "replay"]),
+    "web_cache_name": Param("", type="string", maxLength=40, pattern="^[A-Za-z0-9_-]*$"),
+    "run_tag": Param("", type="string", maxLength=40, pattern="^[A-Za-z0-9_-]*$"),
 }
+
+
+def _web_env():
+    """Variables de grabación o reproducción de respuestas web, o un diccionario vacío."""
+    from airflow.sdk import get_current_context
+
+    params = get_current_context()["params"]
+    mode, name = params.get("web_cache_mode", "off"), params.get("web_cache_name", "")
+    if mode == "off":
+        return {}
+    if not name:
+        raise ValueError("web_cache_name es obligatorio con web_cache_mode record o replay")
+    return {"ETL_WEB_CACHE_MODE": mode, "ETL_WEB_CACHE_DIR": f"{BASE}/respuestas_web/{name}"}
 
 
 def _reuse_captures():
@@ -31,7 +49,10 @@ def _scope():
 
     params = get_current_context()["params"]
     limit = int(params["companies_per_category"])
-    base = f"{BASE}/acotado_{limit}" if limit else BASE
+    tag = params.get("run_tag", "")
+    if tag and not limit:
+        raise ValueError("run_tag solo se admite en corridas acotadas")
+    base = f"{BASE}/acotado_{limit}{'_' + tag if tag else ''}" if limit else BASE
     return base, limit, int(params["sercop_requests"])
 
 
@@ -142,6 +163,7 @@ def company_profiles():
             ],
             timeout=4 * 3600,
             parse_json=True,
+            env=_web_env(),
         )
 
     @task(pool="etl_io", execution_timeout=timedelta(hours=3))
@@ -160,6 +182,8 @@ def company_profiles():
         return run_etl(
             args,
             timeout=3 * 3600,
+            parse_json=True,
+            env=_web_env(),
         )
 
     @task(pool="etl_io", execution_timeout=timedelta(minutes=5))
