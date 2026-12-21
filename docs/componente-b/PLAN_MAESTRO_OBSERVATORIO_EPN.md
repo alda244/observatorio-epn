@@ -1,6 +1,6 @@
 # Plan maestro del Observatorio EPN — Componente B
 
-**Versión operativa 12 · 16-12-2026 · Véase [estado vigente de las 50 historias](#estado-vigente).** La sección 30 sustituye los estados anteriores, las cifras de piloto y los límites de muestra para esta ejecución. Se conservan los cortes anteriores como evidencia histórica.
+**Versión operativa 13 · 20-12-2026 · Véase [estado vigente de las 50 historias](#estado-vigente).** Las secciones 30 y 31 sustituyen los estados anteriores, las cifras de piloto y los límites de muestra para esta ejecución. Se conservan los cortes anteriores como evidencia histórica.
 
 Este es el plan operativo vigente. Sustituye las instrucciones y dependencias
 anteriores de este documento; no modifica ADR ni contratos compartidos, no crea
@@ -2735,13 +2735,13 @@ Se verificaron los ocho grafos. Se restituyó el estado de pausa inicial. Había
 | MB-03 | Origen y hashes disponibles. Faltan licencias y diccionarios pendientes. |
 | MB-04 | Suite local ejecutada. CI remota sin ejecutar. |
 | MB-05 | Compose activo y validado. Instalación limpia sin ensayar. |
-| MB-06 | Aplicada 0032 y verificada la vista sin tablas adicionales. |
+| MB-06 | Aplicada 0033: cuatro columnas opcionales de contacto web. Permanecen 33 tablas B y 60 de Airflow. |
 | MB-07 | Plata financiera ejecutada y validada. Persisten reservas contables de ediciones anteriores. |
-| MB-08 | Vistas dbt existentes consultables. Sin reconstrucción Gold. |
+| MB-08 | Tres pruebas Gold dbt ejecutadas y aprobadas en solo lectura el 20-12. Vistas existentes consultables; sin reconstrucción Gold. |
 | MB-09 | Versión activa y metadatos conservados. Sin nueva activación. |
 | MB-10 | Consumo HTTP de 19 productos verificado. |
 | MB-11 | Directorio financiero público disponible en /portal. Falta evaluación de usuarios. |
-| MB-12 | Seis DAGs con éxito real. Dos dependen de autorización Gold. |
+| MB-12 | Seis DAGs con éxito real. Perfiles: corrida completa y revisión final de siete tareas en éxito el 20-12, con reanudación documentada. Dos DAGs siguen sujetos a autorización Gold. |
 | MB-13 | Paquetes CKAN preparados. Despliegue pendiente. |
 | MB-14 | Metadatos y acceso comprobados. Redistribución pendiente por recurso. |
 | MB-15 | Preparación por versión ejecutada. Sin consumidor de publicación en CKAN. |
@@ -2750,17 +2750,17 @@ Se verificaron los ocho grafos. Se restituyó el estado de pausa inicial. Había
 | MB-18 | Medidas e indicadores activos consultados. Falta resolver las reservas históricas de empleo. |
 | MB-19 | Identidad por expediente y RUC verificada para toda la cohorte. |
 | MB-20 | Integridad y lectura comprobadas. Nueva materialización y despliegue sin ejecutar. |
-| MB-21 | Ficha base en PostgreSQL y API para 14.080 empresas. |
-| MB-22 | Cruce por identidad y dominio ejecutado con SERCOP masivo: 1.852 sitios declarados de 2.396 empresas. Faltan 11.684 empresas sin adjudicaciones y sin mecanismo masivo autorizado. |
-| MB-23 | Captura limitada con reanudación ejecutada. |
-| MB-24 | Extracción con evidencia y nulos ejecutada. Falta precisión por campo. |
-| MB-25 | Enlaces de logo disponibles. PDF y binarios pendientes de permisos y retención. |
+| MB-21 | Ficha base para 14.080 empresas. Contacto registral SCVS importado por identidad: 13.939 directorios coincidentes, 13.927 teléfonos publicados, separados del contacto web. |
+| MB-22 | Reutilizados 12 ZIP JSON SERCOP: 1.852 empresas con URL masiva y 1.853 con URL en el caché total. 120 solicitudes adicionales, 11 errores y 769 búsquedas pendientes según el recolector. Descarga automática de paquetes faltantes implementada y probada con fixtures. Las cifras no equivalen a dominios verificados. |
+| MB-23 | Captura completa ejecutada. Reutilización de evidencia parcial probada y ejecutada sin red; corregido HTTP 200 sin HTML ni path. |
+| MB-24 | Extracción de logos diferidos, contactos explícitos y páginas con SHA-256; filtros de menús y títulos genéricos comprobados. Solo se conservan campos previos de la misma identidad y dominio, con sus páginas. Falta precisión independiente por campo. |
+| MB-25 | Enlaces de logo desde JSON-LD, metadatos e imágenes identificadas; carga diferida cubierta por regresión del caso 732775. PDF y binarios pendientes de permisos y retención. |
 | MB-26 | Selección por cohorte 2025 ejecutada sin muestreo. |
 | MB-27 | Campos institucionales parciales. Falta ampliar cobertura de páginas interiores. |
-| MB-28 | Campaña por lotes ejecutada. Motivos y restricciones registrados. |
-| MB-29 | Persistencia y lectura de 608 perfiles verificados comprobadas, con 404 para dominios no verificados. |
+| MB-28 | Campaña completa y revisión de RUC ejecutadas, con revisiones inmutables de artefactos y transiciones reales de Airflow. |
+| MB-29 | 602 identidades verificadas consultables: 597 fichas parciales, cuatro completas y una sin campos. 732775 publica logo; GASDYNCA ya no publica Home; RAGAPO queda ambiguo por otro RUC en Interlive. Cero discrepancias CSV/SQL. |
 | MB-30 | Evaluación de IA opcional pendiente. |
-| MB-31 | Clasificación completa. Cobertura web verificada de 608 de 14.080 (4,3 %). |
+| MB-31 | Clasificación de 14.080 empresas y métricas por categoría/campo ejecutadas. 602 verificadas (4,28 %). Precisión independiente pendiente; no equivale a cobertura ni a ausencia de contradicciones de RUC. |
 | MB-32 | REEM transformado y reutilizado. |
 | MB-33 | Contexto por actividad disponible en la API privada. |
 | MB-34 | Tabulados y establecimientos procesados. Conservar grano y edición. |
@@ -2774,9 +2774,74 @@ Se verificaron los ocho grafos. Se restituyó el estado de pausa inicial. Había
 | MB-42 | Catastro SB consultado y procesado. Sin identificador empresarial en el listado. |
 | MB-43 | Conteos SB consultables. Estados financieros bancarios pendientes de recurso y condiciones. |
 | MB-44 | SENAE evaluado: sin identificador de importador, por lo que no hay vínculo por empresa. Contexto por subpartida pendiente de decisión. SENADI y ACTI pendientes. |
-| MB-45 | API 1.11.0 desplegada, autenticación y respuestas revisadas. |
-| MB-46 | Visualización financiera pública inicial en Chrome. Dashboard sectorial y catálogo pendientes. |
+| MB-45 | API 1.12.0 desplegada, contrato local versionado y campos opcionales de contacto. La ficha privada conserva por separado el contacto registral SCVS y su procedencia. |
+| MB-46 | Portal financiero comprobado en Chrome con 14.080 empresas. Presenta campos corporativos disponibles y logo. Dashboard sectorial y catálogo pendientes. |
 | MB-47 | 150 consultas locales con tres lectores, mediana 36 ms, p95 204 ms y máximo 546 ms. Prueba acotada, sin garantía de capacidad sostenida. |
 | MB-48 | Sin copias nuevas ni restauración por restricción de esta ejecución. |
 | MB-49 | Acceso privado comprobado. Rotación y política operativa pendientes. |
 | MB-50 | Registro de ejecución actualizado. Evaluación y transferencia académica pendientes. |
+
+## 31. Continuidad comprobada · 20 de diciembre de 2026
+
+La matriz anterior incorpora este corte. El repositorio se recibió limpio en
+`feat/componente-b`, commit `5d76376`. Se preservaron los informes y evidencia
+anteriores. No se encontraron historias `MB-` en la conexión Linear disponible;
+los estados de las 50 historias son los de esta matriz contrastada con ejecución,
+sin atribuir actualizaciones externas ni porcentajes globales de avance.
+
+**Implementado, ejecutado y comprobado.** El DAG completo de perfiles terminó
+`success` de 13:02 a 15:42 de Ecuador. Una revisión posterior dentro del mismo
+DAG terminó a las 15:50 reutilizando fuentes y capturas. Se corrigieron el caso
+732775, la pérdida de campos ante recapturas incompletas, la sobrescritura de
+evidencia, variantes `www`, el umbral de dominios SERCOP y una contradicción real
+entre RAGAPO y el RUC declarado en Interlive. Se conserva también el fallo del
+primer intento de reanudación, corregido sin repetir búsqueda ni captura masiva.
+
+Resultado final: 602 verificadas, 12.283 no encontradas, 512 restringidas, 502
+ambiguas y 181 pendientes; 14.080 filas y RUC distintos, sin discrepancias entre
+CSV y SQL. Hay 378 logos, 435 descripciones, 49 misiones, 49 visiones, 258 correos
+y 202 teléfonos web. El directorio SCVS local aporta además 13.927 teléfonos
+registrados con procedencia, sin atribuirles verificación por llamada.
+API 1.12 y portal comprobados; migración 0033 aditiva aplicada. Permanecen 33
+tablas B, 60 Airflow, `rol_asistente`, los 19 datasets, 113 artefactos Gold y los
+51 releases sintéticos. Espacio al cierre: aproximadamente 9,7 GiB.
+
+La suite de B terminó con 434 pruebas aprobadas y 18 omitidas; cinco pruebas
+de adaptadores Airflow y sus ocho grafos también pasaron. Las tres pruebas Gold
+dbt están **ejecutadas y aprobadas**, sin materializar ni reconstruir Gold.
+`uv run --no-sync etl historico construir-vistas-gold --solo-pruebas` reproduce
+el control con el contrato de contenido y PostgreSQL en solo lectura únicamente
+para ese subproceso. Se corrigió además el validador del grafo para reconocer las
+dos vistas SRI/SERCOP ya existentes. La versión activa sigue siendo
+`cff679948720a8a05f966e659cf3a97b2b703c1e92d69a5efef91a7a124d9cd3`.
+
+La cobertura histórica comprobada en SQL es 2012–2025, 123.439 empresas-año de
+14.080 empresas. Las 73.681 combinaciones sin observación no se convierten en
+ceros. Las reservas históricas de calidad y comparabilidad del plan se conservan:
+aprobar conteos y estados dbt no prueba la exactitud independiente de cada importe.
+
+**Implementado y probado con fixtures; sin descarga nueva requerida.** La descarga
+automática de JSON SERCOP faltantes tiene control de espacio, ZIP y reemplazo
+atómico. En la ejecución real se reutilizaron los doce ZIP existentes. La API
+SERCOP atendió 120 solicitudes adicionales, con 11 errores; 769 búsquedas siguen
+pendientes según el recolector. Los CSV adicionales SRI de mercados en línea y
+agregadores se descargaron con sus diccionarios y no ofrecen campos de URL.
+
+**Pendiente.** La precisión independiente por categoría/campo necesita referencias
+anotadas, incluida la separación de marca, grupo y persona jurídica. Se mantienen
+nulos esos porcentajes; una coincidencia SRI o la detección de un RUC contradictorio
+no permite certificar las otras asociaciones. También siguen pendientes páginas
+interiores, licencias/retención de binarios, refresco de reguladores, reservas
+históricas, nuevas ediciones ENESEM, programación periódica y evaluación académica.
+
+**Dependencias y autorizaciones conservadas.** SENAE sigue limitado al recurso
+evaluado sin identificador del importador; no se completó la descarga masiva del
+parcial existente. ARCOTEL requiere aclarar columnas, SEPS no aporta coincidencias
+por RUC en el corte integrado y los estados bancarios necesitan recurso y condiciones
+verificables. CKAN híbrido conserva sus 19 paquetes preparados, pero su esquema/rol,
+distribuciones y servicios requieren revisión conjunta de ADR0009 y capacidad.
+No se materializó/desplegó Gold, retiraron sintéticos, crearon backups ni modificaron
+A, sus contratos o ADR compartidos. No se hicieron commits ni push.
+
+Informe único de perfiles, métricas completas y evidencias:
+[MB-21/PILOTO_REAL.md](implementacion/MB-21/PILOTO_REAL.md).

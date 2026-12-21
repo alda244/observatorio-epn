@@ -1,0 +1,51 @@
+{
+  "invocation_id": "fd224992-ac09-4e8b-8bb8-1d8aacad5bb4",
+  "elapsed_time": 208.5453016757965,
+  "results": [
+    {
+      "unique_id": "test.observatorio_analytics.gold_dataset_keys",
+      "status": "pass",
+      "execution_time": 0.0633859634399414,
+      "failures": 0
+    },
+    {
+      "unique_id": "test.observatorio_analytics.gold_release_counts",
+      "status": "pass",
+      "execution_time": 120.76198697090149,
+      "failures": 0
+    },
+    {
+      "unique_id": "test.observatorio_analytics.gold_semantic_states",
+      "status": "pass",
+      "execution_time": 208.38340258598328,
+      "failures": 0
+    }
+  ],
+  "mode": "PostgreSQL default_transaction_read_only=on; dbt test; sin materializacion",
+  "comando_reproducible": "uv run --no-sync etl historico construir-vistas-gold --solo-pruebas",
+  "cli_verificado": {
+    "status": "gold_dbt_tests_passed",
+    "invocation_id": "906611aa-fca5-4f10-8cfb-362441b1c89f",
+    "models": 0,
+    "results": [
+      {
+        "unique_id": "test.observatorio_analytics.gold_dataset_keys",
+        "status": "pass",
+        "execution_time": 0.052249908447265625,
+        "failures": 0
+      },
+      {
+        "unique_id": "test.observatorio_analytics.gold_release_counts",
+        "status": "pass",
+        "execution_time": 99.53525757789612,
+        "failures": 0
+      },
+      {
+        "unique_id": "test.observatorio_analytics.gold_semantic_states",
+        "status": "pass",
+        "execution_time": 180.61436557769775,
+        "failures": 0
+      }
+    ]
+  }
+}
