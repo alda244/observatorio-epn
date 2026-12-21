@@ -14,13 +14,20 @@ metodologia REEM confirmo que no son el mismo espacio de identificadores.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import shutil
+import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from zipfile import ZipFile
 
 import polars as pl
+import pyarrow as pa
+import pyarrow.csv as pacsv
+import pyarrow.parquet as pq
 
 from etl.common import guardar_json, log
 from etl.procesamiento.shared import CRUDO_INEC, PLATA_HISTORICO, money_expr
@@ -52,6 +59,35 @@ ESTABLECIMIENTOS_PERIODOS = {
 }
 
 
+# El original oficial es un ZIP de tres niveles. Se lee en streaming y los CSV nunca se conservan:
+# (ZIP interno, ZIP por período, CSV) por recurso. La huella de origen sigue siendo la del CSV.
+ORIGINAL = CRUDO_INEC / "reem" / "originales" / "DATOS_ABIERTOS_REEM_2025.zip"
+ORIGINAL_ROOT = "DATOS_ABIERTOS_REEM_2025/"
+ORIGINAL_MEMBERS = {
+    "empresas_2006_2011": (
+        "BDD_DATOS_ABIERTO_EMPRESAS.zip",
+        "EMPRESAS_periodo_2006_2011.zip",
+        "EMPRESAS_periodo_2006_2011.csv",
+    ),
+    "empresas_2012_2024": (
+        "BDD_DATOS_ABIERTO_EMPRESAS.zip",
+        "EMPRESAS_periodo_2012_2024.zip",
+        "EMPRESAS_periodo_2012_2024.csv",
+    ),
+    "empresas_2025": (
+        "BDD_DATOS_ABIERTO_EMPRESAS.zip",
+        "EMPRESAS_periodo_2025.zip",
+        "EMPRESAS_periodo_2025.csv",
+    ),
+    "establecimientos_2025": (
+        "BDD_DATOS_ABIERTOS_ESTABLECIMIENTOS.zip",
+        "ESTABLECIMIENTOS_2025.zip",
+        "ESTABLECIMIENTOS_2025.csv",
+    ),
+}
+STAGE_BLOCK = 1 << 26
+
+
 @dataclass
 class ResourceResult:
     periodo: str
@@ -81,6 +117,68 @@ def _ensure_utf8(path: Path) -> tuple[Path, bool]:
     ):
         shutil.copyfileobj(source, output, 1024 * 1024)
     return destino, True
+
+
+def _spill(source, destination: Path) -> Path:
+    with source as stream, destination.open("wb") as output:
+        shutil.copyfileobj(stream, output, 1 << 20)
+    return destination
+
+
+@contextmanager
+def original_csv(resource: str, original: Path | None = None):
+    """Abre el CSV de un recurso dentro del ZIP original, sin dejar copias del CSV.
+
+    Cada nivel se extrae a un temporal que se borra al salir y que ocupa como máximo el tamaño
+    del ZIP interno (0,65 GB) más el del ZIP del período (0,45 GB)."""
+    inner_name, leaf_name, csv_name = ORIGINAL_MEMBERS[resource]
+    original = original or ORIGINAL
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    with ZipFile(original) as outer, tempfile.TemporaryDirectory(dir=SCRATCH) as folder:
+        work = Path(folder)
+        info = outer.getinfo(ORIGINAL_ROOT + inner_name)
+        if shutil.disk_usage(work).free < info.file_size * 2:
+            raise OSError("Espacio insuficiente para leer el ZIP original de REEM")
+        inner_path = _spill(outer.open(info), work / "inner.zip")
+        with ZipFile(inner_path) as inner:
+            member = next(n for n in inner.namelist() if n.rsplit("/", 1)[-1] == leaf_name)
+            leaf_path = _spill(inner.open(member), work / "leaf.zip")
+        inner_path.unlink()
+        with ZipFile(leaf_path) as leaf, leaf.open(csv_name) as stream:
+            yield stream
+
+
+def csv_digest(stream) -> str:
+    return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def stage_parquet(stream, destination: Path) -> Path:
+    """CSV en streaming -> Parquet con todas las columnas como texto y vacío como nulo.
+
+    Equivale a `scan_csv(infer_schema=False)`. UTF-16LE y el BOM de UTF-8 se resuelven aquí."""
+    head = stream.peek(1 << 16)[: 1 << 16]
+    encoding = "utf-16" if head[:2] == b"\xff\xfe" else "utf-8-sig"
+    first_line = head.decode(encoding, errors="replace").splitlines()[0]
+    names = next(csv.reader([first_line], delimiter=";", quotechar='"'))
+    reader = pacsv.open_csv(
+        stream,
+        read_options=pacsv.ReadOptions(block_size=STAGE_BLOCK, encoding=encoding),
+        parse_options=pacsv.ParseOptions(delimiter=";", quote_char='"', newlines_in_values=True),
+        convert_options=pacsv.ConvertOptions(
+            column_types={name: pa.string() for name in names},
+            null_values=[""],
+            strings_can_be_null=True,
+            quoted_strings_can_be_null=False,  # "" entrecomillado sigue siendo texto vacío
+        ),
+    )
+    schema = pa.schema([pa.field(f.name.lstrip("\ufeff"), pa.string()) for f in reader.schema])
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_suffix(".partial")
+    with pq.ParquetWriter(temporary, schema, compression="zstd") as writer:
+        for batch in reader:
+            writer.write_batch(pa.RecordBatch.from_arrays(batch.columns, schema=schema))
+    temporary.replace(destination)
+    return destination
 
 
 def _lazy_frame(path: Path) -> pl.LazyFrame:
@@ -119,67 +217,82 @@ def _clean_lazy(lf: pl.LazyFrame, *, id_cols: tuple[str, ...]) -> pl.LazyFrame:
 
 
 def clean_resource(path: Path, periodo: str, *, id_cols: tuple[str, ...]) -> ResourceResult:
+    """Limpia un recurso. Lee el ZIP original en streaming y usa el CSV solo si falta el ZIP."""
     DESTINO.mkdir(parents=True, exist_ok=True)
     destino = DESTINO / f"{periodo}.parquet"
     checkpoint = destino.with_suffix(".json")
-    with path.open("rb") as source:
-        digest = hashlib.file_digest(source, "sha256").hexdigest()
+    streamed = periodo in ORIGINAL_MEMBERS and ORIGINAL.is_file()
+    if streamed:
+        with original_csv(periodo) as stream:
+            digest = csv_digest(stream)
+    else:
+        with path.open("rb") as source:
+            digest = hashlib.file_digest(source, "sha256").hexdigest()
     if checkpoint.exists() and destino.exists():
         previous = json.loads(checkpoint.read_text())
         if previous.get("source") == digest and previous.get("version") == 1:
             with destino.open("rb") as artifact:
                 if previous["output"] == hashlib.file_digest(artifact, "sha256").hexdigest():
                     return ResourceResult(**previous["result"])
-    real_path, es_temporal = _ensure_utf8(path)
+    staged = None
+    real_path, es_temporal = path, False
+    if streamed:
+        staged = SCRATCH / f"{periodo}_texto.parquet"
+        with original_csv(periodo) as stream:
+            stage_parquet(stream, staged)
+    else:
+        real_path, es_temporal = _ensure_utf8(path)
     try:
-        lf = _lazy_frame(real_path)
+        lf = pl.scan_parquet(staged) if streamed else _lazy_frame(real_path)
         lf, money_cols = _clean_lazy(lf, id_cols=id_cols)
-
-        rows_in = lf.select(pl.len()).collect(engine="streaming").item()
-        clave = list(id_cols) + (["anio"] if "anio" in lf.collect_schema().names() else [])
-        duplicadas = (
-            lf.group_by(clave)
-            .len()
-            .filter(pl.col("len") > 1)
-            .select(pl.len())
-            .collect(engine="streaming")
-            .item()
-        )
-        nulos = (
-            lf.select(money_cols).null_count().collect(engine="streaming").row(0, named=True)
-            if money_cols
-            else {}
-        )
-        rejected = lf.filter(pl.col("identidad_invalida"))
-        rows_rejected = rejected.select(pl.len()).collect(engine="streaming").item()
-        if rows_rejected:
-            rejected.drop("identidad_invalida").collect(engine="streaming").write_parquet(
-                DESTINO / f"{periodo}_rechazados.parquet", compression="zstd"
-            )
-        accepted = lf.filter(~pl.col("identidad_invalida")).drop("identidad_invalida")
-        temporary = destino.with_suffix(".partial")
-        accepted.sink_parquet(temporary, compression="zstd", engine="streaming")
-        temporary.replace(destino)
-
-        result = ResourceResult(
-            periodo=periodo,
-            rows_in=rows_in,
-            rows_accepted=rows_in - rows_rejected,
-            rows_rejected=rows_rejected,
-            claves_duplicadas=duplicadas,
-            nulos_dinero=nulos,
-        )
-        with destino.open("rb") as artifact:
-            output_hash = hashlib.file_digest(artifact, "sha256").hexdigest()
-        temp = checkpoint.with_suffix(".tmp")
-        guardar_json(
-            temp, dict(source=digest, output=output_hash, version=1, result=result.__dict__)
-        )
-        temp.replace(checkpoint)
-        return result
+        return _write_resource(lf, money_cols, periodo, id_cols, digest, destino, checkpoint)
     finally:
         if es_temporal:
             real_path.unlink(missing_ok=True)
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+
+
+def _write_resource(lf, money_cols, periodo, id_cols, digest, destino, checkpoint):
+    rows_in = lf.select(pl.len()).collect(engine="streaming").item()
+    clave = list(id_cols) + (["anio"] if "anio" in lf.collect_schema().names() else [])
+    duplicadas = (
+        lf.group_by(clave)
+        .len()
+        .filter(pl.col("len") > 1)
+        .select(pl.len())
+        .collect(engine="streaming")
+        .item()
+    )
+    nulos = (
+        lf.select(money_cols).null_count().collect(engine="streaming").row(0, named=True)
+        if money_cols
+        else {}
+    )
+    rejected = lf.filter(pl.col("identidad_invalida"))
+    rows_rejected = rejected.select(pl.len()).collect(engine="streaming").item()
+    if rows_rejected:
+        rejected.drop("identidad_invalida").collect(engine="streaming").write_parquet(
+            DESTINO / f"{periodo}_rechazados.parquet", compression="zstd"
+        )
+    accepted = lf.filter(~pl.col("identidad_invalida")).drop("identidad_invalida")
+    temporary = destino.with_suffix(".partial")
+    accepted.sink_parquet(temporary, compression="zstd", engine="streaming")
+    temporary.replace(destino)
+    result = ResourceResult(
+        periodo=periodo,
+        rows_in=rows_in,
+        rows_accepted=rows_in - rows_rejected,
+        rows_rejected=rows_rejected,
+        claves_duplicadas=duplicadas,
+        nulos_dinero=nulos,
+    )
+    with destino.open("rb") as artifact:
+        output_hash = hashlib.file_digest(artifact, "sha256").hexdigest()
+    temp = checkpoint.with_suffix(".tmp")
+    guardar_json(temp, dict(source=digest, output=output_hash, version=1, result=result.__dict__))
+    temp.replace(checkpoint)
+    return result
 
 
 def run() -> dict:

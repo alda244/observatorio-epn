@@ -62,3 +62,54 @@ def test_bom_utf8_se_quita_del_nombre_de_la_primera_columna(tmp_path):
     path.write_bytes("﻿id_empresa;anio\r\n1;2025\r\n".encode())
     lf = reem._lazy_frame(path)
     assert lf.collect_schema().names()[0] == "id_empresa"
+
+
+def _nested_original(tmp_path, csv_bytes, resource="empresas_2006_2011"):
+    """ZIP original sintético de tres niveles con el CSV de un recurso."""
+    import io
+    import zipfile
+
+    inner_name, leaf_name, csv_name = reem.ORIGINAL_MEMBERS[resource]
+    leaf = io.BytesIO()
+    with zipfile.ZipFile(leaf, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(csv_name, csv_bytes)
+    inner = io.BytesIO()
+    with zipfile.ZipFile(inner, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(inner_name.removesuffix(".zip") + "/" + leaf_name, leaf.getvalue())
+    original = tmp_path / "DATOS_ABIERTOS_REEM_2025.zip"
+    with zipfile.ZipFile(original, "w") as archive:
+        archive.writestr(reem.ORIGINAL_ROOT + inner_name, inner.getvalue())
+    return original
+
+
+def test_streamed_original_gives_the_same_result_as_the_csv_and_leaves_no_csv(
+    tmp_path, monkeypatch
+):
+    rows = [
+        "id_empresa;anio;ventas_totales;plazas_equiv;nota",
+        '00011223344;2020;"4584,48";2,5;"a;b"',
+        ";2020;1,0;1;",
+        '00099887766;2021;10,0;3;""',
+    ]
+    text = "\r\n".join(rows) + "\r\n"
+    for encoding, label in (("utf-8-sig", "utf8"), ("utf-16", "utf16")):
+        base = tmp_path / label
+        base.mkdir()
+        monkeypatch.setattr(reem, "DESTINO", base / "plata")
+        monkeypatch.setattr(reem, "SCRATCH", base / "scratch")
+        csv_path = base / "empresas.csv"
+        csv_path.write_bytes(text.encode(encoding))
+        monkeypatch.setattr(reem, "ORIGINAL", base / "sin_original.zip")
+        from_csv = reem.clean_resource(csv_path, "empresas_2006_2011", id_cols=("id_empresa",))
+        frame_csv = pl.read_parquet(reem.DESTINO / "empresas_2006_2011.parquet")
+        for artifact in reem.DESTINO.glob("empresas_2006_2011*"):
+            artifact.unlink()
+        monkeypatch.setattr(reem, "ORIGINAL", _nested_original(base, text.encode(encoding)))
+        missing = base / "no_existe.csv"
+        from_zip = reem.clean_resource(missing, "empresas_2006_2011", id_cols=("id_empresa",))
+        assert from_zip == from_csv and from_zip.rows_rejected == 1
+        assert pl.read_parquet(reem.DESTINO / "empresas_2006_2011.parquet").equals(frame_csv)
+        assert not list((base / "scratch").rglob("*.csv"))
+        assert not list((base / "scratch").rglob("*.parquet"))
+        again = reem.clean_resource(missing, "empresas_2006_2011", id_cols=("id_empresa",))
+        assert again == from_zip  # el checkpoint por huella del CSV se reutiliza
