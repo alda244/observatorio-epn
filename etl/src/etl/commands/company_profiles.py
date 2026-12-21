@@ -601,6 +601,16 @@ def historico_capturar_perfiles(
     retain_artifact(manifest)
     temp.replace(manifest)
     retain_artifact(manifest)
+    from etl.procesamiento.company_profiles import capture_errors
+
+    ledger = capture_errors(results)
+    errors_file = destino / "errores_de_captura.jsonl"
+    errors_temp = errors_file.with_suffix(".tmp")
+    errors_temp.write_text(
+        "".join(json.dumps(e, ensure_ascii=False, sort_keys=True) + "\n" for e in ledger["filas"]),
+        encoding="utf-8",
+    )
+    errors_temp.replace(errors_file)
     typer.echo(
         json.dumps(
             {
@@ -608,6 +618,8 @@ def historico_capturar_perfiles(
                 "dominios": len(targets),
                 "reutilizados": len(targets) - len(pending),
                 "manifiesto": str(manifest),
+                "errores_de_captura": {k: v for k, v in ledger.items() if k != "filas"},
+                "registro_de_errores": str(errors_file),
             },
             ensure_ascii=False,
             indent=2,
@@ -761,6 +773,7 @@ def historico_evaluar_perfiles(
 
     from etl.common import normalizar
     from etl.procesamiento.company_profiles import (
+        capture_errors,
         coverage_audit,
         evaluate_quality,
         identity_corroboration,
@@ -790,6 +803,11 @@ def historico_evaluar_perfiles(
     finally:
         engine.dispose()
     result |= coverage_audit(discovery_rows, divisions)
+    result["errores_de_captura"] = {
+        k: v
+        for k, v in capture_errors(json.loads(manifiesto.read_text(encoding="utf-8"))).items()
+        if k != "filas"
+    }
     result["corroboracion_identidad"] = identity_corroboration(
         discovery_rows, json.loads(manifiesto.read_text(encoding="utf-8"))
     )

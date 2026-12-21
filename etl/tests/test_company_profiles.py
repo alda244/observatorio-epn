@@ -1537,3 +1537,29 @@ def test_distinctive_name_needs_every_token_and_the_page_naming_itself(monkeypat
         "CONSERVAS ISABEL ECUATORIANA SA", page("Isabel", "atún en lata"), "isabel2.ec"
     )
     assert missing["estado"] == "ambiguo"
+
+
+def test_capture_errors_are_counted_by_domain_and_kind_even_when_the_run_succeeds():
+    captures = [
+        dict(
+            expediente=1,
+            ruc_referencia=RUC,
+            dominio="a.ec",
+            paginas=[
+                dict(url="https://a.ec/", status=200, sha256="x"),
+                dict(url="https://a.ec/nosotros", status=None, error="<urlopen error timed out>"),
+                dict(url="https://a.ec/x", status=404, error="respuesta_no_html"),
+            ],
+        ),
+        dict(
+            expediente=2,
+            ruc_referencia="0991327371001",
+            dominio="b.ec",
+            paginas=[dict(url="https://b.ec/", status=None, error="rastreo_interior:ValueError:x")],
+        ),
+    ]
+    ledger = extract.capture_errors(captures)
+    assert (ledger["paginas"], ledger["paginas_200"], ledger["paginas_con_error"]) == (4, 1, 3)
+    assert ledger["dominios_con_error"] == 2 and ledger["dominios_sin_ninguna_pagina_200"] == 1
+    assert ledger["errores_por_tipo"] == {"red": 1, "http_404": 1, "rastreo_interior": 1}
+    assert [r["expediente"] for r in ledger["filas"]] == [1, 1, 2]

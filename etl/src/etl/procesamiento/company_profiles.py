@@ -926,3 +926,54 @@ def identity_corroboration(discovery_rows: list[dict], captures: list[dict]) -> 
         "por_mecanismo": {key: dict(value) for key, value in sorted(totals.items())},
         "nota": "Corroboracion en paginas capturadas; no es precision independiente.",
     }
+
+
+def _capture_error_kind(page: dict, reason: str) -> str:
+    if reason.startswith("rastreo_interior"):
+        return "rastreo_interior"
+    if reason == "respuesta_no_html":
+        return (
+            "respuesta_no_html" if page.get("status") in (200, None) else f"http_{page['status']}"
+        )
+    if page.get("status"):
+        return f"http_{page['status']}"
+    return "red" if "urlopen" in reason or reason.startswith("<") else "otro"
+
+
+def capture_errors(captures: list[dict]) -> dict:
+    """Cuantifica las páginas que no se pudieron capturar, por dominio y por tipo de error.
+
+    Un DAG puede terminar en éxito con errores individuales: este registro los hace visibles."""
+    rows, kinds = [], Counter()
+    domains_with_error, total, ok = set(), 0, 0
+    for capture in captures:
+        for page in capture.get("paginas", []):
+            total += 1
+            if page.get("status") == 200 and not page.get("error"):
+                ok += 1
+                continue
+            reason = str(page.get("error") or f"http_{page.get('status')}")
+            kinds[_capture_error_kind(page, reason)] += 1
+            domains_with_error.add(capture["dominio"])
+            rows.append(
+                {
+                    "expediente": capture["expediente"],
+                    "ruc_referencia": capture.get("ruc_referencia"),
+                    "dominio": capture["dominio"],
+                    "url": page.get("url"),
+                    "categoria": page.get("categoria"),
+                    "error": reason[:200],
+                }
+            )
+    return {
+        "dominios": len(captures),
+        "paginas": total,
+        "paginas_200": ok,
+        "paginas_con_error": len(rows),
+        "dominios_con_error": len(domains_with_error),
+        "dominios_sin_ninguna_pagina_200": sum(
+            1 for c in captures if not any(p.get("status") == 200 for p in c.get("paginas", []))
+        ),
+        "errores_por_tipo": dict(kinds.most_common()),
+        "filas": sorted(rows, key=lambda r: (r["expediente"], r["url"] or "")),
+    }
