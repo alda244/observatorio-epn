@@ -142,3 +142,33 @@ class CompanyDetail(CompanySummary):
     is_holding: bool | None = Field(alias="es_holding")
     annual_figures: list[AnnualFigures] = Field(alias="cifras")
     profile: CompanyProfile | None = Field(alias="ficha")
+
+
+class SectorSummaryRow(BaseModel):
+    """Una división CIIU dentro de un sector de la cohorte activa."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    division: str | None = Field(alias="division_ciiu")
+    fiscal_year: int | None = Field(alias="anio")
+    companies: int = Field(alias="empresas")
+    with_sales: int = Field(alias="con_ventas")
+    total_sales: float | None = Field(default=None, alias="ventas_totales")
+    verified_web: int = Field(alias="con_web_verificada")
+    complete_profiles: int = Field(alias="perfiles_completos")
+    partial_profiles: int = Field(alias="perfiles_parciales")
+    with_logo: int = Field(alias="con_logo")
+    with_mission: int = Field(alias="con_mision")
+
+
+class SectorSummary(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    sector: str
+    companies: int = Field(alias="empresas")
+    total_sales: float | None = Field(default=None, alias="ventas_totales")
+    verified_web: int = Field(alias="con_web_verificada")
+    complete_profiles: int = Field(alias="perfiles_completos")
+    partial_profiles: int = Field(alias="perfiles_parciales")
+    divisions: list[SectorSummaryRow] = Field(alias="divisiones")
+    note: str = Field(alias="nota")

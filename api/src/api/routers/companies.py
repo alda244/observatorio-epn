@@ -15,6 +15,7 @@ from api.schemas.companies import (
     CompanyProfile,
     CompanyProfilePilot,
     CompanySummary,
+    SectorSummary,
 )
 
 router = APIRouter(prefix="/v1", tags=["datos-abiertos"])
@@ -35,6 +36,39 @@ def list_companies(filters: Annotated[CompanyFilters, Query()]) -> CompanyPage:
         offset=filters.offset,
         items=[CompanySummary.model_validate(row) for row in rows],
     )
+
+
+@router.get(
+    "/empresas/resumen-sectorial",
+    response_model=list[SectorSummary],
+    operation_id="resumenSectorial",
+)
+def sector_summary() -> list[SectorSummary]:
+    """Cobertura web y ventas del ejercicio vigente por sector y división CIIU."""
+    sectors: dict[str, dict] = {}
+    for row in companies.sector_summary():
+        entry = sectors.setdefault(
+            row["sector"],
+            {
+                "sector": row["sector"],
+                "empresas": 0,
+                "ventas_totales": 0.0,
+                "con_web_verificada": 0,
+                "perfiles_completos": 0,
+                "perfiles_parciales": 0,
+                "divisiones": [],
+                "nota": (
+                    "Perfiles web verificados por contenido; la ausencia de perfil no implica "
+                    "que la empresa no tenga sitio."
+                ),
+            },
+        )
+        entry["empresas"] += row["empresas"]
+        entry["ventas_totales"] += float(row["ventas_totales"] or 0)
+        for key in ("con_web_verificada", "perfiles_completos", "perfiles_parciales"):
+            entry[key] += row[key]
+        entry["divisiones"].append(dict(row))
+    return [SectorSummary.model_validate(entry) for entry in sectors.values()]
 
 
 @router.get(

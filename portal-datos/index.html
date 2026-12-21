@@ -26,6 +26,9 @@ td small{display:block;font-size:12px}tr.active{background:#e0f4ef;box-shadow:in
 .line button{padding:5px 11px}#plot{display:flex;align-items:end;height:145px;gap:3px;border-bottom:1px solid #afc3cc;margin-top:18px}
 #plot button{flex:1;min-width:0;background:#168874;padding:0;border:0;border-radius:3px 3px 0 0}
 #plot button:hover,#plot button:focus{background:#153b58}
+.sector{margin-top:24px;padding:18px 22px}.bar{display:flex;height:14px;background:#e5ebee;border-radius:7px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%}.b1{background:#086956}.b2{background:#5fc7b1}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#52697a;margin-top:6px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .axis{display:flex;justify-content:space-between}#point{min-height:25px;color:#076553;font-weight:650}
 article select{font-size:14px;padding:6px}article p{font-size:14px}article a{color:#056756}
 footer{margin:16px 0}details{margin-top:16px;overflow:auto}summary{cursor:pointer}
@@ -49,6 +52,12 @@ footer{margin:16px 0}details{margin-top:16px;overflow:auto}summary{cursor:pointe
 </section>
 <article id="detail" aria-live="polite">Selecciona una empresa para ver su historial.</article>
 </div>
+<section class="sector" aria-labelledby="sectorTitle">
+<h2 id="sectorTitle">Cobertura web por sector</h2>
+<small>Empresas con sitio oficial verificado por contenido y perfil corporativo. Que una empresa no figure no implica que carezca de sitio.</small>
+<div id="sectors"></div>
+<div class="legend"><span><b class="b1"></b>Perfil completo</span><span><b class="b2"></b>Perfil parcial</span></div>
+</section>
 <footer class="hint">Fuente · Ranking empresarial SCVS, 2012–2025. El guion indica que no hay un valor publicado.</footer>
 </main>
 <script>
@@ -65,6 +74,23 @@ async function read(path){
  if(!response.ok)throw Error(response.status)
  return response.json()
 }
+const names={TEC:'Tecnología',G:'Comercio',C:'Manufactura',M:'Actividades profesionales',K:'Finanzas y seguros'}
+async function sectors(){
+ const box=$('sectors')
+ try{
+  const rows=await read('/resumen-sectorial')
+  for(const s of rows){
+   const wrap=add(box,'div'),pct=n=>s.empresas?100*n/s.empresas:0
+   wrap.style.marginTop='14px'
+   add(wrap,'strong',(names[s.sector]||s.sector)+' · '+fmt(s.empresas)+' empresas')
+   const bar=add(wrap,'div'),full=add(bar,'i'),part=add(bar,'i')
+   bar.className='bar';full.className='b1';part.className='b2'
+   full.style.width=pct(s.perfiles_completos)+'%';part.style.width=pct(s.perfiles_parciales)+'%'
+   add(wrap,'small',fmt(s.con_web_verificada)+' con sitio verificado ('+fmt(pct(s.con_web_verificada))+' %) · '+fmt(s.perfiles_completos)+' completos · ventas '+fmt(s.ventas_totales)+' USD')
+  }
+ }catch(e){add(box,'p','Resumen sectorial no disponible.')}
+}
+sectors()
 let offset=0,request=0,selection=0,query=new URLSearchParams()
 async function list(){
  const id=++request

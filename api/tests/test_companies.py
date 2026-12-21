@@ -62,3 +62,27 @@ def test_invalid_company_id_returns_problem_json(client):
     response = client.get("/v1/empresas/0")
     assert response.status_code == 400
     assert response.headers["content-type"] == "application/problem+json"
+
+
+def test_sector_summary_aggregates_divisions_without_individual_data(client, monkeypatch):
+    rows = [
+        dict(
+            sector="G", division_ciiu="G46", anio=2025, empresas=10, con_ventas=9,
+            ventas_totales=1000.5, con_web_verificada=4, perfiles_completos=1,
+            perfiles_parciales=3, con_logo=2, con_mision=1,
+        ),
+        dict(
+            sector="G", division_ciiu="G47", anio=2025, empresas=5, con_ventas=5,
+            ventas_totales=200, con_web_verificada=1, perfiles_completos=0,
+            perfiles_parciales=1, con_logo=1, con_mision=0,
+        ),
+    ]  # fmt: skip
+    monkeypatch.setattr(companies, "sector_summary", lambda: rows)
+    response = client.get("/v1/empresas/resumen-sectorial")
+    assert response.status_code == 200
+    (sector,) = response.json()
+    assert sector["sector"] == "G" and sector["empresas"] == 15
+    assert sector["con_web_verificada"] == 5 and sector["ventas_totales"] == 1200.5
+    assert [d["division_ciiu"] for d in sector["divisiones"]] == ["G46", "G47"]
+    assert "no implica" in sector["nota"]
+    assert "ruc" not in str(sector).lower()

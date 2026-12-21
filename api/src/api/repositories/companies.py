@@ -269,3 +269,37 @@ def get_company_profile_pilot(expediente: int) -> RowMapping | None:
             .mappings()
             .one_or_none()
         )
+
+
+def sector_summary() -> list[RowMapping]:
+    """Agregados por sector y división CIIU de la cohorte activa y de su cobertura web.
+
+    Solo cuenta empresas, suma ventas del ejercicio vigente y cuenta perfiles web verificados; no
+    expone datos individuales. Ausencia de perfil no implica que la empresa no tenga sitio."""
+    with read_only_connection(timeout="20s") as connection:
+        return list(
+            connection.execute(
+                text("""
+                    SELECT f.sector, left(f.ciiu, 3) AS division_ciiu, f.anio,
+                           count(*) AS empresas,
+                           count(f.ventas) AS con_ventas,
+                           sum(f.ventas) AS ventas_totales,
+                           count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado')
+                               AS con_web_verificada,
+                           count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.estado_verificacion = 'completo') AS perfiles_completos,
+                           count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.estado_verificacion = 'parcial') AS perfiles_parciales,
+                           count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.logo IS NOT NULL) AS con_logo,
+                           count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.mision IS NOT NULL) AS con_mision
+                    FROM public.v_ficha_empresa f
+                    LEFT JOIN public.perfil_empresa p USING (expediente)
+                    GROUP BY f.sector, left(f.ciiu, 3), f.anio
+                    ORDER BY f.sector, division_ciiu
+                """)
+            )
+            .mappings()
+            .all()
+        )
