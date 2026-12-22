@@ -28,7 +28,7 @@ form{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0 18px}input{flex:1;min-wi
 .panorama{margin-top:26px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
 .sec{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
 .sec strong{display:block;font-size:15px}.sec .big{font-size:22px;letter-spacing:-.5px;font-weight:700;margin-top:4px}
-.bar{display:flex;height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%}.b1{background:var(--brand)}.b2{background:var(--brand-2)}
+.bar{display:flex;height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%}.b1{background:var(--brand)}.b2{background:var(--brand-2)}.b3{background:#9fb6c3}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 
 section{overflow:hidden}.line{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 18px}
@@ -65,7 +65,7 @@ footer{margin:22px 0;text-align:center}
 <div class="panorama"><h2 id="sectorTitle">Panorama por sector</h2>
 <small>Sitio oficial verificado por contenido. Que una empresa no figure no implica que carezca de sitio.</small>
 <div class="cards" id="sectors"></div>
-<div class="legend"><span><b class="b1"></b>Perfil completo</span><span><b class="b2"></b>Perfil parcial</span></div></div>
+<div class="legend"><span><b class="b1"></b>Completo (6 de 6 campos)</span><span><b class="b2"></b>Rico (3 o más elementos)</span><span><b class="b3"></b>Básico (1 o 2)</span></div></div>
 <form id="filters">
 <input name="nombre" type="search" aria-label="Razón social" placeholder="Buscar por razón social" minlength="2">
 <select name="grupo" aria-label="Sector"><option value="">Todos los sectores</option><option value="TEC">Tecnología</option><option value="G">Comercio</option><option value="C">Manufactura</option><option value="M">Actividades profesionales</option><option value="K">Finanzas y seguros</option></select>
@@ -104,8 +104,8 @@ async function sectors(){
  const box=$('sectors')
  try{
   const rows=await read('/resumen-sectorial')
-  const total=rows.reduce((a,s)=>({e:a.e+s.empresas,v:a.v+s.ventas_totales,w:a.w+s.con_web_verificada,c:a.c+s.perfiles_completos}),{e:0,v:0,w:0,c:0})
-  for(const [label,value] of [['Empresas en la cohorte',fmt(total.e)],['Ventas del ejercicio',compact(total.v)+' USD'],['Con sitio verificado',fmt(total.w)],['Perfiles completos',fmt(total.c)]]){
+  const total=rows.reduce((a,s)=>({e:a.e+s.empresas,v:a.v+s.ventas_totales,w:a.w+s.con_web_verificada,c:a.c+s.perfiles_completos+s.perfiles_ricos}),{e:0,v:0,w:0,c:0})
+  for(const [label,value] of [['Empresas en la cohorte',fmt(total.e)],['Ventas del ejercicio',compact(total.v)+' USD'],['Con sitio verificado',fmt(total.w)],['Perfil rico o completo',fmt(total.c)+' ('+fmt(total.w?100*total.c/total.w:0)+' % de los verificados)']]){
    const k=add($('kpis'),'div');k.className='kpi';add(k,'small',label);add(k,'strong',value)
   }
   for(const s of rows){
@@ -113,10 +113,12 @@ async function sectors(){
    card.className='sec'
    add(card,'strong',names[s.sector]||s.sector)
    add(card,'div',fmt(s.empresas)+' empresas').className='big'
-   const bar=add(card,'div'),full=add(bar,'i'),part=add(bar,'i')
-   bar.className='bar';full.className='b1';part.className='b2'
-   full.style.width=pct(s.perfiles_completos)+'%';part.style.width=pct(s.perfiles_parciales)+'%'
-   add(card,'small',fmt(pct(s.con_web_verificada))+' % con sitio verificado · ventas '+compact(s.ventas_totales)+' USD')
+   const bar=add(card,'div'),full=add(bar,'i'),rich=add(bar,'i'),basic=add(bar,'i')
+   bar.className='bar';full.className='b1';rich.className='b2';basic.className='b3'
+   full.style.width=pct(s.perfiles_completos)+'%';rich.style.width=pct(s.perfiles_ricos)+'%';basic.style.width=pct(s.perfiles_basicos)+'%'
+   const good=s.perfiles_completos+s.perfiles_ricos
+   add(card,'small',fmt(pct(s.con_web_verificada))+' % con sitio verificado · '+fmt(s.con_web_verificada?100*good/s.con_web_verificada:0)+' % de ellos con perfil rico o completo')
+   add(card,'small','Ventas '+compact(s.ventas_totales)+' USD')
   }
  }catch(e){add(box,'p','Resumen sectorial no disponible.')}
 }
@@ -346,6 +348,8 @@ async function show(row,tr,scroll){
   const web=await read(path+'/perfil-corporativo')
   if(id!==selection)return
   add(main,'h3','Información corporativa')
+  const level={completo:'Perfil completo',rico:'Perfil rico',basico:'Perfil básico',sin_evidencia:'Sin información extraíble'}[web.nivel_perfil]
+  if(level)add(add(main,'div'),'span',level+' · '+web.elementos_publicados+' de 7 elementos').className='chip'
   if(web.logo?.startsWith('https://')){
    const logo=add(main,'img')
    logo.src=web.logo;logo.alt='Logo de '+(web.nombre_comercial||web.dominio)
