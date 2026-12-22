@@ -31,7 +31,8 @@ SLOW_CRAWL_LIMIT = 60.0
 SLOW_SITE_PAGES = 3
 MAX_CANDIDATES = 3
 MAX_CONCURRENT_DOMAINS = 3
-MAX_PAGES_PER_DOMAIN = 8
+MAX_PAGES_PER_DOMAIN = 12
+LINKS_PER_CATEGORY = 2
 MAX_CRAWL_DEPTH = 2
 CRAWL_STRATEGY = "enlaces-v1"
 TIMEOUT_SECONDS = 15
@@ -100,10 +101,12 @@ def select_interior_links(
     exclude: set[str],
     limit: int,
     classifier=classify_link,
+    per_category: int = 1,
 ) -> list[tuple[str, str]]:
-    """Un enlace real por categoría. Mismo sitio, HTTPS, sin consultas, sin tiendas ni noticias."""
+    """Hasta `per_category` enlaces reales por categoría, los más cortos primero. Mismo sitio,
+    HTTPS, sin consultas, sin tiendas ni noticias."""
     wanted = list(categories)
-    best: dict[str, tuple[tuple[int, int], str]] = {}
+    best: dict[str, dict[str, tuple[int, int]]] = {}
     for url, label in links:
         parsed = urlparse(url)
         host = (parsed.hostname or "").lower()
@@ -124,10 +127,14 @@ def select_interior_links(
         if category not in wanted or (category in _SHALLOW_CATEGORIES and len(segments) > 2):
             continue
         rank = (len(segments), len(parsed.path))
-        if category not in best or rank < best[category][0]:
-            best[category] = (rank, url)
-    ordered = [c for c in wanted if c in best]
-    return [(ascii_url(best[c][1]), c) for c in ordered][:limit]
+        found = best.setdefault(category, {})
+        if url not in found or rank < found[url]:
+            found[url] = rank
+    chosen: list[tuple[str, str]] = []
+    for category in (c for c in wanted if c in best):
+        ranked = sorted(best[category].items(), key=lambda item: item[1])[:per_category]
+        chosen += [(ascii_url(url), category) for url, _ in ranked]
+    return chosen[:limit]
 
 
 def identity_links(
@@ -837,28 +844,44 @@ def crawl_interior(
 
     links = extract_links(home_body, page_url=home_url)
     first = select_interior_links(
-        links, domain, categories=_INTERIOR_CATEGORIES, exclude=seen, limit=budget
+        links,
+        domain,
+        categories=_INTERIOR_CATEGORIES,
+        exclude=seen,
+        limit=budget,
+        per_category=LINKS_PER_CATEGORY,
     )
-    if not first:
-        first = [
-            (url, classify_link(url, "") or "nosotros")
-            for url in discover_pages(domain, parser)[1:]
-        ][:budget]
     follow(first, 1, home_url)
-    if MAX_CRAWL_DEPTH >= 2 and budget > 0:
-        covered = {p["categoria"] for p in captured if p.get("status") == 200}
-        for parent in [
-            p for p in captured if p.get("path") and p["categoria"] in {"nosotros", "mision_vision"}
-        ]:
-            missing = [c for c in _INTERIOR_CATEGORIES if c not in covered]
+
+    def covered_categories() -> set[str]:
+        return {p["categoria"] for p in captured if p.get("status") == 200}
+
+    # Profundidad 2: cualquier página interior capturada puede ofrecer el enlace de una categoría
+    # que aún falta (por ejemplo, "misión y visión" dentro de "nosotros" o de "empresa").
+    if MAX_CRAWL_DEPTH >= 2:
+        for parent in list(captured):
+            missing = [c for c in _INTERIOR_CATEGORIES if c not in covered_categories()]
             if not missing or budget <= 0:
                 break
+            if not parent.get("path") or parent.get("status") != 200:
+                continue
             inner = extract_links(Path(parent["path"]).read_bytes(), page_url=parent["url"])
-            chosen = select_interior_links(
-                inner, domain, categories=missing, exclude=seen, limit=budget
+            follow(
+                select_interior_links(
+                    inner, domain, categories=missing, exclude=seen, limit=budget
+                ),
+                2,
+                parent["url"],
             )
-            follow(chosen, 2, parent["url"])
-            covered |= {c for _, c in chosen}
+    # El sitemap completa lo que los enlaces no ofrecieron. Nunca se adivinan rutas.
+    missing = [c for c in _INTERIOR_CATEGORIES if c not in covered_categories()]
+    if missing and budget > 0:
+        mapped = [
+            (url, classify_link(url, ""))
+            for url in discover_pages(domain, parser)[1:]
+            if url not in seen
+        ]
+        follow([(u, c) for u, c in mapped if c in missing][:budget], 1, "sitemap")
     return captured
 
 

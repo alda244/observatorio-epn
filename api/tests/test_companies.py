@@ -69,12 +69,12 @@ def test_sector_summary_aggregates_divisions_without_individual_data(client, mon
         dict(
             sector="G", division_ciiu="G46", anio=2025, empresas=10, con_ventas=9,
             ventas_totales=1000.5, con_web_verificada=4, perfiles_completos=1,
-            perfiles_parciales=3, con_logo=2, con_mision=1,
+            perfiles_parciales=3, perfiles_ricos=2, perfiles_basicos=1, con_logo=2, con_mision=1,
         ),
         dict(
             sector="G", division_ciiu="G47", anio=2025, empresas=5, con_ventas=5,
             ventas_totales=200, con_web_verificada=1, perfiles_completos=0,
-            perfiles_parciales=1, con_logo=1, con_mision=0,
+            perfiles_parciales=1, perfiles_ricos=1, perfiles_basicos=0, con_logo=1, con_mision=0,
         ),
     ]  # fmt: skip
     monkeypatch.setattr(companies, "sector_summary", lambda: rows)
@@ -103,3 +103,16 @@ def test_extended_profile_has_no_scvs_contact_and_missing_company_is_404(client,
     monkeypatch.setattr(companies, "extended_profile", lambda _: None)
     missing = client.get("/v1/empresas/5/ficha-ampliada")
     assert missing.status_code == 404 and missing.json()["status"] == 404
+
+
+def test_profile_levels_follow_the_published_thresholds():
+    full = dict(estado_verificacion="completo")
+    rich = dict(estado_verificacion="parcial", descripcion="x", logo="y", telefono="1")
+    basic = dict(estado_verificacion="parcial", descripcion="x", mision="m")
+    empty = dict(estado_verificacion="sin_evidencia")
+    assert [companies.profile_level(r) for r in (full, rich, basic, empty)] == [
+        "completo", "rico", "basico", "sin_evidencia",
+    ]  # fmt: skip
+    assert companies.profile_elements(rich) == 3 and companies.profile_elements(empty) == 0
+    both = dict(descripcion="x", correo_corporativo="a@b.ec", telefono="1")
+    assert companies.profile_elements(both) == 2  # el contacto cuenta una sola vez

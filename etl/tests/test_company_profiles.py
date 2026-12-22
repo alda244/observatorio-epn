@@ -1646,3 +1646,49 @@ def test_recording_replays_responses_and_errors_without_network(tmp_path, monkey
     with pytest.raises(web_cache.MissingRecording):
         capture.fetch("https://a.ec/nunca")
     assert len(calls) == 3
+
+
+def test_deeper_crawl_follows_two_links_per_category_any_interior_page_and_the_sitemap(
+    tmp_path, monkeypatch
+):
+    pages = {
+        "https://empresa.ec/productos": '<a href="/productos/linea-a">Línea A</a>',
+        "https://empresa.ec/productos/linea-a": "<p>a</p>",
+        "https://empresa.ec/empresa": '<a href="/empresa/mision-y-vision">Misión y visión</a>',
+        "https://empresa.ec/empresa/mision-y-vision": "<p>m</p>",
+        "https://empresa.ec/quienes-somos": "<p>q</p>",
+        "https://empresa.ec/servicios/consultoria": "<p>s</p>",
+    }
+    fetched = []
+
+    def fake_fetch(url):
+        fetched.append(url)
+        return 200, pages[url].encode(), "text/html"
+
+    monkeypatch.setattr(capture, "fetch", fake_fetch)
+    monkeypatch.setattr(
+        capture,
+        "discover_pages",
+        lambda domain, parser: ["https://empresa.ec/", "https://empresa.ec/servicios/consultoria"],
+    )
+    robots = SimpleNamespace(crawl_delay=lambda a: None, can_fetch=lambda a, u: True)
+    home = (
+        b'<a href="/productos">Productos</a><a href="/empresa">La empresa</a>'
+        b'<a href="/quienes-somos">Quienes somos</a>'
+    )
+    result = capture.crawl_interior(
+        "empresa.ec",
+        "https://empresa.ec/",
+        home,
+        robots,
+        tmp_path,
+        capture.DomainThrottle(min_interval=0),
+        None,
+    )
+    by_category = {(p["categoria"], p["profundidad"]) for p in result}
+    assert ("nosotros", 1) in by_category  # dos enlaces de la misma categoría
+    assert sum(p["categoria"] == "nosotros" for p in result) == 2
+    assert ("mision_vision", 2) in by_category  # hallada dentro de una página interior
+    assert any(p["origen"] == "sitemap" and p["categoria"] == "servicios" for p in result)
+    assert "https://empresa.ec/servicios" not in fetched  # nunca se adivina una ruta
+    assert len(set(fetched)) == len(fetched)

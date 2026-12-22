@@ -57,6 +57,8 @@ def sector_summary() -> list[SectorSummary]:
                 "con_web_verificada": 0,
                 "perfiles_completos": 0,
                 "perfiles_parciales": 0,
+                "perfiles_ricos": 0,
+                "perfiles_basicos": 0,
                 "divisiones": [],
                 "nota": (
                     "Perfiles web verificados por contenido; la ausencia de perfil no implica "
@@ -66,7 +68,13 @@ def sector_summary() -> list[SectorSummary]:
         )
         entry["empresas"] += row["empresas"]
         entry["ventas_totales"] += float(row["ventas_totales"] or 0)
-        for key in ("con_web_verificada", "perfiles_completos", "perfiles_parciales"):
+        for key in (
+            "con_web_verificada",
+            "perfiles_completos",
+            "perfiles_parciales",
+            "perfiles_ricos",
+            "perfiles_basicos",
+        ):
             entry[key] += row[key]
         entry["divisiones"].append(dict(row))
     return [SectorSummary.model_validate(entry) for entry in sectors.values()]
@@ -181,7 +189,14 @@ def get_company_profile_pilot(
         )
         if row.get(f"{field}_fuente")
     }
-    return CompanyProfilePilot.model_validate({**row, "fuentes": sources})
+    return CompanyProfilePilot.model_validate(
+        {
+            **row,
+            "fuentes": sources,
+            "nivel_perfil": companies.profile_level(row),
+            "elementos_publicados": companies.profile_elements(row),
+        }
+    )
 
 
 def current_profile(row: RowMapping | None) -> CompanyProfile | None:

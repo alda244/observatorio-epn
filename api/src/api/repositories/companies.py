@@ -271,6 +271,30 @@ def get_company_profile_pilot(expediente: int) -> RowMapping | None:
         )
 
 
+ELEMENTS_SQL = (
+    "((p.descripcion IS NOT NULL)::int + (p.mision IS NOT NULL)::int"
+    " + (p.vision IS NOT NULL)::int + (p.productos IS NOT NULL)::int"
+    " + (p.servicios IS NOT NULL)::int + (p.logo IS NOT NULL)::int"
+    " + (p.correo_corporativo IS NOT NULL OR p.telefono IS NOT NULL)::int)"
+)
+PROFILE_ELEMENTS = ("descripcion", "mision", "vision", "productos", "servicios", "logo")
+
+
+def profile_elements(row) -> int:
+    """Elementos publicados en el perfil: descripción, misión, visión, productos, servicios,
+    logo y un medio de contacto (correo o teléfono)."""
+    count = sum(1 for field in PROFILE_ELEMENTS if row.get(field))
+    return count + bool(row.get("correo_corporativo") or row.get("telefono"))
+
+
+def profile_level(row) -> str:
+    """Completo: los seis campos obligatorios. Rico: tres o más elementos. Básico: uno o dos."""
+    if row.get("estado_verificacion") == "completo":
+        return "completo"
+    elements = profile_elements(row)
+    return "rico" if elements >= 3 else "basico" if elements >= 1 else "sin_evidencia"
+
+
 def sector_summary() -> list[RowMapping]:
     """Agregados por sector y división CIIU de la cohorte activa y de su cobertura web.
 
@@ -279,7 +303,7 @@ def sector_summary() -> list[RowMapping]:
     with read_only_connection(timeout="20s") as connection:
         return list(
             connection.execute(
-                text("""
+                text(f"""
                     SELECT f.sector, left(f.ciiu, 3) AS division_ciiu, f.anio,
                            count(*) AS empresas,
                            count(f.ventas) AS con_ventas,
@@ -290,6 +314,12 @@ def sector_summary() -> list[RowMapping]:
                                AND p.estado_verificacion = 'completo') AS perfiles_completos,
                            count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
                                AND p.estado_verificacion = 'parcial') AS perfiles_parciales,
+                           count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.estado_verificacion <> 'completo'
+                               AND {ELEMENTS_SQL} >= 3) AS perfiles_ricos,
+                           count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.estado_verificacion <> 'completo'
+                               AND {ELEMENTS_SQL} BETWEEN 1 AND 2) AS perfiles_basicos,
                            count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
                                AND p.logo IS NOT NULL) AS con_logo,
                            count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
