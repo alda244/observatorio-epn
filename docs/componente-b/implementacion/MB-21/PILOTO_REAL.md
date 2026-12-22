@@ -406,3 +406,20 @@ Sin resolver: identidad parcial 307, bloqueado por robots (Disallow explícito o
 Captura: 1.096 dominios, 3.079 páginas, 3.039 con 200 y **40 con error** (28 de red, 12 otros) en 19 dominios; ninguno sin al menos una página 200. Detalle en `capturas/errores_de_captura.jsonl`. Perfiles cargados: 41 completos y 1.054 parciales.
 
 Muestra de identidad para revisión humana (152 casos, estratos mecanismo × nivel de evidencia, con probabilidad de selección y peso): [MUESTRA_IDENTIDAD_20261221_RECUPERACION.csv](evidencias/MUESTRA_IDENTIDAD_20261221_RECUPERACION.csv). **Sin anotar**: la precisión de identidad sigue sin determinar hasta que un revisor humano complete `revisor` y `veredicto`.
+
+### Indicadores financieros: verificación de lógica y presentación · 21-12-2026
+
+Se contrastó la pestaña Finanzas con `v_gold_medida_conciliada`, `v_gold_indicador` y el código de `gold_indicators.py`, usando Corporación El Rosado (expediente 2913) como caso.
+
+- **«No calculable» por falta de año previo:** correcto. Crecimiento, variación, ROA, ROE y rotación de activos usan el año anterior, así que el primer ejercicio (2012) no puede calcularlos. Los 33.144 casos del Gold activo con esta razón corresponden a esa regla.
+- **Razones del Gold activo (no calculables):** dato ausente o ambiguo 249.685, denominador cero o negativo 137.937, dato faltante 109.612, año previo ausente 33.144, base de crecimiento no positiva 16.816, promedio no positivo 14.744 y datos bloqueados por calidad 7.686.
+- **Margen bruto 2012–2017 sin calcular:** el estado financiero sí trae el costo de ventas (696,96 millones de USD en 2012), pero la fórmula aprobada (`master-v3-approved`) exige el costo del **resumen**, vacío antes de 2018. Es una regla del Gold aprobado y no se modificó; podría ofrecerse una variante basada en el estado financiero si se aprueba como fórmula nueva.
+- **Empleados atípicos:** El Rosado reporta entre 3 y 9 personas cada año salvo 7.262 en 2017, de modo que ventas por empleado sale en 122 millones de USD (2012), 146 mil (2017) y 273 millones (2025). El cálculo es fiel al dato fuente; el dato fuente es dudoso. El portal advierte cuando el conteo de un año difiere más de 20 veces de la mediana de la empresa. No se corrigió el valor.
+- **Presentación:** nombres, razones y estados en español, razones como porcentaje o «veces» y no como coeficientes, y una descripción de cada indicador al pasar el cursor.
+- **Tabla pegada en la consulta del usuario:** sus valores (margen neto 7 %, autonomía 0,71, ventas por empleado 217.199) no coinciden con El Rosado, así que corresponde a otra empresa y no se pudo contrastar sin su expediente.
+
+### Niveles de perfil y rastreo más profundo
+
+Umbrales fijados antes de medir. **Completo:** los seis campos exigidos (nombre comercial, descripción, misión, visión, productos y servicios). **Rico:** tres o más de siete elementos (descripción, misión, visión, productos, servicios, logo y un medio de contacto). **Básico:** uno o dos. Antes del nuevo rastreo: 41 completos, 700 ricos y 302 básicos entre 1.096 verificados (67,6 % ricos o completos). El 60 % de las 14.080 empresas es inalcanzable porque solo 1.096 tienen sitio verificado.
+
+El rastreo sigue hasta dos enlaces por categoría, busca lo que falta en cualquier página interior y completa con el sitemap, con un máximo de 12 páginas por dominio. Nunca se adivinan rutas.
