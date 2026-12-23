@@ -5,6 +5,8 @@
     python -m rag evaluar [--salida rag/evidencias/eval.json]
     python -m rag evaluar --datos [--salida rag/evidencias/eval_datos.json]
     python -m rag comparar-llm [--modelos rag/evaluacion/modelos_llm.json] [--salida rag/evidencias/llm] [--listar]
+    python -m rag servir [--host 127.0.0.1] [--puerto 8002]
+    python -m rag demo [--salida rag/datos/demo]
 """
 
 from __future__ import annotations
@@ -42,6 +44,13 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("--preguntas", default=None)
     pl.add_argument("--salida", default=None, help="Ruta base; se escriben .json y .csv")
     pl.add_argument("--listar", action="store_true", help="Solo lista los ids que ofrece cada proveedor")
+
+    ps = sub.add_parser("servir", help="Levanta la API /chat y la página de demostración")
+    ps.add_argument("--host", default="127.0.0.1")
+    ps.add_argument("--puerto", type=int, default=8002)
+
+    pd = sub.add_parser("demo", help="Genera la página grabada y el cuaderno de Colab")
+    pd.add_argument("--salida", default=None)
 
     a = p.parse_args(argv)
     cargar_env()
@@ -85,6 +94,20 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(listar_modelos(a.modelos), ensure_ascii=False, indent=2))
             return 0
         print(json.dumps(comparar(cfg, a.modelos, a.preguntas, a.salida), ensure_ascii=False, indent=2))
+        return 0
+
+    if a.cmd == "servir":
+        import uvicorn
+
+        from rag.servidor import crear_app
+
+        uvicorn.run(crear_app(cfg), host=a.host, port=a.puerto)
+        return 0
+
+    if a.cmd == "demo":
+        from rag.demo import generar
+
+        print(json.dumps(generar(cfg, a.salida), ensure_ascii=False, indent=2))
         return 0
     return 1
 

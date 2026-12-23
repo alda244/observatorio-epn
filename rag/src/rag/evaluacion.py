@@ -57,15 +57,17 @@ def _por_tipo(filas: list[dict]) -> dict[str, str]:
 
 def evaluar(cfg: Config, ruta_preguntas: str | None = None, salida: str | None = None) -> dict:
     preguntas = json.loads(Path(ruta_preguntas or PREGUNTAS).read_text(encoding="utf-8"))
-    motor = Motor(cfg)
+    motor = Motor(cfg.sin_llm())  # mide la recuperación: el LLM no la cambia y cada llamada cuesta
     empresas = motor.cliente_b.empresas()
     k = cfg.top_k
     filas, rr, aciertos, con_resp, falsos = [], [], 0, 0, 0
     rechazos = {"fuera_de_alcance": [0, 0], "sin_dato": [0, 0]}  # [correctos, total]
     for q in preguntas:
         r = motor.responder(q["pregunta"], filtros=q.get("filtros"))
-        # empresa:384 y perfil:384 cuentan como la misma empresa.
-        recuperados = list(dict.fromkeys(c["frag_id"].split("#")[0].split(":", 1)[-1] for c in r.citas))
+        # empresa:384 y perfil:384 cuentan como la misma empresa; las citas de cifras
+        # (scvs:384:2025) no son fragmentos recuperados.
+        recuperados = list(dict.fromkeys(c["frag_id"].split("#")[0].split(":", 1)[-1] for c in r.citas
+                                         if not c["frag_id"].startswith("scvs:")))
         if q.get("rechazo"):
             tipo = q.get("tipo", "fuera_de_alcance")
             ok = r.modo == "rechazo"
@@ -119,7 +121,7 @@ def evaluar_datos(cfg: Config, ruta_preguntas: str | None = None, salida: str | 
     - ``control``: preguntas que no deben ir al modo ``datos``.
     """
     preguntas = json.loads(Path(ruta_preguntas or PREGUNTAS_DATOS).read_text(encoding="utf-8"))
-    motor = Motor(cfg)
+    motor = Motor(cfg.sin_llm())  # los conteos y las series no usan el LLM
     if not hasattr(motor.cliente_b, "contar"):
         raise SystemExit("evaluar --datos requiere la API de B (RAG_FUENTE_B=http)")
     filas = []
@@ -146,7 +148,7 @@ def evaluar_datos(cfg: Config, ruta_preguntas: str | None = None, salida: str | 
             if [a for a in c.get("anios", []) if a in anios] != c.get("anios") or not c.get("anios"):
                 fallas.append(f"años {c.get('anios')}")
             if any(f"ranking_{a}" not in (cita.get("fuente_url") or "")
-                   for a, cita in zip(c.get("anios", []), r.citas)):
+                   for a, cita in zip(c.get("anios", []), r.citas, strict=False)):
                 fallas.append("cita de otro año")
         elif q["tipo"] == "orientacion":
             if r.modo != q["modo_esperado"] or r.respuesta == SIN_DATO:

@@ -8,7 +8,7 @@ cambiar de modelo o de proveedor sea cambiar una variable y no el código
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parents[3]
@@ -90,17 +90,33 @@ class Config:
         default_factory=lambda: float(_env("RAG_UMBRAL_SIMILITUD", "0.30"))
     )
     umbral_fuerte: float = field(default_factory=lambda: float(_env("RAG_UMBRAL_FUERTE", "0.65")))
+    # - umbral_perfil: coseno mínimo para que un fragmento del Company Profile
+    #   (texto publicitario de la web) respalde una respuesta (H16). Depende de la
+    #   escala del embedding, como los otros dos: 0,50 con BGE-M3. Vacío, es
+    #   umbral_similitud (sin exigencia adicional).
+    umbral_perfil: float | None = field(
+        default_factory=lambda: float(t) if (t := _env("RAG_UMBRAL_PERFIL", "")) else None
+    )
     # LLM opcional, compatible con la API de OpenAI (Bedrock, OpenAI, Gemini, Ollama).
     llm_base_url: str = field(default_factory=lambda: _env("RAG_LLM_BASE_URL", ""))
     llm_modelo: str = field(default_factory=lambda: _env("RAG_LLM_MODELO", ""))
-    llm_api_key: str = field(default_factory=lambda: _env("RAG_LLM_API_KEY", ""))
+    # La clave va en RAG_LLM_API_KEY o en la variable que nombra RAG_LLM_CLAVE_ENV
+    # (por ejemplo OPENAI_API_KEY), para no escribir la misma clave dos veces.
+    llm_api_key: str = field(
+        default_factory=lambda: _env("RAG_LLM_API_KEY", "") or _env(_env("RAG_LLM_CLAVE_ENV", "") or "-", "")
+    )
     # Segundos por llamada; un modelo local en CPU necesita más.
     llm_timeout: float = field(default_factory=lambda: float(_env("RAG_LLM_TIMEOUT", "60")))
-    # 0 para respuestas reproducibles; vacío para omitirla (modelos que solo aceptan la de defecto).
+    # Vacía, se omite: GPT-6 Luna (ADR 0009) solo acepta la de defecto y responde HTTP 400 a
+    # cualquier otra. Los modelos que la aceptan usan 0, para respuestas reproducibles.
     llm_temperatura: float | None = field(
-        default_factory=lambda: float(t) if (t := _env("RAG_LLM_TEMPERATURA", "0")) else None
+        default_factory=lambda: float(t) if (t := _env("RAG_LLM_TEMPERATURA", "")) else None
     )
 
     @property
     def llm_activo(self) -> bool:
         return bool(self.llm_base_url and self.llm_modelo)
+
+    def sin_llm(self) -> Config:
+        """Copia sin LLM, para medir o reconstruir solo la recuperación."""
+        return replace(self, llm_base_url="", llm_modelo="", llm_api_key="")

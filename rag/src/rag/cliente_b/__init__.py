@@ -26,6 +26,7 @@ from typing import Protocol
 
 URL_RANKING = "https://appscvsmovil.supercias.gob.ec/ranking/reporte.html"
 FECHA_CORTE_RANKING = "2026-10-22"
+ANIO_RANKING = 2025  # ejercicio de piloto_500.csv
 
 CAMPOS_NUMERICOS = ("empleados", "activo", "patrimonio", "ventas", "utilidad_neta", "ingreso_total")
 CAMPOS_BOOLEANOS = ("es_holding", "alerta_empleados", "en_top50_tec")

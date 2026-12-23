@@ -1,0 +1,17 @@
+modelo,id,pregunta,faithfulness,answer_relevancy,context_precision
+GPT-6 Luna (OpenAI),P01,¿Qué hace Telconet?,1.0,0.884,1.0
+GPT-6 Luna (OpenAI),P02,¿A qué se dedica Corporación Favorita?,1.0,1.0,1.0
+GPT-6 Luna (OpenAI),P03,¿Dónde está ubicada Pronaca?,1.0,1.0,1.0
+GPT-6 Luna (OpenAI),P04,¿Qué actividad tiene Datafast?,1.0,0.964,1.0
+GPT-6 Luna (OpenAI),P05,Información de McKinsey en Ecuador,1.0,0.801,1.0
+GPT-6 Luna (OpenAI),P06,¿Cuánto vendió Tiendas Tuti en 2025 y cuántos empleados tiene?,1.0,0.975,0.167
+GPT-6 Luna (OpenAI),P07,¿Cuáles fueron las ventas de Otecel?,1.0,0.744,0.167
+GPT-6 Luna (OpenAI),P08,¿Qué empresas brindan telefonía móvil?,1.0,0.959,0.806
+GPT-6 Luna (OpenAI),P09,¿Quién emite firmas electrónicas o procesa datos?,1.0,0.738,0.7
+GPT-6 Luna (OpenAI),P11,¿Qué agencias de publicidad hay?,1.0,0.822,1.0
+GPT-6 Luna (OpenAI),P12,Firmas de auditoría y contabilidad,1.0,0.548,1.0
+GPT-6 Luna (OpenAI),P13,¿Quién vende vehículos?,1.0,0.754,0.967
+GPT-6 Luna (OpenAI),P14,Laboratorios que fabrican medicamentos,1.0,0.677,1.0
+GPT-6 Luna (OpenAI),P15,Agencias asesoras de seguros,1.0,0.765,1.0
+GPT-6 Luna (OpenAI),P16,¿Qué empresas producen cerveza o bebidas?,1.0,0.751,0.806
+GPT-6 Luna (OpenAI),P17,Fabricantes de acero y productos siderúrgicos,1.0,0.612,1.0

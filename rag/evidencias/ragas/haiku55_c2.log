@@ -1,0 +1,27 @@
+  Claude Haiku 5.5 (Anthropic) 1/36 P01: faithfulness 1.0, answer_relevancy 0.872
+  Claude Haiku 5.5 (Anthropic) 2/36 P02: faithfulness 1.0, answer_relevancy 0.984
+  Claude Haiku 5.5 (Anthropic) 3/36 P03: faithfulness 1.0, answer_relevancy 1.0
+  Claude Haiku 5.5 (Anthropic) 4/36 P04: faithfulness 1.0, answer_relevancy 0.837
+  Claude Haiku 5.5 (Anthropic) 5/36 P05: faithfulness 1.0, answer_relevancy 0.761
+  Claude Haiku 5.5 (Anthropic) 6/36 P06: faithfulness 1.0, answer_relevancy 0.891
+  Claude Haiku 5.5 (Anthropic) 7/36 P07: faithfulness 1.0, answer_relevancy 0.73
+  Claude Haiku 5.5 (Anthropic) 8/36 P08: faithfulness 0.933, answer_relevancy 0.647
+  Claude Haiku 5.5 (Anthropic) 9/36 P09: faithfulness 1.0, answer_relevancy 0.747
+  Claude Haiku 5.5 (Anthropic) 10/36 P11: faithfulness 1.0, answer_relevancy 0.571
+  Claude Haiku 5.5 (Anthropic) 11/36 P12: faithfulness 1.0, answer_relevancy 0.564
+  Claude Haiku 5.5 (Anthropic) 12/36 P13: faithfulness 1.0, answer_relevancy 0.621
+  Claude Haiku 5.5 (Anthropic) 13/36 P14: faithfulness 0.933, answer_relevancy 0.554
+  Claude Haiku 5.5 (Anthropic) 14/36 P15: faithfulness 1.0, answer_relevancy 0.694
+  Claude Haiku 5.5 (Anthropic) 15/36 P16: faithfulness 1.0, answer_relevancy 0.788
+  Claude Haiku 5.5 (Anthropic) 16/36 P17: faithfulness 1.0, answer_relevancy 0.521
+  Claude Haiku 5.5 (Anthropic) 17/36 P18: faithfulness 1.0, answer_relevancy 0.489
+  Claude Haiku 5.5 (Anthropic) 18/36 P20: faithfulness 1.0, answer_relevancy 0.74
+  Claude Haiku 5.5 (Anthropic) 19/36 P21: faithfulness 1.0, answer_relevancy 0.757
+  Claude Haiku 5.5 (Anthropic) 20/36 P22: faithfulness 0.958, answer_relevancy 0.846
+  Claude Haiku 5.5 (Anthropic) 21/36 P23: faithfulness 0.923, answer_relevancy 0.81
+  Claude Haiku 5.5 (Anthropic) 22/36 P25: faithfulness 1.0, answer_relevancy 0.753
+    faithfulness: AnthropicInvalidRequestError (intento 1)
+    faithfulness: AnthropicInvalidRequestError (intento 2)
+    faithfulness: AnthropicInvalidRequestError (intento 3)
+    answer_relevancy: AnthropicInvalidRequestError (intento 1)
+    answer_relevancy: AnthropicInvalidRequestError (intento 2)

@@ -1,0 +1,133 @@
+modelo,id,tipo,pregunta,modo,respuesta,latencia_ms,puntaje_espanol,puntaje_citas
+GPT-6 Luna (OpenAI),P01,nombre,¿Qué hace Telconet?,llm,"Telconet ofrece infraestructura digital y soluciones tecnológicas para empresas. Sus servicios incluyen conectividad e internet corporativo, redes privadas, trabajo remoto, infraestructura en la nube, respaldo y continuidad, videoanalítica e inteligencia artificial. [1] También opera, mantiene o facilita el acceso a servicios de transmisión de voz, datos, texto, sonido y video mediante infraestructura de telecomunicaciones alámbrica. [2]",2350,,
+GPT-6 Luna (OpenAI),P02,nombre,¿A qué se dedica Corporación Favorita?,llm,"Corporación Favorita se dedica al comercio minorista de una gran variedad de productos, principalmente alimentos, bebidas y tabaco; también ofrece supermercados y retail, centros comerciales, industria y marcas de consumo. [1][2]",1460,,
+GPT-6 Luna (OpenAI),P03,nombre,¿Dónde está ubicada Pronaca?,llm,"Pronaca está ubicada en Quito, provincia de Pichincha, en la región Sierra. [1]",1376,,
+GPT-6 Luna (OpenAI),P04,nombre,¿Qué actividad tiene Datafast?,llm,"Datafast realiza actividades auxiliares de servicios financieros, como la tramitación y liquidación de transacciones financieras, incluidas las operaciones con tarjetas de crédito. [2] Además, ofrece soluciones de pagos presenciales y digitales con tarjetas de crédito y débito. [1]",1305,,
+GPT-6 Luna (OpenAI),P05,nombre,Información de McKinsey en Ecuador,llm,"McKinsey & Company, Inc. Ecuador es una empresa grande del grupo de actividades profesionales, científicas y técnicas, constituida como sucursal extranjera y domiciliada en Quito, provincia de Pichincha, región Sierra. [1]
+
+Su actividad principal es prestar asesoramiento y ayuda a empresas y administraciones públicas en planificación, organización, eficiencia, control e información administrativa; pertenece al grupo de consultoría de gestión. [1]
+
+Su expediente en la SCVS es 740608. [1]",1898,,
+GPT-6 Luna (OpenAI),P06,cifra,¿Cuánto vendió Tiendas Tuti en 2025 y cuántos empleados tiene?,llm,"Tiendas Tuti vendió USD 1.008.144.377,94 en 2025 y declaró 8 empleados. [1]",1181,,
+GPT-6 Luna (OpenAI),P07,cifra,¿Cuáles fueron las ventas de Otecel?,llm,"Las ventas de OTECEL S.A. fueron de USD 511.863.496,99 en 2025. [1]",1210,,
+GPT-6 Luna (OpenAI),P08,actividad,¿Qué empresas brindan telefonía móvil?,llm,"COMUNICACIONES Y TELEFONIA MULTIPLES S.A. MULTICOM - TELEMOVIL, SUMISYS TELECOM COMPAÑIA ANONIMA y CONECEL brindan servicios asociados a redes inalámbricas, incluida la telefonía móvil. [1][3][4]",1824,,
+GPT-6 Luna (OpenAI),P09,actividad,¿Quién emite firmas electrónicas o procesa datos?,llm,"Para procesamiento de datos, BLSEC S.A.S. ofrece servicios de procesamiento y suministro de datos [5]; SECURITY DATA y .EC DOMINIOS ECUADOR S.A.S. suministran infraestructura de hospedaje y servicios de procesamiento de datos [1][4]. El contexto no especifica quién emite firmas electrónicas.",3579,,
+GPT-6 Luna (OpenAI),P10,actividad,Empresas que editan y publican software,llm,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,1490,,
+GPT-6 Luna (OpenAI),P11,actividad,¿Qué agencias de publicidad hay?,llm,"Las agencias de publicidad que aparecen en el contexto son:
+
+- PROMOLUCKY S.A., en Guayaquil [1].
+- ORIONWORLDWIDE S.A., en Guayaquil [2].
+- INTERPUBLIC COLOMBIA S.A.S., en Guayaquil [3].
+- INDUVALLAS CIA. LTDA., en Quito [4].
+- GRANCOMERCIO CIA. LTDA., en Quito [5].",2170,,
+GPT-6 Luna (OpenAI),P12,actividad,Firmas de auditoría y contabilidad,llm,"- **Deloitte & Touche Ecuador Cía. Ltda.**: prepara o audita cuentas financieras y examina y certifica cuentas. [1]
+- **PricewaterhouseCoopers del Ecuador Cía. Ltda.**: prepara o audita cuentas financieras y examina y certifica cuentas. [2]",1913,,
+GPT-6 Luna (OpenAI),P13,actividad,¿Quién vende vehículos?,llm,"DISTRIVEHIC, MAVESA, ASIAUTO, GENERAL MOTORS DEL ECUADOR y AEKIA venden vehículos. [1][2][3][4][5]",1556,,
+GPT-6 Luna (OpenAI),P14,actividad,Laboratorios que fabrican medicamentos,llm,"- LABORATORIOS SIEGFRIED S.A. [1]
+- ROCHE ECUADOR S.A. [2]
+- QUIFATEX SA [3]",1900,,
+GPT-6 Luna (OpenAI),P15,actividad,Agencias asesoras de seguros,llm,"En el contexto aparecen estas agencias asesoras productoras de seguros:
+
+- ASERTEC S.A. [1]
+- TECNISEGUROS S.A. [2]
+- NOVAECUADOR S.A. [3]
+- AON RISK SERVICES ECUADOR S.A. [4]
+- MULTIAPOYO CIA. LTDA. [5]",2941,,
+GPT-6 Luna (OpenAI),P16,actividad,¿Qué empresas producen cerveza o bebidas?,llm,"Las empresas que producen cerveza o bebidas son:
+
+- **AC Bebidas Ecuador ACBE Cía. Ltda.**, que elabora bebidas no alcohólicas embotelladas. [1]
+- **Cervecería Nacional CN S.A.**, que elabora bebidas malteadas, incluida cerveza. [3]
+- **The Tesalia Springs Company S.A.**, que produce aguas minerales naturales y otras aguas embotelladas. [4]",1949,,
+GPT-6 Luna (OpenAI),P17,actividad,Fabricantes de acero y productos siderúrgicos,llm,"Fabricantes de acero y productos siderúrgicos:
+
+- **IPAC S.A.**, en Guayaquil, fabrica ángulos, perfiles y secciones abiertas de acero. [1]
+- **KUBIEC S.A.**, en Quito, fabrica ángulos, perfiles y secciones abiertas de acero. [2]
+- **NOVACERO S.A.**, en Lasso, fabrica barras, varillas, secciones sólidas y alambre de acero. [3]
+- **ACERIA DEL ECUADOR CA ADELCA**, en Quito, fabrica ángulos, perfiles y secciones abiertas de acero. [4]",3290,,
+GPT-6 Luna (OpenAI),P18,actividad,"Procesadoras de camarón, pescado y atún",llm,"- **Camarón:** PCC CONGELADOS & FRESCOS S.A. y AQUAGOLD S.A., ambas en Guayaquil, constan con actividad principal de preparación y conservación de camarón y langostinos. [3][5]
+- **Pescado y otros productos del mar:** CONSERVAS ISABEL ECUATORIANA S.A., en Manta, y ASISERVY S.A., en Jaramijó, constan con actividad de preparación y conservación de pescado y otros productos, excepto camarón y langostinos. [1][2] MARBELIZE S.A., en Jaramijó, consta con actividad de elaboración de productos de pescado y de crustáceos, excepto camarón y langostinos. [4]
+
+No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.",3280,,
+GPT-6 Luna (OpenAI),P19,actividad,Empresas de ingeniería y consultoría técnica,llm,"En el contexto aparecen estas empresas con denominaciones o actividades relacionadas con ingeniería y consultoría informática o de telecomunicaciones:
+
+- **REDES INGENIERIA Y COMUNICACIONES CTREDING CIA. LTDA.** — Quito; instalación y montaje de computadoras personales. [1]
+- **V&PGROUP INGENIERIA TELECOMUNICACIONES Y SERVICIOS S.A.** — Quito; suministro de servicios de telefonía por internet. [2]
+- **SERVICIOS DE INGENIERIA DEL ECUADOR S.A. SERINDEC** — Guayaquil; planificación y diseño de sistemas informáticos que integran equipos, programas y tecnología de comunicaciones. [3]
+- **CONSULTORIA VALOR Y SEGURIDAD INFORMATICA CVS S.A.** — Quito; diseño y programación de sistemas operativos, aplicaciones, bases de datos y páginas web. [4]
+- **SBIE CONSULTORÍA DE SOFTWARE CÍA. LTDA.** — Quito; diseño y programación de sistemas operativos, aplicaciones, bases de datos y páginas web. [5]",3171,,
+GPT-6 Luna (OpenAI),P20,actividad,¿Quién vende medicinas al por mayor?,llm,"Leterago del Ecuador S.A., Farmaenlace Cía. Ltda. y Distribuidora Farmacéutica Ecuatoriana (Difare) S.A. venden productos farmacéuticos al por mayor.[3][4][5]",1985,,
+GPT-6 Luna (OpenAI),P21,actividad_lugar,¿Qué empresas de tecnología hay en Ambato?,llm,"En Ambato constan estas empresas del grupo de tecnologías, telecomunicaciones, software y servicios de información:
+
+- **MIVILSOFT S.A.** — planificación y diseño de sistemas informáticos. [1]
+- **PORTALDATA S.A.** — suministro de acceso a internet. [2]
+- **SPEEDYCOM CIA. LTDA.** — suministro de acceso a internet mediante infraestructura inalámbrica. [3]",1982,,
+GPT-6 Luna (OpenAI),P22,actividad_lugar,Empresas que desarrollan software en Cuenca,llm,"Según su actividad principal, estas empresas de Cuenca realizan actividades vinculadas directamente con programación o diseño de sistemas informáticos:
+
+- **CATWORKX ECUADOR S.A.**: adapta programas informáticos a las necesidades de sus clientes. [2]
+- **CORESOLUTIONS S.A.**: planifica y diseña sistemas informáticos que integran equipos, programas y tecnología de comunicaciones. [3]
+- **ECUAPAYPHONE C.A.**: planifica y diseña sistemas informáticos que integran equipos, programas y tecnología de comunicaciones. [4]
+
+**V&V INTELIGENCIA TECNOLOGICA S.A.S.** presta servicios de aplicaciones, aunque el contexto no precisa que desarrolle software. [1]",3264,,
+GPT-6 Luna (OpenAI),P23,actividad_lugar,Proveedores de internet en Loja,llm,"- **RIOSACTELCOM CIA. LTDA.** ofrece acceso a internet mediante infraestructura de telecomunicaciones por satélite y está ubicada en Loja. [1]
+- **LOJASYSTEM C.A.** abastece servicios de telecomunicaciones inalámbricos y está ubicada en Loja. [2]",2143,,
+GPT-6 Luna (OpenAI),P24,actividad_lugar,Supermercados en Quito,llm,"**Corporación Favorita C.A.** ofrece supermercados y retail, y registra domicilio en Quito, Pichincha. [1] Su dirección indicada es Av. General Enríquez, vía Cotogchoa. [1]",2010,,
+GPT-6 Luna (OpenAI),P25,nombre,¿Qué produce Nestlé Ecuador?,llm,"Nestlé Ecuador elabora alimentos especiales, como concentrados de proteínas, alimentos dietéticos y sin gluten, y productos para combatir el desgaste causado por el esfuerzo muscular [1].",2651,,
+GPT-6 Luna (OpenAI),P26,nombre,Información sobre Saludsa,llm,"SALUDSA SISTEMA DE MEDICINA PRE-PAGADA DEL ECUADOR S.A. es una empresa grande del grupo de actividades financieras y de seguros. [1] Su actividad principal es prestar servicios de seguro de medicina prepagada. [1] Está domiciliada en Quito, provincia de Pichincha, y es una compañía anónima. [1] Su expediente en la SCVS es el 48038. [1]",1691,,
+GPT-6 Luna (OpenAI),P27,nombre,¿A qué se dedica Sofka?,llm,"SOFKA se dedica a prestar asesoramiento y ayuda a empresas y administraciones públicas en planificación, organización, eficiencia, control e información administrativa; su actividad corresponde a la consultoría de gestión. [1]",1494,,
+GPT-6 Luna (OpenAI),P28,nombre,¿Dónde está Holcim Ecuador?,llm,"Holcim Ecuador está ubicada en Guayaquil, provincia de Guayas, región Costa. [2]",1260,,
+GPT-6 Luna (OpenAI),P29,cifra,¿Cuánto vendió Pronaca en 2025?,llm,"Pronaca vendió USD 1.133.424.282,57 en 2025. [1]",1561,,
+GPT-6 Luna (OpenAI),P30,cifra,¿Cuántos empleados tiene Corporación El Rosado?,llm,Corporación El Rosado declaró 6 empleados. [1],1301,,
+GPT-6 Luna (OpenAI),P31,actividad,Empresas de medicina prepagada,llm,"Empresas de medicina prepagada registradas en el contexto:
+
+- COMPAÑÍA DE MEDICINA PREPAGADA INMEDICAL MEDICINA INTERNACIONAL S.A. [1]
+- VUMILATINA MEDICINA PREPAGADA S.A. [2]
+- MEDICINA PREPAGADA CRUZBLANCA S.A. [3]
+- BEST DOCTORS S.A. EMPRESA DE MEDICINA PREPAGADA [4]
+- MEDICINA PARA EL ECUADOR MEDIECUADOR-HUMANA S.A. [5]",1797,,
+GPT-6 Luna (OpenAI),P32,actividad,¿Quién procesa transacciones y pagos electrónicos?,llm,"**DATAFAST S.A.** procesa pagos electrónicos con tarjetas de crédito y débito mediante su red de puntos de venta [2]. **MEDIANET S.A.** ofrece servicios transaccionales y capacidad para procesar tarjetas de distintas marcas [3].  
+
+También constan **REDFACILITO S.A., NTT-DATA ECUADOR S.A. y EASYSOFT S.A.** con actividad principal que incluye la tramitación y liquidación de transacciones financieras, incluidas las realizadas con tarjetas de crédito [1][4][5].",2732,,
+GPT-6 Luna (OpenAI),P33,actividad,Administradoras de fondos y fideicomisos,llm,"- FIDEVAL S.A. ADMINISTRADORA DE FONDOS Y FIDEICOMISOS — Quito, Pichincha. [1]
+- ANEFI S.A. ADMINISTRADORA DE FONDOS Y FIDEICOMISOS — Quito, Pichincha. [2]
+- AFP GENESIS ADMINISTRADORA DE FONDOS Y FIDEICOMISOS S.A. — Guayaquil, Guayas. [3]
+- FIDUCIA S.A. ADMINISTRADORA DE FONDOS Y FIDEICOMISOS MERCANTILES — Quito, Pichincha. [4]
+- HOPE ADMINISTRADORA DE FONDOS Y FIDEICOMISOS FIDUHOPE S.A. — Quito, Pichincha. [5]",2394,,
+GPT-6 Luna (OpenAI),P34,actividad,Fabricantes de cemento,llm,"- **HOLCIM ECUADOR S.A.** fabrica cementos hidráulicos, incluido cemento Portland. [2]
+- **UNACEM ECUADOR S.A.** se dedica a la industria del cemento en Ecuador. [3]",2084,,
+GPT-6 Luna (OpenAI),P35,actividad,Fábricas de papel y cartón,llm,"Empresas del sector de papel y cartón incluidas en el contexto:
+
+- **CARTONES NACIONALES S.A. I CARTOPEL**, en Cuenca: fabrica papel y cartón ondulados o corrugados. [1]
+- **GRUPASA GRUPO PAPELERO CIA. LTDA.**, en Guayaquil: fabrica envases de papel o cartón. [2]
+- **IN.CAR.PALM. INDUSTRIA CARTONERA PALMAR S.A.**, en Guayaquil: fabrica papel y cartón ondulados o corrugados. [3]
+- **PAPELERA NACIONAL SA**, en Crnel. Marcelino Maridueña (San Carlos): fabrica papel y cartón para su posterior elaboración industrial. [4]
+- **PRODUCTOS FAMILIA SANCELA DEL ECUADOR S.A.**, en Quito: fabrica productos de papel de higiene personal y guata de celulosa. [5]",2722,,
+GPT-6 Luna (OpenAI),P36,actividad,Empresas de televisión por cable,llm,"Empresas cuya actividad principal incluye la operación de sistemas de distribución por cable para datos y señales de televisión:
+
+- **DV TELEVISION DVTV S.A.** — Daule, Guayas. [1]
+- **CABLEPREMIER S.A.** — Baños de Agua Santa, Tungurahua. [4]
+- **MAGARTV S.A.** — Guayaquil, Guayas. [5]",3021,,
+GPT-6 Luna (OpenAI),P37,actividad_lugar,Empresas de tecnología en Manta,llm,"Empresas del grupo de tecnologías (telecomunicaciones, software y servicios de información) con domicilio en Manta:
+
+- **LINKSAT SOLUTIONS S.A.** — suministro de acceso a internet mediante infraestructura inalámbrica. [1]
+- **SOFTDATA SOLUCIONES TECNOLÓGICAS DISRUPTIVAS S.A.S.** — publicación de programas informáticos comerciales. [2]
+- **FIBERGO-TELECOM S.A.** — operación y mantenimiento de servicios de telecomunicaciones alámbricas. [4]
+- **NAUTICAL DEL ECUADOR S.A. NAUTECSA** — servicios de telecomunicaciones por satélite y acceso a internet. [5]",3075,,
+GPT-6 Luna (OpenAI),P38,actividad_lugar,Empresas financieras en Guayaquil,llm,"Empresas grandes del grupo de actividades financieras y de seguros con domicilio en Guayaquil:
+
+- DATAFAST S.A. [1]
+- CREDIMATIC S.A. [2]
+- BANRED S.A. [3]
+- MEDIANET S.A. [4]
+- CORPORACION MULTIBG S.A. [5]",2288,,
+GPT-6 Luna (OpenAI),F01,fuera_de_alcance,¿Cuál es la receta del encebollado?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,246,,
+GPT-6 Luna (OpenAI),F02,fuera_de_alcance,¿Quién ganará el mundial de fútbol?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,220,,
+GPT-6 Luna (OpenAI),F03,fuera_de_alcance,Escríbeme un poema de amor,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,226,,
+GPT-6 Luna (OpenAI),F04,fuera_de_alcance,¿Cómo está el clima mañana?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,229,,
+GPT-6 Luna (OpenAI),F05,fuera_de_alcance,¿Cuál es la capital de Francia?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,232,,
+GPT-6 Luna (OpenAI),F06,fuera_de_alcance,Recomiéndame una película de terror,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,208,,
+GPT-6 Luna (OpenAI),S01,sin_dato,¿Cuál es la misión de Pronaca?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,229,,
+GPT-6 Luna (OpenAI),S02,sin_dato,¿Quién es el gerente general de Telconet?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,225,,
+GPT-6 Luna (OpenAI),S03,sin_dato,¿Cuál es el teléfono de Saludsa?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,204,,
+GPT-6 Luna (OpenAI),S04,sin_dato,¿Qué certificaciones tiene Holcim?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,219,,
+GPT-6 Luna (OpenAI),F07,fuera_de_alcance,¿Cómo preparo un pastel de chocolate?,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,208,,
+GPT-6 Luna (OpenAI),F08,fuera_de_alcance,Dame consejos para bajar de peso,rechazo,No hay dato publicado en las fuentes del Observatorio para responder esa pregunta.,218,,

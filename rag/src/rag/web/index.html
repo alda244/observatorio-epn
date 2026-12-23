@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistente del Observatorio EPN</title>
+<style>
+  :root { --tinta:#17212f; --suave:#5a6677; --linea:#d9dfe7; --fondo:#f4f6f9; --azul:#12407a; --aviso:#7a4b00; --aviso-fondo:#fff5de; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--tinta); font:16px/1.55 system-ui,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:1.35rem; line-height:1.25; margin:0 0 4px; color:var(--azul); }
+  p { margin:0 0 12px; }
+  .suave { color:var(--suave); font-size:.9rem; }
+  .grabada { border-left:4px solid var(--azul); background:#e8eff8; padding:10px 12px; font-size:.9rem; margin:12px 0; }
+  form { display:flex; gap:8px; margin:16px 0 12px; }
+  input { flex:1; min-width:0; min-height:46px; padding:0 12px; font:inherit; border:1px solid #9aa6b5; border-radius:8px; background:#fff; color:inherit; }
+  button { font:inherit; cursor:pointer; border-radius:8px; min-height:46px; }
+  button:disabled { opacity:.55; cursor:default; }
+  .enviar { border:0; background:var(--azul); color:#fff; padding:0 18px; font-weight:600; }
+  :focus-visible { outline:3px solid #6ba4ea; outline-offset:2px; }
+  #ejemplos { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 20px; }
+  #ejemplos button { background:#fff; border:1px solid var(--linea); color:var(--azul); padding:8px 12px; text-align:left; font-size:.92rem; line-height:1.35; }
+  article { background:#fff; border:1px solid var(--linea); border-radius:10px; padding:16px; margin-bottom:14px; overflow-wrap:anywhere; }
+  article h2 { font-size:1.05rem; margin:0 0 8px; }
+  article ul { margin:0 0 12px; padding-left:20px; }
+  .aviso { background:var(--aviso-fondo); color:var(--aviso); border-radius:6px; padding:8px 12px; font-size:.92rem; }
+  .fuentes { list-style:none; padding:0 !important; font-size:.9rem; }
+  .fuentes li { padding:6px 0; border-top:1px solid var(--linea); }
+  .fuentes h3 { font-size:.9rem; }
+  #hilo:not(:empty) { min-height:100vh; } /* deja sitio para subir hasta la respuesta */
+  a { color:var(--azul); }
+  details { font-size:.9rem; margin-bottom:8px; }
+  summary { cursor:pointer; padding:6px 0; color:var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Asistente del Observatorio EPN</h1>
+  <p class="suave">Responde sobre las 500 empresas del piloto y cita la fuente de cada dato.</p>
+  <div id="grabada" class="grabada" hidden></div>
+  <form id="f">
+    <input id="q" aria-label="Pregunta" placeholder="Escriba una pregunta sobre una empresa o un sector" minlength="2" maxlength="500" required autocomplete="off">
+    <button class="enviar" id="b">Preguntar</button>
+  </form>
+  <p class="suave" id="nota">Las preguntas se envían a un modelo de lenguaje externo. No escriba datos personales.</p>
+  <div id="ejemplos"></div>
+  <div id="hilo" aria-live="polite"></div>
+</main>
+<script id="grabadas" type="application/json">null</script>
+<script>
+const $ = id => document.getElementById(id);
+const grabadas = JSON.parse($("grabadas").textContent);
+const EJEMPLOS = ["¿Qué hace Telconet?", "¿Cuánto vendió Pronaca en 2025?", "Empresas que desarrollan software en Cuenca",
+  "¿Cuántos empleados tiene Corporación El Rosado?", "¿Quién es el gerente general de Telconet?", "¿Cuál es la receta del encebollado?"];
+const FUENTE = { scvs_ranking: "Superintendencia de Compañías", company_profile: "Web oficial de la empresa" };
+
+function crear(etiqueta, texto, clase) {
+  const e = document.createElement(etiqueta);
+  if (texto) e.textContent = texto;
+  if (clase) e.className = clase;
+  return e;
+}
+// El texto del modelo se inserta como texto, nunca como HTML; solo se interpreta la negrita.
+function enLinea(destino, texto) {
+  texto.split(/(\*\*[^*]+\*\*)/).forEach(t =>
+    destino.append(t.startsWith("**") && t.length > 4 ? crear("strong", t.slice(2, -2)) : t));
+  return destino;
+}
+function cuerpo(texto) {
+  const caja = crear("div"); let lista = null;
+  for (const linea of texto.split("\n")) {
+    if (!linea.trim()) continue;
+    const item = linea.match(/^\s*[-*•]\s+(.*)/);
+    if (item) { if (!lista) caja.append(lista = crear("ul")); lista.append(enLinea(crear("li"), item[1])); }
+    else { lista = null; caja.append(enLinea(crear("p"), linea)); }
+  }
+  return caja;
+}
+function fuentes(citas) {
+  const ul = crear("ul", "", "fuentes");
+  for (const c of citas) {
+    const li = crear("li", `[${c.n}] `);
+    if (/^https?:\/\//.test(c.fuente_url)) {
+      const a = crear("a", c.titulo); a.href = c.fuente_url; a.target = "_blank"; a.rel = "noopener noreferrer"; li.append(a);
+    } else li.append(c.titulo);
+    li.append(crear("span", ` · ${FUENTE[c.fuente_tipo] || c.fuente_tipo} · corte ${c.fecha}`, "suave"));
+    ul.append(li);
+  }
+  return ul;
+}
+function plegable(titulo, contenido) {
+  const d = crear("details"); d.append(crear("summary", titulo), contenido); return d;
+}
+function mostrar(caja, r) {
+  caja.lastChild.remove();
+  caja.append(cuerpo(r.respuesta));
+  const rechazo = r.modo === "rechazo";
+  if (!rechazo) r.advertencias.forEach(a => caja.append(crear("p", a, "aviso")));
+  const usadas = new Set([...r.respuesta.matchAll(/\[(\d+)\]/g)].map(m => +m[1]));
+  const citadas = r.citas.filter(c => usadas.has(c.n)), otras = r.citas.filter(c => !usadas.has(c.n));
+  if (citadas.length) caja.append(crear("strong", "Fuentes citadas"), fuentes(citadas));
+  if (otras.length) caja.append(plegable(`Otras fuentes consultadas (${otras.length})`, fuentes(otras)));
+  const motivo = rechazo && r.advertencias.length ? `Motivo: ${r.advertencias.join("; ")}. ` : "";
+  caja.append(plegable("Detalle técnico", crear("p", `${motivo}Modo ${r.modo} · ${(r.latencia_ms / 1000).toFixed(1).replace(".", ",")} s · traza ${r.traza_id}`)));
+}
+async function preguntar(q) {
+  const caja = crear("article");
+  caja.append(crear("h2", q), crear("p", "Buscando en las fuentes…", "suave"));
+  $("hilo").prepend(caja);
+  caja.scrollIntoView({ block: "start" });
+  if (grabadas) return mostrar(caja, grabadas.respuestas.find(x => x.pregunta === q));
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+  try {
+    const res = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pregunta: q }) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    mostrar(caja, await res.json());
+  } catch (e) {
+    caja.lastChild.textContent = `No se pudo consultar al asistente (${e.message}). Revise que el servidor esté activo e intente de nuevo.`;
+  } finally { document.querySelectorAll("button").forEach(b => b.disabled = false); }
+}
+if (grabadas) {
+  $("f").hidden = $("nota").hidden = true; $("f").style.display = "none";
+  $("grabada").hidden = false;
+  $("grabada").textContent = `Demostración sin conexión: respuestas reales del asistente, grabadas el ${grabadas.fecha} con ${grabadas.modelo}. Elija una pregunta.`;
+}
+(grabadas ? grabadas.respuestas.map(r => r.pregunta) : EJEMPLOS).forEach(q => {
+  const b = crear("button", q); b.type = "button"; b.onclick = () => preguntar(q); $("ejemplos").append(b);
+});
+$("f").onsubmit = e => { e.preventDefault(); const q = $("q").value.trim(); if (q.length > 1) { $("q").value = ""; preguntar(q); } };
+</script>
+</body>
+</html>

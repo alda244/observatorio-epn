@@ -29,6 +29,6 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - run: uv sync --locked --extra dev --extra pgvector
+      - run: uv sync --locked --extra dev --extra pgvector --extra api
       - run: uv run ruff check src tests
       - run: uv run pytest -q

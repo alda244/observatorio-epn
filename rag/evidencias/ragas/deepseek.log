@@ -1,0 +1,32 @@
+  DeepSeek Flash (DeepSeek) 1/36 P01: faithfulness 1.0, answer_relevancy 0.849
+  DeepSeek Flash (DeepSeek) 2/36 P02: faithfulness 1.0, answer_relevancy 1.0
+  DeepSeek Flash (DeepSeek) 3/36 P03: faithfulness 1.0, answer_relevancy 1.0
+  DeepSeek Flash (DeepSeek) 4/36 P04: faithfulness 1.0, answer_relevancy 0.899
+  DeepSeek Flash (DeepSeek) 5/36 P05: faithfulness 1.0, answer_relevancy 0.833
+  DeepSeek Flash (DeepSeek) 6/36 P06: faithfulness 1.0, answer_relevancy 0.794
+  DeepSeek Flash (DeepSeek) 7/36 P07: faithfulness 1.0, answer_relevancy 0.951
+  DeepSeek Flash (DeepSeek) 8/36 P08: faithfulness 1.0, answer_relevancy 0.694
+  DeepSeek Flash (DeepSeek) 9/36 P09: faithfulness 0.857, answer_relevancy 0.841
+  DeepSeek Flash (DeepSeek) 10/36 P11: faithfulness 1.0, answer_relevancy 0.672
+  DeepSeek Flash (DeepSeek) 11/36 P12: faithfulness 1.0, answer_relevancy 0.775
+  DeepSeek Flash (DeepSeek) 12/36 P13: faithfulness 1.0, answer_relevancy 0.696
+  DeepSeek Flash (DeepSeek) 13/36 P14: faithfulness 1.0, answer_relevancy 0.568
+  DeepSeek Flash (DeepSeek) 14/36 P15: faithfulness 1.0, answer_relevancy 0.704
+  DeepSeek Flash (DeepSeek) 15/36 P16: faithfulness 1.0, answer_relevancy 0.857
+  DeepSeek Flash (DeepSeek) 16/36 P17: faithfulness 1.0, answer_relevancy 0.514
+  DeepSeek Flash (DeepSeek) 17/36 P18: faithfulness 1.0, answer_relevancy 0.635
+  DeepSeek Flash (DeepSeek) 18/36 P19: faithfulness 1.0, answer_relevancy 0.71
+  DeepSeek Flash (DeepSeek) 19/36 P20: faithfulness 1.0, answer_relevancy 0.813
+  DeepSeek Flash (DeepSeek) 20/36 P21: faithfulness 1.0, answer_relevancy 0.728
+  DeepSeek Flash (DeepSeek) 21/36 P22: faithfulness 1.0, answer_relevancy 0.852
+  DeepSeek Flash (DeepSeek) 22/36 P23: faithfulness 1.0, answer_relevancy 0.795
+  DeepSeek Flash (DeepSeek) 23/36 P25: faithfulness 1.0, answer_relevancy 0.829
+  DeepSeek Flash (DeepSeek) 24/36 P26: faithfulness 1.0, answer_relevancy 0.588
+  DeepSeek Flash (DeepSeek) 25/36 P27: faithfulness 1.0, answer_relevancy 0.752
+    faithfulness: AnthropicInvalidRequestError (intento 1)
+    faithfulness: AnthropicInvalidRequestError (intento 2)
+    faithfulness: AnthropicInvalidRequestError (intento 3)
+    answer_relevancy: AnthropicInvalidRequestError (intento 1)
+    answer_relevancy: AnthropicInvalidRequestError (intento 2)
+    answer_relevancy: AnthropicInvalidRequestError (intento 3)
+  DeepSeek Flash (DeepSeek) 26/36 P28: faithfulness None, answer_relevancy None

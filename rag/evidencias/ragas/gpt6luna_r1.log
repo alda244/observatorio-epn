@@ -1,0 +1,37 @@
+  GPT-6 Luna (OpenAI) 1/36 P01: faithfulness 1.0, answer_relevancy 0.873
+  GPT-6 Luna (OpenAI) 2/36 P02: faithfulness 1.0, answer_relevancy 0.987
+  GPT-6 Luna (OpenAI) 3/36 P03: faithfulness 1.0, answer_relevancy 1.0
+  GPT-6 Luna (OpenAI) 4/36 P04: faithfulness 1.0, answer_relevancy 0.964
+  GPT-6 Luna (OpenAI) 5/36 P05: faithfulness 1.0, answer_relevancy 0.801
+  GPT-6 Luna (OpenAI) 6/36 P06: faithfulness 1.0, answer_relevancy 0.959
+  GPT-6 Luna (OpenAI) 7/36 P07: faithfulness 1.0, answer_relevancy 0.744
+  GPT-6 Luna (OpenAI) 8/36 P08: faithfulness 1.0, answer_relevancy 1.0
+  GPT-6 Luna (OpenAI) 9/36 P09: faithfulness 0.75, answer_relevancy 0.0
+  GPT-6 Luna (OpenAI) 10/36 P11: faithfulness 1.0, answer_relevancy 0.724
+  GPT-6 Luna (OpenAI) 11/36 P12: faithfulness 1.0, answer_relevancy 0.582
+  GPT-6 Luna (OpenAI) 12/36 P13: faithfulness 1.0, answer_relevancy 0.917
+  GPT-6 Luna (OpenAI) 13/36 P14: faithfulness 1.0, answer_relevancy 0.678
+  GPT-6 Luna (OpenAI) 14/36 P15: faithfulness 1.0, answer_relevancy 0.707
+  GPT-6 Luna (OpenAI) 15/36 P16: faithfulness 1.0, answer_relevancy 0.753
+  GPT-6 Luna (OpenAI) 16/36 P17: faithfulness 1.0, answer_relevancy 0.51
+  GPT-6 Luna (OpenAI) 17/36 P18: faithfulness 1.0, answer_relevancy 0.725
+  GPT-6 Luna (OpenAI) 18/36 P19: faithfulness 1.0, answer_relevancy 0.658
+  GPT-6 Luna (OpenAI) 19/36 P20: faithfulness 1.0, answer_relevancy 0.828
+  GPT-6 Luna (OpenAI) 20/36 P21: faithfulness 1.0, answer_relevancy 0.914
+  GPT-6 Luna (OpenAI) 21/36 P22: faithfulness 1.0, answer_relevancy 0.829
+  GPT-6 Luna (OpenAI) 22/36 P23: faithfulness 1.0, answer_relevancy 0.825
+  GPT-6 Luna (OpenAI) 23/36 P25: faithfulness 1.0, answer_relevancy 0.897
+  GPT-6 Luna (OpenAI) 24/36 P26: faithfulness 1.0, answer_relevancy 0.609
+  GPT-6 Luna (OpenAI) 25/36 P27: faithfulness 1.0, answer_relevancy 0.645
+  GPT-6 Luna (OpenAI) 26/36 P28: faithfulness 1.0, answer_relevancy 0.988
+  GPT-6 Luna (OpenAI) 27/36 P29: faithfulness 0.5, answer_relevancy 0.903
+  GPT-6 Luna (OpenAI) 28/36 P30: faithfulness 1.0, answer_relevancy 0.973
+  GPT-6 Luna (OpenAI) 29/36 P31: faithfulness 1.0, answer_relevancy 0.809
+  GPT-6 Luna (OpenAI) 30/36 P32: faithfulness 1.0, answer_relevancy 0.704
+  GPT-6 Luna (OpenAI) 31/36 P33: faithfulness 1.0, answer_relevancy 0.768
+  GPT-6 Luna (OpenAI) 32/36 P34: faithfulness 1.0, answer_relevancy 0.616
+    faithfulness: AnthropicInvalidRequestError (intento 1)
+    faithfulness: AnthropicInvalidRequestError (intento 2)
+    faithfulness: AnthropicInvalidRequestError (intento 3)
+    answer_relevancy: AnthropicInvalidRequestError (intento 1)
+    answer_relevancy: TimeoutError (intento 2)

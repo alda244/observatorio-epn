@@ -246,8 +246,8 @@ components:
         respuesta: { type: string }
         modo:
           type: string
-          enum: [llm, extractivo, rechazo]
-          description: rechazo significa "no hay dato publicado"
+          enum: [llm, extractivo, datos, rechazo]
+          description: datos es un conteo o una serie de la API de B; rechazo significa "no hay dato publicado"
         citas:
           type: array
           items:
@@ -265,9 +265,11 @@ components:
           items:
             type: object
             properties:
-              n: { type: integer }
+              n: { type: integer, description: Cita de la cifra al ranking de la SCVS }
               expediente: { type: string }
               nombre: { type: string }
+              anio: { type: integer, description: Ejercicio de la cifra }
+              n_ficha: { type: integer, description: Cita de la ficha de la empresa }
               ventas_2025: { type: number }
               empleados_declarados: { type: integer }
               fuente: { type: string }

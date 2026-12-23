@@ -1,12 +1,14 @@
 
 # Componente A: artefactos generados (se reconstruyen con `python -m rag ingesta`)
 rag/datos/indice/
+rag/datos/demo/
 rag/datos/trazas.jsonl
 rag/.env
 __pycache__/
 .pytest_cache/
 .venv/
 .venv-ragas/
+.venv-chat/
 .idea/
 .vscode/
 .env

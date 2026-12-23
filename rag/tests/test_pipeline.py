@@ -113,6 +113,76 @@ def test_cifras_desde_b_con_alerta_de_empleados(cfg: Config):
     assert any("inconsistente" in a for a in r.advertencias)
 
 
+def test_cifra_cita_la_scvs_y_no_la_ficha(cfg: Config, monkeypatch: pytest.MonkeyPatch):
+    """H29: la cifra lleva su propia cita al ranking, numerada después de los fragmentos."""
+    from rag.motor import contexto_llm
+
+    ingerir(cfg)
+    cfg_llm = Config(**{**cfg.__dict__, "llm_base_url": "http://llm.invalido", "llm_modelo": "m"})
+    motor = Motor(cfg_llm, embedder=EmbedderHash(512))
+    pregunta = "¿Cuánto vendió Tiendas Tuti?"
+    contextos = []
+
+    def llm(preg, resultados, cifras):
+        contextos.append(contexto_llm(resultados, cifras))
+        n = next(c["n"] for c in cifras if c["expediente"] == "721037")
+        return f"Tiendas Tuti vendió USD 1.008.144.377,94 en 2025 [{n}].", {}
+
+    monkeypatch.setattr(motor, "_llm", llm)
+    r = motor.responder(pregunta)
+    assert r.modo == "llm"  # citar una cifra, más allá de los fragmentos, es válido
+    assert [c["n"] for c in r.citas] == list(range(1, len(r.citas) + 1))
+    tuti = next(c for c in r.cifras if c["expediente"] == "721037")
+    cita = r.citas[tuti["n"] - 1]
+    assert (cita["fuente_tipo"], cita["frag_id"], cita["origen"]) == ("scvs_ranking", "scvs:721037:2025", "literal")
+    assert cita["fuente_url"].startswith("https://appscvsmovil.supercias.gob.ec/")
+    assert r.citas[tuti["n_ficha"] - 1]["frag_id"].startswith("empresa:721037")
+    assert f"[{tuti['n']}] {tuti['nombre']}: ventas 2025 USD" in contextos[0][-1]
+    # Un número que no existe sigue descartándose, y la extractiva cita la cifra aparte.
+    monkeypatch.setattr(motor, "_llm", lambda *a: (f"Vendió mucho [{len(r.citas) + 1}].", {}))
+    extractiva = motor.responder(pregunta)
+    assert extractiva.modo == "extractivo"
+    assert f"Ventas 2025: USD 1.008.144.377,94 [{tuti['n']}]" in extractiva.respuesta
+
+
+def test_ragas_reconstruye_el_contexto_del_llm(cfg: Config):
+    """El juez recibe el mismo contexto que el LLM, con las cifras y sus números de cita."""
+    from rag.motor import contexto_llm
+    from rag.ragas_llm import _contexto
+
+    ingerir(cfg)
+    motor = Motor(cfg, embedder=EmbedderHash(512))
+    pregunta = "¿Cuánto vendió Tiendas Tuti?"
+    resultados = motor.recuperar(pregunta)
+    cifras, _, _ = motor._cifras(pregunta, resultados)
+    assert cifras and _contexto(motor, pregunta) == contexto_llm(resultados, cifras)
+
+
+@pytest.mark.parametrize(("pregunta", "pide"), [
+    ("¿Quién vende vehículos?", False), ("Empresas que venden medicinas", False),
+    ("¿Cuánto vende Pronaca?", True), ("¿Quién vendió más?", True), ("Ventas de Otecel", True),
+    ("¿Cuántos empleados tiene El Rosado?", True),
+])
+def test_vender_como_actividad_no_pide_cifras(pregunta: str, pide: bool):
+    """H52: "quién vende X" pregunta por la actividad, no por las ventas."""
+    from rag.motor import RE_CIFRAS
+
+    assert bool(RE_CIFRAS.search(pregunta)) is pide
+
+
+def test_configuracion_del_llm_elegido(monkeypatch: pytest.MonkeyPatch):
+    """ADR 0009: sin temperatura por defecto y con la clave de la variable indicada."""
+    for v in ("RAG_LLM_TEMPERATURA", "RAG_LLM_API_KEY"):
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setenv("RAG_LLM_BASE_URL", "https://api.openai.com/v1")
+    monkeypatch.setenv("RAG_LLM_MODELO", "gpt-6-luna")
+    monkeypatch.setenv("RAG_LLM_CLAVE_ENV", "OPENAI_API_KEY")
+    monkeypatch.setenv("OPENAI_API_KEY", "clave-de-prueba")
+    c = Config()
+    assert (c.llm_activo, c.llm_temperatura, c.llm_api_key) == (True, None, "clave-de-prueba")
+    assert not c.sin_llm().llm_activo and c.sin_llm().llm_api_key == ""
+
+
 def test_filtro_implicito_por_ciudad(cfg: Config):
     ingerir(cfg)
     r = Motor(cfg, embedder=EmbedderHash(512)).responder("empresas de tecnología en Ambato")
@@ -169,3 +239,50 @@ def test_campo_con_respaldo_se_responde(cfg: Config):
     r = Motor(cfg, embedder=EmbedderHash(512)).responder("¿Cuál es la misión de Telconet?")
     assert r.modo == "extractivo"
     assert any(c["fuente_url"] == "https://www.telconet.net/nosotros" for c in r.citas)
+
+
+def test_lugar_filtrado_sale_de_la_consulta_lexica(cfg: Config):
+    """H14: el lugar que ya es filtro no debe dominar BM25; si es lo único, queda la pregunta."""
+    ingerir(cfg)
+    motor = Motor(cfg, embedder=EmbedderHash(512))
+    assert motor.filtros_implicitos("Supermercados en Quito") == {"ciudad": "QUITO"}
+    assert motor.sin_lugar("Supermercados en Quito") == "supermercados"
+    assert motor.sin_lugar("empresas en Quito") == "empresas en Quito"
+    assert motor.sin_lugar("¿Qué hace Telconet?") == "¿Qué hace Telconet?"
+
+
+def test_lugar_filtrado_sigue_contando_como_apoyo_lexico(cfg: Config):
+    """P37: sin el lugar en BM25, la ficha en ese lugar sigue respaldando la respuesta."""
+    ingerir(cfg)
+    r = Motor(cfg, embedder=EmbedderHash(512)).responder("tecnología en Ambato")
+    assert r.modo == "extractivo" and r.citas
+
+
+def test_perfil_bajo_umbral_no_respalda(cfg: Config):
+    """H16: un fragmento del Company Profile bajo umbral_perfil no basta para responder."""
+    from rag.indice import Fragmento
+    from rag.motor import Resultado
+
+    ingerir(cfg)
+
+    def res(fuente_tipo: str, coseno: float) -> Resultado:
+        f = Fragmento("x#0", "x", 0, "X", "texto", "u", fuente_tipo, "2026-01-01", "literal", "h", {})
+        return Resultado(f, coseno, 1.0, 0.1)
+
+    # Sin umbral_perfil (por defecto), la ficha cuenta como cualquier fragmento.
+    assert Motor(cfg, embedder=EmbedderHash(512))._coseno_respaldo(res("company_profile", 0.456)) == 0.456
+    motor = Motor(Config(**{**cfg.__dict__, "umbral_perfil": 0.50}), embedder=EmbedderHash(512))
+    assert motor._coseno_respaldo(res("company_profile", 0.456)) == 0.0
+    assert motor._coseno_respaldo(res("company_profile", 0.55)) == 0.55
+    assert motor._coseno_respaldo(res("scvs_ranking", 0.456)) == 0.456
+
+
+def test_contexto_del_llm_lleva_el_domicilio_scvs(cfg: Config):
+    """H49: el LLM recibe la ciudad de cada fragmento, aunque el texto no la diga."""
+    from rag.motor import contexto_llm
+
+    ingerir(cfg)
+    motor = Motor(cfg, embedder=EmbedderHash(512))
+    resultados = motor.recuperar("¿Qué hace Telconet?")
+    bloque = contexto_llm(resultados, [])[0]
+    assert bloque.startswith("[1] TELCONET S.A. (domicilio SCVS: Guayaquil, Guayas)")

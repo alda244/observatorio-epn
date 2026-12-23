@@ -4,7 +4,7 @@
 | --- | --- |
 | Fecha | 2026-12-08 |
 | Componente | A |
-| Relacionado | [ADR 0004](../adr/0004-llm-interfaz-openai.md), [ADR 0008](../adr/0008-infraestructura.md), [evaluacion.md](evaluacion.md) |
+| Relacionado | [ADR 0004](../adr/0004-llm-interfaz-openai.md), [ADR 0008](../adr/0008-infraestructura.md), [ADR 0009](../adr/0009-gpt-6-luna.md), [evaluacion.md](evaluacion.md) |
 
 El documento responde tres preguntas: qué rol cumple el modelo de lenguaje (LLM) en el asistente, si es necesario y si puede reemplazarse. La respuesta corta: el LLM es el **redactor** del asistente, no su fuente de conocimiento. Es necesario para responder en lenguaje natural a preguntas abiertas, pero no para que los datos sean correctos, y el diseño permite cambiarlo o prescindir de él.
 
@@ -116,7 +116,7 @@ La comparación de la sección 2 es de una pregunta. Para que la necesidad del L
 | --- | --- |
 | Extractivo | Línea base sin LLM |
 | Reordenador + extractivo | Cuánto aporta solo filtrar |
-| LLM elegido | Cuánto aporta filtrar, unir y redactar |
+| LLM elegido: GPT-6 Luna ([ADR 0009](../adr/0009-gpt-6-luna.md)) | Cuánto aporta filtrar, unir y redactar |
 
 Se mide con RAGAS (fidelidad y pertinencia [14]) y con la revisión manual de 20 respuestas del [protocolo](protocolo-evaluacion.md). Si el reordenador alcanzara al LLM en pertinencia, el LLM quedaría justificado solo por la redacción, y esa conclusión también sería válida para la memoria. La tarea está registrada en el Sprint 3 de [plan.md](plan.md#sprint-3--motor-rag).
 

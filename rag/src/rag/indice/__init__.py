@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol
@@ -118,10 +119,13 @@ class EmbedderST:
 
         self.nombre = modelo
         self._m = SentenceTransformer(modelo, device="cpu")
+        # La API atiende en varios hilos y el tokenizador no admite uso simultáneo.
+        self._turno = threading.Lock()
         self.dimension = int(self._m.get_sentence_embedding_dimension())
 
     def codificar(self, textos: list[str]) -> np.ndarray:
-        v = self._m.encode(textos, batch_size=32, normalize_embeddings=True, show_progress_bar=False)
+        with self._turno:
+            v = self._m.encode(textos, batch_size=32, normalize_embeddings=True, show_progress_bar=False)
         return np.asarray(v, dtype=np.float32)
 
 

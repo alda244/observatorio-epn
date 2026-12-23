@@ -25,7 +25,7 @@ Evaluación con el embedding léxico (`hash-512`), que no necesita descargar mod
 
 Fallan "editan y publican software" (H3), "ingeniería y consultoría técnica", "supermercados en Quito" (H2) y "¿cómo está el clima mañana?".
 
-La comparación con MiniLM y BGE-M3 está en [comparacion-embeddings.md](comparacion-embeddings.md). BGE-M3 calibrado (0,40 / 0,70) da acierto@5 0,921, MRR 0,882 y rechazo 1,000. Para repetirla:
+La comparación con MiniLM y BGE-M3 está en [comparacion-embeddings.md](comparacion-embeddings.md). BGE-M3 calibrado (0,40 / 0,70) da acierto@5 0,921, MRR 0,882 y rechazo 1,000. Con las fichas y las [correcciones de la recuperación](#correcciones-de-la-recuperación-15-dic-2026) del 15-dic-2026 da acierto@5 0,947, MRR 0,921 y rechazo 1,000. Para repetirla:
 
 ```powershell
 $env:PYTHONPATH = "rag/src"
@@ -84,7 +84,7 @@ El 01-dic-2026 se levantó la API de B en local (`docker compose up -d --build`)
 | Nº | Hallazgo | Qué se hace |
 | --- | --- | --- |
 | H28 | La API de B entrega lo mismo que los archivos del repositorio, con mejor procedencia | `RAG_FUENTE_B=http` pasa a ser la fuente de referencia; el cliente de archivo queda para la CI |
-| H29 | En la respuesta, la cifra de ventas se cita con el número de la ficha recuperada. Si esa ficha es del Company Profile, la cifra queda citada con la web de la empresa y no con la SCVS | Las cifras llevan su propia cita al ranking del ejercicio |
+| H29 | En la respuesta, la cifra de ventas se cita con el número de la ficha recuperada. Si esa ficha es del Company Profile, la cifra queda citada con la web de la empresa y no con la SCVS | Corregido el 22-dic-2026: las cifras llevan [su propia cita](#cita-propia-de-las-cifras-22-dic-2026) al ranking del ejercicio |
 | H30 | La respuesta extractiva cortaba el texto de las fichas a 160 caracteres, a mitad de palabra | Corregido: usa el lema o la descripción, en una línea y sin cortar palabras |
 
 Evidencias: [`ingesta_api_b.json`](../../rag/evidencias/ingesta_api_b.json), [`eval50_bge_m3_api_b.json`](../../rag/evidencias/eval50_bge_m3_api_b.json) y [`consulta_api_b.txt`](../../rag/evidencias/consulta_api_b.txt).
@@ -145,7 +145,7 @@ Primera evaluación ([`preguntas_prototipo.json`](../../rag/evaluacion/preguntas
 
 ## Comparación de LLM
 
-Se comparan varios modelos con las mismas preguntas antes de elegir uno. El modelo elegido se registra en un ADR que completa el [ADR 0004](../adr/0004-llm-interfaz-openai.md).
+Se comparan varios modelos con las mismas preguntas antes de elegir uno. El modelo elegido es GPT-6 Luna ([ADR 0009](../adr/0009-gpt-6-luna.md), 22-dic-2026), que completa el [ADR 0004](../adr/0004-llm-interfaz-openai.md).
 
 La primera ronda usa OpenAI y Google en la nube, y Ollama en local. Claude Haiku 4.5 quedó como referencia sin correr: su costo en el pico (USD 50 al mes) era diez veces el de GPT-6 Luna. En la segunda ronda lo reemplaza Claude Haiku 5.5, con el mismo precio que GPT-6 Luna. Las entradas de Bedrock se corren cuando la cuenta AWS de la EPN esté habilitada. El 24-nov-2026, `--listar` confirmó los ids `gpt-6-luna`, `gemini-3.1-flash-lite` y `gemini-3.5-flash-lite`. Todos se llaman por la interfaz compatible con OpenAI ([ADR 0004](../adr/0004-llm-interfaz-openai.md)); Anthropic, mediante su capa de compatibilidad con OpenAI.
 
@@ -249,9 +249,9 @@ Misma configuración que la primera ronda: 50 preguntas, BGE-M3 calibrado (0,40 
 | H42 | En la corrida 2, P10 ("editan y publican software") termina en "no hay dato publicado"; en la corrida 1 tuvo respuesta. La recuperación de P10 ya fallaba (H3, H23) | No cambia el rechazo correcto, porque P10 sí tiene respuesta. Se resuelve en la recuperación |
 | H43 | GPT-6 Luna repite la primera ronda: mismas citas y rechazos, el mismo costo y una latencia p95 algo menor. Es el único modelo con dos corridas sin una sola falla | Sigue como candidato provisional; falta RAGAS y la revisión manual |
 | H44 | DeepSeek Flash cita y rechaza todo, pero es el más caro de la ronda: USD 8,40 al mes en horario pico (USD 4,20 en valle), cinco veces GPT-6 Luna. Produce 420 tokens de salida para respuestas de unos 460 caracteres, así que la mayor parte es, probablemente, razonamiento interno facturado. Además, su API procesa los datos fuera del país y fuera de AWS | No mejora a GPT-6 Luna en nada de lo medido. Queda como referencia; antes de usarlo en producción se consulta la jurisdicción de los datos con el director |
-| H45 | GPT-6 Luna y DeepSeek Flash responden "no hay dato publicado" en las mismas tres preguntas: P10, P24 y F08 | Las tres son fallas de la recuperación (H3, H14, H16), no del LLM: se corrigen ahí |
+| H45 | GPT-6 Luna y DeepSeek Flash responden "no hay dato publicado" en las mismas tres preguntas: P10, P24 y F08 | Las tres son fallas de la recuperación (H3, H14, H16), no del LLM: se corrigen ahí. P24 y F08, corregidas el 15-dic-2026 ([correcciones de la recuperación](#correcciones-de-la-recuperación-15-dic-2026)) |
 
-Límites: DeepSeek Flash tiene una sola corrida, y ninguna métrica mide todavía la fidelidad ni la pertinencia. El precio de DeepSeek Flash es de terceros y falta confirmarlo en la página oficial.
+Límites: DeepSeek Flash tiene una sola corrida, y ninguna métrica de esta tabla mide la fidelidad ni la pertinencia (ver [RAGAS](#ragas-sobre-las-dos-rondas-15-dic-2026-parcial)). El precio de DeepSeek Flash es de terceros y falta confirmarlo en la página oficial.
 
 Evidencias: [`llm_haiku55.json`](../../rag/evidencias/llm_haiku55.json) y [`llm_haiku55.csv`](../../rag/evidencias/llm_haiku55.csv) (corrida 1), [`llm_haiku55_repeticion.json`](../../rag/evidencias/llm_haiku55_repeticion.json) y [`llm_haiku55_repeticion.csv`](../../rag/evidencias/llm_haiku55_repeticion.csv) (corrida 2), [`llm_ronda2.json`](../../rag/evidencias/llm_ronda2.json) y [`llm_ronda2.csv`](../../rag/evidencias/llm_ronda2.csv) (DeepSeek Flash y GPT-6 Luna).
 
@@ -265,6 +265,128 @@ Evidencias: [`llm_haiku55.json`](../../rag/evidencias/llm_haiku55.json) y [`llm_
 | Facturación en la cuenta AWS de la EPN | 5 % | Sí o no |
 
 Si el modelo ganador está en Bedrock, se usa ahí. Ningún dato de usuarios se envía a niveles gratuitos de ningún proveedor.
+
+### RAGAS sobre las dos rondas (15-dic-2026, parcial)
+
+[`ragas_llm.py`](../../rag/src/rag/ragas_llm.py) califica cada respuesta generada por un LLM con tres métricas de RAGAS [14]: fidelidad (`faithfulness`: afirmaciones respaldadas por el contexto), pertinencia (`answer_relevancy`: qué tanto responde la pregunta) y precisión del contexto (`context_precision`: fragmentos recuperados útiles). El juez es Claude Sonnet 5.5 con esfuerzo bajo, un modelo que no compite, y los embeddings son BGE-M3, los del índice. El contexto de cada pregunta se reconstruye con la misma recuperación que vio el LLM. Las respuestas que son solo la frase de rechazo no se califican: no tienen afirmaciones que verificar. La precisión del contexto mide la recuperación, que es la misma para todos los modelos, así que se calcula una sola vez, con GPT-6 Luna (segunda ronda).
+
+Se corrieron en paralelo las siete corridas en la nube de las dos rondas (unas 250 respuestas). A las 19:09 se agotó el crédito de la API de Anthropic y el juez dejó de responder (HTTP 400, `credit balance is too low`). Se detuvieron los procesos y se recuperaron de sus registros los 173 puntajes completos. Desde esa fecha, `ragas_llm.py` guarda cada puntaje apenas lo calcula y reanuda desde el CSV de salida, así que completar la evaluación solo califica las respuestas que faltan (H51).
+
+| Corrida | Calificadas | Fidelidad | Pertinencia | Fidelidad mínima |
+| --- | --- | --- | --- | --- |
+| GPT-6 Luna, primera ronda | 32 de 36 | 0,977 | 0,778 | 0,50 (P29) |
+| GPT-6 Luna, segunda ronda | 16 de 36 | **1,000** | 0,812 | 1,00 |
+| Claude Haiku 5.5, corrida 1 | 22 de 38 | 0,960 | 0,673 | 0,67 (P19) |
+| Claude Haiku 5.5, corrida 2 | 22 de 36 | 0,989 | 0,735 | 0,92 |
+| DeepSeek Flash | 25 de 36 | 0,994 | 0,774 | 0,86 |
+| Gemini 3.1 Flash-Lite | 29 de 37 | 0,948 | 0,811 | 0,00 (P29) |
+| Gemini 3.5 Flash-Lite | 27 de 32 | 0,944 | 0,778 | 0,50 (P29) |
+
+Como cada corrida se cortó en un punto distinto, la tabla de arriba promedia preguntas diferentes y no sirve para ordenar los modelos. La comparación justa usa las 15 preguntas calificadas en las siete corridas (P01–P05, P07–P09 y P11–P17):
+
+| Corrida | Fidelidad (15) | Pertinencia (15) |
+| --- | --- | --- |
+| GPT-6 Luna, primera ronda | 0,983 | 0,749 |
+| GPT-6 Luna, segunda ronda | **1,000** | 0,801 |
+| Claude Haiku 5.5, corrida 1 | 0,971 | 0,730 |
+| Claude Haiku 5.5, corrida 2 | 0,991 | 0,726 |
+| DeepSeek Flash | 0,990 | 0,790 |
+| Gemini 3.1 Flash-Lite | 0,983 | **0,816** |
+| Gemini 3.5 Flash-Lite | 0,981 | 0,741 |
+
+La precisión del contexto, con las 16 respuestas calificadas de GPT-6 Luna, es 0,851.
+
+| Nº | Hallazgo | Qué se hace |
+| --- | --- | --- |
+| H46 | La fidelidad es alta en todos los modelos: de 0,97 a 1,00 en las 15 preguntas comunes. Ningún modelo inventa de forma sistemática cuando recibe el contexto con citas | La fidelidad, con 35 % del peso, casi no separa a los candidatos. Con las 15 preguntas, GPT-6 Luna (segunda ronda) es el único con 1,000 |
+| H47 | P29 ("¿Cuánto vendió Pronaca en 2025?") tiene fidelidad baja en tres modelos: 0,50 en GPT-6 Luna (primera ronda) y en Gemini 3.5, y 0,00 en Gemini 3.1. Las tres respuestas dan la cifra exacta de la API (USD 1.133.424.282,57) y el contexto del juez la incluye | Es, probablemente, un falso negativo del juez o una confusión de numeración: la cifra y la ficha de Pronaca comparten el número `[1]` (H29). Se revisa con la razón del juez cuando haya crédito, y se resuelve junto con H29 |
+| H50 | La precisión del contexto cae a 0,167 en P06 (Tiendas Tuti) y P07 (Otecel): la pregunta nombra a una empresa y la recuperación entrega cinco fragmentos, cuatro de otras empresas | Se propone limitar el contexto a la empresa nombrada. Antes hay que hacer más estricta la detección del nombre: hoy basta una palabra del nombre ("Laboratorios", "Tecnología"), y la regla recortaría preguntas por actividad |
+| H51 | La pertinencia del mismo modelo cambia entre corridas: GPT-6 Luna, de 0,749 a 0,801 en las mismas 15 preguntas. Las diferencias entre modelos (de 0,726 a 0,816) son del mismo orden | Con 15 preguntas, la pertinencia todavía no ordena a los modelos. Se completa la calificación de todas las respuestas y se informa el peor resultado de cada modelo, como en H41 |
+
+Con lo calificado, GPT-6 Luna sigue como candidato: no pierde en fidelidad, queda segundo en pertinencia en las preguntas comunes y es el más barato y el más estable. La elección se cerró el 22-dic-2026 con estos datos ([ADR 0009](../adr/0009-gpt-6-luna.md)); las calificaciones que faltan y la revisión manual de 20 respuestas quedan como su validación.
+
+Para completar la calificación, primero se recarga el crédito de la API de Anthropic. Luego se vuelve a correr cada corrida con la misma salida, y solo se califican las respuestas que faltan:
+
+```powershell
+$env:PYTHONPATH = "rag/src"
+$env:RAG_EMBEDDINGS = "BAAI/bge-m3"
+$env:RAG_UMBRAL_SIMILITUD = "0.40"; $env:RAG_UMBRAL_FUERTE = "0.70"
+rag/.venv-ragas/Scripts/python.exe -m rag.ragas_llm --respuestas "GPT-6 Luna (OpenAI)=rag/evidencias/llm_ronda2.csv" --precision-con "GPT-6 Luna (OpenAI)" --salida rag/evidencias/ragas/gpt6luna_r2
+```
+
+Las salidas de las demás corridas son `gpt6luna_r1`, `haiku55_c1`, `haiku55_c2`, `deepseek`, `gemini31` y `gemini35`, cada una con su CSV de respuestas. Esta reanudación reconstruye el contexto con el código vigente, que ya incluye el domicilio de la SCVS (H49). El LLM de las dos rondas no recibió ese dato, así que en las respuestas que faltan el juez ve una línea más que la que vio el modelo. Esa línea solo puede volver respaldadas más afirmaciones, nunca menos.
+
+Evidencias: [`rag/evidencias/ragas/`](../../rag/evidencias/ragas/), con un CSV de puntajes y el registro de cada corrida.
+
+## Correcciones de la recuperación (15-dic-2026)
+
+H45 mostró que las preguntas con "no hay dato publicado" eran fallas de la recuperación, no del LLM. Se corrigieron tres:
+
+| Cambio | Qué corrige | Dónde |
+| --- | --- | --- |
+| El lugar que ya se aplicó como filtro sale de la consulta de BM25, pero sigue contando como coincidencia léxica para el respaldo | P24, "Supermercados en Quito" (H14): "Quito" aparecía en todas las fichas de Quito, dominaba BM25 y dejaba a Favorita en el puesto 11 | `Motor.sin_lugar` |
+| Un fragmento del Company Profile solo respalda una respuesta con coseno ≥ `RAG_UMBRAL_PERFIL` (0,50 con BGE-M3) | F08, "consejos para bajar de peso" (H16, H41): la ficha de Farcomed pasaba con 0,456. Ninguna pregunta con respuesta depende de una ficha con menos de 0,50 | `Motor._coseno_respaldo` |
+| El contexto del LLM lleva el domicilio de la SCVS en el título de cada fragmento | P24 en la respuesta generada (H49) | `contexto_llm` |
+
+| Métrica | BGE-M3 antes | Solo sin lugar | Con las dos correcciones |
+| --- | --- | --- | --- |
+| Acierto@5 | 0,921 | 0,947 | **0,947** |
+| MRR | 0,882 | 0,921 | **0,921** |
+| Rechazo correcto | 0,875 | 0,875 | **1,000** |
+| Sin dato correcto | 1,000 | 1,000 | 1,000 |
+| Falsos rechazos | 0 | 0 | 0 |
+| Actividad y lugar | 5/6 | 6/6 | 6/6 |
+
+Cada corrección arregla su pregunta y no cambia ninguna otra respuesta. La recuperación sube además P37 ("tecnología en Manta") del puesto 2 al 1. Con el embedding léxico (umbrales 0,05 / 0,95, sin `RAG_UMBRAL_PERFIL`) el resultado es el mismo que antes, pregunta por pregunta. El umbral de las fichas depende de la escala de cada embedding, como los otros dos: vacío, no exige nada adicional.
+
+| Nº | Hallazgo | Qué se hace |
+| --- | --- | --- |
+| H48 | Se probó lematizar BM25 (Snowball en español) para que "publican" encuentre "publicación" (P10). Empeora siete preguntas y deja dos falsos rechazos: acierto@5 0,895 y MRR 0,784. "Publicidad" y "publicación" comparten raíz, y las agencias de publicidad (P11) se mezclan con la edición de software | Descartada. P10 sigue fallando: la CIIU dice "publicación de programas informáticos" y la pregunta, "editan software". Se resuelve con las fichas de las empresas J582, cuando B las publique, o con un glosario de términos de la CIIU validado con preguntas nuevas |
+| H49 | Con la recuperación corregida, GPT-6 Luna seguía respondiendo "no hay dato" en P24: la ficha de Favorita dice "supermercados", pero su dirección es "vía Cotogchoa" y el texto no nombra Quito. El domicilio solo estaba en los metadatos | El título de cada fragmento lleva el domicilio de la SCVS: "CORPORACION FAVORITA C.A. (domicilio SCVS: Quito, Pichincha)". GPT-6 Luna responde P24 con cita. El contexto crece unos 60 tokens y el costo mensual en el pico pasa de USD 1,65 a USD 1,77 |
+
+Verificación con GPT-6 Luna y la recuperación corregida, con las 50 preguntas: citas válidas 1,000, rechazo correcto 1,000, sin errores de llamada, latencia p50 2,0 s y p95 3,3 s. Antes respondía "no hay dato" en P10, P24 y F08; ahora solo en P10. P24 se responde con cita y F08 se rechaza antes de llegar al LLM, así que el rechazo ya no depende del azar del modelo (H41).
+
+Los umbrales calibrados para BGE-M3 son ahora tres:
+
+```powershell
+$env:RAG_UMBRAL_SIMILITUD = "0.40"; $env:RAG_UMBRAL_FUERTE = "0.70"; $env:RAG_UMBRAL_PERFIL = "0.50"
+python -m rag evaluar --salida rag/evidencias/eval50_bge_m3_recuperacion.json
+```
+
+Límite: el umbral de 0,50 y las dos correcciones se ajustaron con las mismas 50 preguntas con las que se miden. Se validan con las preguntas `perfil` del Sprint 3, que todavía no existen.
+
+Evidencias: [`eval50_bge_m3_recuperacion.json`](../../rag/evidencias/eval50_bge_m3_recuperacion.json), [`eval50_bge_m3_lematizacion.json`](../../rag/evidencias/eval50_bge_m3_lematizacion.json) (prueba descartada), [`eval50_hash_recuperacion.json`](../../rag/evidencias/eval50_hash_recuperacion.json), [`llm_gpt6luna_recuperacion.json`](../../rag/evidencias/llm_gpt6luna_recuperacion.json) y [`llm_gpt6luna_recuperacion.csv`](../../rag/evidencias/llm_gpt6luna_recuperacion.csv). Pruebas: `test_lugar_filtrado_sale_de_la_consulta_lexica`, `test_lugar_filtrado_sigue_contando_como_apoyo_lexico`, `test_perfil_bajo_umbral_no_respalda` y `test_contexto_del_llm_lleva_el_domicilio_scvs`.
+
+## Cita propia de las cifras (22-dic-2026)
+
+La cifra compartía el número de cita con la ficha recuperada (H29). Si la ficha era del Company Profile, las ventas quedaban citadas con la web de la empresa. Ahora los fragmentos se numeran de 1 a 5 y cada cifra recibe un número propio, a partir del 6, que apunta al ranking de la SCVS con su ejercicio y fecha de corte. La respuesta extractiva y el contexto del juez de RAGAS usan la misma numeración.
+
+| Pregunta | Antes | Ahora |
+| --- | --- | --- |
+| P06, ventas y empleados de Tiendas Tuti | `[1]`, la ficha | `[6]`, Ranking SCVS 2025 |
+| P07, ventas de Otecel | `[1]` | `[6]` |
+| P29, ventas de Pronaca | `[1]` | `[6]` |
+| P30, empleados de El Rosado | `[1]` | `[6]` |
+
+| Métrica (50 preguntas, GPT-6 Luna) | 15-dic-2026 | 22-dic-2026 |
+| --- | --- | --- |
+| Acierto@5 / MRR | 0,947 / 0,921 | 0,947 / 0,921 |
+| Citas válidas | 1,000 | 1,000 |
+| Rechazo correcto | 1,000 | 1,000 |
+| Errores de llamada | 0 | 0 |
+| Latencia p50 / p95 | 2,0 s / 3,3 s | 2,6 s / 4,1 s |
+| Costo mensual en el pico | USD 1,77 | USD 1,77 |
+
+La recuperación es idéntica pregunta por pregunta. La latencia sube, pero es una sola corrida y el equipo se usó para otras tareas mientras tanto: no se atribuye al cambio.
+
+| Nº | Hallazgo | Qué se hace |
+| --- | --- | --- |
+| H52 | "¿Quién vende vehículos?" (P13) y "¿Quién vende medicinas al por mayor?" (P20) se tomaban como preguntas de cifras, por el verbo "vender", y recibían las ventas de cinco empresas | Corregido: "vender" solo pide cifras en pasado o con "cuánto" (`test_vender_como_actividad_no_pide_cifras`) |
+| H53 | El motor enviaba temperatura 0 por defecto y GPT-6 Luna la rechaza con HTTP 400. La comparación no lo mostraba, porque define la temperatura por modelo; el asistente configurado desde `rag/.env` habría respondido siempre en modo extractivo | Corregido: sin `RAG_LLM_TEMPERATURA`, no se envía (`test_configuracion_del_llm_elegido`) |
+
+Límite: las respuestas de las dos rondas citan las cifras con el número anterior. Al reanudar RAGAS sobre ellas, el contexto del juez usa la numeración nueva en P06, P07, P29 y P30. Para esas preguntas vale más calificar la corrida del 22-dic-2026, que además permite comprobar si H29 explicaba la fidelidad baja de P29 (H47).
+
+Evidencias: [`eval50_bge_m3_citas_scvs.json`](../../rag/evidencias/eval50_bge_m3_citas_scvs.json), [`llm_gpt6luna_citas_scvs.json`](../../rag/evidencias/llm_gpt6luna_citas_scvs.json) y [`llm_gpt6luna_citas_scvs.csv`](../../rag/evidencias/llm_gpt6luna_citas_scvs.csv). Pruebas: `test_cifra_cita_la_scvs_y_no_la_ficha` y `test_ragas_reconstruye_el_contexto_del_llm`.
 
 ## Evaluación final
 

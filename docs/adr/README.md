@@ -11,5 +11,6 @@ Cada decisión que cambia la estructura, el stack o el contrato se registra con 
 | [0005](0005-widget-alineado-fragui.md) | Widget alineado con FragUI | A | Aceptado |
 | [0006](0006-bloque2-company-profile-en-b.md) | B recolecta las webs y produce el Company Profile | Compartido | Aceptado |
 | [0008](0008-infraestructura.md) | Docker Compose en local y en AWS, LLM por API | Compartido | Aceptado |
+| [0009](0009-gpt-6-luna.md) | GPT-6 Luna como LLM del asistente | A | Aceptado |
 
 Un ADR aceptado no se edita: se reemplaza con uno nuevo.

@@ -1,0 +1,21 @@
+  GPT-6 Luna (OpenAI) 1/36 P01: faithfulness 1.0, answer_relevancy 0.884, context_precision 1.0
+  GPT-6 Luna (OpenAI) 2/36 P02: faithfulness 1.0, answer_relevancy 1.0, context_precision 1.0
+  GPT-6 Luna (OpenAI) 3/36 P03: faithfulness 1.0, answer_relevancy 1.0, context_precision 1.0
+  GPT-6 Luna (OpenAI) 4/36 P04: faithfulness 1.0, answer_relevancy 0.964, context_precision 1.0
+  GPT-6 Luna (OpenAI) 5/36 P05: faithfulness 1.0, answer_relevancy 0.801, context_precision 1.0
+  GPT-6 Luna (OpenAI) 6/36 P06: faithfulness 1.0, answer_relevancy 0.975, context_precision 0.167
+  GPT-6 Luna (OpenAI) 7/36 P07: faithfulness 1.0, answer_relevancy 0.744, context_precision 0.167
+  GPT-6 Luna (OpenAI) 8/36 P08: faithfulness 1.0, answer_relevancy 0.959, context_precision 0.806
+  GPT-6 Luna (OpenAI) 9/36 P09: faithfulness 1.0, answer_relevancy 0.738, context_precision 0.7
+  GPT-6 Luna (OpenAI) 10/36 P11: faithfulness 1.0, answer_relevancy 0.822, context_precision 1.0
+  GPT-6 Luna (OpenAI) 11/36 P12: faithfulness 1.0, answer_relevancy 0.548, context_precision 1.0
+  GPT-6 Luna (OpenAI) 12/36 P13: faithfulness 1.0, answer_relevancy 0.754, context_precision 0.967
+  GPT-6 Luna (OpenAI) 13/36 P14: faithfulness 1.0, answer_relevancy 0.677, context_precision 1.0
+  GPT-6 Luna (OpenAI) 14/36 P15: faithfulness 1.0, answer_relevancy 0.765, context_precision 1.0
+  GPT-6 Luna (OpenAI) 15/36 P16: faithfulness 1.0, answer_relevancy 0.751, context_precision 0.806
+  GPT-6 Luna (OpenAI) 16/36 P17: faithfulness 1.0, answer_relevancy 0.612, context_precision 1.0
+    answer_relevancy: AnthropicInvalidRequestError (intento 1)
+    answer_relevancy: AnthropicInvalidRequestError (intento 2)
+    answer_relevancy: AnthropicInvalidRequestError (intento 3)
+    llm_context_precision_without_reference: AnthropicInvalidRequestError (intento 1)
+    llm_context_precision_without_reference: AnthropicInvalidRequestError (intento 2)

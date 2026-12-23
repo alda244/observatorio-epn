@@ -37,7 +37,7 @@ flowchart LR
 | Toda afirmación lleva cita | Cada fuente muestra empresa, URL y fecha de corte. Si el LLM responde sin citas válidas, la respuesta se descarta |
 | Sin respaldo, no hay respuesta | Coseno ≥ 0,65, o coseno ≥ 0,30 con coincidencia léxica. Si no se cumple: "No hay dato publicado" |
 | Campo pedido con fuente | Si la pregunta pide misión, historia, directivos, contacto, certificaciones o productos y ningún fragmento lo contiene: "No hay dato publicado". Si la pregunta nombra a una empresa, el campo se busca solo en sus fragmentos |
-| Las cifras vienen de B | Ventas y empleados se piden a B al responder |
+| Las cifras vienen de B | Ventas y empleados se piden a B al responder y llevan su propia cita al ranking de la SCVS, aparte de la ficha de la empresa |
 | Empleados con advertencia | Si la empresa tiene `alerta_empleados`, la respuesta lo advierte |
 | Conteos y series sin LLM | "¿Cuántas…?" y "¿Cómo cambió…?" se traducen a filtros de la API de B; el número y la variación se escriben sin LLM, con una cita por fuente: el conteo de la API y el ranking del universo, o el ranking de cada ejercicio |
 | El universo se declara | Todo conteo dice que el universo son 14.029 empresas del ranking 2025 y no el total del país |
@@ -48,10 +48,11 @@ flowchart LR
 ```text
 $ python -m rag consulta "¿Cuánto vendió Tiendas Tuti y cuántos empleados tiene?"
 - TIENDAS TUTI TTDE S.A.: Venta al por menor ... en supermercados (Guayaquil) [1].
-  Ventas 2025: USD 1.008.144.377,94; empleados declarados: 8
+  Ventas 2025: USD 1.008.144.377,94; empleados declarados: 8 [6]
 
 Fuentes:
   [1] TIENDAS TUTI TTDE S.A. · scvs_ranking · corte 2026-10-22
+  [6] Ranking de compañías SCVS 2025: TIENDAS TUTI TTDE S.A. · scvs_ranking · corte 2026-10-22
 
 Advertencia: declara 8 empleados con ventas de USD 1.008.144.377,94;
 el dato de empleados de la SCVS es inconsistente en este caso.
@@ -87,6 +88,30 @@ python -m rag ingesta --reconstruir
 
 Si el equipo ya tiene PostgreSQL en el puerto 5432, la base de Docker se publica en otro puerto con `$env:POSTGRES_PUERTO = "55432"` antes de `docker compose up`.
 
+### API y página de demostración
+
+La API necesita FastAPI, que se instala en un entorno aparte (`rag/.venv-chat`):
+
+```powershell
+python -m venv --system-site-packages rag/.venv-chat
+rag/.venv-chat/Scripts/python.exe -m pip install "fastapi>=0.115" "uvicorn>=0.34" "httpx>=0.28"
+$env:PYTHONPATH = "rag/src"
+rag/.venv-chat/Scripts/python.exe -m rag servir   # http://127.0.0.1:8002
+rag/.venv-chat/Scripts/python.exe -m rag demo     # versión portátil, en rag/datos/demo
+```
+
+| Ruta | Qué hace |
+| --- | --- |
+| `POST /chat` | Responde una pregunta, con filtros opcionales, según [`contracts/openapi.yaml`](../../contracts/openapi.yaml) |
+| `GET /salud` | Estado del servicio |
+| `GET /` | Página de demostración; no reemplaza al widget del sprint 4 |
+
+El modelo de embeddings se carga una sola vez, al arrancar. El servidor solo atiende al propio equipo; todavía no tiene límite de uso ni CORS, necesarios antes de publicarlo.
+
+`rag demo` escribe dos archivos para usar el asistente sin el equipo de desarrollo: `asistente_grabado.html`, con respuestas reales grabadas y sin necesidad de conexión, y `asistente_colab.ipynb`, que ejecuta el asistente en Google Colab. Ninguno incluye claves: el cuaderno la lee de los secretos de Colab.
+
+### Variables
+
 | Variable | Defecto | Uso |
 | --- | --- | --- |
 | `RAG_EMBEDDINGS` | `paraphrase-multilingual-MiniLM-L12-v2` | Modelo de embeddings; `BAAI/bge-m3` en producción |
@@ -96,7 +121,9 @@ Si el equipo ya tiene PostgreSQL en el puerto 5432, la base de Docker se publica
 | `RAG_FUENTE_B` | `archivo` | `http` para leer de la API de B |
 | `RAG_API_B` | `http://127.0.0.1:8001` | URL de la API de B |
 | `RAG_FICHAS` | `etl/seed/profiles.csv` | Fichas que usa el cliente de archivo |
-| `RAG_LLM_BASE_URL`, `RAG_LLM_MODELO`, `RAG_LLM_API_KEY` | vacío | Activan la generación con LLM; sin ellos la respuesta es extractiva |
+| `RAG_LLM_BASE_URL`, `RAG_LLM_MODELO` | vacío | Activan la generación con LLM; sin ellos la respuesta es extractiva. Los valores de GPT-6 Luna están en `rag/.env.example` ([ADR 0009](../adr/0009-gpt-6-luna.md)) |
+| `RAG_LLM_API_KEY` o `RAG_LLM_CLAVE_ENV` | vacío | La clave, o el nombre de la variable que la contiene (`OPENAI_API_KEY`) |
+| `RAG_LLM_TEMPERATURA` | vacío | Sin definir, se omite. GPT-6 Luna solo acepta la de defecto |
 
 ## Diferencias entre el prototipo y la versión final
 
@@ -105,4 +132,4 @@ Si el equipo ya tiene PostgreSQL en el puerto 5432, la base de Docker se publica
 | MiniLM multilingüe (384 dimensiones) | BGE-M3 (1.024 dimensiones) |
 | Empresas desde `piloto_500.csv` o desde la API de B en local | API de B desplegada |
 | Descripción CIIU y 54 fichas del Company Profile | Fichas de las 500 empresas del piloto |
-| Respuesta extractiva | LLM elegido en la comparación |
+| Respuesta extractiva si no hay clave del LLM | GPT-6 Luna, con la extractiva como respaldo |

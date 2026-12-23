@@ -1,0 +1,32 @@
+  Gemini 3.5 Flash-Lite (Google) 1/32 P01: faithfulness 1.0, answer_relevancy 0.813
+  Gemini 3.5 Flash-Lite (Google) 2/32 P02: faithfulness 1.0, answer_relevancy 0.968
+  Gemini 3.5 Flash-Lite (Google) 3/32 P03: faithfulness 1.0, answer_relevancy 1.0
+  Gemini 3.5 Flash-Lite (Google) 4/32 P04: faithfulness 1.0, answer_relevancy 0.898
+  Gemini 3.5 Flash-Lite (Google) 5/32 P05: faithfulness 1.0, answer_relevancy 0.648
+  Gemini 3.5 Flash-Lite (Google) 6/32 P07: faithfulness 1.0, answer_relevancy 0.857
+  Gemini 3.5 Flash-Lite (Google) 7/32 P08: faithfulness 0.8, answer_relevancy 0.704
+  Gemini 3.5 Flash-Lite (Google) 8/32 P09: faithfulness 0.909, answer_relevancy 0.589
+  Gemini 3.5 Flash-Lite (Google) 9/32 P11: faithfulness 1.0, answer_relevancy 0.602
+  Gemini 3.5 Flash-Lite (Google) 10/32 P12: faithfulness 1.0, answer_relevancy 0.584
+  Gemini 3.5 Flash-Lite (Google) 11/32 P13: faithfulness 1.0, answer_relevancy 0.747
+  Gemini 3.5 Flash-Lite (Google) 12/32 P14: faithfulness 1.0, answer_relevancy 0.555
+  Gemini 3.5 Flash-Lite (Google) 13/32 P15: faithfulness 1.0, answer_relevancy 0.661
+  Gemini 3.5 Flash-Lite (Google) 14/32 P16: faithfulness 1.0, answer_relevancy 0.897
+  Gemini 3.5 Flash-Lite (Google) 15/32 P17: faithfulness 1.0, answer_relevancy 0.587
+  Gemini 3.5 Flash-Lite (Google) 16/32 P18: faithfulness 1.0, answer_relevancy 0.551
+  Gemini 3.5 Flash-Lite (Google) 17/32 P20: faithfulness 1.0, answer_relevancy 0.879
+  Gemini 3.5 Flash-Lite (Google) 18/32 P21: faithfulness 0.6, answer_relevancy 0.86
+  Gemini 3.5 Flash-Lite (Google) 19/32 P22: faithfulness 1.0, answer_relevancy 0.843
+  Gemini 3.5 Flash-Lite (Google) 20/32 P23: faithfulness 1.0, answer_relevancy 0.838
+  Gemini 3.5 Flash-Lite (Google) 21/32 P25: faithfulness 1.0, answer_relevancy 0.848
+  Gemini 3.5 Flash-Lite (Google) 22/32 P26: faithfulness 1.0, answer_relevancy 0.725
+  Gemini 3.5 Flash-Lite (Google) 23/32 P27: faithfulness 1.0, answer_relevancy 0.824
+  Gemini 3.5 Flash-Lite (Google) 24/32 P28: faithfulness 0.667, answer_relevancy 0.992
+  Gemini 3.5 Flash-Lite (Google) 25/32 P29: faithfulness 0.5, answer_relevancy 0.781
+  Gemini 3.5 Flash-Lite (Google) 26/32 P30: faithfulness 1.0, answer_relevancy 0.956
+  Gemini 3.5 Flash-Lite (Google) 27/32 P31: faithfulness 1.0, answer_relevancy 0.799
+    faithfulness: AnthropicInvalidRequestError (intento 1)
+    faithfulness: AnthropicInvalidRequestError (intento 2)
+    faithfulness: AnthropicInvalidRequestError (intento 3)
+    answer_relevancy: AnthropicInvalidRequestError (intento 1)
+    answer_relevancy: AnthropicInvalidRequestError (intento 2)

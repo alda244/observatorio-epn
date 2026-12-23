@@ -16,8 +16,9 @@ Flujo de ``Motor.responder``:
    se exige citar ``[n]``; si la respuesta no cita o cita fuera de rango, se
    descarta y se usa la respuesta extractiva. Sin LLM, la respuesta es
    extractiva (lista de fichas con su cita).
-4. Cifras: se toman de la API de B (nunca del texto indexado), con la
-   advertencia de calidad del dato de empleados cuando corresponde.
+4. Cifras: se toman de la API de B (nunca del texto indexado) y llevan su
+   propia cita al ranking de la SCVS, numerada después de los fragmentos (H29),
+   con la advertencia de calidad del dato de empleados cuando corresponde.
 5. Traza: cada respuesta se registra en ``asistente.traza`` (pgvector) o en
    ``trazas.jsonl`` (archivos), con los tokens del LLM cuando los hay.
 """
@@ -38,7 +39,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 
-from rag.cliente_b import ClienteB, crear_cliente_b
+from rag.cliente_b import ANIO_RANKING, ClienteB, crear_cliente_b
 from rag.config import Config
 from rag.indice import Embedder, Fragmento, crear_almacen, crear_embedder
 from rag.motor import datos
@@ -46,7 +47,10 @@ from rag.motor import datos
 REINTENTOS_LLM = 3
 ESPERA_LLM = 5.0  # segundos antes del primer reintento; se duplica en cada uno
 SIN_DATO = "No hay dato publicado en las fuentes del Observatorio para responder esa pregunta."
-RE_CIFRAS = re.compile(r"vend|venta|factur|ingres|utilidad|ganan|patrimonio|activo|emplead|trabajador", re.I)
+# "Vender" solo pide una cifra en pasado o con "cuánto": "¿quién vende vehículos?"
+# pregunta por la actividad (H52).
+RE_CIFRAS = re.compile(r"vendi[oó]|vendieron|cu[aá]nt[oa]s?\b.*\bvend|\bventas\b|factur|ingres|utilidad|ganan"
+                       r"|patrimonio|activo|emplead|trabajador", re.I)
 RE_EMPLEADOS = re.compile(r"emplead|trabajador|personal", re.I)
 # Campos que la pregunta puede pedir y las señales que debe tener el texto recuperado.
 CAMPOS = {
@@ -75,8 +79,14 @@ def _sin_tildes(t: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
 
 
-def tokens(texto: str) -> list[str]:
+def palabras(texto: str) -> list[str]:
+    """Palabras con contenido, en minúsculas y sin tildes. Sin lematizar: la
+    lematización (Snowball) une "publicidad" con "publicación" y empeoró siete
+    preguntas de referencia (H48)."""
     return [p for p in re.findall(r"\w+", _sin_tildes(texto.lower())) if p not in STOP and len(p) > 1]
+
+
+tokens = palabras  # términos de BM25
 
 
 class BM25:
@@ -131,8 +141,8 @@ def _empresa_nombrada(pregunta: str, resultados: list[Resultado]) -> str | None:
         return None
     primera = resultados[0].fragmento
     exp = primera.metadatos.get("expediente")
-    nombre = set(tokens(primera.titulo)) - SIGLAS_SOCIETARIAS
-    return exp if exp and nombre & set(tokens(pregunta)) else None
+    nombre = set(palabras(primera.titulo)) - SIGLAS_SOCIETARIAS
+    return exp if exp and nombre & set(palabras(pregunta)) else None
 
 
 def _resumen(texto: str, largo: int = 160) -> str:
@@ -149,6 +159,29 @@ def _resumen(texto: str, largo: int = 160) -> str:
     if len(t) > largo:
         t = t[:largo].rsplit(" ", 1)[0].rstrip(",;:") + "…"
     return t
+
+
+def encabezado(f: Fragmento) -> str:
+    """Título del fragmento en el contexto del LLM, con el domicilio registrado en la SCVS.
+
+    H49: la ficha de Favorita dice "supermercados" pero su dirección es "vía
+    Cotogchoa"; sin el domicilio, el LLM no puede afirmar que está en Quito.
+    """
+    lugar = [str(f.metadatos.get(k, "")).title() for k in ("ciudad", "provincia") if f.metadatos.get(k)]
+    lugar = list(dict.fromkeys(lugar))
+    return f"{f.titulo} (domicilio SCVS: {', '.join(lugar)})" if lugar else f.titulo
+
+
+def contexto_llm(resultados: list[Resultado], cifras: list[dict]) -> list[str]:
+    """Bloques numerados que recibe el LLM: un fragmento por cita y, si hay, las cifras de B."""
+    bloques = [f"[{n}] {encabezado(r.fragmento)}\n{r.fragmento.texto}" for n, r in enumerate(resultados, 1)]
+    if cifras:
+        bloques.append("Cifras oficiales de la SCVS (cada cifra se cita con el número de su línea):\n" + "\n".join(
+            f"[{c['n']}] {c['nombre']}: ventas {c['anio']} {_usd(c['ventas_2025'])}"
+            + (f", empleados declarados {c['empleados_declarados']}" if "empleados_declarados" in c else "")
+            for c in cifras
+        ))
+    return bloques
 
 
 def _usd(v: float) -> str:
@@ -178,19 +211,42 @@ class Motor:
             for f in self.frag:
                 v = str(f.metadatos.get(clave, "")).strip()
                 if len(v) > 3 and "(" not in v:
-                    out[" ".join(tokens(v))] = (clave, v)
+                    out[" ".join(palabras(v))] = (clave, v)
         return out
 
-    def filtros_implicitos(self, pregunta: str) -> dict:
-        q = " " + " ".join(tokens(pregunta)) + " "
+    def _lugar_en(self, pregunta: str) -> tuple[str, str, str] | None:
+        """(nombre normalizado, clave, valor) del lugar más largo que nombra la pregunta."""
+        q = " " + " ".join(palabras(pregunta)) + " "
         hallados = [(n, cv) for n, cv in self.lugares.items() if n and f" {n} " in q]
         if not hallados:
-            return {}
-        _, (clave, valor) = max(hallados, key=lambda x: len(x[0]))
-        return {clave: valor}
+            return None
+        n, (clave, valor) = max(hallados, key=lambda x: len(x[0]))
+        return n, clave, valor
+
+    def filtros_implicitos(self, pregunta: str) -> dict:
+        lugar = self._lugar_en(pregunta)
+        return {lugar[1]: lugar[2]} if lugar else {}
+
+    def sin_lugar(self, pregunta: str) -> str:
+        """La pregunta sin el lugar que ya se aplicó como filtro (H14).
+
+        "Quito" aparece en todas las fichas de Quito: si queda en la consulta,
+        domina BM25 y entierra el término que distingue ("supermercados").
+        Si la pregunta es solo el lugar ("empresas en Quito"), queda igual.
+        """
+        lugar = self._lugar_en(pregunta)
+        if not lugar:
+            return pregunta
+        resto = " " + " ".join(palabras(pregunta)) + " "
+        resto = resto.replace(f" {lugar[0]} ", " ").strip()
+        return resto or pregunta
 
     # ------------------------------------------------------------ recuperar
-    def recuperar(self, pregunta: str, k: int | None = None, filtros: dict | None = None) -> list[Resultado]:
+    def recuperar(self, pregunta: str, k: int | None = None, filtros: dict | None = None,
+                  consulta_lexica: str | None = None) -> list[Resultado]:
+        """``consulta_lexica`` reemplaza a la pregunta en el orden de BM25 (la pregunta sin el
+        lugar filtrado). ``Resultado.bm25`` sigue siendo el puntaje de la pregunta completa:
+        que la ficha esté en el lugar pedido es coincidencia léxica válida para el respaldo."""
         k = k or self.cfg.top_k
         mask = np.ones(len(self.frag), dtype=bool)
         for clave, valor in (filtros or {}).items():
@@ -200,8 +256,9 @@ class Motor:
             return []
         q = self.embedder.codificar([pregunta])[0]
         cos = self.vec @ q
-        lex = self.bm25.puntuar(pregunta)
-        nom = self.bm25_nombre.puntuar(pregunta)
+        lex_completa = self.bm25.puntuar(pregunta)
+        lex = self.bm25.puntuar(consulta_lexica) if consulta_lexica else lex_completa
+        nom = self.bm25_nombre.puntuar(consulta_lexica or pregunta)
         idx = np.flatnonzero(mask)
         rrf: dict[int, float] = {}
         for puntaje, exigir_positivo in ((cos, False), (lex, True), (nom, True)):
@@ -210,7 +267,7 @@ class Motor:
                     break
                 rrf[int(i)] = rrf.get(int(i), 0) + 1 / (60 + rango)
         mejores = sorted(rrf, key=rrf.get, reverse=True)[:k]
-        return [Resultado(self.frag[i], float(cos[i]), float(lex[i]), rrf[i]) for i in mejores]
+        return [Resultado(self.frag[i], float(cos[i]), float(lex_completa[i]), rrf[i]) for i in mejores]
 
     # ------------------------------------------------------------ responder
     def responder(self, pregunta: str, filtros: dict | None = None) -> Respuesta:
@@ -218,14 +275,16 @@ class Motor:
         traza_id = uuid.uuid4().hex[:12]
         if datos.es_conteo(pregunta):
             return self._conteo(pregunta, traza_id, t0)
+        consulta_lexica = None
         if filtros is None:
             implicitos = self.filtros_implicitos(pregunta)
             if implicitos and self.recuperar(pregunta, k=1, filtros=implicitos):
                 filtros = implicitos
-        resultados = self.recuperar(pregunta, filtros=filtros)
+                consulta_lexica = self.sin_lugar(pregunta)
+        resultados = self.recuperar(pregunta, filtros=filtros, consulta_lexica=consulta_lexica)
         if datos.es_serie(pregunta) and (exp := _empresa_nombrada(pregunta, resultados)):
             return self._serie(pregunta, exp, resultados, traza_id, t0)
-        mejor = max((r.coseno for r in resultados), default=0.0)
+        mejor = max((self._coseno_respaldo(r) for r in resultados), default=0.0)
         apoyo_lexico = any(r.bm25 > 0 for r in resultados)
         respaldada = mejor >= self.cfg.umbral_fuerte or (mejor >= self.cfg.umbral_similitud and apoyo_lexico)
 
@@ -249,7 +308,8 @@ class Motor:
             }
             for n, r in enumerate(resultados, 1)
         ]
-        cifras, advertencias = self._cifras(pregunta, resultados)
+        cifras, citas_cifras, advertencias = self._cifras(pregunta, resultados)
+        citas += citas_cifras
 
         modo, texto = "extractivo", self._extractiva(resultados, cifras)
         uso: dict = {}
@@ -261,7 +321,7 @@ class Motor:
                     # que acaba de declarar insuficiente. Solo queda la frase.
                     generado = SIN_DATO
                     advertencias.append("texto del LLM posterior al rechazo descartado")
-                if self._citas_validas(generado, len(resultados)):
+                if self._citas_validas(generado, len(citas)):
                     modo, texto = "llm", generado
                 else:
                     advertencias.append("respuesta del LLM descartada: sin citas válidas")
@@ -272,6 +332,19 @@ class Motor:
         r = Respuesta(traza_id, pregunta, texto, modo, citas, cifras, advertencias,
                       tokens_entrada=uso.get("prompt_tokens"), tokens_salida=uso.get("completion_tokens"))
         return self._cerrar(r, resultados, t0, filtros)
+
+    def _coseno_respaldo(self, r: Resultado) -> float:
+        """Coseno con el que el fragmento cuenta para el respaldo.
+
+        Los fragmentos del Company Profile son texto publicitario que roza temas
+        ajenos al Observatorio (H16: la ficha de Farcomed y "bajar de peso", con
+        coseno 0,456). Bajo ``umbral_perfil`` no cuentan para el respaldo, aunque
+        sigan en el contexto si otra fuente respalda la respuesta.
+        """
+        umbral = self.cfg.umbral_perfil
+        if umbral is not None and r.fragmento.fuente_tipo == "company_profile" and r.coseno < umbral:
+            return 0.0
+        return r.coseno
 
     @staticmethod
     def _campo_sin_respaldo(pregunta: str, resultados: list[Resultado]) -> str | None:
@@ -292,13 +365,19 @@ class Motor:
                 return campo
         return None
 
-    def _cifras(self, pregunta: str, resultados: list[Resultado]) -> tuple[list[dict], list[str]]:
+    def _cifras(self, pregunta: str, resultados: list[Resultado]) -> tuple[list[dict], list[dict], list[str]]:
+        """Cifras de las empresas recuperadas, su cita al ranking de la SCVS y las advertencias.
+
+        ``n`` es el número de la cita de la cifra, que sigue a los fragmentos, y
+        ``n_ficha`` el del fragmento de la empresa. Así una cifra nunca queda
+        citada con la web de la empresa (H29).
+        """
         if not RE_CIFRAS.search(pregunta):
-            return [], []
-        cifras, adv = [], []
+            return [], [], []
+        cifras, citas, adv = [], [], []
         pide_empleados = bool(RE_EMPLEADOS.search(pregunta))
         vistos = set()
-        for n, r in enumerate(resultados, 1):
+        for n_ficha, r in enumerate(resultados, 1):
             exp = r.fragmento.metadatos.get("expediente")
             if not exp or exp in vistos:
                 continue
@@ -306,8 +385,11 @@ class Motor:
             e = self.cliente_b.empresa(exp)
             if not e:
                 continue
-            c = {"n": n, "expediente": exp, "nombre": e["nombre"], "ventas_2025": e["ventas"],
-                 "fuente": "API de B (ranking SCVS 2025)", "fecha_corte": e["fecha_corte"]}
+            n = len(resultados) + len(cifras) + 1
+            anio = e.get("anio") or ANIO_RANKING
+            c = {"n": n, "n_ficha": n_ficha, "expediente": exp, "nombre": e["nombre"], "anio": anio,
+                 "ventas_2025": e["ventas"], "fuente": f"API de B (ranking SCVS {anio})",
+                 "fecha_corte": e["fecha_corte"]}
             if pide_empleados:
                 c["empleados_declarados"] = int(e["empleados"])
                 if e.get("alerta_empleados"):
@@ -316,31 +398,29 @@ class Motor:
                         f"{_usd(e['ventas'])}; el dato de empleados de la SCVS es inconsistente en este caso."
                     )
             cifras.append(c)
-        return cifras, adv
+            citas.append({"n": n, "titulo": f"Ranking de compañías SCVS {anio}: {e['nombre']}",
+                          "fuente_url": e["fuente_url"], "fuente_tipo": "scvs_ranking",
+                          "fecha": e["fecha_corte"], "origen": "literal", "frag_id": f"scvs:{exp}:{anio}"})
+        return cifras, citas, adv
 
     def _extractiva(self, resultados: list[Resultado], cifras: list[dict]) -> str:
-        por_n = {c["n"]: c for c in cifras}
+        por_ficha = {c["n_ficha"]: c for c in cifras}
         lineas = ["Según las fuentes del Observatorio:"]
         for n, r in enumerate(resultados, 1):
             act = _resumen(r.fragmento.texto)
             ubic = r.fragmento.metadatos.get("ciudad", "")
             linea = f"- {r.fragmento.titulo}: {act}" + (f" ({ubic.title()})" if ubic else "") + f" [{n}]"
-            if n in por_n:
-                linea += f". Ventas 2025: {_usd(por_n[n]['ventas_2025'])}"
-                if "empleados_declarados" in por_n[n]:
-                    linea += f"; empleados declarados: {por_n[n]['empleados_declarados']}"
+            if c := por_ficha.get(n):
+                linea += f". Ventas {c['anio']}: {_usd(c['ventas_2025'])}"
+                if "empleados_declarados" in c:
+                    linea += f"; empleados declarados: {c['empleados_declarados']}"
+                linea += f" [{c['n']}]"
             lineas.append(linea)
         return "\n".join(lineas)
 
     def _llm(self, pregunta: str, resultados: list[Resultado], cifras: list[dict]) -> tuple[str, dict]:
         """Devuelve el texto generado y el uso de tokens que informa el proveedor."""
-        contexto = "\n\n".join(f"[{n}] {r.fragmento.titulo}\n{r.fragmento.texto}" for n, r in enumerate(resultados, 1))
-        if cifras:
-            contexto += "\n\nCifras oficiales (API de B, SCVS 2025):\n" + "\n".join(
-                f"[{c['n']}] {c['nombre']}: ventas {_usd(c['ventas_2025'])}"
-                + (f", empleados declarados {c['empleados_declarados']}" if "empleados_declarados" in c else "")
-                for c in cifras
-            )
+        contexto = "\n\n".join(contexto_llm(resultados, cifras))
         sistema = (
             "Eres el asistente del Observatorio EPN. Responde en español, solo con la información del "
             "contexto. Cada afirmación lleva su cita [n]. Si el contexto no responde la pregunta, di "

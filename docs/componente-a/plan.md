@@ -8,7 +8,8 @@
 | Protocolo de evaluación con 50 preguntas, métricas y SUS | Hecho: [protocolo-evaluacion.md](protocolo-evaluacion.md) |
 | Revisión bibliográfica | Hecho: [estado-del-arte.md](estado-del-arte.md); falta pasarla a Zotero |
 | Casos de uso del actor Gobierno | Hecho: CU-08 y CU-09 en [casos-de-uso.md](casos-de-uso.md) |
-| Comparación de LLM | Primera ronda hecha: GPT-6 Luna, candidato provisional ([evaluacion.md](evaluacion.md#primera-ronda-24-nov-2026)). Falta RAGAS, la revisión manual y repetir la corrida |
+| Elección del LLM | Hecho: GPT-6 Luna, [ADR 0009](../adr/0009-gpt-6-luna.md) |
+| Validación de la elección | Pendiente. RAGAS parcial: 173 de unas 250 respuestas, cortado por falta de crédito de la API de Anthropic ([evaluacion.md](evaluacion.md#ragas-sobre-las-dos-rondas-15-dic-2026-parcial)). Falta completar RAGAS (reanudable) y la revisión manual de 20 respuestas de GPT-6 Luna |
 | Borrador del contrato con B | Hecho: [`contracts/openapi.yaml`](../../contracts/openapi.yaml), por revisar con B |
 
 ## Sprint 2 · Ingesta e índice
@@ -28,10 +29,13 @@
 | --- | --- |
 | Conteos por sector y territorio (CU-08) | Hecho: modo `datos` con `total` de `GET /v1/empresas` ([evaluacion.md](evaluacion.md#consultas-de-datos-cu-08-y-cu-09)) |
 | Series por empresa (CU-09) | Hecho con las empresas del índice; falta buscar el expediente por nombre en la API (H35) |
-| Las cifras citan la fuente de la SCVS, no la ficha recuperada (H29) | Pendiente |
+| Las cifras citan la fuente de la SCVS, no la ficha recuperada (H29) | Hecho: la cifra lleva su propia cita al ranking ([evaluacion.md](evaluacion.md#cita-propia-de-las-cifras-22-dic-2026)). Falta confirmar con el juez si explica la fidelidad baja de P29 (H47) |
+| Correcciones de la recuperación: P24 y F08 (H14, H16, H41, H45) | Hecho: acierto@5 0,947, MRR 0,921 y rechazo 1,000 ([evaluacion.md](evaluacion.md#correcciones-de-la-recuperación-15-dic-2026)). P10 sigue pendiente (H3, H48) |
+| Contexto limitado a la empresa nombrada (H50) | Pendiente: antes, una detección del nombre más estricta |
 | Preguntas de referencia `agregado` y `serie` | Hecho: 20 preguntas, 20 correctas |
 | Preguntas de referencia `perfil` | Pendiente |
-| Ablación del LLM: extractivo, reordenador + extractivo y LLM elegido, con las 50 preguntas, la misma recuperación, RAGAS y revisión manual de 20 respuestas | Pendiente: cierra la [justificación del LLM](justificacion-llm.md#5-pendiente-para-cerrar-la-justificación); depende de RAGAS y de la elección del LLM |
+| API `/chat` | Hecho en local, con página de demostración y versión portátil ([asistente.md](asistente.md#api-y-página-de-demostración)). Falta CORS y límite de uso, antes del despliegue |
+| Ablación del LLM: extractivo, reordenador + extractivo y LLM elegido, con las 50 preguntas, la misma recuperación, RAGAS y revisión manual de 20 respuestas | Pendiente: cierra la [justificación del LLM](justificacion-llm.md#5-pendiente-para-cerrar-la-justificación); depende del crédito para RAGAS |
 
 ## Dependencias con B
 

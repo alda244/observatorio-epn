@@ -36,7 +36,7 @@ import os
 from pathlib import Path
 
 from rag.config import Config, cargar_env
-from rag.motor import SIN_DATO, Motor, _usd
+from rag.motor import SIN_DATO, Motor, Resultado, contexto_llm
 
 JUEZ = "claude-sonnet-5-5"
 ESFUERZO_JUEZ = "low"
@@ -47,13 +47,9 @@ def _contexto(motor: Motor, pregunta: str) -> list[str]:
     """Los fragmentos y las cifras que recibió el LLM para esta pregunta."""
     r = motor.responder(pregunta)
     textos = {f.frag_id: f for f in motor.frag}
-    ctx = [f"[{c['n']}] {textos[c['frag_id']].titulo}\n{textos[c['frag_id']].texto}" for c in r.citas]
-    if r.cifras:
-        ctx.append("Cifras oficiales (API de B, SCVS 2025):\n" + "\n".join(
-            f"[{c['n']}] {c['nombre']}: ventas {_usd(c['ventas_2025'])}"
-            + (f", empleados declarados {c['empleados_declarados']}" if "empleados_declarados" in c else "")
-            for c in r.cifras))
-    return ctx
+    # Las citas de cifras (scvs:384:2025) no son fragmentos: van en el bloque de cifras.
+    recuperados = [Resultado(textos[c["frag_id"]], 0.0, 0.0, 0.0) for c in r.citas if c["frag_id"] in textos]
+    return contexto_llm(recuperados, r.cifras)
 
 
 def _juez():
@@ -127,11 +123,18 @@ def calificar(conjuntos: dict[str, Path], salida: Path, precision_con: str | Non
     from ragas.metrics import Faithfulness, LLMContextPrecisionWithoutReference, ResponseRelevancy
 
     cfg = Config()
-    motor = Motor(cfg)
+    motor = Motor(cfg.sin_llm())  # reconstruye el contexto; no vuelve a llamar al LLM evaluado
     juez, emb = _juez(), _embeddings(cfg.modelo_embeddings)
     uso = UsageMetadataCallbackHandler()
     contextos: dict[str, list[str]] = {}
-    resumen, filas = [], []
+    resumen, filas, reanudadas = [], [], 0
+    # Reanudación: los puntajes completos de una corrida anterior con la misma salida
+    # se reutilizan, para no pagar dos veces al juez si la corrida se corta.
+    ruta_csv = salida.with_suffix(".csv")
+    previas = _filas_previas(ruta_csv)
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    # Todo lo calculado, previo y nuevo; el CSV se reescribe completo tras cada respuesta.
+    estado = {k: {"modelo": k[0], "id": k[1], **v} for k, v in previas.items()}
     for nombre, ruta in conjuntos.items():
         respuestas = [r for r in csv.DictReader(ruta.open(encoding="utf-8"))
                       if r["modelo"] == nombre and r["modo"] == "llm" and r["respuesta"].strip() != SIN_DATO]
@@ -142,14 +145,25 @@ def calificar(conjuntos: dict[str, Path], salida: Path, precision_con: str | Non
             metricas["context_precision"] = LLMContextPrecisionWithoutReference(llm=juez)
         puntajes: dict[str, list[float | None]] = {k: [] for k in metricas}
         for n, r in enumerate(respuestas, 1):
-            ctx = contextos.setdefault(r["pregunta"], _contexto(motor, r["pregunta"]))
-            muestra = SingleTurnSample(user_input=r["pregunta"], response=r["respuesta"], retrieved_contexts=ctx)
             fila = {"modelo": nombre, "id": r["id"], "pregunta": r["pregunta"]}
-            for k, m in metricas.items():
-                fila[k] = _puntuar(m, muestra, uso)
+            previa = previas.get((nombre, r["id"]), {})
+            if all(previa.get(k) is not None for k in metricas):
+                fila.update({k: previa[k] for k in metricas})
+                origen = " (reanudada)"
+                reanudadas += 1
+            else:
+                ctx = contextos.setdefault(r["pregunta"], _contexto(motor, r["pregunta"]))
+                muestra = SingleTurnSample(user_input=r["pregunta"], response=r["respuesta"],
+                                           retrieved_contexts=ctx)
+                for k, m in metricas.items():
+                    fila[k] = _puntuar(m, muestra, uso)
+                origen = ""
+            for k in metricas:
                 puntajes[k].append(fila[k])
             filas.append(fila)
-            print(f"  {nombre} {n}/{len(respuestas)} {r['id']}: "
+            estado[(nombre, r["id"])] = fila
+            _guardar_csv(ruta_csv, estado.values())
+            print(f"  {nombre} {n}/{len(respuestas)} {r['id']}{origen}: "
                   + ", ".join(f"{k} {fila[k]}" for k in metricas), flush=True)
         resumen.append({
             "modelo": nombre,
@@ -161,14 +175,35 @@ def calificar(conjuntos: dict[str, Path], salida: Path, precision_con: str | Non
               for m, u in uso.usage_metadata.items()}
     costo = sum(t["entrada"] * PRECIO_JUEZ[0] + t["salida"] * PRECIO_JUEZ[1] for t in tokens.values()) / 1e6
     out = {"juez": JUEZ, "esfuerzo_juez": ESFUERZO_JUEZ, "embeddings": cfg.modelo_embeddings,
-           "tokens_juez": tokens, "costo_juez_usd": round(costo, 2), "modelos": resumen}
-    salida.parent.mkdir(parents=True, exist_ok=True)
+           "tokens_juez": tokens, "costo_juez_usd": round(costo, 2),
+           "reanudadas": reanudadas, "modelos": resumen}
     salida.with_suffix(".json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    with salida.with_suffix(".csv").open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list({k: 0 for fila in filas for k in fila}))
+    return out
+
+
+COLUMNAS = ["modelo", "id", "pregunta", "faithfulness", "answer_relevancy", "context_precision"]
+
+
+def _filas_previas(ruta: Path) -> dict[tuple[str, str], dict]:
+    """Puntajes de una corrida anterior: (modelo, id) -> {pregunta, métrica: valor o None}."""
+    if not ruta.exists():
+        return {}
+    out = {}
+    for f in csv.DictReader(ruta.open(encoding="utf-8")):
+        out[(f["modelo"], f["id"])] = {"pregunta": f["pregunta"]} | {
+            k: (float(v) if v not in ("", "None") else None)
+            for k, v in f.items() if k in COLUMNAS[3:]
+        }
+    return out
+
+
+def _guardar_csv(ruta: Path, filas) -> None:
+    tmp = ruta.with_suffix(".csv.tmp")
+    with tmp.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNAS)
         w.writeheader()
         w.writerows(filas)
-    return out
+    tmp.replace(ruta)
 
 
 def main() -> None:

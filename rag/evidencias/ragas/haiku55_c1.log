@@ -1,0 +1,27 @@
+  Claude Haiku 5.5 (Anthropic) 1/38 P01: faithfulness 1.0, answer_relevancy 0.881
+  Claude Haiku 5.5 (Anthropic) 2/38 P02: faithfulness 1.0, answer_relevancy 0.954
+  Claude Haiku 5.5 (Anthropic) 3/38 P03: faithfulness 1.0, answer_relevancy 1.0
+  Claude Haiku 5.5 (Anthropic) 4/38 P04: faithfulness 1.0, answer_relevancy 0.829
+  Claude Haiku 5.5 (Anthropic) 5/38 P05: faithfulness 0.9, answer_relevancy 0.81
+  Claude Haiku 5.5 (Anthropic) 6/38 P06: faithfulness 1.0, answer_relevancy 0.8
+  Claude Haiku 5.5 (Anthropic) 7/38 P07: faithfulness 1.0, answer_relevancy 0.744
+  Claude Haiku 5.5 (Anthropic) 8/38 P08: faithfulness 0.867, answer_relevancy 0.587
+  Claude Haiku 5.5 (Anthropic) 9/38 P09: faithfulness 1.0, answer_relevancy 0.842
+  Claude Haiku 5.5 (Anthropic) 10/38 P10: faithfulness 0.889, answer_relevancy 0.0
+  Claude Haiku 5.5 (Anthropic) 11/38 P11: faithfulness 1.0, answer_relevancy 0.641
+  Claude Haiku 5.5 (Anthropic) 12/38 P12: faithfulness 0.9, answer_relevancy 0.56
+  Claude Haiku 5.5 (Anthropic) 13/38 P13: faithfulness 1.0, answer_relevancy 0.602
+  Claude Haiku 5.5 (Anthropic) 14/38 P14: faithfulness 1.0, answer_relevancy 0.59
+  Claude Haiku 5.5 (Anthropic) 15/38 P15: faithfulness 0.95, answer_relevancy 0.607
+  Claude Haiku 5.5 (Anthropic) 16/38 P16: faithfulness 1.0, answer_relevancy 0.785
+  Claude Haiku 5.5 (Anthropic) 17/38 P17: faithfulness 0.952, answer_relevancy 0.523
+  Claude Haiku 5.5 (Anthropic) 18/38 P18: faithfulness 1.0, answer_relevancy 0.584
+  Claude Haiku 5.5 (Anthropic) 19/38 P19: faithfulness 0.667, answer_relevancy 0.0
+  Claude Haiku 5.5 (Anthropic) 20/38 P20: faithfulness 1.0, answer_relevancy 0.731
+  Claude Haiku 5.5 (Anthropic) 21/38 P21: faithfulness 1.0, answer_relevancy 0.93
+  Claude Haiku 5.5 (Anthropic) 22/38 P22: faithfulness 1.0, answer_relevancy 0.812
+    answer_relevancy: AnthropicInvalidRequestError (intento 1)
+    answer_relevancy: AnthropicInvalidRequestError (intento 2)
+    answer_relevancy: TimeoutError (intento 3)
+  Claude Haiku 5.5 (Anthropic) 23/38 P23: faithfulness 0.941, answer_relevancy None
+    faithfulness: TimeoutError (intento 1)

@@ -1,0 +1,20 @@
+{
+  "preguntas": 50,
+  "modelos": [
+    {
+      "modelo": "GPT-6 Luna (OpenAI)",
+      "id": "gpt-6-luna",
+      "citas_validas": 1.0,
+      "rechazo_correcto": 1.0,
+      "respuestas_llm": 38,
+      "errores_llm": 0,
+      "errores_tipo": {},
+      "latencia_p50_ms": 1983,
+      "latencia_p95_ms": 3281,
+      "tokens_entrada_prom": 1022,
+      "tokens_salida_prom": 149,
+      "costo_10k_consultas_usd": 1.77
+    }
+  ],
+  "omitidos": []
+}
