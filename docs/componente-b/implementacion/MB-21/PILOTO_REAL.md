@@ -423,3 +423,23 @@ Se contrastó la pestaña Finanzas con `v_gold_medida_conciliada`, `v_gold_indic
 Umbrales fijados antes de medir. **Completo:** los seis campos exigidos (nombre comercial, descripción, misión, visión, productos y servicios). **Rico:** tres o más de siete elementos (descripción, misión, visión, productos, servicios, logo y un medio de contacto). **Básico:** uno o dos. Antes del nuevo rastreo: 41 completos, 700 ricos y 302 básicos entre 1.096 verificados (67,6 % ricos o completos). El 60 % de las 14.080 empresas es inalcanzable porque solo 1.096 tienen sitio verificado.
 
 El rastreo sigue hasta dos enlaces por categoría, busca lo que falta en cualquier página interior y completa con el sitemap, con un máximo de 12 páginas por dominio. Nunca se adivinan rutas.
+
+### Resultado del rastreo profundo · run `manual__20261221_rastreo_profundo` (22-12-2026)
+
+DAG en éxito (descubrimiento, captura sin reutilizar, extracción y carga). Comparado con las cifras medidas antes del rastreo (la foto por empresa se perdió con un reinicio del equipo, así que la comparación es agregada y no por empresa):
+
+| Métrica | Antes | Después |
+|---|---|---|
+| Sitios verificados | 1.096 | 1.272 |
+| Páginas 200 por dominio (promedio) | 2,8 | 3,34 |
+| Dominios con solo la portada | 372 | 341 |
+| Perfiles completos | 41 | 50 |
+| Perfiles ricos | 700 | 809 |
+| Perfiles básicos | 302 | 359 |
+| Rico o completo sobre verificados | 67,6 % | 67,5 % |
+
+Campos con evidencia: descripción 842 → 979, logo 704 → 822, misión 339 → 409, visión 340 → 408, productos 390 → 460, servicios 299 → 352, correo 542 → 639, teléfono 372 → 425, historia 180 → 216, valores 187 → 220.
+
+El rastreo aportó pocas páginas nuevas: 40 de profundidad 2 y 78 del sitemap. La mayor parte del aumento viene de las 176 verificadas nuevas del descubrimiento, porque sitios que antes fallaban esta vez respondieron. El porcentaje sobre verificados se mantiene, porque las nuevas tienen la misma distribución de niveles.
+
+**Defecto detectado y corregido:** la evidencia intermedia se evaluaba antes que el nombre comercial del SRI, así que muchas verificadas por el SRI quedaron etiquetadas con la evidencia débil («nombre distintivo» 414, «nombre comercial SRI» 363). Las verificadas no cambian, pero sí su etiqueta. Se corrigió la precedencia (commit `0f57d74`) y se relanzó la corrida `manual__20261224_etiquetas_identidad` reutilizando las capturas.
