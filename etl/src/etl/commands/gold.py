@@ -47,6 +47,101 @@ def historico_auditar_semantica_gold(
     typer.echo(json.dumps(audit_semantics(destino, huella), ensure_ascii=False, indent=2))
 
 
+_ACTIVE = "(SELECT release_key FROM public.v_gold_release WHERE active)"
+FINANCIAL_QUALITY_QUERIES = {
+    "empresas_con_ventas_por_anio": f"""
+        SELECT anio, count(DISTINCT expediente) FROM public.v_gold_medida_conciliada
+        WHERE release_key={_ACTIVE} AND concept='ventas' AND status='reported'
+        GROUP BY 1 ORDER BY 1""",
+    "empresas_con_anios_intermedios_ausentes": f"""
+        WITH y AS (SELECT expediente, min(anio) mn, max(anio) mx, count(DISTINCT anio) n
+                   FROM public.v_gold_medida_conciliada
+                   WHERE release_key={_ACTIVE} AND concept='ventas' AND status='reported'
+                   GROUP BY 1)
+        SELECT 'empresas', count(*) FROM y WHERE n < mx - mn + 1
+        UNION ALL SELECT 'anios_ausentes', coalesce(sum(mx - mn + 1 - n), 0) FROM y
+        WHERE n < mx - mn + 1""",
+    "claves_duplicadas": f"""
+        SELECT 'claves', count(*) FROM (
+            SELECT 1 FROM public.v_gold_medida_conciliada WHERE release_key={_ACTIVE}
+            GROUP BY expediente, anio, concept, scope, unit HAVING count(*) > 1) d""",
+    "empleados_atipicos_por_anio": f"""
+        WITH e AS (SELECT expediente, anio, value_exact::numeric v
+                   FROM public.v_gold_medida_conciliada
+                   WHERE release_key={_ACTIVE} AND concept='empleados' AND status='reported'
+                     AND value_exact IS NOT NULL),
+             m AS (SELECT expediente, percentile_cont(0.5) WITHIN GROUP (ORDER BY v) med
+                   FROM e GROUP BY 1 HAVING count(*) >= 3)
+        SELECT anio, count(*) FROM e JOIN m USING (expediente)
+        WHERE m.med > 0 AND (e.v > 20 * greatest(m.med, 1) OR e.v < m.med / 20)
+        GROUP BY 1 ORDER BY 1""",
+    "resumen_y_estado_difieren": f"""
+        SELECT a.concept, count(*) FILTER (WHERE abs(a.value_exact::numeric
+                                                   - b.value_exact::numeric) > 1)
+        FROM public.v_gold_medida_conciliada a
+        JOIN public.v_gold_medida_conciliada b ON b.release_key=a.release_key
+            AND b.expediente=a.expediente AND b.anio=a.anio AND b.concept=a.concept
+        WHERE a.release_key={_ACTIVE} AND a.status='reported' AND b.status='reported'
+          AND ((a.scope='statement_utilidad_neta' AND b.scope='summary_net_result')
+            OR (a.scope='statement_costo_ventas_produccion'
+                AND b.scope='summary_sales_production_cost'))
+        GROUP BY 1""",
+    "costo_de_ventas_solo_en_estado_por_anio": f"""
+        SELECT a.anio, count(*) FROM public.v_gold_medida_conciliada a
+        JOIN public.v_gold_medida_conciliada b ON b.release_key=a.release_key
+            AND b.expediente=a.expediente AND b.anio=a.anio AND b.concept=a.concept
+            AND b.scope='summary_sales_production_cost'
+        WHERE a.release_key={_ACTIVE} AND a.scope='statement_costo_ventas_produccion'
+          AND a.status='reported' AND b.status <> 'reported'
+        GROUP BY 1 ORDER BY 1""",
+    "balances_descuadrados_por_anio": f"""
+        WITH p AS (SELECT expediente, anio,
+                          max(value_exact::numeric) FILTER (WHERE concept='activo') a,
+                          max(value_exact::numeric) FILTER (WHERE concept='pasivo') l,
+                          max(value_exact::numeric) FILTER (WHERE concept='patrimonio') e
+                   FROM public.v_gold_medida_conciliada
+                   WHERE release_key={_ACTIVE} AND scope='statement_total' AND status='reported'
+                     AND concept IN ('activo', 'pasivo', 'patrimonio')
+                   GROUP BY 1, 2)
+        SELECT anio, count(*) FILTER (WHERE abs(a - l - e) > 1),
+               count(*) FILTER (WHERE abs(a - l - e) > 1 AND e = 0 AND l > a),
+               count(*) FILTER (WHERE e < 0)
+        FROM p GROUP BY 1 ORDER BY 1""",
+    "indicadores_no_calculables_por_razon": f"""
+        SELECT regexp_replace(reason, ':.*', ''), count(*) FROM public.v_gold_indicador
+        WHERE release_key={_ACTIVE} AND status <> 'calculated' GROUP BY 1 ORDER BY 2 DESC""",
+}
+
+
+def historico_auditar_calidad_financiera(
+    destino: Annotated[Path | None, typer.Option(help="Archivo JSON del resultado")] = None,
+) -> None:
+    """Audita en solo lectura la calidad financiera histórica del Gold activo; no corrige nada."""
+    from sqlalchemy import create_engine, text
+
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    result: dict = {"status": "calidad_financiera_auditada"}
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SET TRANSACTION READ ONLY"))
+            connection.execute(text("SET LOCAL statement_timeout = '600s'"))
+            for name, query in FINANCIAL_QUALITY_QUERIES.items():
+                rows = connection.execute(text(query)).all()
+                result[name] = [[str(v) if v is not None else None for v in r] for r in rows]
+    finally:
+        engine.dispose()
+    result["columnas_balances_descuadrados"] = [
+        "anio",
+        "descuadrados",
+        "patrimonio_cero_con_pasivo_mayor_que_activo",
+        "patrimonio_negativo_publicado",
+    ]
+    text_out = json.dumps(result, ensure_ascii=False, indent=2)
+    if destino:
+        destino.write_text(text_out + "\n", encoding="utf-8")
+    typer.echo(text_out)
+
+
 def historico_plan_integracion_gold(
     destino: Annotated[Path, typer.Option(exists=True, file_okay=False)],
     huella: Annotated[str | None, typer.Option()] = None,
@@ -326,6 +421,7 @@ def register(app: typer.Typer) -> None:
     app.command("gold")(historico_gold)
     app.command("verificar-gold")(historico_verificar_gold)
     app.command("auditar-semantica-gold")(historico_auditar_semantica_gold)
+    app.command("auditar-calidad-financiera")(historico_auditar_calidad_financiera)
     app.command("plan-integracion-gold")(historico_plan_integracion_gold)
     app.command("probar-integracion-gold")(historico_probar_integracion_gold)
     app.command("medir-almacenamiento-gold")(historico_medir_almacenamiento_gold)
