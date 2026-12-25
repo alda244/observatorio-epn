@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -9,7 +11,28 @@ from api.releases.router import make_router
 from api.releases.security import ReleaseError
 from api.routers import bce, companies, gold, registros
 
+logger = logging.getLogger("api")
 app = FastAPI(title="Observatorio EPN", version="1.25.0")
+# El portal es del mismo origen: sin CORS. Cabeceras defensivas en todas las respuestas; la CSP
+# solo en el portal, porque /docs carga Swagger UI desde su CDN.
+PORTAL_CSP = (
+    "default-src 'self'; img-src 'self' https: data:; script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; "
+    "base-uri 'none'; form-action 'self'"
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if request.url.path == "/portal":
+        response.headers["Content-Security-Policy"] = PORTAL_CSP
+    return response
+
+
 app.include_router(companies.router)
 app.include_router(make_router())
 app.include_router(make_router(private=True))
@@ -35,6 +58,13 @@ async def release_error(request: Request, exc: ReleaseError) -> JSONResponse:
 
 @app.exception_handler(SQLAlchemyError)
 async def database_unavailable(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    # Solo la clase y el SQLSTATE: el mensaje puede contener SQL, parámetros o datos.
+    logger.warning(
+        "database_error path=%s type=%s sqlstate=%s",
+        request.url.path,
+        type(getattr(exc, "orig", None) or exc).__name__,
+        getattr(getattr(exc, "orig", None), "sqlstate", None),
+    )
     return problem(
         503, "Servicio no disponible", "No se pudo consultar el producto de datos", request.url.path
     )

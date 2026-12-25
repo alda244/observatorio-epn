@@ -164,3 +164,24 @@ def test_example_has_no_secret_values_and_published_secrets_are_rotated(tmp_path
     assert values["API_PRIVATE_TOKEN"] != "p" * 40 and len(values["API_PRIVATE_TOKEN"]) >= 32
     assert values["API_CURSOR_SECRET"] == "c" * 32  # no estaba publicado: se conserva
     assert PREPARE.prepare(tmp_path)["rotated_publicly_known_secrets"] == []
+
+
+def test_rotation_plan_detects_published_assignments_without_printing_values(tmp_path):
+    secret, private = "a" * 64, "b" * 64
+    (tmp_path / ".env").write_text(
+        f"API_CURSOR_SECRET='{secret}'\nAPI_PRIVATE_TOKEN='{private}'\n"
+        "POSTGRES_PASSWORD='postgres'\nAIRFLOW_FERNET_KEY='" + "c" * 44 + "'\n"
+    )
+    history = (
+        f"+API_CURSOR_SECRET={secret}-sufijo\n+NOTA=el token {private[:8]} no\n"
+        "-POSTGRES_PASSWORD='postgres'\n"
+    )
+    plan = PREPARE.rotation_plan(tmp_path, history=lambda root: history)
+    by_key = {s["secreto"]: s for s in plan["secretos"]}
+    assert by_key["API_CURSOR_SECRET"]["publicado_en_historial"] is True
+    assert by_key["API_PRIVATE_TOKEN"]["publicado_en_historial"] is False
+    assert by_key["POSTGRES_PASSWORD"]["publicado_en_historial"] is True
+    assert by_key["AIRFLOW_WEB_PASSWORD"]["huella"] is None
+    assert plan["fernet_publicada"] is False
+    assert [s["orden"] for s in plan["secretos"]] == [1, 2, 3, 4, 5]
+    assert secret not in json.dumps(plan) and private not in json.dumps(plan)

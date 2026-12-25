@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
 import subprocess
 import urllib.error
@@ -163,6 +164,86 @@ def _digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()[:12]
 
 
+# Orden de rotación: primero lo que no tiene dependencias externas y al final la contraseña de
+# PostgreSQL, que exige cambiar el rol antes de reiniciar los servicios.
+ROTATION = (
+    ("API_CURSOR_SECRET", "api", "Se invalidan los cursores de paginación emitidos."),
+    (
+        "API_PRIVATE_TOKEN",
+        "api, airflow, clientes privados",
+        "Los clientes privados necesitan el nuevo token.",
+    ),
+    ("AIRFLOW_JWT_SECRET", "airflow", "Se cierran las sesiones abiertas de Airflow."),
+    ("AIRFLOW_WEB_PASSWORD", "airflow (auth-passwords.json)", "Nueva contraseña de la interfaz."),
+    (
+        "POSTGRES_PASSWORD",
+        "db, api, airflow, etl",
+        "Requiere ALTER ROLE postgres antes de reiniciar.",
+    ),
+)
+
+
+def _history(root: Path) -> str:
+    """Texto de todas las versiones de los archivos de entorno en el historial de git."""
+    done = subprocess.run(
+        ["git", "log", "--all", "-p", "--format=", "--", ".env.example", ".env", "etl/.env"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return done.stdout
+
+
+def _assigned(text: str, value: str) -> bool:
+    """El valor aparece dentro del valor de una asignación `CLAVE=...` (también como parte de
+    un valor más largo, que lo deja igualmente expuesto)."""
+    if not value:
+        return False
+    pattern = rf"^[+-]?\s*[A-Z0-9_]+=.*{re.escape(value)}"
+    return re.search(pattern, text, re.MULTILINE) is not None
+
+
+def rotation_plan(root: Path = ROOT, *, history=_history) -> dict:
+    """Plan de rotación de solo lectura: qué secretos aparecen en el historial publicado, sus
+    consumidores, el orden, la verificación y la recuperación. No cambia nada ni imprime valores."""
+    values = dotenv_values(root / ".env")
+    text = history(root)
+    secrets_plan = []
+    for order, (key, consumers, effect) in enumerate(ROTATION, 1):
+        value = values.get(key) or ""
+        secrets_plan.append(
+            {
+                "orden": order,
+                "secreto": key,
+                "huella": _digest(value) if value else None,
+                "publicado_en_historial": _assigned(text, value),
+                "consumidores": consumers,
+                "efecto": effect,
+            }
+        )
+    return {
+        "status": "plan_de_rotacion",
+        "secretos": secrets_plan,
+        "fernet_publicada": _assigned(text, values.get("AIRFLOW_FERNET_KEY") or ""),
+        "pasos": [
+            "1. Detener escrituras: no lanzar DAGs durante la rotación.",
+            "2. Vaciar en .env los secretos publicados (nunca AIRFLOW_FERNET_KEY).",
+            "3. uv run python infra/scripts/prepare_environment.py (genera los vacíos).",
+            "4. Si cambia POSTGRES_PASSWORD: ALTER ROLE postgres PASSWORD con el valor de .env.",
+            "5. docker compose up -d --force-recreate api airflow",
+            "6. uv run python infra/scripts/prepare_environment.py --verify",
+            "7. Entregar el nuevo API_PRIVATE_TOKEN a los clientes privados por un canal privado.",
+        ],
+        "verificacion": "--verify: environment_consistent, HTTP 200 con token y 401 sin él.",
+        "recuperacion": (
+            ".env es la fuente de verdad: si un servicio falla, se vuelve a sincronizar con él "
+            "(ALTER ROLE con el valor de .env y recreación de api y airflow). No se restauran "
+            "valores anteriores porque ya son públicos."
+        ),
+    }
+
+
 def _container_value(service: str, key: str, root: Path) -> str:
     done = subprocess.run(
         ["docker", "compose", "exec", "-T", service, "sh", "-c", f'printf %s "${key}"'],
@@ -214,8 +295,14 @@ def main():
     parser.add_argument(
         "--verify", action="store_true", help="Comprueba .env, contenedores y autenticación"
     )
+    parser.add_argument(
+        "--plan", action="store_true", help="Plan de rotación de solo lectura, sin valores"
+    )
     arguments = parser.parse_args()
-    result = verify() if arguments.verify else prepare()
+    if arguments.plan:
+        result = rotation_plan()
+    else:
+        result = verify() if arguments.verify else prepare()
     print(json.dumps(result, ensure_ascii=False))
     if arguments.verify and result["status"] != "environment_consistent":
         raise SystemExit(1)

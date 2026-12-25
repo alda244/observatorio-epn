@@ -399,9 +399,15 @@ Comprobado el 25-12-2026 sin mostrar valores: cinco secretos en uso aparecen en 
 | `AIRFLOW_WEB_PASSWORD` | Inicio de sesión de Airflow (`.local/airflow/auth-passwords.json`) | Nueva contraseña de la interfaz |
 | `POSTGRES_PASSWORD` | `db`, API, Airflow y ETL (`etl/config.py`, `api/config.py`) | Requiere `ALTER ROLE postgres PASSWORD ...` y reinicio coordinado |
 
+Antes de rotar, `uv run python infra/scripts/prepare_environment.py --plan` muestra, sin valores, qué secretos figuran en el historial de los archivos de entorno, sus consumidores, el orden, la verificación y la recuperación. No cambia nada.
+
 Procedimiento:
 1. Vaciar los valores publicados en `.env` (la clave Fernet se conserva).
 2. Ejecutar `uv run python infra/scripts/prepare_environment.py`, que regenera los secretos que coinciden con valores publicados y escribe `auth-passwords.json`.
 3. Para PostgreSQL, ejecutar `ALTER ROLE postgres PASSWORD` con el nuevo valor antes de reiniciar.
 4. Ejecutar `docker compose up -d --force-recreate api airflow`.
 5. Ejecutar `uv run python infra/scripts/prepare_environment.py --verify`, que debe indicar `environment_consistent`, HTTP 200 con el token y 401 sin él.
+
+### Mínimo privilegio
+
+La propuesta para el API público está en `infra/postgres/least_privilege_proposal.sql` y su validación, en `docs/componente-b/implementacion/MB-49/MINIMO_PRIVILEGIO_20261225.md`. Se prueba sin cambiar nada con `LEAST_PRIVILEGE_PROBE=1 uv run --no-sync pytest -q api/tests/test_least_privilege.py`. Como paso intermedio, `API_DB_ROLE=rol_api` hace que cada lectura del API asuma ese rol (`SET LOCAL ROLE`); solo funciona después de aplicar los grants propuestos.
