@@ -1097,22 +1097,13 @@ def declared_domains(companies, tourism: Path):
     candidates = {}
     members = {c["ruc_referencia"] for c in companies}
 
+    from etl.fuentes.sercop_websites import normalize_declared_url
+
     def add(ruc, value, source):
-        if not isinstance(value, str):
-            return
-        raw = value.strip().lower()
-        if not raw or "@" in raw:
-            return
-        try:
-            url = urlparse(raw if "://" in raw else "https://" + raw)
-        except ValueError:
-            return
-        if url.scheme not in ("https", "http") or not valid_domain(url.netloc):
-            return
-        host = url.netloc.removeprefix("www.")
-        if host in {"facebook.com", "instagram.com", "twitter.com", "google.com", "gmail.com"}:
-            return
-        candidates.setdefault(ruc, {})[host] = source
+        # Misma normalización que las URL declaradas en SERCOP: un solo criterio de host.
+        host = normalize_declared_url(value)
+        if host:
+            candidates.setdefault(ruc, {})[host.removeprefix("www.")] = source
 
     for company in companies:
         name = company.get("nombre_comercial_sri", "").lower()
