@@ -88,9 +88,26 @@ Las cifras de CKAN son estimaciones que deben medirse con `docker compose build`
 - CKAN necesita su propio rol y que `search_path` apunte a `ckan`. Hay que comprobar que sus migraciones respetan ese esquema sin crear objetos en `public`. Es el primer criterio del ensayo.
 - Solr y Redis son inherentes a CKAN.
 
-## 7. Pendiente para convertirla en ADR0009
+## 7. Componentes ya implementados (independientes del despliegue)
 
-1. Revisión conjunta A/B y redacción de `docs/adr/0009-arquitectura-hibrida-componente-b.md`.
+| Pieza | Dónde | Comprobación |
+|---|---|---|
+| Preparación de los 19 paquetes contra Gold | `etl.publicacion.ckan.prepare_catalog` | Huella de versión y total de filas por recurso iguales al catálogo Gold (25-12-2026) |
+| Licencia, atribución y alcance por recurso | `LICENSES`, `license_for` | Pruebas; 2 paquetes publicables (REEM), 17 privados |
+| Sincronizador idempotente | `sync_packages` | Pruebas con cliente en memoria: crea, conserva versiones anteriores, respeta licencias |
+| Comando de publicación | `etl historico publicar-catalogo` (simulación por defecto; `--aplicar` requiere `CKAN_API_URL` y `CKAN_API_KEY`) | Simulación: 19 paquetes por crear en un CKAN vacío |
+| Integración con Airflow | Tarea `publish_catalog` al final de `observatorio_gold_deployment`, con el parámetro `publish_catalog=false` por defecto | `verify_dags.py` aprobado |
+
+## 8. Decisiones que requieren revisión del Componente A
+
+1. **Esquema `ckan` en la base compartida:** crear el esquema y `rol_ckan` en `observatorio_local`, donde también vive `rol_asistente`. Requiere confirmar que no afecta a los permisos ni a la indexación de A.
+2. **Servicios nuevos en el Compose raíz:** CKAN, Solr y Redis comparten el archivo y los recursos del equipo con los servicios de A. Hay que acordar puertos y límites de memoria.
+3. **Uso del catálogo por el asistente:** decidir si A indexará los metadatos de CKAN o seguirá consultando solo el API de B.
+4. **Redacción y aprobación de `docs/adr/0009-arquitectura-hibrida-componente-b.md`,** que es carpeta compartida.
+
+## 9. Pendiente para convertirla en ADR0009
+
+1. Revisión conjunta A/B de las decisiones de §8 y redacción del ADR.
 2. Ensayo de CKAN con esquema `ckan` aislado, rol sin permisos cruzados y retirada limpia.
-3. Licencias por recurso de SCVS, INEC y BCE.
+3. Licencias por recurso de SCVS y BCE (§2).
 4. Decidir si desplegar ahora (unos 2,5 GB de imágenes con 15 GiB libres) o diferir.

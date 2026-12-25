@@ -369,3 +369,23 @@ docker compose restart airflow
   3. Conserve por defecto las corridas más recientes (p. ej. las últimas 3) de cada DAG; borre el resto con los pasos 1-2 ya verificados.
 
 No use `docker compose down -v`, no borre volúmenes y no recree PostgreSQL para resolver errores de aplicación.
+
+
+## 14. Rotación coordinada de credenciales
+
+Comprobado el 25-12-2026 sin mostrar valores: cinco secretos en uso aparecen en commits ya publicados del remoto (`API_PRIVATE_TOKEN`, `API_CURSOR_SECRET`, `AIRFLOW_JWT_SECRET`, `AIRFLOW_WEB_PASSWORD` y `POSTGRES_PASSWORD`); la clave Fernet nunca se publicó. Ningún archivo del Componente A los usa. Antes de cualquier despliegue fuera del equipo local:
+
+| Secreto | Consumidores | Efecto de rotarlo |
+|---|---|---|
+| `API_PRIVATE_TOKEN` | API (`releases/security.py`), comprobación de consumo (`publicacion/consumption.py`, `commands/gold.py`), preparación del catálogo (`publicacion/ckan.py`), `api/gold_smoke.py` | Los clientes privados necesitan el nuevo token |
+| `API_CURSOR_SECRET` | API | Se invalidan los cursores de paginación emitidos |
+| `AIRFLOW_JWT_SECRET` | Airflow (API, planificador) | Se cierran las sesiones abiertas |
+| `AIRFLOW_WEB_PASSWORD` | Inicio de sesión de Airflow (`.local/airflow/auth-passwords.json`) | Nueva contraseña de la interfaz |
+| `POSTGRES_PASSWORD` | `db`, API, Airflow y ETL (`etl/config.py`, `api/config.py`) | Requiere `ALTER ROLE postgres PASSWORD ...` y reinicio coordinado |
+
+Procedimiento:
+1. Vaciar los valores publicados en `.env` (la clave Fernet se conserva).
+2. Ejecutar `uv run python infra/scripts/prepare_environment.py`, que regenera los secretos que coinciden con valores publicados y escribe `auth-passwords.json`.
+3. Para PostgreSQL, ejecutar `ALTER ROLE postgres PASSWORD` con el nuevo valor antes de reiniciar.
+4. Ejecutar `docker compose up -d --force-recreate api airflow`.
+5. Ejecutar `uv run python infra/scripts/prepare_environment.py --verify`, que debe indicar `environment_consistent`, HTTP 200 con el token y 401 sin él.
