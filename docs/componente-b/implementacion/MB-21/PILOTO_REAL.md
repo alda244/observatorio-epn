@@ -571,3 +571,37 @@ El resumen incluye la matriz por problema, año y categoría.
 ### Verificación
 
 484 pruebas aprobadas y 20 omitidas (opt-in); Ruff y formato sin hallazgos en B; `verify_dags.py` aprobado. Sin materialización ni activación de Gold, sin retirar sintéticos, sin tocar A ni contratos compartidos, sin reescribir historial y sin push.
+
+## Cierre técnico · 25 de diciembre de 2026
+
+### Conciliaciones
+
+- **54 «sin elementos» = 53 solo nombre + 1 sin evidencia (expediente 143453).** El agregado `perfiles_sin_elementos` del resumen sectorial suma ambos; `nivel_perfil` los distingue por empresa (`solo_nombre` y `sin_evidencia`).
+- **Reclasificadas por evidencia en páginas no conservadas.** 70 verificadas están confirmadas por RUC o razón social hallados en una página interior durante el descubrimiento (legal 50, nosotros 14, contacto 6). La categoría de la página y la fuente quedan en `evidencia_descubrimiento`. De ellas, 42 no muestran el RUC ni la razón social en las páginas capturadas: son las reclasificadas el 24-12.
+- **Balances.** El Gold marca **350 balances empresa-año** con `balance_descuadrado` y aplica la alerta a unas 11 medidas de cada uno (activo, pasivo, patrimonio, sus subtotales, capital, efectivo, otros ingresos, impuesto causado): **3.860 medidas**. De los 350, 348 tienen los tres componentes reportados; 2 (48059 en 2016 y 716601 en 2018) tienen activo y patrimonio en `source_discrepancy` y no entran en la variante. La variante explica **276** con patrimonio derivado y quedan **72**: 348 − 72 = 276. El informe anterior decía 268 por un error de suma; la regla de signo perdido suma 37 casos, 34 fuera de 2015.
+- **Pruebas omitidas.** De las 20, se ejecutaron 97 pruebas de los grupos seguros (perfiles y proyección en `pg_temp`, disposición pública y esquema con rollback) y la sonda de cancelación Gold, sin escrituras. Siguen omitidas: 3 de disposición de metadatos de Airflow (moverían metadatos vivos), 1 de activación Gold (la restricción prohíbe activar, incluso con rollback) y 2 de transición de modelo, que exigen una base anterior a 0022 y una `TEST_DATABASE_URL` aislada. Las ejecuta la CI en un PostgreSQL efímero (`integracion`).
+
+### Indicadores analíticos en API y portal
+
+API 1.20: la ficha ampliada incluye `indicadores_analiticos`, leídos en caché de los artefactos de `calcular-variantes-financieras` (sin tablas nuevas y sin dependencia del API hacia el ETL). Cada valor declara su estado (oficial, calculado, derivado, inconsistente o no disponible), su fórmula, su versión (`variantes-v1`) y su motivo; las diferencias entre resumen y estado financiero se calculan de las cifras de la propia ficha. El portal los muestra en Finanzas con etiquetas de estado; la alerta de empleo dejó de calcularse en el navegador. Comprobado en Chrome con 30893 (2015): patrimonio publicado 0, derivado −15.828,9, «solo igualdad contable».
+
+### Herramienta de revisión de identidad
+
+`REVISION_IDENTIDAD_20261224.html` es ahora una herramienta interactiva en un solo archivo, sin servidor ni base de datos. Permite buscar por empresa, RUC, expediente o dominio, filtrar pendientes y revisados, abrir el sitio, las páginas, la fuente y las consultas del SRI y la SCVS, y registrar veredicto y observación. Guarda el progreso en el navegador y exporta e importa en el formato del CSV de la muestra, que `evaluar-perfiles --anotaciones` puntúa. La clasificación automática aparece solo después del veredicto. Se comprobó en Chrome que el progreso persiste tras recargar y que la vista previa de la precisión coincide exactamente con el ETL sobre un mismo patrón de prueba (estricta 61,2 %, IC 46,1–76,2; amplia 79,9 %, IC 66,5–93,3). El patrón se aplicó solo en memoria y se borró; no hay anotaciones.
+
+### Licencias y CKAN
+
+Condiciones comprobadas en fuentes oficiales el 25-12-2026: INEC declara CC BY 4.0; el catálogo nacional publica SRI, SERCOP y Turismo con CC BY; la SCVS no declara licencia ni en su portal ni en su paquete del catálogo; el sitio del BCE declara todos los derechos reservados. `prepare_catalog` aplica a cada paquete licencia, `publicable`, atribución y URL de evidencia, con la condición más restrictiva por producto. Hoy solo los 2 paquetes REEM son publicables en abierto. `sync_packages` deja lista la publicación idempotente para cuando se despliegue CKAN.
+
+### Preparación para GitHub
+
+- Sin secretos de `.env` en el árbol; los valores antiguos siguen en el historial ya publicado (rotar antes de desplegar). Únicos binarios versionados: dos fixtures en `etl/seed/`.
+- CI: los pasos de los trabajos `api` y `calidad` pasan en local (Ruff, formato, 59 pruebas de API, 5 de Airflow, 488 en total, cobertura del ETL 67 %, CLI); `integracion` y `airflow-fresh-install` requieren el PostgreSQL efímero de GitHub y se ejecutarán al hacer push.
+- Instalación: `uv sync --locked --dry-run` sin cambios, Compose válido, una cabeza de Alembic (0035), DAGs verificados. `GUIA_OPERATIVA_B.md` actualizada.
+- Normalización de dominios consolidada en `normalize_declared_url` (67 pares RUC-dominio antes y después).
+- DAGs huérfanos `observatorio_enterprise`, `observatorio_historical` y `observatorio_identity_verify`: archivos inexistentes, pausados y sin ejecuciones. Retiro preparado (`airflow dags delete <id> -y`) a la espera de autorización.
+- Rendimiento ([RENDIMIENTO_API_20261225.json](evidencias/RENDIMIENTO_API_20261225.json)): con 8 lectores, 83,6 solicitudes/s y 0 errores; ficha ampliada mediana 391 ms (p95 442), detalle 9 ms, perfil 4 ms, resumen sectorial 44 ms y listado filtrado 42 ms.
+
+### Nuevas funciones
+
+API 1.21: `/v1/empresas/resumen-territorial` (25 provincias) y `/v1/estado-datos` (corte del directorio, último ejercicio, última carga de perfiles, registros, versión Gold y de los indicadores analíticos). El portal muestra el panorama por provincia y la frescura en el pie.
