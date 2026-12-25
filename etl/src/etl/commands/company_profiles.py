@@ -1098,6 +1098,97 @@ def historico_evaluar_perfiles(
     )
 
 
+def historico_auditar_fuentes_empresa(
+    destino: Annotated[Path | None, typer.Option(help="Archivo JSON del resultado")] = None,
+) -> None:
+    """Cuántas empresas de la cohorte tienen información aprovechable de cada fuente.
+
+    Solo lectura. Las fuentes agregadas (INEC, BCE, ARCOTEL, SEPS, Superbancos) se informan
+    como contexto sectorial o nacional: no se vinculan a empresas individuales."""
+    import re
+    from zipfile import ZipFile
+
+    from sqlalchemy import create_engine, text
+
+    release = "(SELECT release_key FROM public.v_gold_release WHERE active)"
+    queries = {
+        "cohorte": "SELECT count(*) FROM public.v_ficha_empresa",
+        "scvs_cifras_reportadas": f"""SELECT count(DISTINCT expediente)
+            FROM public.v_gold_medida_conciliada
+            WHERE release_key={release} AND status='reported'""",
+        "scvs_serie_completa_2012_2025": f"""SELECT count(*) FROM (
+            SELECT expediente FROM public.v_gold_medida_conciliada
+            WHERE release_key={release} AND status='reported'
+            GROUP BY expediente HAVING count(DISTINCT anio)=14) x""",
+        "indicadores_calculados": f"""SELECT count(DISTINCT expediente)
+            FROM public.v_gold_indicador WHERE release_key={release} AND status='calculated'""",
+        "scvs_directorio_contacto": """SELECT count(DISTINCT expediente)
+            FROM public.registro_empresa_fuente WHERE fuente='scvs'""",
+        "sri_catastro": """SELECT count(DISTINCT expediente)
+            FROM public.registro_empresa_fuente WHERE fuente='sri'""",
+        "sri_establecimientos_abiertos": """SELECT count(DISTINCT expediente)
+            FROM public.registro_empresa_fuente WHERE fuente='sri' AND datos->>'estado'='ABI'""",
+        "sercop_adjudicaciones": """SELECT count(DISTINCT expediente)
+            FROM public.registro_empresa_fuente WHERE fuente='sercop'""",
+        "sitio_web_verificado": """SELECT count(*) FROM public.perfil_empresa
+            WHERE estado_descubrimiento='verificado'""",
+        "sin_sitio_con_sri_y_cifras": f"""SELECT count(*) FROM public.v_ficha_empresa f
+            WHERE NOT EXISTS (SELECT 1 FROM public.perfil_empresa p
+                              WHERE p.expediente=f.expediente
+                              AND p.estado_descubrimiento='verificado')
+              AND EXISTS (SELECT 1 FROM public.registro_empresa_fuente r
+                          WHERE r.expediente=f.expediente AND r.fuente='sri')
+              AND EXISTS (SELECT 1 FROM public.v_gold_medida_conciliada m
+                          WHERE m.release_key={release} AND m.expediente=f.expediente
+                          AND m.status='reported')""",
+        "inec_reem_estadisticas_agregadas": "SELECT count(*) FROM public.gold_reem_estadistica",
+        "bce_pib_anios": "SELECT count(*) FROM public.v_bce_pib_anual",
+    }
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SET TRANSACTION READ ONLY"))
+            counts = {k: connection.execute(text(q)).scalar() for k, q in queries.items()}
+            cohort = {
+                r[0] for r in connection.execute(text("SELECT ruc FROM public.v_ficha_empresa"))
+            }
+    finally:
+        engine.dispose()
+
+    def ruc_overlap(rucs: set[str]) -> dict:
+        return {"ruc_en_la_fuente": len(rucs), "en_la_cohorte": len(rucs & cohort)}
+
+    crudo = config.DATOS / "crudo"
+    files: dict[str, dict] = {}
+    direx = sorted((crudo / "proecuador").glob("direx_*.json"))
+    if direx:
+        found = set(re.findall(r"(?<!\d)\d{13}(?!\d)", direx[-1].read_text(encoding="utf-8")))
+        files["proecuador_direx"] = ruc_overlap(found)
+    seps = crudo / "reguladores" / "organizaciones2026"
+    if seps.is_file():
+        with ZipFile(seps) as archive:
+            body = archive.read(archive.namelist()[0]).decode("utf-8", errors="replace")
+        files["seps_organizaciones"] = ruc_overlap(set(re.findall(r"(?<!\d)\d{13}(?!\d)", body)))
+    banks = crudo / "reguladores" / "bancos.html"
+    if banks.is_file():
+        found = set(re.findall(r"(?<!\d)\d{13}(?!\d)", banks.read_text(errors="replace")))
+        files["superintendencia_de_bancos"] = ruc_overlap(found)
+    result = {
+        "status": "fuentes_auditadas",
+        "empresas_por_fuente": counts,
+        "vinculo_por_ruc_en_archivos": files,
+        "granularidad": {
+            "empresa": ["SCVS", "SRI", "SERCOP", "ProEcuador", "sitio web"],
+            "agregada": ["INEC REEM y ENESEM", "BCE", "ARCOTEL", "SEPS", "Superbancos"],
+        },
+        "nota": "Las fuentes agregadas no se asignan a empresas individuales.",
+    }
+    text_out = json.dumps(result, ensure_ascii=False, indent=2)
+    if destino:
+        destino.write_text(text_out + "\n", encoding="utf-8")
+    typer.echo(text_out)
+
+
 def register(app: typer.Typer) -> None:
     app.command("seleccionar-perfiles")(historico_seleccionar_piloto_perfiles)
     app.command("seleccionar-piloto-perfiles")(historico_seleccionar_piloto_perfiles)
@@ -1106,6 +1197,7 @@ def register(app: typer.Typer) -> None:
     app.command("descubrir-sitios-exportadores")(historico_descubrir_sitios_exportadores)
     app.command("comparar-corridas-perfiles")(historico_comparar_corridas_perfiles)
     app.command("comparar-descubrimiento")(historico_comparar_descubrimiento)
+    app.command("auditar-fuentes-empresa")(historico_auditar_fuentes_empresa)
     app.command("capturar-perfiles")(historico_capturar_perfiles)
     app.command("extraer-perfiles")(historico_extraer_perfiles)
     app.command("cargar-perfiles")(historico_cargar_perfiles)
