@@ -27,6 +27,15 @@ base con datos ajenos.
 - `GET /v1/empresas`: directorio Gold con filtros y paginación.
 - `GET /v1/empresas/{expediente}`: perfil del directorio y cifras públicas
   disponibles para la empresa.
+- `GET /v1/empresas/{expediente}/ficha-ampliada`: actividad y sucursales del SRI,
+  cifras e indicadores del Gold activo, contratación pública, comparación con el
+  sector y la división CIIU y procedencia por fuente. Excluye el contacto
+  registral SCVS (licencia sin verificar).
+- `GET /v1/empresas/{expediente}/perfil-corporativo`: perfil web verificado con
+  `nivel_identidad` (evidencia de identidad) y `nivel_perfil` (completitud), que
+  son dimensiones distintas.
+- `GET /v1/empresas/resumen-sectorial`: agregados por sector y división CIIU,
+  sin datos individuales.
 - `/v1/datasets`: catálogo de productos y versiones autorizadas.
 - `/v1/privado/gold/...`: catálogo, metadata y páginas de los 19 productos Gold;
   requiere Bearer y no anuncia fixtures archivados.

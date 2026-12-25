@@ -67,10 +67,6 @@ def sha256_archivo(ruta: Path) -> str:
     return h.hexdigest()
 
 
-def sha256_texto(texto: str) -> str:
-    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
-
-
 def sha256_bytes(contenido: bytes) -> str:
     """Hash del contenido tal como llegó.
 
@@ -118,11 +114,3 @@ def guardar_json(ruta: Path, datos: dict) -> None:
     Path(ruta).write_text(
         json.dumps(datos, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
     )
-
-
-def leer_jsonl(ruta: Path) -> list[dict]:
-    if not Path(ruta).exists():
-        return []
-    return [
-        json.loads(linea) for linea in Path(ruta).read_text(encoding="utf-8").splitlines() if linea
-    ]

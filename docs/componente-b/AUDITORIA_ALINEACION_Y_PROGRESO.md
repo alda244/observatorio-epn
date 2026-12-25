@@ -1,5 +1,7 @@
 # Auditoría técnica integral — Componente B
 
+> **Documento histórico.** Su matriz de 50 historias (corte 30-11-2026) está superada. El estado vigente único está en la §34 de [PLAN_MAESTRO_OBSERVATORIO_EPN.md](PLAN_MAESTRO_OBSERVATORIO_EPN.md).
+
 **Cierre vigente 08-12-2026:** §22 del plan maestro acredita por reporte operativo confirmado la ejecución de 0022–0027, public30/airflow60, dbt, FastAPI1.6 y DAG de consumo Gold. La comprobación acotada halló tres DAGs previos pausados con código en metadata, pero sin archivos ejecutables en el contenedor; se preserva historial. El cuerpo inferior es la auditoría histórica, no el estado actual.
 
 **Publicación GitHub: bloqueada hasta depurar historial.** Rama local `fix-implementacion-airflow`, HEAD `8435f6915ddea1af193125b7787fd0b1ea995a9f`, 13 commits adelante de `origin/main` local y cero atrás; no existe rama remota homónima. GitHub se consultó en modo lectura: `main` remoto está en `f5dc1fdc72d00afc87f2401b64500d101464e520` y no aparece la rama de trabajo. El repositorio remoto es público.
