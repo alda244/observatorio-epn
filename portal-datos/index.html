@@ -51,9 +51,18 @@ article{padding:26px 28px;margin-top:22px}
 #plot button{flex:1;min-width:0;background:var(--brand);padding:0;border:0;border-radius:4px 4px 0 0;opacity:.85}#plot button:hover,#plot button:focus{opacity:1;background:var(--hero2)}
 .axis{display:flex;justify-content:space-between}#point{min-height:26px;color:var(--brand-ink);font-weight:650}
 article select{font-size:14px;padding:6px 10px}article p{font-size:14px}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start}.back{margin-bottom:16px}.range{position:relative;height:10px;background:var(--line);border-radius:5px;margin:6px 0}.range i{position:absolute;top:0;bottom:0;background:var(--brand-2);border-radius:5px}.range b{position:absolute;top:-5px;width:6px;height:20px;background:var(--ink);border:2px solid var(--card);border-radius:3px}.pos{font-size:12px;padding:2px 8px;border-radius:999px;margin-left:8px;background:var(--soft);color:var(--brand-ink)}.src li{margin:4px 0;font-size:14px}
+.viewbar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.viewbar .wrap{display:flex;flex-wrap:wrap;gap:2px}.viewbar a{padding:12px 12px 10px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent}
+.viewbar a:hover{color:var(--brand-ink)}.viewbar a[aria-current=page]{color:var(--brand-ink);border-bottom-color:var(--brand)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.scroll.flat{border:0;border-radius:0}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px}.charts>*{min-width:0}.scroll td:not(:first-child){white-space:nowrap}.wraptext td{white-space:normal!important;text-align:left;min-width:110px}.charts .sec h3{margin:0 0 6px}[data-view=rankings] td:nth-child(2){min-width:170px}[data-view=rankings] td button{overflow-wrap:normal}
+@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr}.kpi strong{font-size:17px}.kpi{padding:10px 12px}[data-view=rankings] td:nth-child(3),[data-view=rankings] th:nth-child(3),[data-view=rankings] td:nth-child(4),[data-view=rankings] th:nth-child(4){display:none}}
+svg.chart{width:100%;height:auto;display:block}svg.chart text{font-size:11px;fill:var(--mute)}svg.chart .grid{stroke:var(--line)}svg.chart .zero{stroke:var(--mute);stroke-dasharray:3 3}svg.chart circle:focus{outline:none;stroke:var(--ink);stroke-width:2}
+[data-view=rankings] td:nth-child(2),[data-view=rankings] th:nth-child(2),[data-view=rankings] td:nth-child(3),[data-view=rankings] th:nth-child(3),[data-view=rankings] td:nth-child(4),[data-view=rankings] th:nth-child(4){text-align:left}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}.src-line{font-size:12px;color:var(--mute);margin-top:8px}
 details{margin-top:16px;overflow:auto}summary{cursor:pointer}
 footer{margin:22px 0;text-align:center}
-@media(max-width:900px){.cols{grid-template-columns:1fr}article{padding:18px}.wrap{padding:0 14px}nav a{display:none}td,th{padding:10px}section td:last-child,section th:last-child{display:none}form>*{flex:1}}
+@media(max-width:900px){.cols{grid-template-columns:1fr}article{padding:18px}.wrap{padding:0 14px}nav a{display:none}td,th{padding:10px}#directory td:last-child,#directory th:last-child{display:none}.viewbar a{padding:10px 8px 8px;font-size:13px}.charts{grid-template-columns:1fr}form>*{flex:1}}
 </style>
 <header class="hero"><div class="wrap">
 <nav><strong>Observatorio EPN</strong><span>Ecuador · Empresas</span><a href="/docs">Documentación API ↗</a></nav>
@@ -61,22 +70,15 @@ footer{margin:22px 0;text-align:center}
 <p class="lead">Perfil financiero, sucursales y presencia web de las empresas del ranking, con la fuente de cada dato.</p>
 <div class="kpis" id="kpis" aria-live="polite"></div></div>
 </div></header>
+<div class="viewbar"><div class="wrap" role="navigation" aria-label="Secciones del portal" id="viewbar">
+<a href="#empresas">Empresas</a><a href="#rankings">Rankings</a><a href="#sectores">Sectores</a><a href="#territorio">Territorio</a><a href="#tic">TIC</a><a href="#calidad">Calidad de datos</a><a href="#fuentes">Fuentes y metodología</a>
+</div></div>
 <main class="wrap">
+<div data-view="empresas">
 <div class="panorama"><h2 id="sectorTitle">Panorama por sector</h2>
 <small>Sitio oficial verificado por contenido. Que una empresa no figure no implica que carezca de sitio.</small>
 <div class="cards" id="sectors"></div>
 <div class="legend"><span><b class="b1"></b>Completo (6 de 6 campos)</span><span><b class="b2"></b>Rico (3 o más elementos)</span><span><b class="b3"></b>Básico (1 o 2)</span></div></div>
-<details class="panorama" id="territory"><summary><h2 style="display:inline">Panorama por provincia</h2></summary>
-<small>Empresas de la cohorte, ventas del ejercicio y sitios verificados por provincia del domicilio.</small>
-<div id="provinces"></div></details>
-<details class="panorama" id="tic"><summary><h2 style="display:inline">Adopción de TIC en empresas</h2></summary>
-<small id="ticNote">Encuesta Estructural Empresarial (ENESEM) 2024, módulo TIC, INEC. Población: empresas medianas y grandes. Estadística por sector económico o tamaño de empresa; no describe a ninguna empresa en particular.</small>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><select id="ticIndicator" aria-label="Indicador TIC" style="flex:1;min-width:260px"></select>
-<select id="ticDimension" aria-label="Desagregación"><option value="sector">Por sector económico</option><option value="tamano">Por tamaño de empresa</option></select></div>
-<div id="ticChart"></div>
-<h3>Evolución 2016–2024</h3>
-<select id="ticConcept" aria-label="Indicador TIC armonizado" style="min-width:260px"></select>
-<div id="ticSeries"></div></details>
 <form id="filters">
 <input name="nombre" type="search" aria-label="Razón social" placeholder="Buscar por razón social" minlength="2">
 <select name="grupo" aria-label="Sector"><option value="">Todos los sectores</option><option value="TEC">Tecnología</option><option value="G">Comercio</option><option value="C">Manufactura</option><option value="M">Actividades profesionales</option><option value="K">Finanzas y seguros</option></select>
@@ -93,8 +95,55 @@ footer{margin:22px 0;text-align:center}
 </section>
 </div>
 <section id="compare" class="card" hidden style="margin-top:22px;padding:18px 20px"><div class="line" style="padding:0 0 8px"><h2>Comparación entre empresas</h2><button id="clearCompare">Vaciar</button></div><small>Indicadores del último ejercicio de cada empresa. El guion indica que no se puede calcular.</small><div id="compareBody"></div></section>
+</div>
+<div data-view="rankings" hidden>
+<div class="panorama"><h2>Rankings dinámicos</h2>
+<small>Empresas de la cohorte ordenadas por una cifra o un indicador oficial del Gold activo. La participación es sobre la suma de las empresas filtradas, no cuota del mercado nacional.</small></div>
+<form id="rankForm">
+<select name="indicador" aria-label="Indicador"><optgroup label="Cifras"><option value="ventas">Ventas</option><option value="activo">Activo</option><option value="pasivo">Pasivo</option><option value="patrimonio">Patrimonio</option><option value="utilidad_neta">Utilidad neta</option><option value="empleados">Personas reportadas</option></optgroup><optgroup label="Indicadores oficiales"><option value="margen_neto">Margen neto</option><option value="roa_promedio">Rentabilidad del activo (ROA)</option><option value="roe_promedio">Rentabilidad del patrimonio (ROE)</option><option value="liquidez_corriente">Liquidez corriente</option><option value="endeudamiento_activos">Endeudamiento sobre activos</option><option value="autonomia_patrimonial">Autonomía patrimonial</option><option value="rotacion_activos_promedio">Rotación de activos</option></optgroup></select>
+<select name="anio" aria-label="Año" id="rankYear"></select>
+<select name="sector" aria-label="Sector" id="rankSector"></select>
+<select name="provincia" aria-label="Provincia" id="rankProvince"></select>
+<button class="primary">Consultar</button>
+</form>
+<section><div class="line"><strong id="rankTotal" role="status">Cargando ranking…</strong><button id="rankCsv" type="button">Descargar CSV</button></div>
+<div class="scroll flat"><table><thead><tr><th>#</th><th>Empresa</th><th>Sector</th><th>Provincia</th><th>Valor</th><th>Participación</th></tr></thead><tbody id="rankRows"></tbody></table></div>
+<div class="line"><button id="rankPrev" disabled>← Anterior</button><small id="rankPage"></small><button id="rankNext" disabled>Siguiente →</button></div></section>
+<p class="hint" id="rankNote"></p>
+</div>
+<div data-view="sectores" hidden>
+<div class="panorama"><h2>Dashboard sectorial</h2>
+<small>Evolución 2012–2025 de cada categoría de la cohorte: ventas agregadas, concentración (HHI del Gold y CR4), medianas de indicadores oficiales y contratación pública.</small></div>
+<div class="toolbar"><select id="sectorPick" aria-label="Sector"></select><button id="sectorCsv" type="button">Descargar CSV</button></div>
+<div id="sectorBody"></div>
+</div>
+<div data-view="territorio" hidden>
+<div class="panorama"><h2>Panorama por provincia</h2>
+<small>Empresas de la cohorte, ventas del ejercicio y sitios verificados por provincia del domicilio.</small>
+<div id="provinces"></div></div>
+</div>
+<div data-view="tic" hidden>
+<div class="panorama" id="ticBox"><h2>Adopción de TIC en empresas</h2>
+<small id="ticNote">Encuesta Estructural Empresarial (ENESEM) 2024, módulo TIC, INEC. Población: empresas medianas y grandes. Estadística por sector económico o tamaño de empresa; no describe a ninguna empresa en particular.</small>
+<div class="toolbar"><select id="ticIndicator" aria-label="Indicador TIC" style="flex:1;min-width:240px"></select>
+<select id="ticDimension" aria-label="Desagregación"><option value="sector">Por sector económico</option><option value="tamano">Por tamaño de empresa</option></select></div>
+<div id="ticChart"></div>
+<h3>Evolución 2016–2024</h3>
+<div class="toolbar"><select id="ticConcept" aria-label="Indicador TIC armonizado" style="flex:1;min-width:240px"></select><button id="ticCsv" type="button">Descargar CSV</button></div>
+<div id="ticSeries"></div></div>
+</div>
+<div data-view="calidad" hidden>
+<div class="panorama"><h2>Calidad, cobertura y actualización</h2>
+<small>Cobertura y alertas automáticas calculadas sobre los datos cargados. Indican cuántos datos existen y qué problemas se detectaron; no son una medida de precisión.</small></div>
+<div id="qualityBody"></div>
+</div>
+<div data-view="fuentes" hidden>
+<div class="panorama"><h2>Fuentes, metodología y procedencia</h2>
+<small>Todas las fuentes son oficiales del Ecuador. Cada dato del portal conserva su fuente, su archivo de origen y su fecha de carga.</small></div>
+<div id="sourcesBody"></div>
+</div>
 <article id="detail" aria-live="polite" hidden></article>
-<footer class="hint">Fuente · Ranking empresarial SCVS 2012–2025, SRI, SERCOP. El guion indica que no hay un valor publicado.<br><span id="freshness"></span></footer>
+<footer class="hint">Fuente · Ranking empresarial SCVS 2012–2025, SRI, SERCOP, INEC. El guion indica que no hay un valor publicado.<br><span id="freshness"></span></footer>
 </main>
 <script>
 const $=id=>document.getElementById(id)
@@ -144,7 +193,6 @@ async function territory(){
   box.querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const cell=tr.children[2],bar=add(cell,'div'),fill=add(bar,'i');bar.className='bar';bar.style.minWidth='90px';fill.className='b1';fill.style.width=(100*rows[i-1].empresas/max)+'%'})
  }catch(e){add(box,'p','Resumen territorial no disponible.')}
 }
-territory()
 async function tic(){
  const chart=$('ticChart'),sel=$('ticIndicator'),dim=$('ticDimension')
  let data
@@ -170,7 +218,6 @@ async function tic(){
  }
  sel.onchange=dim.onchange=draw;draw()
 }
-tic()
 async function ticSeries(){
  const box=$('ticSeries'),sel=$('ticConcept')
  let data
@@ -183,7 +230,7 @@ async function ticSeries(){
   const plot=add(box,'div');plot.id='ticPlot';plot.style.cssText='display:flex;align-items:end;gap:6px;height:150px;border-bottom:1px solid var(--line);margin-top:12px'
   for(const r of totals){
    const col=add(plot,'div');col.style.cssText='flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%'
-   add(col,'small',(r.valor*100).toFixed(1)+' %')
+   add(col,'small',(r.valor*100).toLocaleString('es-EC',{maximumFractionDigits:1})).style.cssText='white-space:nowrap;font-size:11px'
    const bar=add(col,'div');bar.style.cssText='width:100%;border-radius:4px 4px 0 0;background:'+(r.esquema==='nuevo'?'var(--hero2)':'var(--brand)')+';height:'+Math.max(2,r.valor*100)+'%'
    bar.title=r.anio+': '+(r.valor*100).toFixed(1)+' % ('+fmt(r.empresas_expandidas)+' empresas expandidas)'
   }
@@ -191,12 +238,11 @@ async function ticSeries(){
   for(const r of totals){const y=add(axis,'small',String(r.anio));y.style.cssText='flex:1;text-align:center'}
   const sectors=[...new Set(rows.filter(r=>r.dimension==='sector').map(r=>r.categoria))].sort()
   const years=totals.map(r=>r.anio)
-  table(box,['Sector',...years.map(String)],sectors.map(c=>[c,...years.map(y=>{const v=rows.find(r=>r.dimension==='sector'&&r.categoria===c&&r.anio===y);return v?(v.valor*100).toFixed(1)+' %':'—'})]))
-  add(box,'small','Proporción expandida de empresas (medianas y grandes) que respondieron «sí»; INEC, ENESEM módulo TIC. Barras claras: cuestionario 2016–2021; oscuras: cuestionario 2022–2024 (la pregunta es equivalente, pero el cambio de cuestionario puede afectar la comparabilidad). Cada edición se validó contra su cuadro oficial 1-A.')
+  table(box,['Sector',...years.map(String)],sectors.map(c=>[c,...years.map(y=>{const v=rows.find(r=>r.dimension==='sector'&&r.categoria===c&&r.anio===y);return v?pctf(v.valor):'—'})]))
+  add(box,'small','Valores en porcentaje. Proporción expandida de empresas (medianas y grandes) que respondieron «sí»; INEC, ENESEM módulo TIC. Barras claras: cuestionario 2016–2021; oscuras: cuestionario 2022–2024 (la pregunta es equivalente, pero el cambio de cuestionario puede afectar la comparabilidad). Cada edición se validó contra su cuadro oficial 1-A.')
  }
  sel.onchange=draw;draw()
 }
-ticSeries()
 fetch('/v1/estado-datos').then(r=>r.ok?r.json():null).then(d=>{if(d)$('freshness').textContent='Corte del directorio '+(d.corte_directorio||'—')+' · último ejercicio '+(d.ultimo_ejercicio||'—')+' · última carga de perfiles web '+String(d.ultima_carga_perfiles_web||'—').slice(0,10)+' · indicadores analíticos '+(d.version_variantes_analiticas||'—')+(d.vigilancia?' · vigilancia de fuentes '+String(d.vigilancia.fecha||'').slice(0,10)+': '+(d.vigilancia.criticas?d.vigilancia.criticas+' alertas críticas':'sin alertas críticas')+(d.vigilancia.fuentes_desactualizadas.length?', desactualizadas: '+d.vigilancia.fuentes_desactualizadas.join(', '):''):'')}).catch(()=>{})
 let offset=0,request=0,selection=0,query=new URLSearchParams()
 async function list(){
@@ -259,7 +305,8 @@ const REASONS=[
  [/^nonpositive_or_invalid_denominator$/,()=>'El denominador es cero o negativo'],
  [/^nonpositive_growth_base$/,()=>'La base de comparación es cero o negativa'],
  [/^nonpositive_average_stock_operand$/,()=>'El promedio del saldo es cero o negativo'],
- [/^inventory_outside_current_assets$/,()=>'Inventario fuera del activo corriente']
+ [/^inventory_outside_current_assets$/,()=>'Inventario fuera del activo corriente'],
+ [/^missing_operand$/,()=>'Falta un dato'],[/^missing_or_ambiguous_operand$/,()=>'Dato ausente o ambiguo'],[/^quality_blocked_operand$/,()=>'Dato con alerta de calidad']
 ]
 function reason(r){
  if(!r)return 'Sin dato'
@@ -428,12 +475,14 @@ async function show(row,tr,scroll){
  box.replaceChildren()
  const back=add(box,'button','← Volver al directorio')
  back.className='back'
- back.onclick=()=>{box.hidden=true;$('directory').hidden=false;tr.scrollIntoView({block:'center'})}
- box.hidden=false;$('directory').hidden=true;box.scrollIntoView({block:'start'})
+ back.textContent=view==='empresas'?'← Volver al directorio':'← Volver'
+ back.onclick=()=>{route();if(tr)tr.scrollIntoView({block:'center'})}
+ document.querySelectorAll('[data-view]').forEach(v=>v.hidden=true)
+ box.hidden=false;box.scrollIntoView({block:'start'})
  const head=add(box,'div'),title=add(head,'div'),avatar=add(head,'span',initials(row.nombre))
  head.className='head';avatar.className='av';head.prepend(avatar)
  add(title,'h2',row.nombre)
- add(title,'small','RUC '+(row.ruc||'—')+' · CIIU '+row.ciiu)
+ add(title,'small','RUC '+(row.ruc||'—')+(row.ciiu?' · CIIU '+row.ciiu:''))
  const chips=add(title,'div');chips.className='chips'
  for(const c of [names[row.grupo],row.provincia,row.tamano&&({grande:'Empresa grande',mediana:'Empresa mediana',micro_pequena:'Micro y pequeña'}[row.tamano]||row.tamano)].filter(Boolean))add(chips,'span',c).className='chip'
  const cmp=add(title,'button',compared.has(row.expediente)?'En la comparación':'Agregar a la comparación')
@@ -441,7 +490,7 @@ async function show(row,tr,scroll){
  cmp.onclick=()=>{addToCompare(row);cmp.textContent='En la comparación'}
  const tabs=add(box,'div'),panels={}
  tabs.className='tabs';tabs.setAttribute('role','tablist')
- for(const [key,label] of [['resumen','Resumen'],['finanzas','Finanzas'],['sucursales','Sucursales'],['contratacion','Contratación pública'],['sector','Comparación sectorial']]){
+ for(const [key,label] of [['resumen','Resumen'],['evolucion','Evolución'],['finanzas','Finanzas'],['sucursales','Sucursales'],['contratacion','Contratación pública'],['sector','Comparación sectorial']]){
   const tab=add(tabs,'button',label)
   tab.setAttribute('role','tab');tab.dataset.key=key;tab.setAttribute('aria-selected',key==='resumen')
   panels[key]=add(box,'div');panels[key].setAttribute('role','tabpanel');panels[key].hidden=key!=='resumen'
@@ -452,44 +501,7 @@ async function show(row,tr,scroll){
  }
  const main=panels.resumen,facts=add(main,'div')
  extended(row.expediente,id,facts,panels)
- try{
-  const company=await read(path)
-  if(id!==selection)return
-  const series=company.cifras.sort((a,b)=>a.anio-b.anio)
-  if(series.length){
-   add(main,'h3','Evolución anual')
-   const select=add(main,'select')
-   select.setAttribute('aria-label','Indicador anual')
-   const labels={ventas:'Ventas · USD',activo:'Activo · USD',empleados:'Empleados'}
-   for(const key in labels)add(select,'option',labels[key]).value=key
-   const plot=add(main,'div'),axis=add(main,'div'),point=add(main,'div')
-   plot.id='plot';axis.className='axis';point.id='point'
-   add(axis,'small',series[0].anio);add(axis,'small',series.at(-1).anio)
-   select.onchange=()=>{
-    plot.replaceChildren()
-    const key=select.value,max=Math.max(1,...series.map(r=>Math.abs(r[key]??0)))
-    for(let year=series[0].anio;year<=series.at(-1).anio;year++){
-     const value=series.find(r=>r.anio===year)?.[key],button=add(plot,'button')
-     const label=year+' · '+fmt(value)
-     button.style.height=value==null?'2px':Math.max(2,100*Math.abs(value)/max)+'%'
-     if(value==null||value<0)button.style.background=value==null?'#b7c4cd':'#a34333'
-     button.title=label
-     button.setAttribute('aria-label',label)
-     button.onfocus=button.onmouseenter=button.onclick=()=>point.textContent=label
-     point.textContent=label
-    }
-   }
-   select.onchange()
-   const details=add(main,'details')
-   add(details,'summary','Consultar cifras por año')
-   const table=add(details,'table'),head=add(table,'tr')
-   for(const name of ['Año','Ventas USD','Utilidad neta USD'])add(head,'th',name)
-   for(const r of [...series].reverse()){
-    const line=add(table,'tr')
-    add(line,'td',r.anio);add(line,'td',fmt(r.ventas));add(line,'td',fmt(r.utilidad_neta))
-   }
-  }else add(main,'p','Sin cifras disponibles en el directorio público.')
- }catch{if(id===selection)add(main,'p','No se pudo consultar la serie histórica.')}
+ evolution(row,id,panels.evolucion)
  try{
   const web=await read(path+'/perfil-corporativo')
   if(id!==selection)return
@@ -522,6 +534,271 @@ async function show(row,tr,scroll){
   }
  }catch(e){if(id===selection&&e.message!=='404')add(main,'p','Información corporativa no disponible.')}
 }
+// Exportación CSV (RFC 4180, UTF-8 con BOM) de datos ya publicados por el API público
+function csv(name,heads,rows){
+ const esc=v=>v==null?'':/[",\n\r]/.test(String(v))?'"'+String(v).replaceAll('"','""')+'"':String(v)
+ const text='﻿'+[heads,...rows].map(r=>r.map(esc).join(',')).join('\r\n')
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));link.download=name
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
+const pctf=v=>v==null?'—':(v*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' %'
+const usdf=v=>v==null?'—':'US$ '+compact(v)
+// Gráfico de líneas en SVG con puntos enfocables y título por punto
+function lineChart(parent,years,series,format,label,wide=false){
+ const values=series.flatMap(s=>s.values).filter(v=>v!=null)
+ if(!values.length){add(parent,'p','Sin datos para graficar.').className='note';return}
+ const base=parent.clientWidth||Math.min(innerWidth-60,900),W=Math.round(Math.max(340,Math.min(wide?1100:640,base))),H=230,L=70,R=14,T=14,B=28
+ let lo=Math.min(0,...values),hi=Math.max(0,...values);if(hi===lo)hi=lo+1
+ const x=i=>L+(years.length<2?(W-L-R)/2:i*(W-L-R)/(years.length-1)),y=v=>T+(hi-v)*(H-T-B)/(hi-lo)
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('role','img');svg.setAttribute('aria-label',label);svg.setAttribute('class','chart')
+ const el=(tag,attrs,text,parentNode=svg)=>{const e=document.createElementNS(ns,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;parentNode.append(e);return e}
+ for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'grid'});el('text',{x:L-6,y:y(v)+4,'text-anchor':'end'},format(v))}
+ if(lo<0)el('line',{x1:L,x2:W-R,y1:y(0),y2:y(0),class:'zero'})
+ const step=years.length>16?3:years.length>8?2:1
+ years.forEach((yr,i)=>{if((i%step===0&&years.length-1-i>=step)||i===years.length-1)el('text',{x:x(i),y:H-8,'text-anchor':'middle'},yr)})
+ for(const s of series){
+  let d=''
+  s.values.forEach((v,i)=>{if(v!=null)d+=(i>0&&s.values[i-1]!=null?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)})
+  el('path',{d,fill:'none',stroke:s.color,'stroke-width':2.2,'stroke-linejoin':'round'})
+  s.values.forEach((v,i)=>{if(v==null)return;const c=el('circle',{cx:x(i),cy:y(v),r:3.6,fill:s.color,tabindex:0});el('title',{},s.name+' · '+years[i]+': '+format(v),c)})
+ }
+ parent.append(svg)
+ if(series.length>1){const legend=add(parent,'div');legend.className='legend';for(const s of series){const item=add(legend,'span'),swatch=add(item,'b');swatch.style.background=s.color;item.append(s.name)}}
+}
+const COLORS=['var(--brand)','#d08a2c','#4c8dd6','#a56fd6']
+function card(parent,title){const box=add(parent,'div');box.className='sec';add(box,'h3',title);return box}
+function source(parent,section){if(section)add(parent,'div','Origen: '+section.comando+(section.fecha?' · '+String(section.fecha).slice(0,16).replace('T',' '):'')).className='src-line'}
+
+// Navegación por vistas (hash) con carga diferida de cada vista
+const VIEWS=['empresas','rankings','sectores','territorio','tic','calidad','fuentes'],loaded={empresas:true}
+let view='empresas'
+function route(){
+ const name=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'empresas'
+ view=name;$('detail').hidden=true
+ document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
+ document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:territory,tic:()=>{tic();ticSeries()},calidad:quality,fuentes:sourcesView})[name]()}
+}
+window.addEventListener('hashchange',route)
+document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))
+
+// Rankings dinámicos
+const RANK_KIND={ventas:'usd',activo:'usd',pasivo:'usd',patrimonio:'usd',utilidad_neta:'usd',empleados:'n'}
+const rankValue=(k,v)=>RANK_KIND[k]==='usd'?usdf(v):RANK_KIND[k]==='n'?fmt(v):indicatorValue((INDICATORS[k]||[0,'num'])[1],v)
+let rankOffset=0,rankQuery=new URLSearchParams(),rankRequest=0
+const formQuery=form=>{const q=new URLSearchParams(new FormData(form));for(const [k,v] of [...q])if(!v)q.delete(k);return q}
+function rankingsInit(){
+ for(let y=2025;y>=2012;y--)$('rankYear').append(new Option(y,y))
+ $('rankSector').append(new Option('Todos los sectores',''));for(const k in names)$('rankSector').append(new Option(names[k],k))
+ for(const o of document.querySelectorAll('#filters [name=provincia] option'))$('rankProvince').append(new Option(o.textContent,o.value))
+ $('rankForm').onsubmit=e=>{e.preventDefault();rankQuery=formQuery(e.target);rankOffset=0;rankList()}
+ $('rankPrev').onclick=()=>{rankOffset-=25;rankList()}
+ $('rankNext').onclick=()=>{rankOffset+=25;rankList()}
+ $('rankCsv').onclick=rankCsv
+ rankQuery=formQuery($('rankForm'));rankList()
+}
+async function rankList(){
+ const id=++rankRequest,body=$('rankRows')
+ $('rankTotal').textContent='Consultando…';body.replaceChildren();$('rankPrev').disabled=$('rankNext').disabled=true
+ try{
+  const r=await fetch('/v1/empresas/ranking-publico?limit=25&offset='+rankOffset+'&'+rankQuery);if(!r.ok)throw Error(r.status)
+  const data=await r.json();if(id!==rankRequest)return
+  const k=data.indicador
+  $('rankTotal').textContent=fmt(data.total)+' empresas con el dato en '+data.anio
+  $('rankPage').textContent=data.total?(rankOffset+1)+' – '+(rankOffset+data.datos.length):''
+  $('rankPrev').disabled=rankOffset===0;$('rankNext').disabled=rankOffset+25>=data.total
+  $('rankNote').textContent=data.nota
+  for(const row of data.datos){
+   const tr=add(body,'tr');add(tr,'td',row.posicion)
+   const cell=add(tr,'td'),b=add(cell,'button',row.nombre);add(cell,'small',row.ruc||'')
+   b.onclick=()=>show({expediente:row.expediente,nombre:row.nombre,ruc:row.ruc,provincia:row.provincia,grupo:row.sector},null,true)
+   add(tr,'td',names[row.sector]||row.sector);add(tr,'td',row.provincia||'—')
+   const v=add(tr,'td',rankValue(k,row.valor));v.title=fmt(row.valor)
+   add(tr,'td',row.participacion==null?'—':pctf(row.participacion))
+  }
+  if(!data.datos.length)add(body,'tr').append(Object.assign(document.createElement('td'),{colSpan:6,textContent:'Sin empresas con este dato para los filtros elegidos.'}))
+ }catch{if(id===rankRequest)$('rankTotal').textContent='Consulta fallida. Pulsa Consultar para reintentar.'}
+}
+async function rankCsv(){
+ const button=$('rankCsv'),rows=[];button.disabled=true;button.textContent='Preparando…'
+ try{
+  for(let offset=0;offset<1000;offset+=100){
+   const r=await fetch('/v1/empresas/ranking-publico?limit=100&offset='+offset+'&'+rankQuery);if(!r.ok)throw Error(r.status)
+   const data=await r.json()
+   for(const x of data.datos)rows.push([x.posicion,x.expediente,x.nombre,x.ruc,x.sector,x.provincia,data.indicador,data.anio,x.valor,x.participacion])
+   if(offset+100>=data.total)break
+  }
+  csv('ranking_'+(rankQuery.get('indicador')||'ventas')+'_'+(rankQuery.get('anio')||2025)+'.csv',['posicion','expediente','razon_social','ruc','sector','provincia','indicador','anio','valor','participacion_en_filtro'],rows)
+ }catch{alert('No se pudo preparar el CSV.')}
+ button.disabled=false;button.textContent='Descargar CSV'
+}
+$('rankCsv').title='Hasta las primeras 1.000 posiciones del filtro actual'
+
+// Dashboard sectorial
+let sectorData
+function sectorInit(){
+ for(const k in names)$('sectorPick').append(new Option(names[k],k))
+ $('sectorPick').onchange=sectorDraw
+ $('sectorCsv').onclick=()=>{if(!sectorData)return;const keys=Object.keys(sectorData.serie[0]||{});csv('sector_'+sectorData.sector+'_evolucion.csv',keys,sectorData.serie.map(r=>keys.map(k=>r[k])))}
+ sectorDraw()
+}
+async function sectorDraw(){
+ const box=$('sectorBody'),code=$('sectorPick').value
+ box.replaceChildren();add(box,'p','Consultando…').className='note'
+ try{const data=await read('/sectores/'+code+'/evolucion');if($('sectorPick').value!==code)return;sectorData=data}catch{box.replaceChildren();add(box,'p','Evolución sectorial no disponible.');return}
+ box.replaceChildren()
+ const rows=sectorData.serie,years=rows.map(r=>r.anio),last=rows.at(-1)||{},col=k=>rows.map(r=>r[k]==null?null:Number(r[k]))
+ const kpis=add(box,'div');kpis.className='cards'
+ for(const [label,value,hint] of [['Empresas con ventas '+last.anio,fmt(last.empresas_con_ventas),'Cobertura de la categoría: '+pctf(Number(last.cobertura))],
+  ['Ventas agregadas '+last.anio,usdf(last.ventas_totales),'Suma de ventas reportadas'],
+  ['Concentración '+last.anio,'HHI '+(last.hhi==null?'—':last.hhi.toLocaleString('es-EC',{maximumFractionDigits:3})),'CR4 '+pctf(last.cr4)+' de las ventas en las 4 mayores'],
+  ['Contratación pública '+last.anio,fmt(last.adjudicaciones)+' adjudicaciones',fmt(last.empresas_adjudicadas)+' empresas · '+usdf(last.monto_adjudicado_usd)]]){
+  const c=add(kpis,'div');c.className='sec';add(c,'small',label);add(c,'div',value).className='big';add(c,'small',hint)
+ }
+ const grid=add(box,'div');grid.className='charts'
+ lineChart(card(grid,'Ventas agregadas (USD)'),years,[{name:'Ventas',values:col('ventas_totales'),color:COLORS[0]}],compact,'Ventas agregadas por año')
+ lineChart(card(grid,'Empresas con ventas reportadas'),years,[{name:'Empresas',values:col('empresas_con_ventas'),color:COLORS[2]}],v=>fmt(Math.round(v)),'Empresas con ventas por año')
+ lineChart(card(grid,'Concentración de ventas'),years,[{name:'HHI (Gold)',values:col('hhi'),color:COLORS[0]},{name:'CR4',values:col('cr4'),color:COLORS[1]}],v=>v.toLocaleString('es-EC',{maximumFractionDigits:3}),'HHI y CR4 por año')
+ lineChart(card(grid,'Medianas de indicadores oficiales'),years,[{name:'Margen neto',values:col('mediana_margen_neto'),color:COLORS[0]},{name:'ROA',values:col('mediana_roa'),color:COLORS[1]},{name:'Endeudamiento',values:col('mediana_endeudamiento'),color:COLORS[2]}],pctf,'Medianas por año')
+ lineChart(card(grid,'Monto adjudicado en SERCOP (USD)'),years,[{name:'Monto',values:col('monto_adjudicado_usd'),color:COLORS[3]}],compact,'Monto adjudicado por año')
+ lineChart(card(grid,'Liquidez corriente mediana (veces)'),years,[{name:'Liquidez',values:col('mediana_liquidez'),color:COLORS[2]}],v=>v.toLocaleString('es-EC',{maximumFractionDigits:2}),'Liquidez mediana por año')
+ add(box,'h3','Serie anual')
+ table(box,['Año','Empresas','Cobertura','Ventas (USD)','HHI','CR4','Margen neto','ROA','Liquidez','Endeudamiento','Adjudicaciones','Monto (USD)'],[...rows].reverse().map(r=>[r.anio,fmt(r.empresas_con_ventas),pctf(Number(r.cobertura)),compact(r.ventas_totales),r.hhi==null?'—':r.hhi.toLocaleString('es-EC',{maximumFractionDigits:3}),pctf(r.cr4),pctf(r.mediana_margen_neto),pctf(r.mediana_roa),r.mediana_liquidez==null?'—':fmt(r.mediana_liquidez),pctf(r.mediana_endeudamiento),fmt(r.adjudicaciones),compact(r.monto_adjudicado_usd)]))
+ if(rows.some(r=>r.mediana_roa===0))add(box,'p','Una mediana de ROA igual a 0 es un dato real: en esos años al menos la mitad de las empresas con ROA calculable reportó utilidad neta igual a 0.').className='note'
+ add(box,'p',sectorData.nota+' La cobertura es la proporción de empresas de la categoría con ventas reportadas ese año; en los primeros años es baja y los totales describen solo a las empresas observadas.').className='note'
+}
+
+// Evolución financiera de una empresa
+const EVOLUTION={ventas:['Ventas','usd'],activo:['Activo','usd'],pasivo:['Pasivo','usd'],patrimonio:['Patrimonio','usd'],utilidad_neta:['Utilidad neta','usd'],empleados:['Personas reportadas','n']}
+async function evolution(row,id,panel){
+ let data
+ try{data=await read('/'+row.expediente+'/evolucion')}catch{if(id===selection)add(panel,'p','Evolución no disponible para esta empresa.');return}
+ if(id!==selection)return
+ if(!data.serie.length){add(panel,'p','Sin cifras reportadas en el Gold activo.');return}
+ const bar=add(panel,'div');bar.className='toolbar'
+ const select=add(bar,'select');select.setAttribute('aria-label','Medida')
+ for(const k in EVOLUTION)select.append(new Option(EVOLUTION[k][0],k))
+ const download=add(bar,'button','Descargar CSV');download.type='button'
+ const keys=[...new Set(data.serie.flatMap(Object.keys))]
+ download.onclick=()=>csv('empresa_'+row.expediente+'_evolucion.csv',keys,data.serie.map(r=>keys.map(k=>r[k])))
+ const out=add(panel,'div')
+ const draw=()=>{
+  out.replaceChildren()
+  const k=select.value,[label,kind]=EVOLUTION[k],first=data.serie[0].anio,last=data.serie.at(-1).anio
+  const years=[];for(let y=first;y<=last;y++)years.push(y)
+  const point=y=>data.serie.find(r=>r.anio===y)||{}
+  const f=kind==='usd'?compact:fmt
+  lineChart(out,years,[{name:label,values:years.map(y=>point(y)[k]??null),color:COLORS[0]}],f,label+' por año',true)
+  const g=data.crecimiento_compuesto[k]
+  add(out,'p',g&&g.cagr!=null?'Crecimiento anual compuesto '+g.desde+'–'+g.hasta+': '+pctf(g.cagr)+'.':'Crecimiento compuesto no calculable: requiere valores inicial y final positivos.').className='note'
+  if(k==='ventas'){
+   add(out,'h3','Posición en su sector (percentil de ventas)')
+   lineChart(out,years,[{name:'Percentil',values:years.map(y=>point(y).percentil_ventas_sector??null),color:COLORS[2]}],v=>Math.round(v)+'',  'Percentil de ventas en la categoría por año')
+  }
+  add(out,'h3','Serie anual')
+  table(out,['Año',label,'Variación interanual',...(k==='ventas'?['Percentil en el sector']:[])],[...data.serie].reverse().map(r=>[r.anio,kind==='usd'?fmt(r[k]):fmt(r[k]),pctf(r['variacion_'+k]),...(k==='ventas'?[r.percentil_ventas_sector==null?'—':fmt(r.percentil_ventas_sector)+' (de '+fmt(r.empresas_sector)+')']:[])]))
+  add(out,'p',data.nota+' El guion indica que el valor no está publicado o la variación no se puede calcular.').className='note'
+ }
+ select.onchange=draw;draw()
+}
+
+// Calidad, cobertura y actualización
+const SOURCE_LABELS={cohorte:['Cohorte (ranking SCVS 2025)',true],scvs_cifras_reportadas:['SCVS: cifras financieras reportadas',true],scvs_serie_completa_2012_2025:['SCVS: serie completa 2012–2025',true],indicadores_calculados:['Indicadores oficiales con al menos un valor',true],scvs_directorio_contacto:['Directorio SCVS (canal privado)',true],sri_catastro:['SRI: catastro de RUC',true],sri_establecimientos_abiertos:['SRI: establecimientos abiertos',true],sercop_adjudicaciones:['SERCOP: con adjudicaciones',true],sitio_web_verificado:['Sitio web verificado',true],sin_sitio_con_sri_y_cifras:['Sin sitio, con SRI y cifras',true],inec_reem_estadisticas_agregadas:['INEC REEM: estadísticas agregadas',false],bce_pib_anios:['BCE: años de PIB',false]}
+async function quality(){
+ const box=$('qualityBody')
+ let q;try{const r=await fetch('/v1/calidad');if(!r.ok)throw Error(r.status);q=await r.json()}catch{add(box,'p','Tablero de calidad no disponible.');return}
+ const S=q.secciones,fin=S.financiera.datos,src=S.fuentes.datos.empresas_por_fuente,live=q.perfiles_en_vivo,watch=q.vigilancia,cohort=src.cohorte
+ const rowsOf=(list,cols)=>Object.fromEntries((list||[]).map(r=>[r[0],r.slice(1).map(Number)]))
+ const missing=rowsOf(fin.empresas_con_anios_intermedios_ausentes)
+ const kpis=add(box,'div');kpis.className='cards'
+ for(const [label,value,hint] of [['Empresas en la cohorte',fmt(cohort),'Ranking SCVS 2025'],
+  ['Historia completa 2012–2025',fmt(src.scvs_serie_completa_2012_2025),pctf(src.scvs_serie_completa_2012_2025/cohort)+' de la cohorte'],
+  ['Años intermedios ausentes',fmt(missing.anios_ausentes?.[0]),'en '+fmt(missing.empresas?.[0])+' empresas'],
+  ['Claves duplicadas',fmt(Number((fin.claves_duplicadas[0]||[])[1]??0)),'empresa, año y concepto en el Gold'],
+  ['Vigilancia de fuentes',watch?(watch.criticas?watch.criticas+' alertas críticas':'Sin alertas críticas'):'—',watch?String(watch.fecha).slice(0,10):'']]){
+  const c=add(kpis,'div');c.className='sec';add(c,'small',label);add(c,'div',value).className='big';add(c,'small',hint)
+ }
+ // Cobertura financiera y alertas por año
+ const sales=rowsOf(fin.empresas_con_ventas_por_anio),staff=rowsOf(fin.empleados_atipicos_por_anio),unbalanced=rowsOf(fin.balances_descuadrados_por_anio),cost=rowsOf(fin.costo_de_ventas_solo_en_estado_por_anio),rejected=S.rechazados_ranking_scvs.datos
+ const years=Object.keys(sales).sort()
+ const c1=card(add(box,'div'),'Cobertura financiera por año')
+ c1.parentNode.className='charts'
+ lineChart(c1,years,[{name:'Con ventas reportadas',values:years.map(y=>sales[y][0]/cohort),color:COLORS[0]}],pctf,'Proporción de la cohorte con ventas reportadas por año',true)
+ add(c1,'p','Denominador: las '+fmt(cohort)+' empresas de la cohorte. La cohorte se fija con el ranking 2025; en años anteriores muchas empresas aún no existían o no reportaban, así que una cobertura baja no es un error de carga.').className='note'
+ source(c1,S.financiera)
+ add(box,'h3','Alertas por año')
+ table(box,['Año','Con ventas','% cohorte','Empleo atípico','Balance descuadrado','Patrimonio 0 con pasivo > activo','Patrimonio negativo publicado','Costo solo en estado financiero','Filas rechazadas del ranking'],years.map(y=>[y,fmt(sales[y][0]),pctf(sales[y][0]/cohort),fmt(staff[y]?.[0]),fmt(unbalanced[y]?.[0]),fmt(unbalanced[y]?.[1]),fmt(unbalanced[y]?.[2]),fmt(cost[y]?.[0]),fmt(rejected[y])]))
+ add(box,'p','Empleo atípico: más de 20 veces (o menos de 1/20) la mediana propia de la empresa. Patrimonio negativo publicado es un dato válido, se muestra como contexto. Filas rechazadas: registros del ranking SCVS que no superaron la validación de esquema y quedaron fuera de Plata.').className='note'
+ // Fuentes
+ const grid=add(box,'div');grid.className='charts'
+ const c2=card(grid,'Cobertura por fuente')
+ table(c2,['Fuente','Empresas','% cohorte'],Object.entries(src).map(([k,v])=>{const [label,company]=SOURCE_LABELS[k]||[words(k),false];return [label,fmt(v),company?pctf(v/cohort):'agregado']}))
+ add(c2,'p',S.fuentes.datos.nota).className='note';source(c2,S.fuentes)
+ const c3=card(grid,'Indicadores no calculables por motivo')
+ table(c3,['Motivo','Valores'],(fin.indicadores_no_calculables_por_razon||[]).map(r=>[reason(r[0]),fmt(Number(r[1]))]))
+ add(c3,'p','Un indicador no calculable no se imputa como cero: falta un operando, el denominador no es positivo o no existe el año anterior.').className='note'
+ const c4=card(grid,'Resumen y estado financiero difieren')
+ table(c4,['Concepto','Valores con diferencia > 1 USD'],(fin.resumen_y_estado_difieren||[]).map(r=>[concept(r[0]),fmt(Number(r[1]))]))
+ const fix={};for(const m of S.variantes.datos.matriz||[]){const t=fix[m.problema]||(fix[m.problema]={antes:0,despues:0});t.antes+=m.antes;t.despues+=m.despues}
+ const c5=card(grid,'Indicadores analíticos complementarios')
+ table(c5,['Problema','Casos','Sin explicar tras la variante'],Object.entries(fix).map(([k,v])=>[words(k),fmt(v.antes),fmt(v.despues)]))
+ add(c5,'p','Versión '+(S.variantes.datos.version||'—')+'. Las variantes no reemplazan a los indicadores oficiales.').className='note';source(c5,S.variantes)
+ // Perfiles web
+ const c6=card(grid,'Perfiles web e identidad')
+ const states={verificado:'Verificado',no_encontrado:'No encontrado',pendiente_revision:'Pendiente de revisión',ambiguo:'Ambiguo',restringido:'Restringido por robots'}
+ table(c6,['Estado','Empresas','% cohorte'],Object.entries(live.estados_de_descubrimiento).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[states[k]||words(k),fmt(v),pctf(v/live.cohorte)]))
+ table(c6,['Identidad de los sitios verificados','Sitios'],[['Confirmada (RUC o razón social)',fmt(live.identidad_confirmada)],['Por nombre comercial',fmt(live.identidad_por_marca)],['No confirmada',fmt(live.identidad_no_confirmada)]])
+ add(c6,'p','La identidad es evidencia automática. La precisión requiere la revisión humana de la muestra estratificada, aún pendiente.').className='note'
+ const sem=S.perfiles.datos.calidad_semantica?.por_campo||{}
+ const c7=card(grid,'Señales en textos corporativos')
+ table(c7,['Campo','Con valor','Señales'],Object.entries(sem).map(([k,v])=>[words(k),fmt(v.con_valor),Object.entries(v).filter(([n])=>n!=='con_valor').map(([n,c])=>words(n)+': '+c).join('; ')||'—']))
+ source(c7,S.perfiles)
+ const c8=card(grid,'INEC REEM')
+ table(c8,['Bloque','Filas leídas','Aceptadas','Rechazadas','Claves duplicadas'],Object.entries(S.reem.datos).map(([k,v])=>[k.replace('_','–'),fmt(v.rows_in),fmt(v.rows_accepted),fmt(v.rows_rejected),fmt(v.claves_duplicadas)]))
+ source(c8,S.reem)
+ // Frescura
+ if(watch){
+  const c9=card(add(box,'div'),'Frescura de las fuentes')
+  c9.parentNode.className='charts'
+  table(c9,['Fuente','Última descarga','Antigüedad (días)','Frecuencia esperada (días)','Estado'],Object.entries(watch.frescura).map(([k,v])=>[k.toUpperCase(),v.ultima_descarga,fmt(v.antiguedad_dias),fmt(v.frecuencia_dias),v.estado==='vigente'?'Vigente':'Desactualizada']))
+  add(c9,'p','Vigilancia del '+String(watch.fecha).slice(0,16).replace('T',' ')+' UTC: '+fmt(watch.conteo_cambios?.nuevos)+' archivos nuevos, '+fmt(watch.conteo_cambios?.modificados)+' modificados, '+fmt(watch.conteo_cambios?.eliminados)+' eliminados; '+(watch.alertas||[]).length+' alertas.').className='note'
+  add(c9,'div','Origen: etl historico vigilar-fuentes').className='src-line'
+ }
+ add(box,'p',q.nota+' Tablero generado el '+String(q.generado_en).slice(0,10)+'.').className='note'
+}
+
+// Fuentes, metodología y procedencia
+const SOURCES=[['SCVS · ranking y estados financieros','2012–2025','Empresa y año','No declarada','Cifras, indicadores oficiales, rankings, sectores'],
+ ['SCVS · directorio de compañías','Corte 2026-12','Empresa','No declarada','Estado societario y tipo; los contactos quedan en el canal privado'],
+ ['SRI · catastro de RUC','Corte vigente, 24 provincias','Establecimiento','CC BY','Actividad, estado tributario y sucursales'],
+ ['SERCOP · datos abiertos OCDS','2015–2026','Adjudicación','CC BY 3.0 Ecuador','Contratación pública por empresa y sector'],
+ ['INEC · ENESEM módulo TIC','2016–2024 (7 ediciones)','Agregado por sector y tamaño','CC BY 4.0','Panel TIC y su serie armonizada'],
+ ['INEC · REEM','2006–2025','Agregado por actividad, tamaño y territorio','CC BY 4.0','Contexto estructural'],
+ ['BCE · cuentas nacionales','2012–2025','Nacional','Derechos reservados','Contexto citado; no se redistribuye'],
+ ['ProEcuador · DIREX','Corte 2026-12','Empresa','No declarada','Solo propone dominios para verificar'],
+ ['Sitios web corporativos','Captura 2026-12','Empresa','Según cada sitio','Perfil corporativo con la página de origen de cada campo']]
+const METHOD=[['Indicadores oficiales','Fórmulas aprobadas master-v3-approved del Gold activo. Un dato ausente nunca se trata como cero y un indicador sin todos sus operandos queda «no calculable» con su motivo.'],
+ ['Indicadores analíticos complementarios','Margen bruto alternativo, patrimonio derivado, empleo atípico y diferencias entre resumen y estado financiero. Se muestran con su estado y fórmula y no reemplazan a los oficiales.'],
+ ['Analítica de la cohorte','Variación interanual solo entre años consecutivos; crecimiento anual compuesto con valores inicial y final positivos; percentil de ventas dentro de la categoría; participación sobre la suma del filtro; CR4 y el HHI publicado por el Gold. Todo describe la cohorte, no el mercado nacional.'],
+ ['Serie TIC armonizada','13 preguntas equivalentes entre los cuestionarios 2016–2021 y 2022–2024, unidas por concepto. Proporciones expandidas con el factor de la encuesta sobre el total de empresas, validadas contra el cuadro oficial 1-A de cada edición.'],
+ ['Identidad de los sitios web','Un sitio se acepta solo si su contenido muestra el RUC, la razón social o el nombre comercial registrado. Se respeta robots.txt y no se adivinan rutas.'],
+ ['Procedencia','Cada registro guarda archivo de origen, huella SHA-256, versión de transformación y licencia. La ficha de cada empresa lista sus fuentes y cortes.'],
+ ['Exportación','Los CSV contienen solo datos que el API público ya publica: rankings, series sectoriales, evolución por empresa y estadísticas TIC. No incluyen datos de contacto ni información del canal privado.']]
+function sourcesView(){
+ const box=$('sourcesBody')
+ add(box,'h3','Fuentes oficiales')
+ table(box,['Fuente','Años','Granularidad','Licencia','Uso en el portal'],SOURCES).classList.add('wraptext')
+ add(box,'h3','Metodología')
+ const grid=add(box,'div');grid.className='charts'
+ for(const [title,text] of METHOD){const c=card(grid,title);add(c,'p',text)}
+ add(box,'h3','Documentación técnica')
+ const ul=add(box,'ul');ul.className='src'
+ const li=add(ul,'li'),a=add(li,'a','Documentación interactiva del API (OpenAPI)');a.href='/docs'
+ add(ul,'li','Diccionario de datos e indicadores, matriz de fuentes y metodología de evaluación: carpeta docs/componente-b del repositorio.')
+ add(ul,'li','Estado de actualización: '+$('freshness').textContent)
+}
 $('filters').onsubmit=e=>{
  e.preventDefault()
  query=new URLSearchParams(new FormData(e.target))
@@ -531,5 +808,6 @@ $('filters').onsubmit=e=>{
 $('prev').onclick=()=>{offset-=10;list()}
 $('next').onclick=()=>{offset+=10;list()}
 list()
+route()
 </script>
 </html>

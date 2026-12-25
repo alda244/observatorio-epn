@@ -49,4 +49,8 @@ async def storage_unavailable(request: Request, exc: OSError) -> JSONResponse:
 
 @app.get("/portal", include_in_schema=False)
 def portal():
-    return FileResponse(ROOT / "portal-datos/index.html", media_type="text/html")
+    return FileResponse(
+        ROOT / "portal-datos/index.html",
+        media_type="text/html",
+        headers={"Cache-Control": "no-cache"},
+    )
