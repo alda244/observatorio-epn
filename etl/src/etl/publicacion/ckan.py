@@ -155,3 +155,38 @@ def prepare_catalog():
     temp.write_text(json.dumps(packages, indent=2, ensure_ascii=False))
     temp.replace(target)
     print(json.dumps(dict(paquetes=len(packages), destino=str(target))))
+
+
+def sync_packages(packages: list[dict], action) -> dict:
+    """Crea o actualiza paquetes en CKAN de forma idempotente.
+
+    `action(nombre, datos)` llama a la API de acción de CKAN (`package_show`, `package_create`,
+    `package_patch`) y devuelve el campo `result`, o None si el paquete no existe. Un recurso se
+    identifica por su URL fijada en la versión: si ya figura, no se escribe nada. Las versiones
+    anteriores se conservan como recursos históricos. Un paquete se publica solo si su licencia
+    lo permite."""
+    summary = {"creados": 0, "actualizados": 0, "sin_cambios": 0}
+    for package in packages:
+        extras = {e["key"]: e["value"] for e in package.get("extras", [])}
+        wanted = {**package, "private": extras.get("publicable") != "true"}
+        current = action("package_show", {"id": package["name"]})
+        if current is None:
+            action("package_create", wanted)
+            summary["creados"] += 1
+            continue
+        known = {r["url"] for r in current.get("resources", [])}
+        new = [r for r in package.get("resources", []) if r["url"] not in known]
+        if not new and current.get("private") == wanted["private"]:
+            summary["sin_cambios"] += 1
+            continue
+        action(
+            "package_patch",
+            {
+                "id": package["name"],
+                "private": wanted["private"],
+                "extras": package.get("extras", []),
+                "resources": [*current.get("resources", []), *new],
+            },
+        )
+        summary["actualizados"] += 1
+    return summary

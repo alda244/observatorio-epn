@@ -65,3 +65,35 @@ def test_licenses_take_the_most_restrictive_source_and_cite_their_evidence():
     assert set(mixed["fuentes"]) == {"SCVS", "INEC", "BCE"}
     assert all(url.startswith("https://") for url in mixed["evidencia"])
     assert not license_for("SCVS")["publicable"] and not license_for("BCE")["publicable"]
+
+
+def test_catalog_sync_is_idempotent_keeps_history_and_respects_licenses():
+    from etl.publicacion.ckan import sync_packages
+
+    store, calls = {}, []
+
+    def action(name, data):
+        calls.append(name)
+        if name == "package_show":
+            return store.get(data["id"])
+        if name == "package_create":
+            store[data["name"]] = dict(data)
+        if name == "package_patch":
+            store[data["id"]].update(data)
+        return store.get(data.get("id") or data.get("name"))
+
+    def package(version, publicable):
+        return {
+            "name": "observatorio-reem-estadistica",
+            "extras": [{"key": "publicable", "value": publicable}],
+            "resources": [{"url": f"https://x/{version}/reem", "name": "reem"}],
+        }
+
+    assert sync_packages([package("v1", "true")], action)["creados"] == 1
+    assert store["observatorio-reem-estadistica"]["private"] is False
+    assert sync_packages([package("v1", "true")], action)["sin_cambios"] == 1
+    assert sync_packages([package("v2", "true")], action)["actualizados"] == 1
+    urls = [r["url"] for r in store["observatorio-reem-estadistica"]["resources"]]
+    assert urls == ["https://x/v1/reem", "https://x/v2/reem"]  # la versión anterior se conserva
+    sync_packages([package("v2", "false")], action)
+    assert store["observatorio-reem-estadistica"]["private"] is True
