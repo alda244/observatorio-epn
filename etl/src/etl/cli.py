@@ -17,6 +17,7 @@ from etl.commands.company_profiles import register as register_profile_commands
 from etl.commands.gold import register as register_gold_commands
 from etl.common import configurar_registro
 from etl.fuentes.enesem import process_survey
+from etl.fuentes.enesem_tic import process_tic
 from etl.fuentes.regulatory import build_context
 from etl.publicacion.ckan import prepare_catalog
 
@@ -34,6 +35,14 @@ historico_app = typer.Typer(
 register_gold_commands(historico_app)
 register_profile_commands(historico_app)
 historico_app.command("enesem")(process_survey)
+
+
+@historico_app.command("enesem-tic")
+def enesem_tic() -> None:
+    """Cuadros oficiales del módulo TIC de ENESEM, validados contra los microdatos."""
+    print(json.dumps(process_tic(), ensure_ascii=False, indent=2))
+
+
 historico_app.command("contexto-regulatorio")(build_context)
 historico_app.command("preparar-ckan")(prepare_catalog)
 app.add_typer(historico_app, name="historico")
