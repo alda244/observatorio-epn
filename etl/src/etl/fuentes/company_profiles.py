@@ -535,6 +535,24 @@ def _page_text(body: bytes) -> str:
     return unescape(re.sub(r"<[^>]*>", " ", visible))
 
 
+INTERMEDIATE_EVIDENCE = ("nombre_distintivo_en_titulo", "todos_los_tokens_en_pagina")
+
+
+def preferred_identity_evidence(evidence: str, body: bytes, official_trade_name: str) -> str | None:
+    """Evidencia más fuerte para una verificada con evidencia intermedia, o None.
+
+    Reproduce sin red la precedencia de `discover_and_validate_domain`: si la misma portada muestra
+    el nombre comercial del SRI, esa es la evidencia que corresponde. Solo cambia la etiqueta;
+    nunca convierte una empresa no verificada en verificada."""
+    mechanism, separator, rest = evidence.partition("|")
+    if not mechanism.startswith(INTERMEDIATE_EVIDENCE):
+        return None
+    name = normalizar(official_trade_name or "")
+    if len(name) >= 4 and f" {name} " in f" {normalizar(_page_text(body))} ":
+        return "nombre_comercial_sri_en_pagina" + separator + rest
+    return None
+
+
 def _redirect_target(error: urllib.error.HTTPError, domain: str) -> str | None:
     """Host HTTPS distinto al que apunta una redirección entre sitios, si es un dominio público."""
     location = error.headers.get("Location") if error.headers else None

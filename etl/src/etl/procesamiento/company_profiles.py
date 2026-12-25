@@ -1071,3 +1071,61 @@ def compare_runs(
         "por_nivel": dict(Counter(d["nivel"] for d in differences)),
         "detalle": differences[:200],
     }
+
+
+def discovery_diff(before: list[dict], after: list[dict]) -> dict:
+    """Cambios entre dos descubrimientos por expediente, RUC y dominio.
+
+    Separa cambios de estado, de dominio y solo de mecanismo de identidad (la etiqueta antes de
+    `|`). Una fila presente solo en un lado se informa aparte."""
+    a = {r["expediente"]: r for r in before}
+    b = {r["expediente"]: r for r in after}
+
+    def mechanism(row: dict) -> str:
+        return (row.get("evidencia") or "").split("|", 1)[0].split(":", 1)[0]
+
+    changes, transitions, labels = [], Counter(), Counter()
+    for key in sorted(set(a) & set(b), key=lambda k: int(k)):
+        old, new = a[key], b[key]
+        kinds = []
+        if old["ruc_referencia"] != new["ruc_referencia"]:
+            kinds.append("ruc")
+        if old["estado_descubrimiento"] != new["estado_descubrimiento"]:
+            kinds.append("estado")
+            transitions[f"{old['estado_descubrimiento']}->{new['estado_descubrimiento']}"] += 1
+        if (old.get("dominio_descubierto") or "") != (new.get("dominio_descubierto") or ""):
+            kinds.append("dominio")
+        if new["estado_descubrimiento"] == old[
+            "estado_descubrimiento"
+        ] == "verificado" and mechanism(old) != mechanism(new):
+            kinds.append("mecanismo")
+            labels[f"{mechanism(old)}->{mechanism(new)}"] += 1
+        if kinds:
+            changes.append(
+                {
+                    "expediente": key,
+                    "ruc": new["ruc_referencia"],
+                    "cambios": kinds,
+                    "estado": [old["estado_descubrimiento"], new["estado_descubrimiento"]],
+                    "dominio": [old.get("dominio_descubierto"), new.get("dominio_descubierto")],
+                    "evidencia": [old.get("evidencia"), new.get("evidencia")],
+                }
+            )
+    verified = {k for k, r in a.items() if r["estado_descubrimiento"] == "verificado"}
+    verified_after = {k for k, r in b.items() if r["estado_descubrimiento"] == "verificado"}
+    return {
+        "filas": {"a": len(a), "b": len(b)},
+        "solo_en_a": sorted(set(a) - set(b), key=int),
+        "solo_en_b": sorted(set(b) - set(a), key=int),
+        "verificadas": {
+            "a": len(verified),
+            "b": len(verified_after),
+            "ganadas": len(verified_after - verified),
+            "perdidas": len(verified - verified_after),
+        },
+        "transiciones_de_estado": dict(transitions.most_common()),
+        "cambios_de_mecanismo": dict(labels.most_common()),
+        "cambios": len(changes),
+        "por_tipo": dict(Counter(kind for c in changes for kind in c["cambios"])),
+        "detalle": changes,
+    }

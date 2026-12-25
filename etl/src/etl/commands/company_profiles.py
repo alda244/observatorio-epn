@@ -29,6 +29,18 @@ CAMPOS_DESCUBRIMIENTO = [
 ]
 
 
+def discovery_code_fingerprint() -> str:
+    """SHA-256 del código que decide el descubrimiento. Entra en la huella de cada lote para que
+    un cambio de reglas nunca reutilice resultados calculados con reglas anteriores."""
+    from etl.fuentes import company_profiles as discovery
+    from etl.procesamiento import company_profiles as processing
+
+    digest = hashlib.sha256()
+    for module in (discovery, processing):
+        digest.update(Path(module.__file__).read_bytes())
+    return digest.hexdigest()
+
+
 def retain_artifact(path: Path) -> None:
     """Retain immutable pipeline evidence before replacing a current artifact."""
     if not path.is_file():
@@ -130,6 +142,7 @@ def historico_descubrir_dominios_perfiles(
         discover_pilot_domains,
         domain_sources,
         official_registry_attributes,
+        preferred_identity_evidence,
         publish_discovery,
     )
 
@@ -141,7 +154,7 @@ def historico_descubrir_dominios_perfiles(
             reader = csv.DictReader(stream)
             fieldnames = reader.fieldnames
             rows = list(reader)
-        changed = []
+        changed, relabeled = [], []
         for row in rows:
             if row["estado_descubrimiento"] != "verificado":
                 continue
@@ -160,6 +173,22 @@ def historico_descubrir_dominios_perfiles(
                 row["estado_descubrimiento"] = state
                 row["evidencia"] = reason + "|" + row["evidencia"]
                 changed.append({**row, "estado": state, "dominio": row["dominio_descubierto"]})
+                continue
+            stronger = preferred_identity_evidence(
+                row["evidencia"], body, row.get("nombre_comercial_sri", "")
+            )
+            if stronger:
+                relabeled.append(
+                    {
+                        "expediente": row["expediente"],
+                        "antes": row["evidencia"],
+                        "despues": stronger,
+                    }
+                )
+                row["evidencia"] = stronger
+                changed.append(
+                    {**row, "estado": "verificado", "dominio": row["dominio_descubierto"]}
+                )
         engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
         try:
             if changed:
@@ -180,7 +209,9 @@ def historico_descubrir_dominios_perfiles(
                 {
                     "status": "identidad_revisada_sin_red",
                     "cambios": len(changed),
-                    "expedientes": [r["expediente"] for r in changed],
+                    "ruc_contradictorio": len(changed) - len(relabeled),
+                    "reetiquetadas": len(relabeled),
+                    "expedientes": [r["expediente"] for r in changed][:50],
                 }
             )
         )
@@ -278,7 +309,8 @@ def historico_descubrir_dominios_perfiles(
         batch_shared = {r: d for r, d in shared_sources.items() if batch_hosts & set(d)}
         batch_status = {r: reference_status.get(r) for r in batch_rucs}
         key = json.dumps(
-            [batch, batch_sources, batch_shared, batch_status], sort_keys=True
+            [discovery_code_fingerprint(), batch, batch_sources, batch_shared, batch_status],
+            sort_keys=True,
         ).encode()
         checkpoint = cache / f"{offset}.json"
         digest = hashlib.sha256(key).hexdigest()
@@ -525,6 +557,29 @@ def _recorded(folder: Path | None) -> dict | None:
             (answer["estado"], answer["sha256"]) if answer else ("error", data["error"]["causa"])
         )
     return responses
+
+
+def historico_comparar_descubrimiento(
+    a: Annotated[Path, typer.Option(exists=True, dir_okay=False, help="CSV de descubrimiento A")],
+    b: Annotated[Path, typer.Option(exists=True, dir_okay=False, help="CSV de descubrimiento B")],
+    destino: Annotated[Path | None, typer.Option(help="Archivo JSON del resultado")] = None,
+) -> None:
+    """Compara dos CSV de descubrimiento (actual o de `historial/`) por expediente y RUC."""
+    from etl.procesamiento.company_profiles import discovery_diff
+
+    def load(path: Path) -> list[dict]:
+        with path.open(encoding="utf-8") as stream:
+            return list(csv.DictReader(stream))
+
+    result = discovery_diff(load(a), load(b))
+    result["entradas"] = {
+        "a": {"ruta": str(a), "sha256": hashlib.sha256(a.read_bytes()).hexdigest()},
+        "b": {"ruta": str(b), "sha256": hashlib.sha256(b.read_bytes()).hexdigest()},
+    }
+    text_out = json.dumps(result, ensure_ascii=False, indent=2)
+    if destino:
+        destino.write_text(text_out + "\n", encoding="utf-8")
+    typer.echo(text_out)
 
 
 def historico_comparar_corridas_perfiles(
@@ -972,6 +1027,7 @@ def register(app: typer.Typer) -> None:
     app.command("descubrir-sitios-sercop")(historico_descubrir_sitios_sercop)
     app.command("descubrir-sitios-exportadores")(historico_descubrir_sitios_exportadores)
     app.command("comparar-corridas-perfiles")(historico_comparar_corridas_perfiles)
+    app.command("comparar-descubrimiento")(historico_comparar_descubrimiento)
     app.command("capturar-perfiles")(historico_capturar_perfiles)
     app.command("extraer-perfiles")(historico_extraer_perfiles)
     app.command("cargar-perfiles")(historico_cargar_perfiles)

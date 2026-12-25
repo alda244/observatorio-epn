@@ -1706,3 +1706,59 @@ def test_official_trade_name_is_preferred_over_the_intermediate_name_evidence(mo
     )
     assert result["estado"] == "verificado"
     assert result["evidencia"].startswith("nombre_comercial_sri_en_pagina|")
+
+
+def test_offline_relabel_prefers_the_sri_trade_name_and_never_verifies_new_companies():
+    body = b"<html><title>Quifatex</title><body>QUIFATEX S.A. distribuidora</body></html>"
+    weak = "nombre_distintivo_en_titulo|https://fuente.ec/x"
+    assert (
+        capture.preferred_identity_evidence(weak, body, "QUIFATEX S.A.")
+        == "nombre_comercial_sri_en_pagina|https://fuente.ec/x"
+    )
+    assert capture.preferred_identity_evidence(weak, body, "OTRA MARCA") is None
+    assert capture.preferred_identity_evidence("ruc_en_pagina|x", body, "QUIFATEX S.A.") is None
+    assert capture.preferred_identity_evidence(weak, body, "AB") is None  # nombre demasiado corto
+
+
+def test_discovery_diff_separates_state_domain_and_label_changes():
+    def row(exp, state, domain, evidence, ruc="1790000000001"):
+        return dict(
+            expediente=str(exp),
+            ruc_referencia=ruc,
+            estado_descubrimiento=state,
+            dominio_descubierto=domain,
+            evidencia=evidence,
+        )
+
+    before = [
+        row(1, "verificado", "a.ec", "nombre_distintivo_en_titulo|s"),
+        row(2, "ambiguo", "", "token_parcial_en_pagina:X|s"),
+        row(3, "verificado", "c.ec", "ruc_en_pagina|s"),
+        row(4, "verificado", "d.ec", "ruc_en_pagina|s"),
+    ]
+    after = [
+        row(1, "verificado", "a.ec", "nombre_comercial_sri_en_pagina|s"),
+        row(2, "verificado", "b.ec", "ruc_en_pagina|s"),
+        row(3, "verificado", "c.ec", "ruc_en_pagina|s"),
+        row(5, "verificado", "e.ec", "ruc_en_pagina|s"),
+    ]
+    diff = extract.discovery_diff(before, after)
+    assert diff["verificadas"] == {"a": 3, "b": 4, "ganadas": 2, "perdidas": 1}
+    assert diff["cambios_de_mecanismo"] == {
+        "nombre_distintivo_en_titulo->nombre_comercial_sri_en_pagina": 1
+    }
+    assert diff["transiciones_de_estado"] == {"ambiguo->verificado": 1}
+    assert diff["solo_en_a"] == ["4"] and diff["solo_en_b"] == ["5"]
+    assert diff["por_tipo"] == {"mecanismo": 1, "estado": 1, "dominio": 1}
+
+
+def test_discovery_batches_are_keyed_by_the_code_that_decides_them(monkeypatch, tmp_path):
+    from etl.commands import company_profiles as commands
+    from etl.fuentes import company_profiles as discovery
+
+    first = commands.discovery_code_fingerprint()
+    assert len(first) == 64 and first == commands.discovery_code_fingerprint()
+    changed = tmp_path / "discovery.py"
+    changed.write_text("# reglas nuevas\n")
+    monkeypatch.setattr(discovery, "__file__", str(changed))
+    assert commands.discovery_code_fingerprint() != first
