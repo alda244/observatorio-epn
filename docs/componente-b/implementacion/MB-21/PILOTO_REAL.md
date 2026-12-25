@@ -605,3 +605,51 @@ Condiciones comprobadas en fuentes oficiales el 25-12-2026: INEC declara CC BY 4
 ### Nuevas funciones
 
 API 1.21: `/v1/empresas/resumen-territorial` (25 provincias) y `/v1/estado-datos` (corte del directorio, último ejercicio, última carga de perfiles, registros, versión Gold y de los indicadores analíticos). El portal muestra el panorama por provincia y la frescura en el pie.
+
+## Cierre técnico · 25 de diciembre de 2026 (segunda parte)
+
+### Panel TIC con ENESEM 2024
+
+El Tomo I de ENESEM no contiene variables TIC: ninguna de sus 647 columnas trata de internet, comercio electrónico, software o inversión tecnológica. El INEC publica aparte el **módulo TIC**; con tu autorización se descargó `2024_ENESEM_Modulo_de_TIC.zip` (9,5 MB, CC BY 4.0, SHA-256 `a22a4c30…`, registrado en `MANIFEST.csv`).
+
+`etl historico enesem-tic` pasa a formato largo los 20 cuadros oficiales (10 por sector económico y 10 por tamaño), con encabezados de dos o tres niveles: 1.060 registros. Valida la lectura reproduciendo el cuadro 1-A desde los 4.630 registros de microdatos con su factor de expansión, con una diferencia relativa máxima de 9×10⁻¹⁶. El resultado se guarda como artefacto de Plata con fuente, licencia y huella, sin tabla nueva.
+
+API 1.22 publica `GET /v1/contexto/tic` (filtros `cuadro` y `dimension`). El portal muestra el panel «Adopción de TIC en empresas» con indicadores de inversión, acceso y uso de internet, redes, comercio electrónico, software de código abierto, procesos apoyados en TIC, medios de comunicación, personal que usa internet y computadores, e innovación, por sector o por tamaño. Indica que la población son empresas medianas y grandes y que la estadística nunca describe a una empresa. Comprobado en Chrome: el 38 % de las empresas vende por internet (Manufactura 43,2 %, Minería 28,6 %). No hay evolución temporal porque solo se autorizó la edición 2024.
+
+### Vigilancia de fuentes
+
+`etl historico vigilar-fuentes` hace cuatro comprobaciones:
+- **Cambios:** detecta archivos nuevos, modificados o eliminados en `crudo/`, y recalcula el SHA-256 solo de los que cambian. La primera ejecución procesó 564 archivos en 9 s.
+- **Integridad:** verifica `MANIFEST.csv` y respeta los retiros documentados en su nota.
+- **Frescura:** compara cada fuente con su frecuencia real (SCVS, SRI, SERCOP y ProEcuador mensual; BCE y reguladores trimestral; INEC anual), con un margen del 20 %.
+- **Calidad:** alerta caídas de más del 5 % en cohorte, sitios o perfiles, y cualquier diferencia entre el CSV y la base.
+
+Escribe `ultimo.json` y una línea por ejecución en `registro.jsonl`, y sale con error si hay alertas críticas. El DAG `observatorio_source_watch` corre a diario a las 06:00, se **creó en pausa** y tiene 2 reintentos. Se probó con `airflow dags test` (éxito). El estado se publica en `/v1/estado-datos` y en el pie del portal. Los DAGs que escriben datos siguen siendo manuales con aprobación: la vigilancia indica qué fuente cambió (`accion_sugerida`) y una persona autoriza el reprocesamiento.
+
+La primera ejecución marcó como faltantes los 4 CSV de REEM eliminados con autorización el 21-12; se anotó su retiro en `MANIFEST.csv`. También marcó la edición SCVS del 11-11-2026, cuyo retiro sí estaba documentado en el manifiesto desde el 09-12. Con la regla que respeta esas notas: 0 alertas.
+
+### Pruebas, seguridad y rendimiento
+
+- **Pruebas omitidas:** se ejecutaron las 3 de disposición de Airflow (esquemas aleatorios en transacción revertida; Airflow siguió con 60 tablas y sin esquemas residuales). Quedan 3 omitidas: la sonda de activación Gold (prohibida) y 2 de transición de modelo, que necesitan una base anterior a 0022 y se ejecutan en la CI.
+- **Historial de Git (sin mostrar valores):** los valores en uso de `API_PRIVATE_TOKEN`, `API_CURSOR_SECRET`, `AIRFLOW_JWT_SECRET`, `AIRFLOW_WEB_PASSWORD` y `POSTGRES_PASSWORD` están en commits del remoto; la clave Fernet no. Plan de rotación y consumidores en `GUIA_OPERATIVA_B.md` §14. Ningún archivo del Componente A los usa.
+- **Permisos:** solo `postgres` y `rol_asistente` pueden iniciar sesión. `rol_asistente` no lee `perfil_empresa`. Los servicios usan el superusuario, como admite AGENTS.md para el entorno académico local. Endpoints privados: 401 sin token o con token incorrecto y 200 con token.
+- **Recursos:** API 85 MiB, Airflow 758 MiB y base 293 MiB de RAM; base de 18 GB (las tablas Gold más grandes son `gold_medida_observada` 5,2 GB y `registro_empresa_fuente` 4,7 GB); datos 12 GB; 15 GiB libres.
+- **Consultas lentas:** `/v1/estado-datos` recorría 1,5 millones de registros para un máximo (1,4 s). Se añadió el índice de la migración 0036, y ahora tarda 0,09 s. La comparación sectorial calculaba la ficha completa de cada empresa del sector (0,4–0,7 s). Probar con la vista Gold más simple fue más lento (0,53 s), así que se guarda en caché por versión Gold, ejercicio, sector y división, y las siguientes fichas del grupo tardan entre 20 y 40 ms.
+
+| Lectores | Solicitudes/s | Mediana | p95 | p99 | Errores |
+|---|---:|---:|---:|---:|---:|
+| 4 | 118,3 | 23 ms | 102 ms | 116 ms | 0 |
+| 8 | 168,6 | 40 ms | 117 ms | 133 ms | 0 |
+| 16 | 170,5 | 85 ms | 192 ms | 208 ms | 0 |
+
+Antes de las dos correcciones, con 8 lectores: 31,8 solicitudes/s y p99 de 2.264 ms. Detalle por endpoint en [RENDIMIENTO_API_20261225.json](evidencias/RENDIMIENTO_API_20261225.json).
+
+- **DAGs huérfanos:** `observatorio_enterprise`, `observatorio_historical` y `observatorio_identity_verify` no tienen ejecuciones, instancias de tarea ni XCom. Solo dejan metadatos (`dag`, `dag_code`, `dag_tag`, `dag_version`, `serialized_dag`) y 3 entradas de auditoría cada uno. Retiro preparado con `airflow dags delete <id> -y`, a la espera de autorización.
+
+### CKAN
+
+Se añadieron el comando `etl historico publicar-catalogo` (simulación por defecto; en un CKAN vacío crearía los 19 paquetes) y la tarea opcional `publish_catalog` al final de `observatorio_gold_deployment`, inactiva salvo `publish_catalog=true` con `CKAN_API_URL` y `CKAN_API_KEY`. Las decisiones que requieren al Componente A están en `PROPUESTA_CKAN_ADR0009.md` §8.
+
+### Publicación
+
+Propuesta de pull request en [PULL_REQUEST_COMPONENTE_B.md](../../PULL_REQUEST_COMPONENTE_B.md): 70 commits (73 con este cierre), solo de Componente B, 4 migraciones aditivas (0033–0036), API 1.13 → 1.22 con cambios aditivos y contratos compartidos intactos. Suite: 501 aprobadas.
