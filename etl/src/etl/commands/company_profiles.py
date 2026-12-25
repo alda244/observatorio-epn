@@ -145,6 +145,7 @@ def historico_descubrir_dominios_perfiles(
         preferred_identity_evidence,
         publish_discovery,
     )
+    from etl.procesamiento.company_profiles import page_identity_signals
 
     if revalidate_captures:
         import re
@@ -155,8 +156,28 @@ def historico_descubrir_dominios_perfiles(
             fieldnames = reader.fieldnames
             rows = list(reader)
         changed, relabeled = [], []
+        manifest_file = destino.parent / "capturas" / "manifiesto.json"
+        captured = (
+            {str(c["expediente"]): c["paginas"] for c in json.loads(manifest_file.read_text())}
+            if manifest_file.is_file()
+            else {}
+        )
+        cohort_rucs = {r["ruc_referencia"] for r in rows}
         for row in rows:
             if row["estado_descubrimiento"] != "verificado":
+                continue
+            # Un RUC de otra empresa de la cohorte en las páginas capturadas, sin el RUC propio,
+            # contradice la identidad aunque la portada no lo muestre.
+            signals = page_identity_signals(
+                row["ruc_referencia"], row["nombre"], captured.get(row["expediente"], [])
+            )
+            rivals = sorted(set(signals["otros_ruc_en_paginas"]) & cohort_rucs)
+            if rivals and not signals["ruc_en_paginas"]:
+                row["estado_descubrimiento"] = "ambiguo"
+                row["evidencia"] = (
+                    f"ruc_distinto_en_pagina_capturada:{rivals[0]}|" + row["evidencia"]
+                )
+                changed.append({**row, "estado": "ambiguo", "dominio": row["dominio_descubierto"]})
                 continue
             page = json.loads(row["portada"])
             body = Path(page["path"]).read_bytes()
@@ -880,8 +901,10 @@ def historico_evaluar_perfiles(
 
     from etl.common import normalizar
     from etl.procesamiento.company_profiles import (
+        automatic_identity_class,
         capture_errors,
         coverage_audit,
+        declared_by,
         evaluate_quality,
         identity_corroboration,
         identity_levels,
@@ -946,9 +969,12 @@ def historico_evaluar_perfiles(
             "nivel_de_evidencia", "enlace_de_la_fuente", "paginas_para_revisar",
             "ruc_visible_en_paginas", "razon_social_visible_en_paginas", "otros_ruc_en_paginas",
             "se_nombra_a_si_misma", "empresas_con_el_mismo_dominio",
-            "marca_distinta_de_la_razon_social", "estrato", "probabilidad_de_seleccion", "peso",
+            "marca_distinta_de_la_razon_social", "fuente_del_dominio", "clasificacion_automatica",
+            "motivo_clasificacion", "estrato", "tamano_del_estrato", "casos_en_la_muestra",
+            "probabilidad_de_seleccion", "peso", "poblacion_verificada", "semilla",
             "revisor", "veredicto", "observacion",
         ]  # fmt: skip
+        population = sum(1 for r in discovery_rows if r["estado_descubrimiento"] == "verificado")
         with sample_file.with_suffix(".tmp").open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=columns)
             writer.writeheader()
@@ -959,6 +985,14 @@ def historico_evaluar_perfiles(
                 mechanism = identity_mechanism(row)
                 where = " (página interior)" if mechanism.endswith("interior") else ""
                 source = row["evidencia"].split("|", 1)[1] if "|" in row["evidencia"] else ""
+                brand_differs = bool(trade and trade not in normalizar(row["nombre"]))
+                shared = by_domain.get(row.get("dominio_descubierto"), 0)
+                auto_class, auto_reason = automatic_identity_class(
+                    signals,
+                    mechanism.split(":")[0].removesuffix("_interior"),
+                    shared,
+                    brand_differs,
+                )
                 writer.writerow(
                     {
                         "expediente": row["expediente"],
@@ -987,9 +1021,16 @@ def historico_evaluar_perfiles(
                         "marca_distinta_de_la_razon_social": (
                             "si" if trade and trade not in normalizar(row["nombre"]) else "no"
                         ),
+                        "fuente_del_dominio": declared_by(source),
+                        "clasificacion_automatica": auto_class,
+                        "motivo_clasificacion": auto_reason,
                         "estrato": row["estrato"],
+                        "tamano_del_estrato": row["tamano_del_estrato"],
+                        "casos_en_la_muestra": row["casos_en_la_muestra"],
                         "probabilidad_de_seleccion": row["probabilidad_de_seleccion"],
                         "peso": row["peso"],
+                        "poblacion_verificada": population,
+                        "semilla": semilla,
                     }
                 )
         sample_file.with_suffix(".tmp").replace(sample_file)
@@ -1001,10 +1042,14 @@ def historico_evaluar_perfiles(
             "estratos": len({r["estrato"] for r in sample}),
         }
         if anotaciones:
+            # Se puntúa la muestra tal como se anotó (con sus estratos y tamaños), no una muestra
+            # regenerada con los datos del momento.
             with anotaciones.open(encoding="utf-8") as stream:
-                result["muestra_identidad"]["puntuacion"] = score_identity_annotations(
-                    sample, list(csv.DictReader(stream))
-                )
+                annotated = list(csv.DictReader(stream))
+            frozen = [r for r in annotated if r.get("estrato") and r.get("tamano_del_estrato")]
+            result["muestra_identidad"]["puntuacion"] = score_identity_annotations(
+                frozen or sample, annotated
+            )
     result["entradas"] = {
         str(path): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in (dominios, manifiesto, perfiles)

@@ -797,15 +797,60 @@ def identity_sample(
     return selected
 
 
+DECIDED_VERDICTS = (
+    "correcto",
+    "marca_comercial",
+    "grupo_empresarial",
+    "dominio_compartido",
+    "incorrecto",
+    "marca_o_grupo",
+)
+
+
+def stratified_precision(strata: dict, sizes: dict, *, hits: tuple[str, ...]):
+    """(estimación, intervalo normal 95 %, población cubierta) del estimador estratificado.
+
+    Solo cuentan los veredictos cerrados; cada estrato pesa por su tamaño en la población y se
+    aplica la corrección por población finita."""
+    import math
+
+    covered = {k: sizes[k] for k, c in strata.items() if sum(c[v] for v in DECIDED_VERDICTS)}
+    if not covered:
+        return None, None, {}
+    population = sum(covered.values())
+    mean = variance = 0.0
+    for key, size in covered.items():
+        counter = strata[key]
+        n = sum(counter[v] for v in DECIDED_VERDICTS)
+        p = sum(counter[v] for v in hits) / n
+        weight = size / population
+        fpc = 1 - n / size if size else 0
+        mean += weight * p
+        variance += weight**2 * fpc * p * (1 - p) / max(n - 1, 1)
+    half = 1.96 * math.sqrt(variance)
+    return (
+        round(mean, 4),
+        [round(max(0.0, mean - half), 4), round(min(1.0, mean + half), 4)],
+        covered,
+    )
+
+
 def score_identity_annotations(sample: list[dict], annotations: list[dict]) -> dict:
     """Precisión solo con anotaciones válidas: revisor humano identificado y veredicto cerrado.
 
     `correcto` cuenta como acierto; `incorrecto` y `marca_o_grupo` como error. `no_determinable`
     y los casos sin anotar no se imputan: se informan aparte. La estimación global pondera cada
     estrato por su tamaño (estimador estratificado) con un intervalo normal al 95 %."""
-    import math
 
-    valid = {"correcto", "incorrecto", "marca_o_grupo", "no_determinable"}
+    valid = {
+        "correcto",
+        "marca_comercial",
+        "grupo_empresarial",
+        "dominio_compartido",
+        "incorrecto",
+        "marca_o_grupo",
+        "no_determinable",
+    }
     by_id = {str(a.get("expediente")): a for a in annotations}
     strata: dict[str, Counter] = {}
     sizes: dict[str, int] = {}
@@ -822,27 +867,10 @@ def score_identity_annotations(sample: list[dict], annotations: list[dict]) -> d
     resolved = Counter()
     for counter in strata.values():
         resolved.update(counter)
-    decided = resolved["correcto"] + resolved["incorrecto"] + resolved["marca_o_grupo"]
-    estimate = interval = None
-    covered = {
-        k: sizes[k]
-        for k, c in strata.items()
-        if c["correcto"] + c["incorrecto"] + c["marca_o_grupo"]
-    }
-    if covered:
-        population = sum(covered.values())
-        mean = variance = 0.0
-        for key, size in covered.items():
-            c = strata[key]
-            n = c["correcto"] + c["incorrecto"] + c["marca_o_grupo"]
-            p = c["correcto"] / n
-            weight = size / population
-            fpc = 1 - n / size if size else 0
-            mean += weight * p
-            variance += weight**2 * fpc * p * (1 - p) / n
-        estimate = round(mean, 4)
-        half = 1.96 * math.sqrt(variance)
-        interval = [round(max(0.0, mean - half), 4), round(min(1.0, mean + half), 4)]
+    strict = stratified_precision(strata, sizes, hits=("correcto",))
+    broad = stratified_precision(strata, sizes, hits=("correcto", "marca_comercial"))
+    decided = sum(resolved[v] for v in valid if v != "no_determinable")
+    estimate, interval, covered = strict
     return {
         "muestra": len(sample),
         "anotadas_validas": sum(resolved.values()),
@@ -851,6 +879,8 @@ def score_identity_annotations(sample: list[dict], annotations: list[dict]) -> d
         "precision_simple_de_la_muestra": round(resolved["correcto"] / decided, 4)
         if decided
         else None,
+        "precision_amplia_estratificada": broad[0],
+        "intervalo_95_amplia": broad[1],
         "precision_estratificada": estimate,
         "intervalo_95": interval,
         "poblacion_cubierta_por_estratos": sum(covered.values()),
@@ -907,6 +937,10 @@ def identity_corroboration(discovery_rows: list[dict], captures: list[dict]) -> 
     a sí mismas. Es una señal adicional al mecanismo de aceptación y no equivale a precisión."""
     levels = identity_levels(discovery_rows, captures)
     totals: dict[str, Counter] = {}
+    shared = Counter(
+        r.get("dominio_descubierto") for r in discovery_rows if r.get("dominio_descubierto")
+    )
+    classes: Counter = Counter()
     for row in discovery_rows:
         signals = levels.get(str(row["expediente"]))
         if signals is None:
@@ -918,12 +952,23 @@ def identity_corroboration(discovery_rows: list[dict], captures: list[dict]) -> 
         bucket["ruc_distinto_en_paginas"] += bool(signals["otros_ruc_en_paginas"])
         bucket["se_nombra_a_si_misma"] += signals["se_nombra_a_si_misma"]
         bucket[signals["nivel"]] += 1
+        trade = normalizar(row.get("nombre_comercial_sri") or "")
+        mechanism = identity_mechanism(row).split(":")[0].removesuffix("_interior")
+        classes[
+            automatic_identity_class(
+                signals,
+                mechanism,
+                shared[row.get("dominio_descubierto")],
+                bool(trade and trade not in normalizar(row["nombre"])),
+            )[0]
+        ] += 1
     overall = Counter()
     for bucket in totals.values():
         overall.update(bucket)
     return {
         "total": dict(overall),
         "por_mecanismo": {key: dict(value) for key, value in sorted(totals.items())},
+        "clasificacion_automatica": dict(classes.most_common()),
         "nota": "Corroboracion en paginas capturadas; no es precision independiente.",
     }
 
@@ -1129,3 +1174,45 @@ def discovery_diff(before: list[dict], after: list[dict]) -> dict:
         "por_tipo": dict(Counter(kind for c in changes for kind in c["cambios"])),
         "detalle": changes,
     }
+
+
+def declared_by(source: str) -> str:
+    """Quién declaró el dominio para el RUC, según la URL de la fuente de descubrimiento."""
+    if "compraspublicas.gob.ec" in source:
+        return "SERCOP: la empresa lo declaró con su RUC en contratación pública"
+    if "proecuadorb2b.com.ec" in source:
+        return "ProEcuador: directorio de exportadores, por RUC"
+    if "redirigido_desde" in source:
+        return "Redirección desde un dominio declarado"
+    return "Semilla documentada (Turismo, SRI u otra fuente por RUC)" if source else "Sin fuente"
+
+
+def automatic_identity_class(
+    signals: dict, mechanism: str, shared_domain: int, brand_differs: bool
+) -> tuple[str, str]:
+    """Clasificación automática previa a la revisión humana. No es un veredicto.
+
+    Categorías: identidad_juridica_confirmada, marca_comercial, dominio_compartido,
+    identidad_contradictoria y evidencia_insuficiente. "Grupo empresarial" solo puede
+    decidirlo un revisor, porque exige conocer la relación societaria."""
+    own = bool(signals.get("ruc_en_paginas"))
+    if signals.get("otros_ruc_en_paginas") and not own:
+        return "identidad_contradictoria", "la página muestra otro RUC y no el propio"
+    if own or signals.get("razon_social_en_paginas"):
+        return "identidad_juridica_confirmada", "RUC o razón social completa visible en la página"
+    if shared_domain > 1:
+        return "dominio_compartido", f"{shared_domain} empresas de la cohorte declaran el dominio"
+    if mechanism in {"nombre_comercial_sri", "nombre_comercial", "marca_documentada"}:
+        if brand_differs:
+            return "marca_comercial", "nombre comercial registrado distinto de la razón social"
+        return "marca_comercial", "nombre comercial registrado visible"
+    return "evidencia_insuficiente", "solo coinciden palabras del nombre; requiere revisión"
+
+
+def contradicting_cohort_ruc(signals: dict, cohort_rucs: set[str]) -> str | None:
+    """RUC de otra empresa de la cohorte visible en las páginas capturadas cuando el propio no
+    aparece en ninguna. Los RUC ajenos a la cohorte (proveedores, pasarelas) no cuentan."""
+    if signals.get("ruc_en_paginas"):
+        return None
+    rivals = sorted(set(signals.get("otros_ruc_en_paginas") or ()) & cohort_rucs)
+    return rivals[0] if rivals else None

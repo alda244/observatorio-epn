@@ -43,6 +43,20 @@ def _reuse_captures():
     return bool(get_current_context()["params"].get("reuse_captures", False))
 
 
+def _sources(base: str) -> list[str]:
+    """Fuentes de dominio declaradas para el descubrimiento de la corrida."""
+    from pathlib import Path
+
+    names = ("sitios_exportadores.csv", "sitios_sercop.csv")
+    sources = [f"{base}/{name}" for name in names if Path(base, name).is_file()]
+    sources.append("/workspace/etl/seed/dominios.csv")
+    if base != BASE:
+        # Un lote acotado necesita las fuentes de toda la cohorte para detectar dominios
+        # compartidos con empresas que no pertenecen al lote.
+        sources = [f"{BASE}/{name}" for name in names if Path(BASE, name).is_file()] + sources
+    return sources
+
+
 def _scope():
     """(directorio de trabajo, empresas por categoría o 0, solicitudes SERCOP) de la corrida."""
     from airflow.sdk import get_current_context
@@ -138,20 +152,12 @@ def company_profiles():
 
     @task(pool="etl_io", execution_timeout=timedelta(hours=4))
     def discover_domains(_collect):
-        from pathlib import Path
 
         base = _scope()[0]
-        names = ("sitios_exportadores.csv", "sitios_sercop.csv")
-        sources = [f"{base}/{name}" for name in names if Path(base, name).is_file()]
-        sources.append("/workspace/etl/seed/dominios.csv")
-        if base != BASE:
-            # Un lote acotado necesita las fuentes de toda la cohorte para detectar dominios
-            # compartidos con empresas que no pertenecen al lote.
-            sources = [f"{BASE}/{name}" for name in names if Path(BASE, name).is_file()] + sources
         args = ["historico", "descubrir-dominios-perfiles"]
         if _reuse_captures():
             args += ["--revalidar-capturas"]
-        for source in sources:
+        for source in _sources(base):
             args += ["--fuentes", source]
         return run_etl(
             [
@@ -184,6 +190,26 @@ def company_profiles():
             timeout=3 * 3600,
             parse_json=True,
             env=_web_env(),
+        )
+
+    @task(pool="etl_io", execution_timeout=timedelta(minutes=10))
+    def revalidate_identity(_capture):
+        """Sin red: aplica a las páginas ya capturadas la precedencia de evidencias y descarta
+        identidades contradichas por el RUC de otra empresa de la cohorte."""
+        base = _scope()[0]
+        args = ["historico", "descubrir-dominios-perfiles", "--revalidar-capturas"]
+        for source in _sources(base):
+            args += ["--fuentes", source]
+        return run_etl(
+            [
+                *args,
+                "--universo",
+                f"{base}/universo.csv",
+                "--destino",
+                f"{base}/universo_con_dominios.csv",
+            ],
+            timeout=600,
+            parse_json=True,
         )
 
     @task(pool="etl_io", execution_timeout=timedelta(minutes=5))
@@ -231,7 +257,8 @@ def company_profiles():
         return {"load": loaded, "quality": quality}
 
     approval = authorize_pilot()
-    load(extract(capture(discover_domains(collect_declared_sites(select_universe(approval))))))
+    discovered = discover_domains(collect_declared_sites(select_universe(approval)))
+    load(extract(revalidate_identity(capture(discovered))))
 
 
 company_profiles()

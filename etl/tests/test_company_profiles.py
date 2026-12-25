@@ -1762,3 +1762,46 @@ def test_discovery_batches_are_keyed_by_the_code_that_decides_them(monkeypatch, 
     changed.write_text("# reglas nuevas\n")
     monkeypatch.setattr(discovery, "__file__", str(changed))
     assert commands.discovery_code_fingerprint() != first
+
+
+def test_automatic_identity_class_covers_each_category_without_deciding_groups():
+    def signals(ruc=(), name=(), others=()):
+        return dict(ruc_en_paginas=list(ruc), razon_social_en_paginas=list(name),
+                    otros_ruc_en_paginas=list(others))  # fmt: skip
+
+    classify = extract.automatic_identity_class
+    assert classify(signals(others=["1"]), "nombre_comercial_sri", 1, True)[0] == (
+        "identidad_contradictoria"
+    )
+    assert classify(signals(ruc=["u"]), "ruc", 1, False)[0] == "identidad_juridica_confirmada"
+    assert classify(signals(), "nombre_comercial_sri", 3, True)[0] == "dominio_compartido"
+    assert classify(signals(), "nombre_comercial_sri", 1, True)[0] == "marca_comercial"
+    assert classify(signals(), "nombre_distintivo_en_titulo", 1, False)[0] == (
+        "evidencia_insuficiente"
+    )
+    assert "compraspublicas" not in extract.declared_by(
+        "https://datosabiertos.compraspublicas.gob.ec/x"
+    )
+    assert extract.declared_by("").startswith("Sin fuente")
+
+
+def test_precision_counts_brands_only_in_the_broad_estimate():
+    sample = [dict(expediente=str(i), estrato="s", tamano_del_estrato=100) for i in range(10)]
+    verdicts = ["correcto"] * 6 + ["marca_comercial"] * 2 + ["grupo_empresarial", "no_determinable"]
+    annotations = [
+        dict(expediente=str(i), revisor="Ana", veredicto=v) for i, v in enumerate(verdicts)
+    ]
+    score = extract.score_identity_annotations(sample, annotations)
+    assert score["precision_estratificada"] == round(6 / 9, 4)
+    assert score["precision_amplia_estratificada"] == round(8 / 9, 4)
+    assert score["anotadas_validas"] == 10 and score["sin_resolver"] == 0
+
+
+def test_a_cohort_ruc_without_the_own_ruc_contradicts_identity_but_suppliers_do_not():
+    cohort = {"1791354613001", "1792288312001"}
+    rule = extract.contradicting_cohort_ruc
+    assert rule({"otros_ruc_en_paginas": ["1792288312001"]}, cohort) == "1792288312001"
+    assert rule({"otros_ruc_en_paginas": ["0990000000001"]}, cohort) is None  # proveedor
+    assert (
+        rule({"ruc_en_paginas": ["u"], "otros_ruc_en_paginas": ["1792288312001"]}, cohort) is None
+    )

@@ -53,6 +53,7 @@ EXPECTED = {
         "collect_declared_sites",
         "discover_domains",
         "capture",
+        "revalidate_identity",
         "extract",
         "load",
     },
@@ -129,6 +130,7 @@ def main() -> None:
                 "collect_declared_sites",
                 "discover_domains",
                 "capture",
+                "revalidate_identity",
                 "extract",
                 "load",
             ]
