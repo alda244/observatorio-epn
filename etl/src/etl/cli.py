@@ -119,6 +119,139 @@ def _project_tic() -> dict:
     }
 
 
+@historico_app.command("preparar-datos-abiertos")
+def prepare_open_data(destino: Path | None = None) -> None:
+    """Prepara en local CSV, metadatos y validación de los conjuntos con licencia abierta.
+
+    Solo lectura sobre la base (Gold activo) y los artefactos INEC; no publica nada."""
+    from sqlalchemy import create_engine, text
+
+    from etl.publicacion.open_data import prepare
+
+    destino = destino or config.DATOS / "publicacion/abiertos"
+    inec = config.DATOS / "plata/historico/inec"
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+
+    def gold(view: str, columns: list[str]):
+        def load():
+            with engine.connect() as connection:
+                connection.execute(text("SET TRANSACTION READ ONLY"))
+                release = connection.execute(
+                    text("SELECT release_key, release_id FROM public.v_gold_release WHERE active")
+                ).one()
+                rows = connection.execute(
+                    text(
+                        f"SELECT {', '.join(columns)} FROM public.{view} "
+                        "WHERE release_key = :r ORDER BY artifact_row"
+                    ),
+                    {"r": release[0]},
+                ).all()
+                total = connection.execute(
+                    text(f"SELECT count(*) FROM public.{view} WHERE release_key = :r"),
+                    {"r": release[0]},
+                ).scalar()
+            source = {"procedencia": f"Gold {release[1]} ({view})", "filas_fuente": total}
+            return columns, [list(r) for r in rows], source
+
+        return load
+
+    def from_json(name: str, fields: list[str]):
+        def load():
+            document = json.loads((inec / name).read_text(encoding="utf-8"))
+            rows = [[r.get(f) for f in fields] for r in document["registros"]]
+            sha = document.get("sha256") or [e["sha256"] for e in document.get("ediciones", [])]
+            source = {"procedencia": {"artefacto": name, "sha256_origen": sha},
+                      "filas_fuente": len(document["registros"])}  # fmt: skip
+            return fields, rows, source
+
+        return load
+
+    def tomo1():
+        document = json.loads((inec / "enesem/2024.json").read_text(encoding="utf-8"))
+        rows = [
+            [section, data["descripcion"], indicator, v["oficial"], v["estimacion"],
+             v["diferencia_absoluta"]]
+            for section, data in document["datos"].items()
+            for indicator, v in data["indicadores"].items()
+        ]  # fmt: skip
+        columns = ["seccion_ciiu", "descripcion", "indicador", "valor_oficial",
+                   "estimacion_microdatos", "diferencia_absoluta"]  # fmt: skip
+        origin = {"cuadro": document["cuadro"], "sha256_origen": document["sha256"]}
+        source = {"procedencia": origin, "filas_fuente": len(rows)}
+        return columns, rows, source
+
+    loaders = {
+        "inec-reem-estadisticas": gold(
+            "v_gold_reem_estadistica",
+            [
+                "anio",
+                "territorio",
+                "actividad",
+                "population",
+                "aggregation_level",
+                "source_rows",
+                "variable",
+                "unit",
+                "value_repr",
+                "nonmissing",
+                "missing",
+                "invalid",
+                "precision_basis",
+                "edition_product",
+            ],
+        ),  # fmt: skip
+        "inec-reem-tabulados": gold(
+            "v_gold_reem_tabulados_oficiales",
+            [
+                "cuadro",
+                "categoria",
+                "serie",
+                "valor",
+                "valor_crudo",
+                "es_porcentaje",
+                "definition",
+                "population",
+                "unit",
+                "unit_verified",
+                "statistical_eligible",
+            ],
+        ),  # fmt: skip
+        "inec-enesem-tomo1-2024": tomo1,
+        "inec-enesem-tic-cuadros-2024": from_json(
+            "enesem_tic/2024.json",
+            [
+                "cuadro",
+                "titulo",
+                "dimension",
+                "codigo",
+                "categoria",
+                "indicador",
+                "unidad",
+                "valor",
+            ],
+        ),
+        "inec-enesem-tic-serie-2016-2024": from_json(
+            "enesem_tic/serie.json",
+            [
+                "anio",
+                "concepto",
+                "indicador",
+                "dimension",
+                "categoria",
+                "valor",
+                "empresas_expandidas",
+                "observaciones",
+                "esquema",
+            ],
+        ),  # fmt: skip
+    }
+    try:
+        summary = prepare(loaders, destino)
+    finally:
+        engine.dispose()
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
 @historico_app.command("proyectar-tic")
 def project_tic() -> None:
     """Proyección exploratoria de la serie TIC armonizada (ingenuo frente a lineal)."""
