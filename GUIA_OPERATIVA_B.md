@@ -61,6 +61,8 @@ docker compose up -d api airflow
 docker compose ps
 ```
 
+Si el puerto 8080 está ocupado por otro servicio, defina `AIRFLOW_PORT` (por ejemplo `AIRFLOW_PORT=8081 docker compose up -d airflow`). El portal queda en `http://127.0.0.1:8001/portal` y la documentación del API en `/docs`.
+
 La inicialización de `infra/postgres/init/` crea extensión, roles históricos/esquemas base y el rol de A. La migración Alembic lleva B al modelo actual y crea el esquema operativo de Airflow; al primer arranque Airflow instala su metadata en ese esquema. No ejecute manualmente los scripts de inicialización sobre una base existente. En esta instalación vacía, aprovisione datos externos antes de usar ETL o solicitar productos de datos a la API.
 
 ## 5. Operación sobre una base existente
@@ -76,7 +78,7 @@ uv run --package etl etl estado-airflow
 uv run --package etl etl historico estado-conexiones
 ```
 
-La instalación validada está en `0027_airflow_layout`. Si el estado es anterior, no aplique a ciegas `upgrade head`: las migraciones de retiro requieren evidencia, archivos y autorizaciones específicas. Detenga el despliegue y siga el procedimiento y gates registrados para esa transición. En la base existente, preserve `.env`, la Fernet, `.local/airflow/`, el volumen `datos_postgres` y el volumen `almacenamiento`.
+La instalación validada está en `0035_profile_identity_level` (24-12-2026); las revisiones 0028–0035 son aditivas. Si el estado es anterior, no aplique a ciegas `upgrade head`: las migraciones de retiro requieren evidencia, archivos y autorizaciones específicas. Detenga el despliegue y siga el procedimiento y gates registrados para esa transición. En la base existente, preserve `.env`, la Fernet, `.local/airflow/`, el volumen `datos_postgres` y el volumen `almacenamiento`.
 
 Para migrar una instalación ya respaldada/actualizada que esté lista para un despliegue normal:
 
@@ -88,6 +90,20 @@ docker compose up -d api airflow
 `upgrade head` en la revisión actual es idempotente y no carga Gold. No ejecute `docker compose down -v`.
 
 ## 6. ETL y reprocesamiento
+
+### Perfiles corporativos y calidad (comandos de solo lectura o reproducibles)
+
+| Comando | Qué hace |
+|---|---|
+| `etl historico evaluar-perfiles --muestra 150 --semilla observatorio-epn-2026` | Cobertura, calidad semántica, corroboración y muestra de identidad con su herramienta HTML de revisión |
+| `etl historico evaluar-perfiles --anotaciones <csv>` | Precisión estricta y amplia con intervalo, desde el CSV exportado por la herramienta |
+| `etl historico verificar-idempotencia-perfiles` | Repite extracción, publicación y carga en una transacción revertida y compara huellas |
+| `etl historico comparar-descubrimiento --a <csv> --b <csv>` | Cambios por expediente entre dos versiones de `historial/` |
+| `etl historico auditar-fuentes-empresa` | Empresas con información aprovechable por fuente |
+| `etl historico auditar-calidad-financiera` | Cobertura anual, huecos, duplicados, atípicos y balances del Gold activo |
+| `etl historico calcular-variantes-financieras` | Indicadores analíticos complementarios (no oficiales) que lee la ficha ampliada |
+
+Dentro del contenedor de Airflow use `/opt/runtimes/etl-env/bin/etl` con las rutas `/var/lib/observatorio/datos/...`, porque los manifiestos de captura guardan rutas del contenedor.
 
 Consulte primero las opciones vigentes, sin procesar datos:
 

@@ -1,0 +1,82 @@
+# Diccionario de datos e indicadores
+
+Fuente del contrato: `api/contracts/openapi-v1.20.0.json` (vigente). Todos los importes están en USD nominales. La ausencia de un valor nunca se interpreta como cero.
+
+## 1. Identidad y clasificación de la empresa
+
+| Campo | Significado | Fuente |
+|---|---|---|
+| `expediente` | Identificador de la compañía en la SCVS | SCVS |
+| `ruc` / `ruc_referencia` | Registro Único de Contribuyentes (13 dígitos) | SCVS, contrastado con SRI |
+| `razon_social` / `nombre` | Nombre legal | SCVS |
+| `nombre_comercial` | Nombre comercial registrado | SRI |
+| `sector` / `grupo` | Categoría de la cohorte: TEC (tecnología), G (comercio), C (manufactura), M (actividades profesionales), K (finanzas y seguros) | Observatorio, a partir de CIIU |
+| `ciiu`, `division_ciiu` | Actividad económica CIIU y su división (letra y dos dígitos) | SCVS |
+| `tamano` | grande, mediana, micro_pequena | SCVS (ranking) |
+| `provincia`, `canton`, `ciudad` | Ubicación del domicilio | SCVS |
+| `actividad_economica`, `estado_contribuyente`, `establecimientos` | Actividad principal, estado y número de establecimientos | SRI |
+
+## 2. Cifras financieras (`cifras`)
+
+Cada fila: `anio`, `concept`, `scope` (alcance del formulario), `unit`, `valor`, `status` (`reported`, `missing_or_ineligible`, `source_discrepancy`).
+
+| Concepto | Significado |
+|---|---|
+| ventas (`sales_revenue`) | Ingresos por ventas |
+| costo_ventas_produccion | Costo de ventas y producción; alcance `summary_*` (resumen) o `statement_*` (estado financiero) |
+| utilidad_neta | Resultado neto del ejercicio; resumen o estado financiero |
+| activo, pasivo, patrimonio (`statement_total`) | Totales del balance |
+| activo_corriente, pasivo_corriente, inventarios | Componentes del balance |
+| gastos_financieros, impuesto_renta, gasto_personal | Componentes de resultados |
+| empleados (`reported_persons_not_FTE`) | Personas reportadas, no equivalentes a tiempo completo |
+
+## 3. Indicadores oficiales (Gold activo, fórmula `master-v3-approved`)
+
+| Indicador | Fórmula | Unidad |
+|---|---|---|
+| margen_neto | utilidad neta / ventas | proporción |
+| margen_bruto | (ventas − costo de ventas del resumen) / ventas | proporción |
+| roa_promedio | utilidad neta / activo promedio de dos ejercicios consecutivos | proporción |
+| roe_promedio | utilidad neta / patrimonio promedio de dos ejercicios consecutivos | proporción |
+| liquidez_corriente | activo corriente / pasivo corriente | veces |
+| prueba_acida | (activo corriente − inventarios) / pasivo corriente | veces |
+| capital_trabajo | activo corriente − pasivo corriente | USD |
+| endeudamiento_activos | pasivo / activo | proporción |
+| endeudamiento_patrimonio | pasivo / patrimonio | veces |
+| autonomia_patrimonial | patrimonio / activo | proporción |
+| peso_pasivo_corriente | pasivo corriente / pasivo | proporción |
+| rotacion_activos_promedio | ventas / activo promedio | veces |
+| crecimiento_ventas, crecimiento_activos, crecimiento_empleo | variación frente al año anterior | proporción |
+| variacion_utilidad | utilidad neta − utilidad neta del año anterior | USD |
+| ventas_por_empleado | ventas / personas reportadas | USD por persona |
+| remuneracion_media | gasto de personal / personas reportadas | USD por persona |
+| intensidad_gasto_financiero | gastos financieros / ventas | proporción |
+| tasa_impositiva_efectiva | impuesto a la renta / utilidad antes de impuestos | proporción |
+
+Razones de «no calculable» (`reason`): `nonconsecutive_or_missing_previous_year` (requiere el año anterior), `missing_operand:<concepto>` (falta el dato), `missing_or_ambiguous_operand:<concepto>` (ausente o ambiguo), `quality_blocked_operand:<concepto>` (dato con alerta de calidad), `nonpositive_or_invalid_denominator`, `nonpositive_growth_base`, `nonpositive_average_stock_operand`, `inventory_outside_current_assets`.
+
+## 4. Indicadores analíticos complementarios (`indicadores_analiticos`, versión `variantes-v1`)
+
+No reemplazan a los oficiales. Los calcula `etl historico calcular-variantes-financieras`.
+
+| Bloque | Campos | Regla |
+|---|---|---|
+| margen_bruto_alternativo | `oficial`, `estado_oficial`, `valor`, `estado`, `motivo`, `costo_usado`, `formula` | Usa el costo del estado financiero cuando el resumen falta (`resumen_ausente`) o publica 0 con estado positivo (`resumen_cero_con_estado_positivo`) |
+| patrimonio_derivado | `publicado`, `valor`, `evidencia`, `formula` | activo − pasivo cuando el balance no cuadra porque el patrimonio se publicó 0 o sin signo; `evidencia` = corroborado por años adyacentes, publicado sin signo o solo igualdad contable |
+| empleo_atipico | `valor`, `estado`, `clase`, `fuentes` | Más de 20 veces (o menos de 1/20) de la mediana propia; `salto_aislado` (inconsistente) o `cambio_de_nivel` |
+| diferencias_resumen_estado | `concepto`, `resumen`, `estado_financiero`, `diferencia` | Resumen y estado financiero difieren en más de 1 USD |
+
+## 5. Perfil web (`/perfil-corporativo`)
+
+| Campo | Significado |
+|---|---|
+| `dominio`, `sitio_web` | Sitio oficial verificado |
+| `nivel_identidad` | `identidad_juridica_confirmada`, `marca_comercial` o `evidencia_insuficiente` |
+| `nivel_perfil` | `completo` (6 campos obligatorios), `rico` (3 o más de 7 elementos), `basico` (1–2), `solo_nombre`, `sin_evidencia` |
+| `elementos_publicados` | Cuántos de: descripción, misión, visión, productos, servicios, logo, contacto |
+| campos de texto y `fuentes` | Descripción, misión, visión, historia, valores, productos, servicios, ubicación, correo, teléfono, cada uno con la página de procedencia |
+| `evidencia_descubrimiento` | Mecanismo que aceptó el dominio y fuente que lo declaró |
+
+## 6. Agregados (`/resumen-sectorial`)
+
+Por sector y división CIIU: `empresas`, `ventas_totales`, `con_web_verificada`, perfiles por nivel (`perfiles_completos`, `perfiles_ricos`, `perfiles_basicos`, `perfiles_sin_elementos` = solo nombre + sin evidencia) e identidad (`identidad_confirmada`, `identidad_por_marca`, `identidad_no_confirmada`).
