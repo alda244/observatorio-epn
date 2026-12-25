@@ -27,7 +27,7 @@ form{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0 18px}input{flex:1;min-wi
 .card,section,article{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .panorama{margin-top:26px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
 .sec{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
-.sec strong{display:block;font-size:15px}.sec .big{font-size:22px;letter-spacing:-.5px;font-weight:700;margin-top:4px}
+.sec strong{display:block;font-size:15px}.sec small{display:block;margin-top:3px}.sec .big{font-size:22px;letter-spacing:-.5px;font-weight:700;margin-top:4px}
 .bar{display:flex;height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%}.b1{background:var(--brand)}.b2{background:var(--brand-2)}.b3{background:#9fb6c3}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 
@@ -50,7 +50,7 @@ article{padding:26px 28px;margin-top:22px}
 #plot{display:flex;align-items:end;height:150px;gap:4px;border-bottom:1px solid var(--line);margin-top:14px;background:repeating-linear-gradient(to top,transparent 0,transparent 36px,var(--line) 36px,var(--line) 37px)}
 #plot button{flex:1;min-width:0;background:var(--brand);padding:0;border:0;border-radius:4px 4px 0 0;opacity:.85}#plot button:hover,#plot button:focus{opacity:1;background:var(--hero2)}
 .axis{display:flex;justify-content:space-between}#point{min-height:26px;color:var(--brand-ink);font-weight:650}
-article select{font-size:14px;padding:6px 10px}article p{font-size:14px}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start}.back{margin-bottom:16px}
+article select{font-size:14px;padding:6px 10px}article p{font-size:14px}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start}.back{margin-bottom:16px}.range{position:relative;height:10px;background:var(--line);border-radius:5px;margin:6px 0}.range i{position:absolute;top:0;bottom:0;background:var(--brand-2);border-radius:5px}.range b{position:absolute;top:-5px;width:6px;height:20px;background:var(--ink);border:2px solid var(--card);border-radius:3px}.pos{font-size:12px;padding:2px 8px;border-radius:999px;margin-left:8px;background:var(--soft);color:var(--brand-ink)}.src li{margin:4px 0;font-size:14px}
 details{margin-top:16px;overflow:auto}summary{cursor:pointer}
 footer{margin:22px 0;text-align:center}
 @media(max-width:900px){.cols{grid-template-columns:1fr}article{padding:18px}.wrap{padding:0 14px}nav a{display:none}td,th{padding:10px}section td:last-child,section th:last-child{display:none}form>*{flex:1}}
@@ -69,6 +69,7 @@ footer{margin:22px 0;text-align:center}
 <form id="filters">
 <input name="nombre" type="search" aria-label="Razón social" placeholder="Buscar por razón social" minlength="2">
 <select name="grupo" aria-label="Sector"><option value="">Todos los sectores</option><option value="TEC">Tecnología</option><option value="G">Comercio</option><option value="C">Manufactura</option><option value="M">Actividades profesionales</option><option value="K">Finanzas y seguros</option></select>
+<select name="provincia" aria-label="Provincia"><option value="">Todas las provincias</option><option value="AZUAY">Azuay</option><option value="BOLIVAR">Bolivar</option><option value="CARCHI">Carchi</option><option value="CAÑAR">Cañar</option><option value="CHIMBORAZO">Chimborazo</option><option value="COTOPAXI">Cotopaxi</option><option value="EL ORO">El Oro</option><option value="ESMERALDAS">Esmeraldas</option><option value="GALAPAGOS">Galapagos</option><option value="GUAYAS">Guayas</option><option value="IMBABURA">Imbabura</option><option value="LOJA">Loja</option><option value="LOS RIOS">Los Rios</option><option value="MANABI">Manabi</option><option value="MORONA SANTIAGO">Morona Santiago</option><option value="NAPO">Napo</option><option value="ORELLANA">Orellana</option><option value="PASTAZA">Pastaza</option><option value="PICHINCHA">Pichincha</option><option value="SANTA ELENA">Santa Elena</option><option value="SANTO DOMINGO DE LOS TSACHILAS">Santo Domingo De Los Tsachilas</option><option value="SUCUMBIOS">Sucumbios</option><option value="TUNGURAHUA">Tungurahua</option><option value="ZAMORA CHINCHIPE">Zamora Chinchipe</option></select>
 <select name="tamano" aria-label="Tamaño"><option value="">Todos los tamaños</option><option value="grande">Grande</option><option value="mediana">Mediana</option><option value="micro_pequena">Micro y pequeña</option></select>
 <select name="orden" aria-label="Orden"><option value="ventas">Mayor venta</option><option value="empleados">Más empleados</option><option value="nombre">Nombre A–Z</option></select>
 <button class="primary">Buscar</button>
@@ -80,6 +81,7 @@ footer{margin:22px 0;text-align:center}
 <div class="line"><button id="prev" disabled>← Anterior</button><small id="page"></small><button id="next" disabled>Siguiente →</button></div>
 </section>
 </div>
+<section id="compare" class="card" hidden style="margin-top:22px;padding:18px 20px"><div class="line" style="padding:0 0 8px"><h2>Comparación entre empresas</h2><button id="clearCompare">Vaciar</button></div><small>Indicadores del último ejercicio de cada empresa. El guion indica que no se puede calcular.</small><div id="compareBody"></div></section>
 <article id="detail" aria-live="polite" hidden></article>
 <footer class="hint">Fuente · Ranking empresarial SCVS 2012–2025, SRI, SERCOP. El guion indica que no hay un valor publicado.</footer>
 </main>
@@ -208,7 +210,7 @@ function table(parent,heads,rows){
 async function extended(expediente,id,facts,panels){
  let data
  try{data=await read('/'+expediente+'/ficha-ampliada')}catch{
-  for(const k of ['finanzas','sucursales','contratacion'])add(panels[k],'p','No se pudo consultar esta sección.')
+  for(const k of ['finanzas','sucursales','contratacion','sector'])add(panels[k],'p','No se pudo consultar esta sección.')
   return
  }
  if(id!==selection)return
@@ -278,7 +280,55 @@ async function extended(expediente,id,facts,panels){
   table(con,['Año','Adjudicaciones','Con monto','Monto adjudicado (USD)'],data.contratacion_publica.map(r=>[r.anio??'—',fmt(r.adjudicaciones),fmt(r.con_monto),fmt(num(r.monto_adjudicado_usd))]))
   add(con,'small','Fuente: SERCOP (datos abiertos de contratación). Los montos suman solo adjudicaciones con valor informado.')
  }
+ // Comparación sectorial
+ const sec=panels.sector,cmpData=data.comparacion_sectorial
+ add(sec,'p','Posición de la empresa frente a las empresas de su sector ('+(names[c.sector]||c.sector)+') y de su división CIIU '+((cmpData.indicadores[0]||{}).division_ciiu||'')+' en '+cmpData.anio+'. La barra va del percentil 25 al 75 del sector; la marca es la empresa.')
+ for(const r of cmpData.indicadores){
+  const meta=INDICATORS[r.indicator]||[words(r.indicator),'num',''],box2=add(sec,'div')
+  box2.style.margin='14px 0'
+  add(box2,'strong',meta[0])
+  const v=num(r.valor_empresa),lo=r.p25_sector,hi=r.p75_sector
+  const raw=Math.max(hi,v??hi)-Math.min(lo,v??lo)||1,pad=raw*0.15
+  const min=Math.min(lo,v??lo)-pad,max=Math.max(hi,v??hi)+pad,span=max-min,pos=x=>100*(x-min)/span
+  if(v!=null)add(box2,'span',v<lo?'Por debajo del rango típico':v>hi?'Por encima del rango típico':'Dentro del rango típico').className='pos'
+  const bar=add(box2,'div'),band=add(bar,'i');bar.className='range'
+  band.style.left=pos(lo)+'%';band.style.width=(pos(hi)-pos(lo))+'%'
+  if(v!=null){const mark=add(bar,'b');mark.style.left='calc('+pos(v)+'% - 2px)'}
+  add(box2,'small','Empresa: '+indicatorValue(meta[1],v)+' · mediana del sector '+indicatorValue(meta[1],r.mediana_sector)+' ('+fmt(r.empresas_sector)+' empresas) · mediana de la división '+indicatorValue(meta[1],r.mediana_division)+' ('+fmt(r.empresas_division)+')')
+ }
+ if(!cmpData.indicadores.length)add(sec,'p','Sin indicadores comparables para este ejercicio.')
+ // Procedencia
+ const prov=data.procedencia,list=add(panels.resumen,'div')
+ add(list,'h3','Fuentes de esta ficha')
+ const ul=add(list,'ul');ul.className='src'
+ add(ul,'li','Cifras e indicadores: SCVS (estados financieros y ranking), versión Gold activa.')
+ if(prov.directorio.corte)add(ul,'li','Directorio de compañías SCVS: corte '+prov.directorio.corte+'.')
+ for(const r of prov.registros)add(ul,'li',(r.fuente==='sri'?'SRI, catastro de RUC':'SERCOP, contratación pública')+': '+fmt(r.registros)+' registros de '+r.archivos+' archivo(s); licencia: '+(r.licencia||'no declarada')+'.')
+ if(prov.sitio_web&&prov.sitio_web.estado_descubrimiento==='verificado')add(ul,'li','Sitio web '+prov.sitio_web.dominio+': identidad verificada por contenido; captura del '+String(prov.sitio_web.capturado_en||'').slice(0,10)+'.')
+ cache[expediente]=data
 }
+const cache={},compared=new Map()
+function addToCompare(row){
+ if(compared.size>=4&&!compared.has(row.expediente))compared.delete(compared.keys().next().value)
+ compared.set(row.expediente,row);renderCompare()
+}
+async function renderCompare(){
+ const box=$('compareBody'),wrap=$('compare')
+ wrap.hidden=!compared.size;box.replaceChildren()
+ if(!compared.size)return
+ const rows=[...compared.values()]
+ const datas=await Promise.all(rows.map(async r=>cache[r.expediente]||(cache[r.expediente]=await read('/'+r.expediente+'/ficha-ampliada'))))
+ const keys=['margen_neto','roa_promedio','roe_promedio','liquidez_corriente','endeudamiento_activos','autonomia_patrimonial','crecimiento_ventas','ventas_por_empleado']
+ const body=[]
+ body.push(['Ejercicio',...datas.map(d=>String(d.empresa.anio))])
+ body.push(['Ventas (USD)',...datas.map(d=>{const v=d.cifras.find(x=>x.anio===d.empresa.anio&&x.concept==='ventas'&&x.status==='reported');return v?compact(num(v.valor)):'—'})])
+ for(const k of keys){
+  const meta=INDICATORS[k]
+  body.push([meta[0],...datas.map(d=>{const v=d.indicadores.find(x=>x.anio===d.empresa.anio&&x.indicator===k&&x.status==='calculated');return v?indicatorValue(meta[1],num(v.valor)):'—'})])
+ }
+ table(box,['',...rows.map(r=>r.nombre)],body)
+}
+$('clearCompare').onclick=()=>{compared.clear();renderCompare()}
 async function show(row,tr,scroll){
  const id=++selection,box=$('detail'),path='/'+row.expediente
  for(const item of $('companies').children)item.classList.toggle('active',item===tr)
@@ -286,16 +336,19 @@ async function show(row,tr,scroll){
  const back=add(box,'button','← Volver al directorio')
  back.className='back'
  back.onclick=()=>{box.hidden=true;$('directory').hidden=false;tr.scrollIntoView({block:'center'})}
- box.hidden=false;$('directory').hidden=true;scrollTo(0,0)
+ box.hidden=false;$('directory').hidden=true;box.scrollIntoView({block:'start'})
  const head=add(box,'div'),title=add(head,'div'),avatar=add(head,'span',initials(row.nombre))
  head.className='head';avatar.className='av';head.prepend(avatar)
  add(title,'h2',row.nombre)
  add(title,'small','RUC '+(row.ruc||'—')+' · CIIU '+row.ciiu)
  const chips=add(title,'div');chips.className='chips'
  for(const c of [names[row.grupo],row.provincia,row.tamano&&({grande:'Empresa grande',mediana:'Empresa mediana',micro_pequena:'Micro y pequeña'}[row.tamano]||row.tamano)].filter(Boolean))add(chips,'span',c).className='chip'
+ const cmp=add(title,'button',compared.has(row.expediente)?'En la comparación':'Agregar a la comparación')
+ cmp.style.marginTop='10px'
+ cmp.onclick=()=>{addToCompare(row);cmp.textContent='En la comparación'}
  const tabs=add(box,'div'),panels={}
  tabs.className='tabs';tabs.setAttribute('role','tablist')
- for(const [key,label] of [['resumen','Resumen'],['finanzas','Finanzas'],['sucursales','Sucursales'],['contratacion','Contratación pública']]){
+ for(const [key,label] of [['resumen','Resumen'],['finanzas','Finanzas'],['sucursales','Sucursales'],['contratacion','Contratación pública'],['sector','Comparación sectorial']]){
   const tab=add(tabs,'button',label)
   tab.setAttribute('role','tab');tab.dataset.key=key;tab.setAttribute('aria-selected',key==='resumen')
   panels[key]=add(box,'div');panels[key].setAttribute('role','tabpanel');panels[key].hidden=key!=='resumen'
@@ -372,7 +425,7 @@ async function show(row,tr,scroll){
 $('filters').onsubmit=e=>{
  e.preventDefault()
  query=new URLSearchParams(new FormData(e.target))
- for(const key of ['nombre','grupo','tamano'])if(!query.get(key))query.delete(key)
+ for(const key of ['nombre','grupo','tamano','provincia'])if(!query.get(key))query.delete(key)
  offset=0;list()
 }
 $('prev').onclick=()=>{offset-=10;list()}
