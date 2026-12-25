@@ -1545,8 +1545,8 @@
     },
     "clasificacion_automatica": {
       "marca_comercial": 583,
-      "evidencia_insuficiente": 350,
-      "identidad_juridica_confirmada": 338
+      "identidad_juridica_confirmada": 380,
+      "evidencia_insuficiente": 308
     },
     "nota": "Corroboracion en paginas capturadas; no es precision independiente."
   },

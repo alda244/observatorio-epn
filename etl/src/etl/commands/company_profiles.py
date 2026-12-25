@@ -978,6 +978,7 @@ def historico_evaluar_perfiles(
         identity_levels,
         identity_mechanism,
         identity_sample,
+        review_sheet_html,
         score_identity_annotations,
         semantic_audit,
     )
@@ -1105,6 +1106,11 @@ def historico_evaluar_perfiles(
                 )
         sample_file.with_suffix(".tmp").replace(sample_file)
         retain_artifact(sample_file)
+        with sample_file.open(encoding="utf-8") as stream:
+            sheet = review_sheet_html(
+                list(csv.DictReader(stream)), seed=semilla, population=population
+            )
+        sample_file.with_suffix(".html").write_text(sheet, encoding="utf-8")
         result["muestra_identidad"] = {
             "archivo": str(sample_file),
             "semilla": semilla,

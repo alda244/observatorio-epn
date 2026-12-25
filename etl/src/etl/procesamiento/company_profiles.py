@@ -844,7 +844,8 @@ def stratified_precision(strata: dict, sizes: dict, *, hits: tuple[str, ...]):
     """(estimación, intervalo normal 95 %, población cubierta) del estimador estratificado.
 
     Solo cuentan los veredictos cerrados; cada estrato pesa por su tamaño en la población y se
-    aplica la corrección por población finita."""
+    aplica la corrección por población finita. La estimación usa la proporción observada y la
+    varianza la proporción con corrección de Laplace. Estratos censados aportan varianza cero."""
     import math
 
     covered = {k: sizes[k] for k, c in strata.items() if sum(c[v] for v in DECIDED_VERDICTS)}
@@ -855,11 +856,15 @@ def stratified_precision(strata: dict, sizes: dict, *, hits: tuple[str, ...]):
     for key, size in covered.items():
         counter = strata[key]
         n = sum(counter[v] for v in DECIDED_VERDICTS)
-        p = sum(counter[v] for v in hits) / n
+        x = sum(counter[v] for v in hits)
+        p = x / n
+        # Para la varianza se usa la proporción con corrección de Laplace: un estrato con todos
+        # los casos correctos (o incorrectos) no debe aportar varianza cero con pocos casos.
+        p_var = (x + 1) / (n + 2)
         weight = size / population
         fpc = 1 - n / size if size else 0
         mean += weight * p
-        variance += weight**2 * fpc * p * (1 - p) / max(n - 1, 1)
+        variance += weight**2 * fpc * p_var * (1 - p_var) / max(n - 1, 1)
     half = 1.96 * math.sqrt(variance)
     return (
         round(mean, 4),
@@ -1233,6 +1238,10 @@ def automatic_identity_class(
         return "identidad_contradictoria", "la página muestra otro RUC y no el propio"
     if own or signals.get("razon_social_en_paginas"):
         return "identidad_juridica_confirmada", "RUC o razón social completa visible en la página"
+    if mechanism in {"ruc", "razon_social"}:
+        # La página de contacto o legal que mostró el RUC o la razón social durante el
+        # descubrimiento no siempre se conserva entre las páginas capturadas.
+        return "identidad_juridica_confirmada", "RUC o razón social hallados al verificar"
     if shared_domain > 1:
         return "dominio_compartido", f"{shared_domain} empresas de la cohorte declaran el dominio"
     if mechanism in {"nombre_comercial_sri", "nombre_comercial", "marca_documentada"}:
@@ -1289,3 +1298,56 @@ def semantic_audit(profiles: list[dict]) -> dict:
         "perfiles": len(profiles),
         "nota": "Señales automáticas para revisión; no se corrigen ni se eliminan por sí solas.",
     }
+
+
+def review_sheet_html(rows: list[dict], *, seed: str, population: int) -> str:
+    """Hoja de revisión humana en HTML: un caso por fila con enlaces a sitio, fuente y páginas.
+
+    Solo muestra datos; los veredictos se registran en el CSV de la misma muestra."""
+    from html import escape
+
+    def link(url: str, text: str) -> str:
+        if not url or not url.startswith(("http://", "https://")):
+            return escape(text or "")
+        return f'<a href="{escape(url)}" target="_blank" rel="noreferrer">{escape(text)}</a>'
+
+    body = []
+    for n, row in enumerate(rows, 1):
+        pages = [u.strip() for u in (row.get("paginas_para_revisar") or "").split(";") if u.strip()]
+        body.append(
+            "<tr>"
+            f"<td>{n}</td>"
+            f"<td><b>{escape(row['razon_social'])}</b><br>RUC {escape(row['ruc_referencia'])}"
+            f"<br><small>Nombre comercial SRI: {escape(row.get('nombre_comercial_sri') or '—')}"
+            f"</small></td>"
+            f"<td>{link(row['enlace_del_sitio'], row['dominio'])}<br><small>"
+            + " · ".join(link(u, f"p{i}") for i, u in enumerate(pages[:6], 1))
+            + "</small></td>"
+            f"<td>{escape(row['como_se_acepto'])}<br><small>{escape(row['fuente_del_dominio'])}"
+            f" ({link(row.get('enlace_de_la_fuente', ''), 'fuente')})</small></td>"
+            f"<td>RUC visible: {escape(row['ruc_visible_en_paginas'])}<br>"
+            f"Razón social visible: {escape(row['razon_social_visible_en_paginas'])}<br>"
+            f"Otros RUC: {escape(row['otros_ruc_en_paginas'] or '—')}</td>"
+            f"<td><b>{escape(row['clasificacion_automatica'])}</b><br>"
+            f"<small>{escape(row['motivo_clasificacion'])}</small></td>"
+            f"<td><small>{escape(row['estrato'])}<br>peso {escape(str(row['peso']))}</small></td>"
+            "</tr>"
+        )
+    return (
+        "<!doctype html><html lang='es'><meta charset='utf-8'>"
+        "<title>Revisión de identidad</title><style>body{font:14px system-ui;margin:20px}"
+        "table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;"
+        "vertical-align:top}th{background:#eef}small{color:#555}</style>"
+        f"<h1>Revisión humana de identidad empresa-dominio</h1><p>{len(rows)} casos de una "
+        f"población de {population} verificadas. Semilla <code>{escape(seed)}</code>. La "
+        "clasificación automática no es un veredicto. Registre <code>revisor</code>, "
+        "<code>veredicto</code> (correcto, marca_comercial, grupo_empresarial, "
+        "dominio_compartido, incorrecto, no_determinable) y <code>observacion</code> en el CSV "
+        "de la misma muestra. Fuentes independientes para contrastar el RUC: "
+        "<a href='https://srienlinea.sri.gob.ec/sri-en-linea/SriRucWeb/ConsultaRuc/Consultas/"
+        "consultaRuc'>consulta de RUC del SRI</a> y <a href='https://appscvsgeneral.supercias."
+        "gob.ec/consultaCompanias/societario/busquedaCompanias.jsf'>consulta de compañías de "
+        "la SCVS</a>.</p><table><tr><th>#</th><th>Empresa</th><th>Sitio y páginas</th>"
+        "<th>Cómo se aceptó</th><th>Señales en las páginas</th><th>Clasificación automática"
+        "</th><th>Estrato</th></tr>" + "".join(body) + "</table></html>"
+    )

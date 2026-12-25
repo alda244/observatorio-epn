@@ -1775,6 +1775,8 @@ def test_automatic_identity_class_covers_each_category_without_deciding_groups()
         "identidad_contradictoria"
     )
     assert classify(signals(ruc=["u"]), "ruc", 1, False)[0] == "identidad_juridica_confirmada"
+    # evidencia decisiva del descubrimiento en una página de contacto no conservada
+    assert classify(signals(), "razon_social", 1, False)[0] == "identidad_juridica_confirmada"
     assert classify(signals(), "nombre_comercial_sri", 3, True)[0] == "dominio_compartido"
     assert classify(signals(), "nombre_comercial_sri", 1, True)[0] == "marca_comercial"
     assert classify(signals(), "nombre_distintivo_en_titulo", 1, False)[0] == (
@@ -1876,3 +1878,28 @@ def test_semantic_audit_flags_promotions_markup_templates_and_equal_mission_visi
     assert audit["descripcion"]["texto_repetido_en_otra_empresa"] == 2
     assert audit["productos"]["codigo_o_html"] == 1
     assert audit["mision"]["igual_a_vision"] == 1
+
+
+def test_review_sheet_links_each_case_and_states_that_automatic_classes_are_not_verdicts():
+    row = dict(
+        razon_social="Empresa <Uno>", ruc_referencia=RUC, nombre_comercial_sri="UNO",
+        enlace_del_sitio="https://uno.ec/", dominio="uno.ec",
+        paginas_para_revisar="https://uno.ec/ ; https://uno.ec/nosotros",
+        como_se_acepto="RUC en la página", fuente_del_dominio="SERCOP",
+        enlace_de_la_fuente="javascript:alert(1)", ruc_visible_en_paginas="si",
+        razon_social_visible_en_paginas="no", otros_ruc_en_paginas="",
+        clasificacion_automatica="identidad_juridica_confirmada", motivo_clasificacion="x",
+        estrato="ruc|confirmada_en_pagina", peso="1.0",
+    )  # fmt: skip
+    html = extract.review_sheet_html([row], seed="s", population=10)
+    assert "Empresa &lt;Uno&gt;" in html and 'href="https://uno.ec/nosotros"' in html
+    assert "javascript:" not in html and "no es un veredicto" in html
+
+
+def test_a_stratum_with_all_correct_cases_still_has_uncertainty():
+    sample = [dict(expediente=str(i), estrato="s", tamano_del_estrato=500) for i in range(5)]
+    annotations = [dict(expediente=str(i), revisor="Ana", veredicto="correcto") for i in range(5)]
+    score = extract.score_identity_annotations(sample, annotations)
+    assert score["precision_estratificada"] == 1.0
+    low, high = score["intervalo_95"]
+    assert low < 0.9 and high == 1.0
