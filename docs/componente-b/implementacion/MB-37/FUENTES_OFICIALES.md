@@ -80,3 +80,32 @@ Para Company Profiles, el discovery consulta ahora por RUC los nombres comercial
 - SEPS publica `ORGANIZACIONES-2026` y un diccionario oficial de organizaciones EPS con RUC, razón social, estado jurídico, actividad y ubicación. La ficha y el archivo no entregaron aquí un enlace directo verificable ni licencia de reutilización, por lo que se mantiene como fuente candidata de identidad para una población EPS distinta y no se importa aún. Fuentes: [catálogo de bases no financieras](https://estadisticas.seps.gob.ec/index.php/sdm_categories/bases-no-financiero/), [recurso ORGANIZACIONES-2026](https://estadisticas.seps.gob.ec/index.php/sdm_downloads/entidades-base-2026/), [diccionario de organizaciones EPS](https://estadisticas.seps.gob.ec/wp-content/uploads/2025/08/01.-Diccionario-de-variables_-Base-Organizaciones-EPS.pdf).
 - ARCOTEL declara gratuito el acceso a estadísticas e incluye un rubro de empresas telecomunicaciones, pero los archivos publicados son estadísticas sectoriales/por servicio, no un registro empresarial estable por RUC. No se conecta al detalle de empresas sin diccionario e identificador. Fuentes: [servicio estadístico](https://www.arcotel.gob.ec/informacion-estadisticas-y-tecnica-del-sector/), [estadísticas](https://www.arcotel.gob.ec/estadisticas3/).
 - El catastro interactivo de la Superintendencia de Bancos permite elegir categoría y exportar Excel/PDF, pero no se verificó licencia reutilizable ni identificador RUC en la salida automatizada. No se almacenan nombres de personas, accionistas ni información crediticia. Fuente: [consulta oficial de catastro](https://appweb.superbancos.gob.ec/gen/publico/reportes/catst.jsf).
+
+## Matriz de disponibilidad · 25 de diciembre de 2026
+
+Estado real en el repositorio de datos (`crudo/` y `plata/`). La granularidad indica si el dato puede asociarse a una empresa de la cohorte o solo a agregados.
+
+| Fuente | Años en el Observatorio | Variables principales | Cobertura | Granularidad | Licencia | Estado |
+|---|---|---|---|---|---|---|
+| SCVS ranking empresarial | 2012–2025 (+ histórico anterior a 2012 conservado) | Ventas, activo, patrimonio, utilidad, empleados | Cohorte de 14.080; 4.676 (2012) a 14.065 (2025) con ventas | Empresa-año | No declarada | Integrado en Gold |
+| SCVS estados financieros | 2012–2025 | Balance y resultados detallados por cuenta | Misma cohorte | Empresa-año | No declarada | Integrado en Gold |
+| SCVS directorio de compañías | Corte 2026-12-16 | Dirección, teléfono registral | 13.939 | Empresa | No declarada | Integrado (canal privado) |
+| SRI catastro de RUC | Corte vigente (24 provincias) | Actividad, estado, establecimientos | 14.078 | Establecimiento | CC BY | Integrado |
+| SERCOP OCDS | 2015–2026 (12 paquetes JSON) | Adjudicaciones, montos, URL declarada | 2.396 empresas | Adjudicación | CC BY 3.0 Ecuador | Integrado |
+| ProEcuador DIREX | Corte 2026-12 | Sitio web declarado por RUC | 656 | Empresa | No declarada (solo propone dominios) | Integrado como fuente de descubrimiento |
+| INEC REEM | 2006–2025 | Ventas, empleo y plazas por actividad, tamaño y territorio | Universo nacional | Microdatos anonimizados; publicación agregada | CC BY 4.0 | Integrado (33.256 estadísticas agregadas) |
+| INEC ENESEM Tomo I | 2024 | Producción, consumo intermedio, empleo, remuneraciones | Empresas medianas y grandes | Agregado por sección CIIU y tamaño | CC BY 4.0 | Integrado (cuadro 1-A reproducido); 2016–2023 publicados, no descargados |
+| INEC ENESEM módulo TIC | **2016–2024** (7 ediciones) | Inversión TIC, internet, banda ancha, nube, web, comercio electrónico, firma digital y otros | Empresas medianas y grandes | Agregado por sector y tamaño | CC BY 4.0 | **Integrado el 25-12-2026**: cuadros 2024 y serie armonizada de 13 conceptos |
+| BCE cuentas nacionales | 2012–2025 (PIB anual) | PIB nominal | Nacional | Nacional | Derechos reservados en el sitio | Integrado como contexto citado |
+| ARCOTEL | 2010–2026 | Cuentas de internet fijo y móvil | Nacional | Nacional | No declarada | Bloqueado: columnas ambiguas en el archivo |
+| SEPS | 2026 | Organizaciones de economía popular | 20.719 organizaciones, 0 de la cohorte | Organización | No declarada | Contexto agregado |
+| Superintendencia de Bancos | Catastro | Entidades financieras | Sin RUC | Entidad | No declarada | Contexto agregado |
+
+### ENESEM TIC: cambios metodológicos y equivalencias
+
+- **Dos cuestionarios.** El de 2016–2021 y el de 2022–2024 reutilizan códigos con otro significado: `tic2_6` es uso de internet en el primero y página web en el segundo; `tic2_8` pasa de página web a red de área local; `tic2_7a` pasa de interacción con el gobierno a intranet. La serie se arma por **concepto** con un mapa explícito (`HARMONIZED` en `etl/src/etl/fuentes/enesem_tic.py`). Solo entran las 13 preguntas equivalentes en ambos.
+- **Desagregación.** La clasificación es por sector económico de la encuesta (Manufactura, Minería, Comercio, Construcción, Servicios) y por tamaño (Mediana A, Mediana B, Grande). No es la categoría TEC/G/C/M/K de la cohorte del Observatorio, y no se cruzan.
+- **Población objetivo.** Empresas medianas y grandes del marco de cada año. El marco cambia entre ediciones, así que una variación de la serie puede deberse a la composición de la población.
+- **Método y denominador.** La proporción se expande con `f_exp` sobre el total de empresas del año, como en los cuadros oficiales. Cada edición se valida contra su cuadro 1-A oficial: 49 comparaciones, diferencia máxima 0,00049, el redondeo de la fuente.
+- **Ruptura de comparabilidad.** El portal distingue visualmente los años de cada cuestionario. 2020 coincide con la pandemia.
+- **Unidades.** Proporción de empresas, nunca una empresa concreta: los microdatos están anonimizados y no se vinculan con la cohorte.
