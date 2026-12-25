@@ -1,0 +1,170 @@
+{
+  "fecha": "2026-12-25T20:33:25.516088+00:00",
+  "primera_ejecucion": false,
+  "archivos": 570,
+  "cambios": {
+    "nuevos": [],
+    "modificados": [
+      "scvs/rankings/2012/ranking_2012.xlsx",
+      "sercop/releases_2026.zip",
+      "sri/SRI_RUC_Napo.zip"
+    ],
+    "eliminados": []
+  },
+  "conteo_cambios": {
+    "nuevos": 0,
+    "modificados": 3,
+    "eliminados": 0
+  },
+  "frescura": {
+    "scvs": {
+      "ultima_descarga": "2026-12-05",
+      "antiguedad_dias": 20,
+      "frecuencia_dias": 31,
+      "estado": "vigente"
+    },
+    "sri": {
+      "ultima_descarga": "2026-12-20",
+      "antiguedad_dias": 5,
+      "frecuencia_dias": 31,
+      "estado": "vigente"
+    },
+    "sercop": {
+      "ultima_descarga": "2026-12-16",
+      "antiguedad_dias": 9,
+      "frecuencia_dias": 31,
+      "estado": "vigente"
+    },
+    "proecuador": {
+      "ultima_descarga": "2026-12-20",
+      "antiguedad_dias": 5,
+      "frecuencia_dias": 31,
+      "estado": "vigente"
+    },
+    "inec": {
+      "ultima_descarga": "2026-12-25",
+      "antiguedad_dias": 0,
+      "frecuencia_dias": 366,
+      "estado": "vigente"
+    },
+    "bce": {
+      "ultima_descarga": "2026-12-05",
+      "antiguedad_dias": 20,
+      "frecuencia_dias": 92,
+      "estado": "vigente"
+    },
+    "reguladores": {
+      "ultima_descarga": "2026-12-16",
+      "antiguedad_dias": 9,
+      "frecuencia_dias": 92,
+      "estado": "vigente"
+    }
+  },
+  "metricas": {
+    "empresas_cohorte": 14080,
+    "sitios_verificados": 1271,
+    "perfiles_ricos_o_completos": 851,
+    "diferencias_csv_base": 0,
+    "corte_directorio": "2026-12-16"
+  },
+  "alertas": [
+    {
+      "nivel": "critico",
+      "indicador": "estructura",
+      "archivo": "sri/SRI_RUC_Napo.zip",
+      "referencia": "sri/SRI_RUC_Napo.zip",
+      "miembro": "SRI_RUC_Napo.csv",
+      "columnas_nuevas": [],
+      "columnas_ausentes": [
+        "columna_retirada"
+      ],
+      "orden_distinto": false
+    }
+  ],
+  "criticas": 1,
+  "cambios_estructura": [
+    {
+      "archivo": "sri/SRI_RUC_Napo.zip",
+      "referencia": "sri/SRI_RUC_Napo.zip",
+      "miembro": "SRI_RUC_Napo.csv",
+      "columnas_nuevas": [],
+      "columnas_ausentes": [
+        "columna_retirada"
+      ],
+      "orden_distinto": false
+    }
+  ],
+  "propuesta_procesamiento": [
+    {
+      "dag_id": "observatorio_scvs_silver",
+      "conf_sugerida": {
+        "approve_reprocessing": true,
+        "registry_only": false,
+        "scope": "rankings",
+        "validate_only": true,
+        "approved_by": "",
+        "reason": ""
+      },
+      "valida_sin_escribir": true,
+      "archivos": [
+        "scvs/rankings/2012/ranking_2012.xlsx"
+      ],
+      "dependencias": [
+        "observatorio_gold_materialization (aprobación explícita)",
+        "observatorio_gold_deployment (activación manual; la automática sigue deshabilitada)"
+      ],
+      "impacto": "Plata SCVS de todos los años; el Gold activo no cambia hasta una nueva materialización y activación aprobadas.",
+      "validaciones": [
+        "etl historico validar-plata",
+        "filas rechazadas del ranking por año",
+        "pruebas dbt del Gold candidato",
+        "etl historico auditar-calidad-financiera"
+      ],
+      "bloqueado_por_estructura": [],
+      "estado": "listo_para_validacion",
+      "pasos": [
+        "1. Ejecutar con validate_only=true y revisar las validaciones.",
+        "2. Autorizar con approve_*=true, approved_by y reason.",
+        "3. observatorio_gold_materialization (aprobación explícita)",
+        "4. observatorio_gold_deployment (activación manual; la automática sigue deshabilitada)"
+      ]
+    },
+    {
+      "dag_id": "observatorio_scvs_silver",
+      "conf_sugerida": {
+        "approve_reprocessing": true,
+        "registry_only": true,
+        "validate_only": true,
+        "approved_by": "",
+        "reason": ""
+      },
+      "valida_sin_escribir": true,
+      "archivos": [
+        "sercop/releases_2026.zip",
+        "sri/SRI_RUC_Napo.zip"
+      ],
+      "dependencias": [
+        "observatorio_company_profiles (opcional: nuevos dominios SERCOP)"
+      ],
+      "impacto": "Registros SRI y SERCOP vinculados por RUC en registro_empresa_fuente; fichas y contratación pública del API.",
+      "validaciones": [
+        "etl historico cruzar-ruc sri|sercop (vínculos por RUC)",
+        "etl historico auditar-fuentes-empresa"
+      ],
+      "bloqueado_por_estructura": [
+        "sri/SRI_RUC_Napo.zip"
+      ],
+      "estado": "requiere_revision_de_estructura",
+      "pasos": [
+        "1. Ejecutar con validate_only=true y revisar las validaciones.",
+        "2. Autorizar con approve_*=true, approved_by y reason.",
+        "3. observatorio_company_profiles (opcional: nuevos dominios SERCOP)"
+      ]
+    }
+  ],
+  "accion_sugerida": [
+    "scvs",
+    "sercop",
+    "sri"
+  ]
+}

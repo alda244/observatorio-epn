@@ -23,8 +23,11 @@ def historico_vigilar_fuentes(
     from etl.procesamiento.source_watch import (
         freshness,
         manifest_integrity,
+        processing_plan,
         quality_alerts,
         scan_files,
+        structure_changes,
+        structure_signature,
     )
 
     root = config.DATOS / "crudo"
@@ -34,6 +37,14 @@ def historico_vigilar_fuentes(
     previous_report = json.loads(report_file.read_text()) if report_file.is_file() else {}
     first_run = not previous_state
     state, changes = scan_files(root, previous_state)
+    for key, info in state.items():
+        if "estructura" not in info:
+            info["estructura"] = structure_signature(root / key)
+    structure = (
+        structure_changes([*changes["nuevos"], *changes["modificados"]], state, previous_state)
+        if not first_run
+        else []
+    )
     with (root / "MANIFEST.csv").open(encoding="utf-8") as stream:
         manifest = list(csv.DictReader(stream))
     integrity = manifest_integrity(manifest, state)
@@ -89,6 +100,17 @@ def historico_vigilar_fuentes(
         for s, v in fresh.items()
         if v["estado"] == "desactualizada"
     ]
+    alerts += [
+        {
+            "nivel": "critico"
+            if s.get("columnas_ausentes") or s.get("cambio") == "miembro_ausente"
+            else "aviso",
+            "indicador": "estructura",
+            **s,
+        }
+        for s in structure
+    ]
+    plan = processing_plan(changes, structure) if not first_run else []
     report = {
         "fecha": datetime.now(UTC).isoformat(),
         "primera_ejecucion": first_run,
@@ -99,6 +121,8 @@ def historico_vigilar_fuentes(
         "metricas": metrics,
         "alertas": alerts,
         "criticas": sum(1 for a in alerts if a["nivel"] == "critico"),
+        "cambios_estructura": structure,
+        "propuesta_procesamiento": plan,
         "accion_sugerida": sorted(
             {k.split("/", 1)[0] for k in [*changes["nuevos"], *changes["modificados"]]}
         )

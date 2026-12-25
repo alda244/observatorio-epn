@@ -12,11 +12,23 @@ APPROVAL_PARAMS = {
     "approved_by": Param("", type="string", maxLength=120),
     "reason": Param("", type="string", maxLength=500),
 }
-SCVS_PARAMS = {**APPROVAL_PARAMS, "registry_only": Param(False, type="boolean")}
+# `scope` limita el reprocesamiento a la parte de la fuente que cambió (propuesta de la vigilancia).
+SCVS_PARAMS = {
+    **APPROVAL_PARAMS,
+    "registry_only": Param(False, type="boolean"),
+    "scope": Param("all", enum=["all", "financial_statements", "rankings", "attributes"]),
+}
+INEC_PARAMS = {**APPROVAL_PARAMS, "scope": Param("all", enum=["all", "reem", "tabulations"])}
 
 
 def _approval(context):
     return require_approval(context["params"], "approve_reprocessing")
+
+
+def _in_scope(name):
+    from airflow.sdk import get_current_context
+
+    return get_current_context()["params"]["scope"] in ("all", name)
 
 
 @dag(
@@ -45,6 +57,8 @@ def scvs_silver():
             return "validate_existing"
         if params["registry_only"]:
             return "integrate_official_registries"
+        if params["scope"] != "all":
+            return params["scope"]
         return ["financial_statements", "rankings", "attributes"]
 
     @task(task_id="validate_existing", pool="etl_heavy")
@@ -63,7 +77,12 @@ def scvs_silver():
     def attributes(_approval_record):
         return run_etl(["historico", "atributos"], timeout=2 * 3600)
 
-    @task(task_id="validate_silver", pool="etl_heavy", execution_timeout=timedelta(hours=2))
+    @task(
+        task_id="validate_silver",
+        pool="etl_heavy",
+        execution_timeout=timedelta(hours=2),
+        trigger_rule="none_failed_min_one_success",
+    )
     def validate(_statements, _rankings, _attributes):
         return run_etl(["historico", "validar-plata"], timeout=2 * 3600, parse_json=True)
 
@@ -103,7 +122,7 @@ scvs_silver()
     start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
     catchup=False,
     max_active_runs=1,
-    params=APPROVAL_PARAMS,
+    params=INEC_PARAMS,
     default_args={"retries": 0, "execution_timeout": timedelta(hours=8)},
     tags=["manual", "inec", "silver"],
 )
@@ -116,12 +135,16 @@ def inec_context():
 
     @task(pool="etl_heavy", execution_timeout=timedelta(hours=8))
     def reem(_approval_record):
+        if not _in_scope("reem"):
+            return {"status": "skipped_by_scope"}
         return run_etl(["historico", "reem"], timeout=8 * 3600)
 
     @task(pool="etl_heavy", execution_timeout=timedelta(hours=3))
     def tabulations(_approval_record):
         from pathlib import Path
 
+        if not _in_scope("tabulations"):
+            return {"status": "skipped_by_scope"}
         result = run_etl(["historico", "reem-tabulados"], timeout=3 * 3600)
         survey = Path("/var/lib/observatorio/datos/crudo/inec/enesem")
         if (survey / "BDD_Enesem_TomoI_CSV.zip").is_file():

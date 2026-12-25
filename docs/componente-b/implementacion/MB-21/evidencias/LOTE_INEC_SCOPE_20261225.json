@@ -1,0 +1,26 @@
+{
+  "fecha": "2026-12-25T20:34:20Z",
+  "dag_id": "observatorio_inec_context",
+  "modo": "airflow dags test",
+  "conf": {
+    "approve_reprocessing": true,
+    "scope": "tabulations",
+    "approved_by": "Eduardo Muzo",
+    "reason": "Lote seguro: reprocesamiento selectivo de tabulados INEC (scope)"
+  },
+  "tareas": {
+    "authorize_reprocessing": "success",
+    "reem": "success (skipped_by_scope)",
+    "tabulations": "success"
+  },
+  "duracion_s": 9.58,
+  "artefactos_reescritos": {
+    "plata/historico/inec/enesem/2024.json": "b70be12c1935b2f20682956bd0dcf298edffb4318a478c41f02cf7211887111e",
+    "plata/historico/inec/enesem_tic/2024.json": "a2e6d33505cd1f79c045c05a9e3af6e1a32efb07085b9325a8b38969a7e7feb0",
+    "plata/historico/inec/enesem_tic/serie.json": "923f634460b0086c3d0ed13c192f741ce83641648a330ce25254d22fc47f06ee",
+    "plata/historico/inec/reem_tabulados/cuadros.parquet": "ad666187dba26ed549987e84157b1a77e5b5e10d6b311277d83e95f53d2812ea",
+    "plata/historico/inec/reem_tabulados/indice.parquet": "9c4380e8e00c9eb029ffeb07ce327ba8caa1656af61426fccbfdd185937a9120",
+    "plata/historico/inec/reem_tabulados/resumen.json": "cb960ad8ef00fca01c5cf34429413e680ed6b96680492bde26b0442d5f3fe25c"
+  },
+  "sha256_antes_igual_despues": true
+}

@@ -214,7 +214,7 @@ docker compose exec airflow airflow dags list
 docker compose exec airflow airflow dags list-import-errors
 ```
 
-Los DAGs del Componente B son manuales (`schedule=None`). `observatorio_gold_consumption` es de solo lectura y verifica el consumo del Gold ya activo. Los DAGs SCVS, INEC y BCE reprocesan los rangos completos configurados por el ETL; hoy no ofrecen selección por año o edición. Los DAGs de materialización, carga y activación están separados para que una ejecución no publique implícitamente un producto. El montaje de `ETL_DATOS_DIR` se comparte con el worker Airflow, que necesita permiso de escritura para los reprocesamientos autorizados.
+Los DAGs del Componente B son manuales (`schedule=None`), salvo `observatorio_source_watch`, que es de solo lectura, diario y se crea en pausa. `observatorio_gold_consumption` es de solo lectura y verifica el consumo del Gold ya activo. Los DAGs SCVS e INEC aceptan `scope` para reprocesar solo la parte que cambió (SCVS: `financial_statements`, `rankings`, `attributes`; INEC: `reem`, `tabulations`); dentro de cada parte se reprocesan todos los años, porque los comandos ETL no seleccionan por año. BCE reprocesa su rango completo. Los DAGs de materialización, carga y activación están separados para que una ejecución no publique implícitamente un producto. El montaje de `ETL_DATOS_DIR` se comparte con el worker Airflow, que necesita permiso de escritura para los reprocesamientos autorizados.
 
 Antes de operar por primera vez, aprovisione los pools dentro de la metadata Airflow existente:
 
@@ -295,7 +295,23 @@ docker compose exec airflow airflow dags trigger observatorio_gold_consumption \
 docker compose logs --tail=100 airflow
 ```
 
-El DAG `observatorio_gold_consumption` no reconstituye datos. Los DAGs históricos pausados son metadata retenida y no se consideran procesos operativos. No hay DAGs de adquisición automática, SRI/SERCOP/ARCOTEL/SEPS/SB/ENESEM, Company Profiles completos ni CKAN: sus implementaciones y contratos siguen pendientes. No simule ejecuciones de esos procesos.
+El DAG `observatorio_gold_consumption` no reconstituye datos. Los DAGs históricos pausados son metadata retenida y no se consideran procesos operativos. SRI y SERCOP se integran con `observatorio_scvs_silver` y `registry_only=true`; los perfiles corporativos, con `observatorio_company_profiles`; ENESEM y la serie TIC, con la tarea `tabulations` de `observatorio_inec_context`; la publicación en CKAN es la tarea opcional `publish_catalog` del despliegue Gold (desactivada por defecto). No hay DAGs de adquisición automática ni de ARCOTEL, SEPS o Superintendencia de Bancos.
+
+### Vigilancia de fuentes y propuesta de procesamiento
+
+`observatorio_source_watch` (o `etl historico vigilar-fuentes`) detecta archivos nuevos, modificados o eliminados en `crudo/`, verifica el SHA-256 del manifiesto, la frescura y la calidad, y compara las columnas de cada CSV (también dentro de los ZIP) con la versión anterior o con el archivo equivalente de otro año. No procesa nada. Escribe en `ejecuciones/vigilancia/ultimo.json`:
+
+- `cambios_estructura`: columnas nuevas, ausentes o en otro orden. Una columna o un miembro ausente es una alerta crítica.
+- `propuesta_procesamiento`: una entrada por DAG con los archivos afectados, la `conf` sugerida (con `validate_only=true` cuando el DAG lo admite y sin `approved_by` ni `reason`), las dependencias (materialización y activación Gold manuales), el impacto y las validaciones. Si hay columnas ausentes, el estado es `requiere_revision_de_estructura`.
+
+Para seguir la propuesta, ejecute primero la `conf` sugerida en modo validación, revise el resultado y luego autorice con `approve_*=true`, operador y motivo. Ejemplo de lote selectivo validado el 25-12-2026 (tabulados INEC, 9,6 s, artefactos idénticos byte a byte):
+
+```bash
+docker compose exec airflow airflow dags trigger observatorio_inec_context \
+  --conf '{"approve_reprocessing":true,"scope":"tabulations","approved_by":"Nombre del operador","reason":"Reprocesamiento selectivo tras la propuesta de la vigilancia"}'
+```
+
+La primera vigilancia con detección de estructura señaló correctamente el cambio de cuestionario ENESEM TIC (72 columnas de 2022–2024 ausentes en 2020–2021), la ruptura que la serie armonizada ya resuelve por concepto.
 
 Revise el estado en la UI o con el comando Airflow de listados disponible en esa versión. No lance ejecuciones repetidas si una está en curso. El DAG no reconstruye Gold.
 
