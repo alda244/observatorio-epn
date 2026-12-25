@@ -80,3 +80,21 @@ No reemplazan a los oficiales. Los calcula `etl historico calcular-variantes-fin
 ## 6. Agregados (`/resumen-sectorial`)
 
 Por sector y división CIIU: `empresas`, `ventas_totales`, `con_web_verificada`, perfiles por nivel (`perfiles_completos`, `perfiles_ricos`, `perfiles_basicos`, `perfiles_sin_elementos` = solo nombre + sin evidencia) e identidad (`identidad_confirmada`, `identidad_por_marca`, `identidad_no_confirmada`).
+
+
+## 7. Analítica complementaria (API 1.24)
+
+Productos analíticos que no forman parte de las fórmulas Gold aprobadas. Describen la **cohorte del Observatorio**, no el mercado nacional. Implementación: `api/src/api/repositories/analytics.py`.
+
+| Métrica | Fórmula | Población y denominador | Período | Restricciones y faltantes |
+|---|---|---|---|---|
+| Variación interanual (`variacion_<medida>`) | valor(t) / valor(t−1) − 1 | La propia empresa | Años consecutivos 2012–2025 | Solo si t−1 existe y es positivo; con años faltantes no se calcula |
+| CAGR (`crecimiento_compuesto`) | (final / inicial)^(1 / años) − 1 | La propia empresa | Primer y último año con valor | Solo con inicial y final positivos y al menos un año de distancia |
+| Percentil de ventas en la categoría (`percentil_ventas_sector`) | % de empresas de la categoría con ventas menores | Empresas de la misma categoría TEC/G/C/M/K con ventas reportadas ese año | Por año | Ventas no reportadas no entran |
+| Participación (`participacion`, ranking) | valor de la empresa / suma de la población filtrada | Empresas del filtro (año, categoría, provincia) con la medida reportada | Año elegido | Solo medidas aditivas (ventas, activo, pasivo, patrimonio, utilidad); no es cuota de mercado nacional |
+| CR4 | suma de las 4 mayores ventas / suma de ventas | Empresas de la categoría con ventas positivas | Por año | Cohorte; con cobertura baja (2012: 46 %) es una cota de la cohorte observada |
+| HHI | Publicado por el Gold (`concentracion_hhi_cohorte`, panel disponible) | Igual que el Gold | 2012–2025 | Se reutiliza; no se recalcula |
+| Medianas sectoriales | Mediana de indicadores oficiales calculables | Empresas de la categoría con el indicador calculado | Por año | No calculables se excluyen |
+| Contratación sectorial | Conteo y suma de adjudicaciones SERCOP | Empresas de la categoría | Año de adjudicación | Montos solo de adjudicaciones con valor informado |
+
+Endpoints: `/v1/empresas/{exp}/evolucion`, `/v1/empresas/ranking-publico` (indicador, año, categoría, provincia, paginación acotada a 100) y `/v1/empresas/sectores/{sector}/evolucion`. La serie TIC armonizada (`/v1/contexto/tic/serie`) está descrita en `MB-37/FUENTES_OFICIALES.md`.

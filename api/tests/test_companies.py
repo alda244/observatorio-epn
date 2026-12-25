@@ -218,3 +218,62 @@ def test_tic_series_filters_by_concept_and_dimension(client, tmp_path, monkeypat
     ).json()
     assert [r["anio"] for r in body["registros"]] == [2016]
     assert client.get("/v1/contexto/tic/serie", params={"concepto": "X;"}).status_code in (400, 422)
+
+
+def test_cagr_requires_positive_endpoints_and_at_least_one_year():
+    from api.repositories.analytics import _cagr
+
+    assert abs(_cagr(100, 121, 2) - 0.1) < 1e-12
+    assert _cagr(0, 50, 3) is None and _cagr(100, -5, 3) is None and _cagr(100, 120, 0) is None
+
+
+def test_company_evolution_computes_growth_percentile_and_skips_gaps(monkeypatch):
+    from api.repositories import analytics
+
+    class Result:
+        def __init__(self, value=None, rows=()):
+            self.value, self.rows = value, rows
+
+        def scalar(self):
+            return self.value
+
+        def all(self):
+            return list(self.rows)
+
+    calls = iter([
+        Result("G"),
+        Result(rows=[(2012, "ventas", "sales_revenue", 100), (2013, "ventas", "sales_revenue", 110),
+                     (2015, "ventas", "sales_revenue", 121)]),
+        Result(7),
+    ])  # fmt: skip
+
+    class Connection:
+        def execute(self, *_args, **_kw):
+            return next(calls)
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def fake(timeout=None):
+        yield Connection()
+
+    monkeypatch.setattr(analytics, "read_only_connection", fake)
+    monkeypatch.setattr(
+        analytics, "_sales_distribution", lambda _: {("G", 2015): (50.0, 100.0, 121.0, 200.0)}
+    )
+    data = analytics.company_evolution(1)
+    by_year = {p["anio"]: p for p in data["serie"]}
+    assert abs(by_year[2013]["variacion_ventas"] - 0.1) < 1e-12
+    assert "variacion_ventas" not in by_year[2015]  # 2014 falta: no hay variación interanual
+    assert by_year[2015]["percentil_ventas_sector"] == 50.0
+    assert data["crecimiento_compuesto"]["ventas"]["desde"] == 2012
+
+
+def test_public_ranking_rejects_unknown_indicators_and_bounds_pagination(client, monkeypatch):
+    from api.repositories import analytics
+
+    monkeypatch.setattr(analytics, "ranking", lambda *a: {"datos": [], "total": 0, "args": a})
+    ok = client.get("/v1/empresas/ranking-publico", params={"indicador": "margen_neto"})
+    assert ok.status_code == 200
+    for params in ({"indicador": "contrasena"}, {"limit": 1000}, {"sector": "X"}, {"anio": 1990}):
+        assert client.get("/v1/empresas/ranking-publico", params=params).status_code in (400, 422)

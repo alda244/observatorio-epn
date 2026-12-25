@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path, Query, Request
 from fastapi.responses import JSONResponse
@@ -115,6 +115,68 @@ def tic_context(
     if data is None:
         return problem(
             503, "No disponible", "Las estadísticas TIC no están procesadas", request.url.path
+        )
+    return data
+
+
+@router.get("/empresas/ranking-publico", operation_id="rankingPublico")
+def public_ranking(
+    indicator: Annotated[
+        Literal[
+            "ventas",
+            "activo",
+            "pasivo",
+            "patrimonio",
+            "utilidad_neta",
+            "empleados",
+            "margen_neto",
+            "roa_promedio",
+            "roe_promedio",
+            "liquidez_corriente",
+            "endeudamiento_activos",
+            "autonomia_patrimonial",
+            "rotacion_activos_promedio",
+        ],
+        Query(alias="indicador"),
+    ] = "ventas",
+    year: Annotated[int, Query(alias="anio", ge=2012, le=2026)] = 2025,
+    sector: Annotated[str | None, Query(pattern=r"^(TEC|G|C|M|K)$")] = None,
+    province: Annotated[str | None, Query(alias="provincia", max_length=40)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0, le=20000)] = 0,
+) -> dict:
+    """Empresas de la cohorte ordenadas por una medida o un indicador oficial en un año."""
+    from api.repositories.analytics import ranking
+
+    return ranking(indicator, year, sector, province, limit, offset)
+
+
+@router.get("/empresas/sectores/{sector}/evolucion", operation_id="evolucionSectorial")
+def sector_evolution(sector: Annotated[str, Path(pattern=r"^(TEC|G|C|M|K)$")]) -> dict:
+    """Evolución 2012–2025 de una categoría: ventas, cobertura, HHI, CR4 y contratación."""
+    from api.repositories.analytics import sector_evolution as read
+
+    return read(sector)
+
+
+@router.get(
+    "/empresas/{expediente}/evolucion",
+    operation_id="evolucionEmpresa",
+    response_model=None,
+)
+def company_evolution(
+    request: Request, company_id: Annotated[int, Path(alias="expediente", ge=1)]
+) -> dict | JSONResponse:
+    """Serie financiera con variación interanual, CAGR y percentil de ventas en su categoría."""
+    from api.repositories.analytics import company_evolution as read
+
+    data = read(company_id)
+    if data is None:
+        return problem(
+            404,
+            "No encontrado",
+            f"No existe una empresa con el expediente {company_id}",
+            request.url.path,
         )
     return data
 
