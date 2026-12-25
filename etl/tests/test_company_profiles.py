@@ -1880,7 +1880,7 @@ def test_semantic_audit_flags_promotions_markup_templates_and_equal_mission_visi
     assert audit["mision"]["igual_a_vision"] == 1
 
 
-def test_review_sheet_links_each_case_and_states_that_automatic_classes_are_not_verdicts():
+def test_review_tool_embeds_the_sample_safely_and_hides_automatic_classes_until_a_verdict():
     row = dict(
         razon_social="Empresa <Uno>", ruc_referencia=RUC, nombre_comercial_sri="UNO",
         enlace_del_sitio="https://uno.ec/", dominio="uno.ec",
@@ -1892,8 +1892,13 @@ def test_review_sheet_links_each_case_and_states_that_automatic_classes_are_not_
         estrato="ruc|confirmada_en_pagina", peso="1.0",
     )  # fmt: skip
     html = extract.review_sheet_html([row], seed="s", population=10)
-    assert "Empresa &lt;Uno&gt;" in html and 'href="https://uno.ec/nosotros"' in html
-    assert "javascript:" not in html and "no es un veredicto" in html
+    data = json.loads(html.split("const DATA=", 1)[1].split("\n", 1)[0])
+    assert data["rows"][0]["razon_social"] == "Empresa <Uno>" and data["population"] == 10
+    assert "</script" not in html.split("const DATA=", 1)[1].split("\n", 1)[0]
+    # La plantilla escribe texto con textContent, solo enlaza http(s) y oculta la clasificación
+    # automática hasta que se registra un veredicto.
+    assert "textContent" in html and "^https?:" in html and "auto.hidden=!n.veredicto" in html
+    assert "evaluar-perfiles --anotaciones" in html
 
 
 def test_a_stratum_with_all_correct_cases_still_has_uncertainty():

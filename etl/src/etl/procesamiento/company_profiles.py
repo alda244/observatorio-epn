@@ -1301,53 +1301,16 @@ def semantic_audit(profiles: list[dict]) -> dict:
 
 
 def review_sheet_html(rows: list[dict], *, seed: str, population: int) -> str:
-    """Hoja de revisión humana en HTML: un caso por fila con enlaces a sitio, fuente y páginas.
+    """Herramienta de revisión humana en un único HTML, sin servidor ni base de datos.
 
-    Solo muestra datos; los veredictos se registran en el CSV de la misma muestra."""
-    from html import escape
-
-    def link(url: str, text: str) -> str:
-        if not url or not url.startswith(("http://", "https://")):
-            return escape(text or "")
-        return f'<a href="{escape(url)}" target="_blank" rel="noreferrer">{escape(text)}</a>'
-
-    body = []
-    for n, row in enumerate(rows, 1):
-        pages = [u.strip() for u in (row.get("paginas_para_revisar") or "").split(";") if u.strip()]
-        body.append(
-            "<tr>"
-            f"<td>{n}</td>"
-            f"<td><b>{escape(row['razon_social'])}</b><br>RUC {escape(row['ruc_referencia'])}"
-            f"<br><small>Nombre comercial SRI: {escape(row.get('nombre_comercial_sri') or '—')}"
-            f"</small></td>"
-            f"<td>{link(row['enlace_del_sitio'], row['dominio'])}<br><small>"
-            + " · ".join(link(u, f"p{i}") for i, u in enumerate(pages[:6], 1))
-            + "</small></td>"
-            f"<td>{escape(row['como_se_acepto'])}<br><small>{escape(row['fuente_del_dominio'])}"
-            f" ({link(row.get('enlace_de_la_fuente', ''), 'fuente')})</small></td>"
-            f"<td>RUC visible: {escape(row['ruc_visible_en_paginas'])}<br>"
-            f"Razón social visible: {escape(row['razon_social_visible_en_paginas'])}<br>"
-            f"Otros RUC: {escape(row['otros_ruc_en_paginas'] or '—')}</td>"
-            f"<td><b>{escape(row['clasificacion_automatica'])}</b><br>"
-            f"<small>{escape(row['motivo_clasificacion'])}</small></td>"
-            f"<td><small>{escape(row['estrato'])}<br>peso {escape(str(row['peso']))}</small></td>"
-            "</tr>"
-        )
-    return (
-        "<!doctype html><html lang='es'><meta charset='utf-8'>"
-        "<title>Revisión de identidad</title><style>body{font:14px system-ui;margin:20px}"
-        "table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;"
-        "vertical-align:top}th{background:#eef}small{color:#555}</style>"
-        f"<h1>Revisión humana de identidad empresa-dominio</h1><p>{len(rows)} casos de una "
-        f"población de {population} verificadas. Semilla <code>{escape(seed)}</code>. La "
-        "clasificación automática no es un veredicto. Registre <code>revisor</code>, "
-        "<code>veredicto</code> (correcto, marca_comercial, grupo_empresarial, "
-        "dominio_compartido, incorrecto, no_determinable) y <code>observacion</code> en el CSV "
-        "de la misma muestra. Fuentes independientes para contrastar el RUC: "
-        "<a href='https://srienlinea.sri.gob.ec/sri-en-linea/SriRucWeb/ConsultaRuc/Consultas/"
-        "consultaRuc'>consulta de RUC del SRI</a> y <a href='https://appscvsgeneral.supercias."
-        "gob.ec/consultaCompanias/societario/busquedaCompanias.jsf'>consulta de compañías de "
-        "la SCVS</a>.</p><table><tr><th>#</th><th>Empresa</th><th>Sitio y páginas</th>"
-        "<th>Cómo se aceptó</th><th>Señales en las páginas</th><th>Clasificación automática"
-        "</th><th>Estrato</th></tr>" + "".join(body) + "</table></html>"
-    )
+    Guarda el progreso en el navegador, permite exportar e importar las anotaciones en el
+    formato del CSV de la muestra (que `evaluar-perfiles --anotaciones` puntúa) y calcula una
+    vista previa de la precisión con el mismo estimador estratificado. La clasificación
+    automática solo se muestra después de registrar el veredicto, para no sesgar al revisor."""
+    columns = list(rows[0]) if rows else []
+    payload = json.dumps(
+        {"seed": seed, "population": population, "columns": columns, "rows": rows},
+        ensure_ascii=False,
+    ).replace("</", "<\\/")
+    template = (Path(__file__).with_name("revision_identidad.html")).read_text(encoding="utf-8")
+    return template.replace("__DATA__", payload)
