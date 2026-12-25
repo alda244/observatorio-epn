@@ -341,6 +341,17 @@ def sector_summary() -> list[RowMapping]:
         )
 
 
+PEER_INDICATORS = (
+    "margen_neto",
+    "roa_promedio",
+    "roe_promedio",
+    "liquidez_corriente",
+    "endeudamiento_activos",
+    "crecimiento_ventas",
+    "autonomia_patrimonial",
+)
+
+
 def extended_profile(company_id: int) -> dict | None:
     """Ficha ampliada de una empresa de la cohorte activa: actividad y sucursales del SRI,
     cifras e indicadores del Gold activo y contratación pública.
@@ -400,10 +411,77 @@ def extended_profile(company_id: int) -> dict | None:
             release=release,
             expediente=company_id,
         )
+        provenance = rows(
+            """SELECT fuente, count(*) AS registros, min(periodo) AS periodo_desde,
+                      max(periodo) AS periodo_hasta, min(licencia) AS licencia,
+                      count(DISTINCT archivo_sha256) AS archivos,
+                      min(archivo_origen) AS archivo_origen
+               FROM public.registro_empresa_fuente
+               WHERE expediente=:expediente AND ruc=:ruc AND fuente IN ('sri', 'sercop')
+               GROUP BY fuente ORDER BY fuente""",
+            expediente=company_id,
+            ruc=ruc,
+        )
+        web = rows(
+            """SELECT dominio, estado_descubrimiento, evidencia_descubrimiento,
+                      estado_verificacion, capturado_en
+               FROM public.perfil_empresa WHERE expediente=:expediente AND ruc_referencia=:ruc""",
+            expediente=company_id,
+            ruc=ruc,
+        )
+        division = (company.get("ciiu") or "")[:3]
+        peers = rows(
+            """WITH s AS (
+                   SELECT i.indicator, i.value_exact::numeric AS v, f.sector,
+                          left(f.ciiu, 3) AS division
+                   FROM public.v_gold_indicador i
+                   JOIN public.v_ficha_empresa f USING (expediente)
+                   WHERE i.release_key=:release AND i.anio=:anio AND i.status='calculated'
+                     AND i.indicator = ANY(:indicators)
+                     AND (f.sector=:sector OR left(f.ciiu, 3)=:division))
+               SELECT indicator,
+                      count(*) FILTER (WHERE sector=:sector) AS empresas_sector,
+                      percentile_cont(0.25) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE sector=:sector) AS p25_sector,
+                      percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE sector=:sector) AS mediana_sector,
+                      percentile_cont(0.75) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE sector=:sector) AS p75_sector,
+                      count(*) FILTER (WHERE division=:division) AS empresas_division,
+                      percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE division=:division) AS mediana_division
+               FROM s GROUP BY indicator ORDER BY indicator""",
+            release=release,
+            anio=company.get("anio"),
+            indicators=list(PEER_INDICATORS),
+            sector=company.get("sector"),
+            division=division,
+        )
+    own = {
+        r["indicator"]: r["valor"]
+        for r in indicators
+        if r["anio"] == company.get("anio") and r.get("status") == "calculated"
+    }
+    for peer in peers:
+        peer["valor_empresa"] = own.get(peer["indicator"])
+        peer["division_ciiu"] = division
+    meaning = {
+        "sri": "fecha de inicio de actividades de los establecimientos",
+        "sercop": "fecha de adjudicación",
+    }
+    for source in provenance:
+        source["significado_del_periodo"] = meaning.get(source["fuente"])
     return {
         "empresa": company,
         "sucursales": offices,
         "contratacion_publica": procurement,
         "cifras": figures,
         "indicadores": indicators,
+        "comparacion_sectorial": {"anio": company.get("anio"), "indicadores": peers},
+        "procedencia": {
+            "gold": {"release_key": release, "fuente": "SCVS, estados financieros y ranking"},
+            "directorio": {"corte": company.get("corte_directorio")},
+            "registros": provenance,
+            "sitio_web": web[0] if web else None,
+        },
     }

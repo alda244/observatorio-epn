@@ -97,10 +97,15 @@ def test_extended_profile_has_no_scvs_contact_and_missing_company_is_404(client,
         contratacion_publica=[],
         cifras=[dict(anio=2025, concept="ventas", valor="10.5", status="reported")],
         indicadores=[dict(anio=2025, indicator="autonomia_patrimonial", valor="0.7")],
+        comparacion_sectorial={"anio": 2025, "indicadores": []},
+        procedencia={"registros": []},
     )
     monkeypatch.setattr(companies, "extended_profile", lambda _: record)
     body = client.get("/v1/empresas/5/ficha-ampliada").json()
-    assert set(body) == {"empresa", "sucursales", "contratacion_publica", "cifras", "indicadores"}
+    assert set(body) == {
+        "empresa", "sucursales", "contratacion_publica", "cifras", "indicadores",
+        "comparacion_sectorial", "procedencia",
+    }  # fmt: skip
     assert "contacto" not in str(body).lower()
     monkeypatch.setattr(companies, "extended_profile", lambda _: None)
     missing = client.get("/v1/empresas/5/ficha-ampliada")

@@ -194,3 +194,5 @@ class ExtendedProfile(BaseModel):
     public_procurement: list[dict] = Field(alias="contratacion_publica")
     figures: list[dict] = Field(alias="cifras")
     indicators: list[dict] = Field(alias="indicadores")
+    peer_comparison: dict = Field(alias="comparacion_sectorial")
+    provenance: dict = Field(alias="procedencia")
