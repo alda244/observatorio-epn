@@ -2861,3 +2861,33 @@ Informe completo, tablas por categoría y campo, y evidencias en [MB-21/PILOTO_R
 **Almacenamiento.** Quedan 3,7 GiB libres por el crecimiento del emulador Android del usuario, ajeno al proyecto. El mayor duplicado es REEM (10,7 GB extraídos y 0,68 GB de original) y el historial Git contiene los mismos CSV. No se eliminó nada. Se necesita autorización para depurar.
 
 **Pendiente.** Fuentes para 11.694 empresas sin dominio documentado, anotación humana de la muestra, 587 sitios bloqueados por robots, licencias de SEPS y Superbancos, ADR0009 y la autorización de Gold. No se hizo push.
+
+## 33. Continuidad integral · 24 de diciembre de 2026
+
+Informe detallado y evidencias: [MB-21/PILOTO_REAL.md](implementacion/MB-21/PILOTO_REAL.md#continuidad-integral--24-de-diciembre-de-2026). Esta sección sustituye a la matriz de §30 para las historias que cambian; las demás conservan su estado de §30.
+
+**Resultado.** 1.271 identidades web verificadas (835 el 21-12): 49 perfiles completos, 802 ricos, 366 básicos y 54 con solo nombre comercial; 67 % ricos o completos sobre los verificados. CSV, PostgreSQL y API coinciden en las 14.080 filas. La ficha pública de cada empresa agrega SRI, cifras e indicadores, contratación pública, comparación con su sector y división CIIU y la procedencia de cada fuente. 12.807 empresas sin sitio web tienen igualmente SRI y cifras.
+
+**Defectos de producción corregidos (con prueba):** lotes de descubrimiento reutilizados con reglas anteriores; evidencia intermedia evaluada antes que el nombre comercial del SRI (215 etiquetas corregidas sin red); extracción que leía el estado del manifiesto y resucitaba identidades descartadas; RUC de otra empresa de la cohorte en páginas capturadas no revisado (1 caso, tatoo.ws); textos de plantilla, menús y fragmentos publicados como descripción o misión; muestra de identidad no reproducible ni puntuable desde el archivo anotado.
+
+### Seguimiento de las 50 historias (cambios del 24-12)
+
+| Historia | Estado y siguiente criterio |
+|---|---|
+| MB-12 | DAG de perfiles con ocho tareas: nueva `revalidate_identity` sin red entre captura y extracción. `verify_dags.py` aprobado. Corrida `manual__20261224_etiquetas_identidad` falló por diseño (capturas de más de 24 h en modo reutilización) y se sustituyó por la revisión sin red. |
+| MB-21 | Ficha consolidada pública (`/ficha-ampliada`, API 1.18) con comparación sectorial y procedencia por fuente. `auditar-fuentes-empresa` cuantifica cada fuente. |
+| MB-22 | Precedencia de evidencias corregida; contradicción con RUC de otra empresa de la cohorte aplicada a todas las páginas capturadas. 1.271 verificadas. Faltan fuentes para unas 11.700 empresas. |
+| MB-23 | Rastreo profundo: dos enlaces por categoría, páginas interiores y sitemap, 12 páginas por dominio, sin rutas adivinadas. Huella de lotes incluye el código. |
+| MB-24 | `rejected_text` descarta plantillas, menús y fragmentos; `semantic_audit` mide publicidad, HTML, textos repetidos y misión igual a visión en cada evaluación. |
+| MB-26 | Muestra estratificada de 150 casos, 18 estratos, semilla y población (1.271) en el archivo, pesos que suman la población, clasificación automática en seis categorías. Sin anotar. |
+| MB-27 | Misión 407, visión 407, historia 214 y valores 219 tras filtros. Precisión por campo sin anotar. |
+| MB-28 | Reetiquetado e idempotencia comprobados (segunda ejecución: 0 cambios, mismo SHA-256). Comparación por expediente desde `historial/` con `comparar-descubrimiento`. |
+| MB-29 | Niveles de perfil en API 1.17 (`nivel_perfil`, `perfiles_sin_elementos`); 1.271 conciliados en cuatro niveles. |
+| MB-31 | Cobertura web 9,03 % de la cohorte (1.271). Precisión estricta y amplia (marca) con estimador estratificado e intervalo, lista para anotaciones humanas. |
+| MB-18 / MB-20 | `auditar-calidad-financiera`: 0 claves duplicadas, 222 empresas con 369 años intermedios ausentes, 1.148 empleados atípicos (753 empresas), resumen y estado difieren en 113 costos y 163 utilidades. Balances descuadrados 2015: 229 de 237 por patrimonio negativo publicado como 0 en la fuente. Sin cambios al Gold. |
+| MB-45 | API 1.18 con snapshots 1.15 a 1.18: ficha ampliada, resumen sectorial, niveles de perfil. |
+| MB-46 | Portal comprobado en Chrome: indicadores clave, panorama sectorial, filtros por sector, provincia y tamaño, ficha con pestañas, comparación sectorial con rango típico y comparación entre empresas. Sin errores de consola. |
+| MB-47 | Tres lectores concurrentes: ficha ampliada mediana 359 ms (p95 419 ms), resumen sectorial 36 ms, listado filtrado 16 ms, 0 errores. Prueba acotada. |
+| MB-49 | `.env.example` sin secretos; `prepare_environment.py` regenera los publicados. Los secretos del stack local no se rotaron por decisión del usuario (entorno local sin despliegue). |
+
+**Pendientes que requieren decisión humana:** anotar la muestra de identidad (150 casos); aprobar o rechazar una fórmula alternativa de margen bruto basada en el costo del estado financiero (afecta unas 10.500 empresas-año, sobre todo 2012–2013); decidir si derivar patrimonio = activo − pasivo para los 229 balances de 2015 publicados con patrimonio 0; licencia del contacto registral SCVS antes de mostrarlo públicamente; ADR0009 y despliegue de CKAN; servicio de búsqueda comercial para empresas sin fuente; materializar o desplegar Gold; push.
