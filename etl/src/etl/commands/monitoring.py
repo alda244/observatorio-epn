@@ -246,6 +246,86 @@ def historico_publicar_calidad(
                            "secciones": list(board["secciones"])}, ensure_ascii=False))  # fmt: skip
 
 
+def historico_conciliar_cobertura(
+    destino: Annotated[Path | None, typer.Option(help="JSON de evidencia (opcional)")] = None,
+) -> None:
+    """Concilia la cobertura financiera con definiciones explícitas (solo lectura).
+
+    Misma versión Gold activa y cohorte para todas las cifras: empresas por año con fila, con
+    ventas y con ventas positivas; historia completa con cada definición; ceros frente a no
+    reportados; diferencias en ambas direcciones entre la historia completa por fila y las ventas
+    del primer año, y huecos intermedios de ventas. Incluye los años de las ediciones TIC."""
+    from sqlalchemy import create_engine, text
+
+    from etl.procesamiento.coverage import coverage
+
+    years = range(2012, 2026)
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    try:
+        with engine.connect().execution_options(isolation_level="REPEATABLE READ") as c:
+            c.execute(text("SET TRANSACTION READ ONLY"))
+            release = c.execute(
+                text("SELECT release_key, release_id FROM public.v_gold_release WHERE active")
+            ).one()
+            cohort = c.execute(
+                text("SELECT count(*) FROM public.v_gold_empresa WHERE release_key=:r"),
+                {"r": release[0]},
+            ).scalar()
+            rows = c.execute(
+                text("""
+                    SELECT expediente, anio::int,
+                           bool_or(status = 'reported'),
+                           max(status) FILTER (WHERE concept = 'ventas'
+                                               AND scope = 'sales_revenue'),
+                           max(value_exact::float) FILTER (WHERE concept = 'ventas'
+                               AND scope = 'sales_revenue' AND status = 'reported')
+                    FROM public.v_gold_medida_conciliada
+                    WHERE release_key = :r
+                    GROUP BY 1, 2"""),
+                {"r": release[0]},
+            ).all()
+            only_rows = coverage(rows, years)["_conjuntos"]
+            difference = sorted(
+                only_rows["historia_completa_fila"] - only_rows[f"ventas_{years[0]}"]
+            )
+            first_sales = dict(
+                c.execute(
+                    text("""
+                        SELECT primero, count(*) FROM (
+                            SELECT expediente, min(anio)::int AS primero
+                            FROM public.v_gold_medida_conciliada
+                            WHERE release_key = :r AND concept = 'ventas' AND status = 'reported'
+                              AND expediente = ANY(:e)
+                            GROUP BY 1) x GROUP BY 1 ORDER BY 1"""),
+                    {"r": release[0], "e": difference},
+                ).all()
+            )
+    finally:
+        engine.dispose()
+    result = coverage(rows, years)
+    result.pop("_conjuntos")
+    result["comparacion_historia_completa_fila_vs_ventas_primer_anio"][
+        "primer_anio_con_ventas_de_la_diferencia"
+    ] = first_sales
+    series_file = config.DATOS / "plata/historico/inec/enesem_tic/serie.json"
+    tic = json.loads(series_file.read_text()) if series_file.is_file() else {"ediciones": []}
+    report = {
+        "version_gold": release[1],
+        "cohorte": cohort,
+        **result,
+        "tic_ediciones": [
+            {"archivo": e["archivo"], "anios": e["anios"], "esquema": e["esquema"]}
+            for e in tic["ediciones"]
+        ],
+        "tic_anios": sorted({y for e in tic["ediciones"] for y in e["anios"]}),
+    }
+    text_report = json.dumps(report, ensure_ascii=False, indent=2, default=str)
+    if destino:
+        destino.write_text(text_report + "\n", encoding="utf-8")
+    typer.echo(text_report)
+
+
 def register(app: typer.Typer) -> None:
     app.command("vigilar-fuentes")(historico_vigilar_fuentes)
     app.command("publicar-calidad")(historico_publicar_calidad)
+    app.command("conciliar-cobertura")(historico_conciliar_cobertura)

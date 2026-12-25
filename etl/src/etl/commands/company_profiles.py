@@ -1260,9 +1260,21 @@ def historico_auditar_fuentes_empresa(
         "scvs_cifras_reportadas": f"""SELECT count(DISTINCT expediente)
             FROM public.v_gold_medida_conciliada
             WHERE release_key={release} AND status='reported'""",
-        "scvs_serie_completa_2012_2025": f"""SELECT count(*) FROM (
+        # Panel común: alguna cifra reportada en los 14 ejercicios (no exige ventas). Las dos
+        # siguientes exigen ventas reportadas (incluido 0) o positivas en cada ejercicio.
+        "scvs_panel_comun_14_ejercicios": f"""SELECT count(*) FROM (
             SELECT expediente FROM public.v_gold_medida_conciliada
             WHERE release_key={release} AND status='reported'
+            GROUP BY expediente HAVING count(DISTINCT anio)=14) x""",
+        "scvs_ventas_en_14_ejercicios": f"""SELECT count(*) FROM (
+            SELECT expediente FROM public.v_gold_medida_conciliada
+            WHERE release_key={release} AND status='reported' AND concept='ventas'
+              AND scope='sales_revenue'
+            GROUP BY expediente HAVING count(DISTINCT anio)=14) x""",
+        "scvs_ventas_positivas_en_14_ejercicios": f"""SELECT count(*) FROM (
+            SELECT expediente FROM public.v_gold_medida_conciliada
+            WHERE release_key={release} AND status='reported' AND concept='ventas'
+              AND scope='sales_revenue' AND value_exact::numeric > 0
             GROUP BY expediente HAVING count(DISTINCT anio)=14) x""",
         "indicadores_calculados": f"""SELECT count(DISTINCT expediente)
             FROM public.v_gold_indicador WHERE release_key={release} AND status='calculated'""",

@@ -705,7 +705,7 @@ async function evolution(row,id,panel){
 }
 
 // Calidad, cobertura y actualización
-const SOURCE_LABELS={cohorte:['Cohorte (ranking SCVS 2025)',true],scvs_cifras_reportadas:['SCVS: cifras financieras reportadas',true],scvs_serie_completa_2012_2025:['SCVS: serie completa 2012–2025',true],indicadores_calculados:['Indicadores oficiales con al menos un valor',true],scvs_directorio_contacto:['Directorio SCVS (canal privado)',true],sri_catastro:['SRI: catastro de RUC',true],sri_establecimientos_abiertos:['SRI: establecimientos abiertos',true],sercop_adjudicaciones:['SERCOP: con adjudicaciones',true],sitio_web_verificado:['Sitio web verificado',true],sin_sitio_con_sri_y_cifras:['Sin sitio, con SRI y cifras',true],inec_reem_estadisticas_agregadas:['INEC REEM: estadísticas agregadas',false],bce_pib_anios:['BCE: años de PIB',false]}
+const SOURCE_LABELS={cohorte:['Cohorte (ranking SCVS 2025)',true],scvs_cifras_reportadas:['SCVS: cifras financieras reportadas',true],scvs_panel_comun_14_ejercicios:['SCVS: alguna cifra en los 14 ejercicios (panel común)',true],scvs_ventas_en_14_ejercicios:['SCVS: ventas reportadas en los 14 ejercicios',true],scvs_ventas_positivas_en_14_ejercicios:['SCVS: ventas positivas en los 14 ejercicios',true],indicadores_calculados:['Indicadores oficiales con al menos un valor',true],scvs_directorio_contacto:['Directorio SCVS (canal privado)',true],sri_catastro:['SRI: catastro de RUC',true],sri_establecimientos_abiertos:['SRI: establecimientos abiertos',true],sercop_adjudicaciones:['SERCOP: con adjudicaciones',true],sitio_web_verificado:['Sitio web verificado',true],sin_sitio_con_sri_y_cifras:['Sin sitio, con SRI y cifras',true],inec_reem_estadisticas_agregadas:['INEC REEM: estadísticas agregadas',false],bce_pib_anios:['BCE: años de PIB',false]}
 async function quality(){
  const box=$('qualityBody')
  let q;try{const r=await fetch('/v1/calidad');if(!r.ok)throw Error(r.status);q=await r.json()}catch{add(box,'p','Tablero de calidad no disponible.');return}
@@ -714,8 +714,8 @@ async function quality(){
  const missing=rowsOf(fin.empresas_con_anios_intermedios_ausentes)
  const kpis=add(box,'div');kpis.className='cards'
  for(const [label,value,hint] of [['Empresas en la cohorte',fmt(cohort),'Ranking SCVS 2025'],
-  ['Historia completa 2012–2025',fmt(src.scvs_serie_completa_2012_2025),pctf(src.scvs_serie_completa_2012_2025/cohort)+' de la cohorte'],
-  ['Años intermedios ausentes',fmt(missing.anios_ausentes?.[0]),'en '+fmt(missing.empresas?.[0])+' empresas'],
+  ['Ventas en los 14 ejercicios',fmt(src.scvs_ventas_en_14_ejercicios),pctf(src.scvs_ventas_en_14_ejercicios/cohort)+' de la cohorte; con alguna cifra en los 14: '+fmt(src.scvs_panel_comun_14_ejercicios)],
+  ['Años intermedios sin ventas',fmt(missing.anios_ausentes?.[0]),'en '+fmt(missing.empresas?.[0])+' empresas (entre su primer y último año con ventas)'],
   ['Claves duplicadas',fmt(Number((fin.claves_duplicadas[0]||[])[1]??0)),'empresa, año y concepto en el Gold'],
   ['Vigilancia de fuentes',watch?(watch.criticas?watch.criticas+' alertas críticas':'Sin alertas críticas'):'—',watch?String(watch.fecha).slice(0,10):'']]){
   const c=add(kpis,'div');c.className='sec';add(c,'small',label);add(c,'div',value).className='big';add(c,'small',hint)
@@ -726,7 +726,7 @@ async function quality(){
  const c1=card(add(box,'div'),'Cobertura financiera por año')
  c1.parentNode.className='charts'
  lineChart(c1,years,[{name:'Con ventas reportadas',values:years.map(y=>sales[y][0]/cohort),color:COLORS[0]}],pctf,'Proporción de la cohorte con ventas reportadas por año',true)
- add(c1,'p','Denominador: las '+fmt(cohort)+' empresas de la cohorte. La cohorte se fija con el ranking 2025; en años anteriores muchas empresas aún no existían o no reportaban, así que una cobertura baja no es un error de carga.').className='note'
+ add(c1,'p','Empresas con la medida ventas reportada (incluido 0) en cada año. Denominador: las '+fmt(cohort)+' empresas de la cohorte. La cohorte se fija con el ranking 2025; en años anteriores muchas empresas aún no existían o no reportaban, así que una cobertura baja no es un error de carga.').className='note'
  source(c1,S.financiera)
  add(box,'h3','Alertas por año')
  table(box,['Año','Con ventas','% cohorte','Empleo atípico','Balance descuadrado','Patrimonio 0 con pasivo > activo','Patrimonio negativo publicado','Costo solo en estado financiero','Filas rechazadas del ranking'],years.map(y=>[y,fmt(sales[y][0]),pctf(sales[y][0]/cohort),fmt(staff[y]?.[0]),fmt(unbalanced[y]?.[0]),fmt(unbalanced[y]?.[1]),fmt(unbalanced[y]?.[2]),fmt(cost[y]?.[0]),fmt(rejected[y])]))
