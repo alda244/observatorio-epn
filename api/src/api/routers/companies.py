@@ -59,6 +59,7 @@ def sector_summary() -> list[SectorSummary]:
                 "perfiles_parciales": 0,
                 "perfiles_ricos": 0,
                 "perfiles_basicos": 0,
+                "perfiles_sin_elementos": 0,
                 "divisiones": [],
                 "nota": (
                     "Perfiles web verificados por contenido; la ausencia de perfil no implica "
@@ -74,6 +75,7 @@ def sector_summary() -> list[SectorSummary]:
             "perfiles_parciales",
             "perfiles_ricos",
             "perfiles_basicos",
+            "perfiles_sin_elementos",
         ):
             entry[key] += row[key]
         entry["divisiones"].append(dict(row))

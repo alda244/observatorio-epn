@@ -128,7 +128,9 @@ class CompanyProfilePilot(BaseModel):
     address: str | None = Field(default=None, alias="ubicacion")
     website: str | None = Field(default=None, alias="sitio_web")
     status: Literal["completo", "parcial", "sin_evidencia"] = Field(alias="estado_verificacion")
-    level: Literal["completo", "rico", "basico", "sin_evidencia"] = Field(alias="nivel_perfil")
+    level: Literal["completo", "rico", "basico", "solo_nombre", "sin_evidencia"] = Field(
+        alias="nivel_perfil"
+    )
     elements: int = Field(alias="elementos_publicados", ge=0, le=7)
     sources: dict[str, str] = Field(alias="fuentes")
     captured_at: datetime = Field(alias="capturado_en")
@@ -161,6 +163,7 @@ class SectorSummaryRow(BaseModel):
     partial_profiles: int = Field(alias="perfiles_parciales")
     rich_profiles: int = Field(alias="perfiles_ricos")
     basic_profiles: int = Field(alias="perfiles_basicos")
+    profiles_without_elements: int = Field(alias="perfiles_sin_elementos")
     with_logo: int = Field(alias="con_logo")
     with_mission: int = Field(alias="con_mision")
 
@@ -176,6 +179,7 @@ class SectorSummary(BaseModel):
     partial_profiles: int = Field(alias="perfiles_parciales")
     rich_profiles: int = Field(alias="perfiles_ricos")
     basic_profiles: int = Field(alias="perfiles_basicos")
+    profiles_without_elements: int = Field(alias="perfiles_sin_elementos")
     divisions: list[SectorSummaryRow] = Field(alias="divisiones")
     note: str = Field(alias="nota")
 

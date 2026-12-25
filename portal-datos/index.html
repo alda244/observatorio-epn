@@ -348,7 +348,7 @@ async function show(row,tr,scroll){
   const web=await read(path+'/perfil-corporativo')
   if(id!==selection)return
   add(main,'h3','Información corporativa')
-  const level={completo:'Perfil completo',rico:'Perfil rico',basico:'Perfil básico',sin_evidencia:'Sin información extraíble'}[web.nivel_perfil]
+  const level={completo:'Perfil completo',rico:'Perfil rico',basico:'Perfil básico',solo_nombre:'Solo nombre comercial',sin_evidencia:'Sin información extraíble'}[web.nivel_perfil]
   if(level)add(add(main,'div'),'span',level+' · '+web.elementos_publicados+' de 7 elementos').className='chip'
   if(web.logo?.startsWith('https://')){
    const logo=add(main,'img')

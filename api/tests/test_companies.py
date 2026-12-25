@@ -69,12 +69,14 @@ def test_sector_summary_aggregates_divisions_without_individual_data(client, mon
         dict(
             sector="G", division_ciiu="G46", anio=2025, empresas=10, con_ventas=9,
             ventas_totales=1000.5, con_web_verificada=4, perfiles_completos=1,
-            perfiles_parciales=3, perfiles_ricos=2, perfiles_basicos=1, con_logo=2, con_mision=1,
+            perfiles_parciales=3, perfiles_ricos=2, perfiles_basicos=1,
+            perfiles_sin_elementos=0, con_logo=2, con_mision=1,
         ),
         dict(
             sector="G", division_ciiu="G47", anio=2025, empresas=5, con_ventas=5,
             ventas_totales=200, con_web_verificada=1, perfiles_completos=0,
-            perfiles_parciales=1, perfiles_ricos=1, perfiles_basicos=0, con_logo=1, con_mision=0,
+            perfiles_parciales=1, perfiles_ricos=1, perfiles_basicos=0,
+            perfiles_sin_elementos=1, con_logo=1, con_mision=0,
         ),
     ]  # fmt: skip
     monkeypatch.setattr(companies, "sector_summary", lambda: rows)
@@ -110,8 +112,9 @@ def test_profile_levels_follow_the_published_thresholds():
     rich = dict(estado_verificacion="parcial", descripcion="x", logo="y", telefono="1")
     basic = dict(estado_verificacion="parcial", descripcion="x", mision="m")
     empty = dict(estado_verificacion="sin_evidencia")
-    assert [companies.profile_level(r) for r in (full, rich, basic, empty)] == [
-        "completo", "rico", "basico", "sin_evidencia",
+    name_only = dict(estado_verificacion="parcial", nombre_comercial="X")
+    assert [companies.profile_level(r) for r in (full, rich, basic, name_only, empty)] == [
+        "completo", "rico", "basico", "solo_nombre", "sin_evidencia",
     ]  # fmt: skip
     assert companies.profile_elements(rich) == 3 and companies.profile_elements(empty) == 0
     both = dict(descripcion="x", correo_corporativo="a@b.ec", telefono="1")

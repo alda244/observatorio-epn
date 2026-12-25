@@ -288,11 +288,14 @@ def profile_elements(row) -> int:
 
 
 def profile_level(row) -> str:
-    """Completo: los seis campos obligatorios. Rico: tres o más elementos. Básico: uno o dos."""
+    """Completo: los seis campos obligatorios. Rico: tres o más elementos. Básico: uno o dos.
+    Solo nombre: ningún elemento, pero el sitio publica el nombre comercial (u otro campo)."""
     if row.get("estado_verificacion") == "completo":
         return "completo"
     elements = profile_elements(row)
-    return "rico" if elements >= 3 else "basico" if elements >= 1 else "sin_evidencia"
+    if elements:
+        return "rico" if elements >= 3 else "basico"
+    return "solo_nombre" if row.get("estado_verificacion") == "parcial" else "sin_evidencia"
 
 
 def sector_summary() -> list[RowMapping]:
@@ -320,6 +323,9 @@ def sector_summary() -> list[RowMapping]:
                            count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
                                AND p.estado_verificacion <> 'completo'
                                AND {ELEMENTS_SQL} BETWEEN 1 AND 2) AS perfiles_basicos,
+                           count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.estado_verificacion <> 'completo'
+                               AND {ELEMENTS_SQL} = 0) AS perfiles_sin_elementos,
                            count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
                                AND p.logo IS NOT NULL) AS con_logo,
                            count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
