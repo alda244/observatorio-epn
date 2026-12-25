@@ -145,7 +145,7 @@ def historico_descubrir_dominios_perfiles(
         preferred_identity_evidence,
         publish_discovery,
     )
-    from etl.procesamiento.company_profiles import page_identity_signals
+    from etl.procesamiento.company_profiles import contradicting_cohort_ruc, page_identity_signals
 
     if revalidate_captures:
         import re
@@ -171,12 +171,10 @@ def historico_descubrir_dominios_perfiles(
             signals = page_identity_signals(
                 row["ruc_referencia"], row["nombre"], captured.get(row["expediente"], [])
             )
-            rivals = sorted(set(signals["otros_ruc_en_paginas"]) & cohort_rucs)
-            if rivals and not signals["ruc_en_paginas"]:
+            rival = contradicting_cohort_ruc(signals, cohort_rucs)
+            if rival:
                 row["estado_descubrimiento"] = "ambiguo"
-                row["evidencia"] = (
-                    f"ruc_distinto_en_pagina_capturada:{rivals[0]}|" + row["evidencia"]
-                )
+                row["evidencia"] = f"ruc_distinto_en_pagina_capturada:{rival}|" + row["evidencia"]
                 changed.append({**row, "estado": "ambiguo", "dominio": row["dominio_descubierto"]})
                 continue
             page = json.loads(row["portada"])
