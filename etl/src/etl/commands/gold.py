@@ -142,6 +142,210 @@ def historico_auditar_calidad_financiera(
     typer.echo(text_out)
 
 
+VARIANT_INPUT_SQL = f"""
+    SELECT expediente, anio,
+           max(value_exact) FILTER (WHERE concept='ventas' AND scope='sales_revenue'
+                                    AND status='reported' AND ratio_eligible) AS ventas,
+           max(value_exact) FILTER (WHERE concept='costo_ventas_produccion'
+                                    AND scope='summary_sales_production_cost'
+                                    AND status='reported' AND ratio_eligible) AS costo_resumen,
+           max(value_exact) FILTER (WHERE concept='costo_ventas_produccion'
+                                    AND scope='statement_costo_ventas_produccion'
+                                    AND status='reported' AND ratio_eligible) AS costo_estado,
+           max(value_exact) FILTER (WHERE concept='activo' AND scope='statement_total'
+                                    AND status='reported') AS activo,
+           max(value_exact) FILTER (WHERE concept='pasivo' AND scope='statement_total'
+                                    AND status='reported') AS pasivo,
+           max(value_exact) FILTER (WHERE concept='patrimonio' AND scope='statement_total'
+                                    AND status='reported') AS patrimonio,
+           max(value_exact) FILTER (WHERE concept='empleados' AND status='reported') AS empleados
+    FROM public.v_gold_medida_conciliada WHERE release_key={_ACTIVE}
+    GROUP BY expediente, anio
+"""
+OFFICIAL_MARGIN_SQL = f"""
+    SELECT expediente, anio, status, value_exact FROM public.v_gold_indicador
+    WHERE release_key={_ACTIVE} AND indicator='margen_bruto'
+"""
+EMPLOYMENT_SOURCES_SQL = f"""
+    SELECT expediente, anio, family, max(value_exact) FROM public.v_gold_medida_observada
+    WHERE release_key={_ACTIVE} AND concept='empleados' AND active_edition
+      AND status='reported' AND value_exact IS NOT NULL
+    GROUP BY 1, 2, 3
+"""
+
+
+def historico_calcular_variantes_financieras(
+    destino: Annotated[Path, typer.Option(help="Directorio de salida de la variante")] = (
+        config.DATOS / "plata/variantes_financieras"
+    ),
+) -> None:
+    """Calcula margen bruto alternativo, patrimonio derivado y clases de empleo atípico.
+
+    Solo lectura del Gold activo. Escribe un CSV por variante y un resumen; no modifica
+    valores originales, indicadores oficiales ni la base de datos."""
+    import csv as csv_module
+    from collections import Counter, defaultdict
+    from decimal import Decimal
+
+    from sqlalchemy import create_engine, text
+
+    from etl.procesamiento.financial_variants import (
+        DERIVED_EQUITY_FORMULA,
+        GROSS_MARGIN_FORMULA,
+        VARIANTS_VERSION,
+        derived_equity,
+        employment_outlier,
+        gross_margin_variant,
+    )
+
+    def dec(value):
+        return None if value is None else Decimal(str(value))
+
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SET TRANSACTION READ ONLY"))
+            connection.execute(text("SET LOCAL statement_timeout = '900s'"))
+            rows = connection.execute(text(VARIANT_INPUT_SQL)).mappings().all()
+            official = {
+                (r[0], r[1]): (r[2], r[3]) for r in connection.execute(text(OFFICIAL_MARGIN_SQL))
+            }
+            sectors = {
+                r[0]: r[1]
+                for r in connection.execute(
+                    text("SELECT expediente, sector FROM public.v_ficha_empresa")
+                )
+            }
+            sources = defaultdict(dict)
+            for exp, year, family, value in connection.execute(text(EMPLOYMENT_SOURCES_SQL)):
+                sources[(exp, year)][family] = dec(value)
+    finally:
+        engine.dispose()
+
+    by_company = defaultdict(dict)
+    for row in rows:
+        by_company[row["expediente"]][row["anio"]] = row
+    margin_rows, equity_rows, employment_rows = [], [], []
+    margin_stats, equity_stats, employment_stats = Counter(), Counter(), Counter()
+    margin_diffs = []
+    matrix = Counter()
+    for exp, years in by_company.items():
+        sector = sectors.get(exp, "sin_sector")
+        staff = {y: dec(r["empleados"]) for y, r in years.items() if r["empleados"] is not None}
+        for year, row in sorted(years.items()):
+            status, official_value = official.get((exp, year), (None, None))
+            value, scope, reason = gross_margin_variant(
+                dec(row["ventas"]), dec(row["costo_resumen"]), dec(row["costo_estado"])
+            )
+            margin_stats[(status, reason)] += 1
+            if status == "unavailable":
+                matrix[("margen_bruto_no_calculable", year, sector, "antes")] += 1
+                if value is None:
+                    matrix[("margen_bruto_no_calculable", year, sector, "despues")] += 1
+            if value is not None and status == "calculated" and reason == "igual_al_oficial":
+                margin_diffs.append(abs(value - dec(official_value)))
+            if reason in ("resumen_ausente", "resumen_cero_con_estado_positivo"):
+                margin_rows.append(
+                    dict(expediente=exp, anio=year, margen_bruto_oficial=official_value,
+                         estado_oficial=status, margen_bruto_variante=value, costo_usado=scope,
+                         motivo=reason, formula=GROSS_MARGIN_FORMULA, version=VARIANTS_VERSION)
+                )  # fmt: skip
+            adjacent = [
+                dec(years[y]["patrimonio"])
+                for y in (year - 1, year + 1)
+                if y in years and years[y]["patrimonio"] is not None
+            ]
+            equity, evidence = derived_equity(
+                dec(row["activo"]), dec(row["pasivo"]), dec(row["patrimonio"]), adjacent
+            )
+            assets, debts, equity_now = (dec(row[k]) for k in ("activo", "pasivo", "patrimonio"))
+            if None not in (assets, debts, equity_now) and abs(assets - debts - equity_now) > 1:
+                matrix[("balance_descuadrado", year, sector, "antes")] += 1
+                if equity is None:
+                    matrix[("balance_descuadrado", year, sector, "despues")] += 1
+            if equity is not None:
+                equity_stats[(year, evidence)] += 1
+                equity_rows.append(
+                    dict(expediente=exp, anio=year, activo=row["activo"], pasivo=row["pasivo"],
+                         patrimonio_publicado=row["patrimonio"], patrimonio_derivado=equity,
+                         evidencia=evidence, formula=DERIVED_EQUITY_FORMULA,
+                         version=VARIANTS_VERSION)
+                )  # fmt: skip
+            if year in staff:
+                kind = employment_outlier(staff[year], staff, year)
+                if kind:
+                    matrix[("empleo_atipico", year, sector, "antes")] += 1
+                    if kind == "salto_aislado":
+                        matrix[("empleo_atipico", year, sector, "despues")] += 1
+                    families = sources.get((exp, year), {})
+                    agree = len({v for v in families.values()}) <= 1
+                    origin = "fuentes_coinciden" if agree else "fuentes_difieren"
+                    employment_stats[(kind, origin)] += 1
+                    by_family = ";".join(f"{k}={v}" for k, v in sorted(families.items()))
+                    employment_rows.append(
+                        dict(expediente=exp, anio=year, empleados=staff[year], clase=kind,
+                             fuentes=origin, valores_por_fuente=by_family,
+                             version=VARIANTS_VERSION)
+                    )  # fmt: skip
+    destino.mkdir(parents=True, exist_ok=True)
+    for name, data in (
+        ("margen_bruto_alternativo", margin_rows),
+        ("patrimonio_derivado", equity_rows),
+        ("empleo_atipico", employment_rows),
+    ):
+        if not data:
+            continue
+        target = destino / f"{name}.csv"
+        with target.with_suffix(".tmp").open("w", newline="", encoding="utf-8") as stream:
+            writer = csv_module.DictWriter(stream, fieldnames=list(data[0]))
+            writer.writeheader()
+            writer.writerows(data)
+        target.with_suffix(".tmp").replace(target)
+    recovered = Counter(r["motivo"] for r in margin_rows if r["estado_oficial"] != "calculated")
+    summary = {
+        "status": "variantes_calculadas",
+        "version": VARIANTS_VERSION,
+        "margen_bruto": {
+            "formula": GROSS_MARGIN_FORMULA,
+            "por_estado_oficial_y_motivo": {f"{k[0]}|{k[1]}": v for k, v in margin_stats.items()},
+            "recuperados_donde_el_oficial_no_calcula": dict(recovered),
+            "oficial_reemplazado_por_resumen_cero": sum(
+                1 for r in margin_rows if r["motivo"] == "resumen_cero_con_estado_positivo"
+            ),
+            "diferencia_maxima_con_el_oficial_cuando_coinciden_operandos": str(
+                max(margin_diffs) if margin_diffs else None
+            ),
+        },
+        "patrimonio_derivado": {
+            "formula": DERIVED_EQUITY_FORMULA,
+            "por_anio_y_evidencia": {f"{k[0]}|{k[1]}": v for k, v in sorted(equity_stats.items())},
+        },
+        "empleo_atipico": {f"{k[0]}|{k[1]}": v for k, v in employment_stats.items()},
+        "matriz": [
+            {
+                "problema": p,
+                "anio": y,
+                "categoria": c,
+                "antes": matrix[(p, y, c, "antes")],
+                "despues": matrix[(p, y, c, "despues")],
+            }
+            for (p, y, c, when) in sorted(matrix)
+            if when == "antes"
+        ],  # fmt: skip
+        "lectura_de_la_matriz": {
+            "margen_bruto_no_calculable": "después = sin oficial ni variante válida",
+            "balance_descuadrado": "después = sin patrimonio derivado que explique la brecha",
+            "empleo_atipico": "después = saltos aislados que quedan con alerta (fuente coincide)",
+        },
+        "archivos": str(destino),
+        "nota": "Variantes analíticas; las fórmulas oficiales y los valores originales no cambian.",
+    }
+    (destino / "resumen.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    typer.echo(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
 def historico_plan_integracion_gold(
     destino: Annotated[Path, typer.Option(exists=True, file_okay=False)],
     huella: Annotated[str | None, typer.Option()] = None,
@@ -422,6 +626,7 @@ def register(app: typer.Typer) -> None:
     app.command("verificar-gold")(historico_verificar_gold)
     app.command("auditar-semantica-gold")(historico_auditar_semantica_gold)
     app.command("auditar-calidad-financiera")(historico_auditar_calidad_financiera)
+    app.command("calcular-variantes-financieras")(historico_calcular_variantes_financieras)
     app.command("plan-integracion-gold")(historico_plan_integracion_gold)
     app.command("probar-integracion-gold")(historico_probar_integracion_gold)
     app.command("medir-almacenamiento-gold")(historico_medir_almacenamiento_gold)
