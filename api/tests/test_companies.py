@@ -163,3 +163,16 @@ def test_analytic_indicators_state_each_value_and_detect_summary_statement_gaps(
     assert result["empleo_atipico"][0]["estado"] == "inconsistente"
     assert result["diferencias_resumen_estado"][0]["diferencia"] == 500
     assert fv.analytic_indicators(99, [], [])["patrimonio_derivado"] == []
+
+
+def test_territorial_summary_and_data_freshness_expose_only_aggregates(client, monkeypatch):
+    rows = [dict(provincia="GUAYAS", empresas=3, con_ventas=3, ventas_totales=10,
+                 con_web_verificada=1, identidad_confirmada=1)]  # fmt: skip
+    monkeypatch.setattr(companies, "territorial_summary", lambda: rows)
+    body = client.get("/v1/empresas/resumen-territorial").json()
+    assert body == [{**rows[0], "ventas_totales": 10.0}]
+    monkeypatch.setattr(
+        companies, "data_freshness", lambda: {"corte_directorio": "2026-12-16", "version_gold": "f"}
+    )
+    state = client.get("/v1/estado-datos").json()
+    assert state["corte_directorio"] == "2026-12-16" and "version_variantes_analiticas" in state

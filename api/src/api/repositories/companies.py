@@ -495,3 +495,52 @@ def extended_profile(company_id: int) -> dict | None:
             "sitio_web": web[0] if web else None,
         },
     }
+
+
+def territorial_summary() -> list[RowMapping]:
+    """Agregados por provincia de la cohorte activa: empresas, ventas y cobertura web.
+
+    Solo conteos y sumas; no expone datos individuales."""
+    with read_only_connection(timeout="20s") as connection:
+        return list(
+            connection.execute(
+                text("""
+                    SELECT coalesce(nullif(f.provincia, ''), 'SIN PROVINCIA') AS provincia,
+                           count(*) AS empresas, count(f.ventas) AS con_ventas,
+                           sum(f.ventas) AS ventas_totales,
+                           count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado')
+                               AS con_web_verificada,
+                           count(*) FILTER (WHERE p.nivel_identidad
+                               = 'identidad_juridica_confirmada') AS identidad_confirmada
+                    FROM public.v_ficha_empresa f
+                    LEFT JOIN public.perfil_empresa p USING (expediente)
+                    GROUP BY 1 ORDER BY empresas DESC
+                """)
+            )
+            .mappings()
+            .all()
+        )
+
+
+def data_freshness() -> dict:
+    """Cortes y fechas de los datos que sirve la API, para vigilar su frescura."""
+    with read_only_connection(timeout="10s") as connection:
+        row = (
+            connection.execute(
+                text("""
+                    SELECT (SELECT max(corte_directorio) FROM public.v_ficha_empresa)
+                               AS corte_directorio,
+                           (SELECT max(anio) FROM public.v_ficha_empresa) AS ultimo_ejercicio,
+                           (SELECT max(capturado_en) FROM public.perfil_empresa
+                            WHERE estado_descubrimiento = 'verificado') AS ultima_carga_perfiles_web,
+                           (SELECT max(actualizado_en) FROM public.perfil_empresa)
+                               AS ultima_actualizacion_perfiles,
+                           (SELECT max(actualizado_en) FROM public.registro_empresa_fuente)
+                               AS ultima_actualizacion_registros
+                """)
+            )
+            .mappings()
+            .one()
+        )
+        release = resolve_release(connection)
+    return dict(row) | {"version_gold": release["release_id"]}

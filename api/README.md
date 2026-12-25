@@ -36,6 +36,14 @@ base con datos ajenos.
   son dimensiones distintas.
 - `GET /v1/empresas/resumen-sectorial`: agregados por sector y división CIIU,
   sin datos individuales.
+- `GET /v1/empresas/resumen-territorial`: empresas, ventas y cobertura web por
+  provincia, sin datos individuales.
+- `GET /v1/estado-datos`: cortes y fechas de actualización (directorio, último
+  ejercicio, carga de perfiles, registros, versión Gold y de los indicadores
+  analíticos), para vigilar la frescura.
+- La ficha ampliada incluye `indicadores_analiticos`: margen bruto alternativo,
+  patrimonio derivado, empleo atípico y diferencias resumen-estado, leídos de
+  `${ETL_DATOS_DIR}/plata/variantes_financieras/`. No reemplazan a los oficiales.
 - `/v1/datasets`: catálogo de productos y versiones autorizadas.
 - `/v1/privado/gold/...`: catálogo, metadata y páginas de los 19 productos Gold;
   requiere Bearer y no anuncia fixtures archivados.

@@ -88,6 +88,25 @@ def sector_summary() -> list[SectorSummary]:
     return [SectorSummary.model_validate(entry) for entry in sectors.values()]
 
 
+@router.get("/empresas/resumen-territorial", operation_id="resumenTerritorial")
+def territorial_summary() -> list[dict]:
+    """Empresas, ventas y cobertura web por provincia; solo agregados."""
+    return [
+        {**row, "ventas_totales": float(row["ventas_totales"] or 0)}
+        for row in companies.territorial_summary()
+    ]
+
+
+@router.get("/estado-datos", operation_id="estadoDatos")
+def data_freshness() -> dict:
+    """Cortes y fechas de actualización de los datos servidos, para vigilar su frescura."""
+    from api.repositories.financial_variants import variants
+
+    freshness = companies.data_freshness()
+    freshness["version_variantes_analiticas"] = variants()["version"]
+    return freshness
+
+
 @router.get(
     "/empresas/{expediente}/ficha-ampliada",
     response_model=ExtendedProfile,

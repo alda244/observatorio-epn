@@ -66,6 +66,9 @@ footer{margin:22px 0;text-align:center}
 <small>Sitio oficial verificado por contenido. Que una empresa no figure no implica que carezca de sitio.</small>
 <div class="cards" id="sectors"></div>
 <div class="legend"><span><b class="b1"></b>Completo (6 de 6 campos)</span><span><b class="b2"></b>Rico (3 o más elementos)</span><span><b class="b3"></b>Básico (1 o 2)</span></div></div>
+<details class="panorama" id="territory"><summary><h2 style="display:inline">Panorama por provincia</h2></summary>
+<small>Empresas de la cohorte, ventas del ejercicio y sitios verificados por provincia del domicilio.</small>
+<div id="provinces"></div></details>
 <form id="filters">
 <input name="nombre" type="search" aria-label="Razón social" placeholder="Buscar por razón social" minlength="2">
 <select name="grupo" aria-label="Sector"><option value="">Todos los sectores</option><option value="TEC">Tecnología</option><option value="G">Comercio</option><option value="C">Manufactura</option><option value="M">Actividades profesionales</option><option value="K">Finanzas y seguros</option></select>
@@ -83,7 +86,7 @@ footer{margin:22px 0;text-align:center}
 </div>
 <section id="compare" class="card" hidden style="margin-top:22px;padding:18px 20px"><div class="line" style="padding:0 0 8px"><h2>Comparación entre empresas</h2><button id="clearCompare">Vaciar</button></div><small>Indicadores del último ejercicio de cada empresa. El guion indica que no se puede calcular.</small><div id="compareBody"></div></section>
 <article id="detail" aria-live="polite" hidden></article>
-<footer class="hint">Fuente · Ranking empresarial SCVS 2012–2025, SRI, SERCOP. El guion indica que no hay un valor publicado.</footer>
+<footer class="hint">Fuente · Ranking empresarial SCVS 2012–2025, SRI, SERCOP. El guion indica que no hay un valor publicado.<br><span id="freshness"></span></footer>
 </main>
 <script>
 const $=id=>document.getElementById(id)
@@ -125,6 +128,16 @@ async function sectors(){
  }catch(e){add(box,'p','Resumen sectorial no disponible.')}
 }
 sectors()
+async function territory(){
+ const box=$('provinces')
+ try{
+  const rows=await read('/resumen-territorial'),max=Math.max(...rows.map(r=>r.empresas))
+  table(box,['Provincia','Empresas','','Ventas (USD)','Con sitio verificado'],rows.map(r=>[r.provincia,fmt(r.empresas),'',compact(r.ventas_totales),fmt(r.con_web_verificada)+' ('+fmt(r.empresas?100*r.con_web_verificada/r.empresas:0)+' %)']))
+  box.querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const cell=tr.children[2],bar=add(cell,'div'),fill=add(bar,'i');bar.className='bar';bar.style.minWidth='90px';fill.className='b1';fill.style.width=(100*rows[i-1].empresas/max)+'%'})
+ }catch(e){add(box,'p','Resumen territorial no disponible.')}
+}
+territory()
+fetch('/v1/estado-datos').then(r=>r.ok?r.json():null).then(d=>{if(d)$('freshness').textContent='Corte del directorio '+(d.corte_directorio||'—')+' · último ejercicio '+(d.ultimo_ejercicio||'—')+' · última carga de perfiles web '+String(d.ultima_carga_perfiles_web||'—').slice(0,10)+' · indicadores analíticos '+(d.version_variantes_analiticas||'—')}).catch(()=>{})
 let offset=0,request=0,selection=0,query=new URLSearchParams()
 async function list(){
  const id=++request
