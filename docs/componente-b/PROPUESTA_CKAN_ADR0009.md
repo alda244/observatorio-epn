@@ -25,12 +25,27 @@ CKAN es el **catálogo de descubrimiento** de los productos del Observatorio; Fa
 
 `etl.publicacion.ckan.prepare_catalog` se ejecutó de nuevo el 24-12-2026 contra el API: **19 paquetes privados, uno por producto Gold**, versión `cff67994…`. Para cada uno comprobó que el recurso fijado en la versión responde con la misma huella y el mismo total de filas que el catálogo (p. ej. `empresa` 14.080, `empresa_anio` 123.439, `indicador` 2.468.780, `medida_observada` 10.866.263).
 
-| Origen | Paquetes | Licencia del recurso |
-|---|---:|---|
-| SCVS | 15 | No declarada: el paquete queda privado |
-| INEC (REEM) | 2 | Pendiente de verificar la licencia del recurso |
-| BCE | 1 | Pendiente de verificar |
-| Referencias de fuentes | 1 | Deriva de las anteriores |
+| Origen | Paquetes | Licencia comprobada (25-12-2026) | Publicable en abierto |
+|---|---:|---|---|
+| SCVS | 15 | No declarada en el portal ni en su paquete del catálogo nacional | No |
+| INEC (REEM) | 2 | Creative Commons Atribución 4.0 | Sí, con atribución |
+| BCE | 1 | El sitio declara todos los derechos reservados | No |
+| Referencias de fuentes | 1 | La más restrictiva de SCVS, INEC y BCE | No |
+
+### Licencias por recurso
+
+Registro aplicado por `etl.publicacion.ckan.LICENSES`: cada paquete preparado lleva `licencia`, `publicable`, `atribucion` y `evidencia_licencia`. Un producto con varias fuentes toma la condición más restrictiva (`license_for`).
+
+| Fuente | URL de evidencia | Licencia | Restricciones | Atribución | Alcance de publicación |
+|---|---|---|---|---|---|
+| SCVS (ranking, estados financieros, directorio) | [ranking](https://appscvsmovil.supercias.gob.ec/ranking/), [directorio en el catálogo nacional](https://www.datosabiertos.gob.ec/dataset/directorio-de-companias) | No declarada | Sin autorización expresa de redistribución | Superintendencia de Compañías, Valores y Seguros | Consulta privada y agregados para la tesis; publicación abierta solo tras autorización o licencia |
+| INEC (REEM, ENESEM) | [directorio de empresas](https://www.ecuadorencifras.gob.ec/directoriodeempresas/) | CC BY 4.0 | Citar la fuente; sin restricciones adicionales declaradas | Instituto Nacional de Estadística y Censos | Publicable |
+| BCE (PIB anual) | [información económica](https://www.bce.fin.ec/informacioneconomica) | Derechos reservados en el sitio; en el catálogo nacional sus paquetes combinan CC BY y CC BY-NC | Reproducción sin licencia abierta | Banco Central del Ecuador | Contexto citado; redistribución tras confirmación |
+| SERCOP (OCDS) | [contrataciones abiertas](https://www.datosabiertos.gob.ec/dataset/contrataciones-abiertas-ecuador) | CC BY (3.0 Ecuador en los paquetes) | Citar la fuente | Servicio Nacional de Contratación Pública | Publicable |
+| SRI (catastro de RUC) | [catastro en el catálogo nacional](https://www.datosabiertos.gob.ec/dataset/inscripciones-catastro-2023) | CC BY (versión no especificada) | Citar la fuente | Servicio de Rentas Internas | Publicable tras confirmar la versión |
+| Ministerio de Turismo (catastro) | [catastro turístico](https://www.datosabiertos.gob.ec/dataset/catastro-turistico-total) | CC BY | Citar la fuente | Ministerio de Turismo | Publicable |
+| SEPS, Superintendencia de Bancos, ARCOTEL | Portales de cada entidad | No declarada en los recursos descargados | Sin autorización expresa | Entidad emisora | Solo contexto agregado |
+| Sitios corporativos | Cada sitio | Derechos del titular | Textos y logos de terceros | Empresa titular | Solo metadatos, enlaces y extractos breves con fuente |
 
 Productos que hoy sirve FastAPI y que el catálogo aún no incluye, candidatos a paquetes propios:
 

@@ -1,0 +1,70 @@
+{
+ "4_lectores": {
+  "ficha-ampliada": {
+   "n": 40,
+   "mediana": 358,
+   "p95": 420,
+   "max": 515
+  },
+  "detalle": {
+   "n": 40,
+   "mediana": 7,
+   "p95": 11,
+   "max": 13
+  },
+  "perfil-corporativo": {
+   "n": 40,
+   "mediana": 3,
+   "p95": 7,
+   "max": 53
+  },
+  "resumen-sectorial": {
+   "n": 40,
+   "mediana": 38,
+   "p95": 42,
+   "max": 91
+  },
+  "empresas": {
+   "n": 40,
+   "mediana": 35,
+   "p95": 40,
+   "max": 57
+  },
+  "errores": 0,
+  "solicitudes_por_segundo": 47.0
+ },
+ "8_lectores": {
+  "ficha-ampliada": {
+   "n": 40,
+   "mediana": 391,
+   "p95": 442,
+   "max": 477
+  },
+  "detalle": {
+   "n": 40,
+   "mediana": 9,
+   "p95": 22,
+   "max": 28
+  },
+  "perfil-corporativo": {
+   "n": 40,
+   "mediana": 4,
+   "p95": 13,
+   "max": 15
+  },
+  "resumen-sectorial": {
+   "n": 40,
+   "mediana": 44,
+   "p95": 58,
+   "max": 67
+  },
+  "empresas": {
+   "n": 40,
+   "mediana": 42,
+   "p95": 53,
+   "max": 62
+  },
+  "errores": 0,
+  "solicitudes_por_segundo": 83.6
+ }
+}

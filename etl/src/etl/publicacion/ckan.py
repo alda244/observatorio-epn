@@ -2,6 +2,67 @@
 
 import re
 
+# Condiciones de reutilización comprobadas el 25-12-2026 en las fuentes oficiales.
+# `publicable` indica si el recurso puede ofrecerse en abierto con atribución.
+LICENSES = {
+    "SCVS": {
+        "licencia": "no_declarada",
+        "publicable": False,
+        "atribucion": "Superintendencia de Compañías, Valores y Seguros (SCVS)",
+        "evidencia": [
+            "https://appscvsmovil.supercias.gob.ec/ranking/",
+            "https://www.datosabiertos.gob.ec/dataset/directorio-de-companias",
+        ],
+        "nota": "El portal y su paquete en el catálogo nacional no declaran licencia.",
+    },
+    "INEC": {
+        "licencia": "CC-BY-4.0",
+        "publicable": True,
+        "atribucion": "Instituto Nacional de Estadística y Censos (INEC)",
+        "evidencia": ["https://www.ecuadorencifras.gob.ec/directoriodeempresas/"],
+        "nota": "La página del directorio declara Creative Commons Atribución 4.0.",
+    },
+    "BCE": {
+        "licencia": "derechos_reservados",
+        "publicable": False,
+        "atribucion": "Banco Central del Ecuador (BCE)",
+        "evidencia": ["https://www.bce.fin.ec/informacioneconomica"],
+        "nota": "El sitio declara todos los derechos reservados; en el catálogo nacional sus "
+        "paquetes combinan CC BY y CC BY-NC. Uso académico con cita.",
+    },
+    "SERCOP": {
+        "licencia": "CC-BY",
+        "publicable": True,
+        "atribucion": "Servicio Nacional de Contratación Pública (SERCOP)",
+        "evidencia": ["https://www.datosabiertos.gob.ec/dataset/contrataciones-abiertas-ecuador"],
+        "nota": "OCDS bajo Creative Commons Atribución.",
+    },
+    "SRI": {
+        "licencia": "CC-BY",
+        "publicable": True,
+        "atribucion": "Servicio de Rentas Internas (SRI)",
+        "evidencia": ["https://www.datosabiertos.gob.ec/dataset/inscripciones-catastro-2023"],
+        "nota": "Catastro de RUC bajo Creative Commons Atribución (versión no especificada).",
+    },
+}
+
+
+def license_for(origin: str) -> dict:
+    """Condición de reutilización de un producto: la más restrictiva de sus fuentes."""
+    sources = [s.strip() for s in origin.split(",")]
+    conditions = [LICENSES[s] for s in sources]
+    if all(c["publicable"] for c in conditions) and len({c["licencia"] for c in conditions}) == 1:
+        return {**conditions[0], "fuentes": sources}
+    closed = [c for c in conditions if not c["publicable"]] or conditions
+    return {
+        "licencia": "+".join(sorted({c["licencia"] for c in conditions})),
+        "publicable": all(c["publicable"] for c in conditions),
+        "atribucion": "; ".join(c["atribucion"] for c in conditions),
+        "evidencia": [u for c in conditions for u in c["evidencia"]],
+        "nota": " ".join(c["nota"] for c in closed),
+        "fuentes": sources,
+    }
+
 
 def preview_catalog(catalog):
     release = catalog["fingerprint"]
@@ -71,14 +132,18 @@ def prepare_catalog():
         package.update(
             author="Observatorio EPN",
             notes=f"Fuente ecuatoriana: {origin}. "
-            "Acceso privado mediante FastAPI con token Bearer y cursor. Redistribución pendiente.",
+            "Acceso privado mediante FastAPI con token Bearer y cursor. "
+            + license_for(origin)["nota"],
             resources=[dict(name=key, url=url, format="JSON", url_type="api")],
         )
         package["extras"].extend(
             [
                 dict(key="procedencia", value=origin),
                 dict(key="claves", value=json.dumps(item["key_columns"])),
-                dict(key="licencia", value="pendiente_de_verificacion"),
+                dict(key="licencia", value=license_for(origin)["licencia"]),
+                dict(key="publicable", value=str(license_for(origin)["publicable"]).lower()),
+                dict(key="atribucion", value=license_for(origin)["atribucion"]),
+                dict(key="evidencia_licencia", value=json.dumps(license_for(origin)["evidencia"])),
                 dict(
                     key="referencias", value=f"{base}/{version}/datasets/referencias_fuentes/datos"
                 ),

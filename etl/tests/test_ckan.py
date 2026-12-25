@@ -53,3 +53,15 @@ def test_private_package_checks_release_and_omits_secrets(monkeypatch, tmp_path)
     sample["fingerprint"] = "b" * 64
     with pytest.raises(ValueError, match="inconsistente"):
         prepare_catalog()
+
+
+def test_licenses_take_the_most_restrictive_source_and_cite_their_evidence():
+    from etl.publicacion.ckan import license_for
+
+    inec = license_for("INEC")
+    assert inec["licencia"] == "CC-BY-4.0" and inec["publicable"]
+    mixed = license_for("SCVS, INEC, BCE")
+    assert not mixed["publicable"]
+    assert set(mixed["fuentes"]) == {"SCVS", "INEC", "BCE"}
+    assert all(url.startswith("https://") for url in mixed["evidencia"])
+    assert not license_for("SCVS")["publicable"] and not license_for("BCE")["publicable"]
