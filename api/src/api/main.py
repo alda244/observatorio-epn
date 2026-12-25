@@ -1,18 +1,40 @@
 import logging
+import threading
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
-from api.config import ROOT
+from api.config import ROOT, setting
 from api.errors import problem
 from api.releases.router import make_router
 from api.releases.security import ReleaseError
 from api.routers import bce, companies, gold, registros
 
 logger = logging.getLogger("api")
-app = FastAPI(title="Observatorio EPN", version="1.25.0")
+
+
+def _warm_caches() -> None:
+    """Precalcula en segundo plano las distribuciones por versión Gold que más tardan en frío
+    (evolución sectorial, ventas por sector); un fallo solo deja la caché fría."""
+    from api.repositories.analytics import warm_caches
+
+    try:
+        warm_caches()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("cache_warmup_failed type=%s", type(exc).__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if setting("API_WARM_CACHE", "1") == "1":
+        threading.Thread(target=_warm_caches, name="cache-warmup", daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Observatorio EPN", version="1.25.0", lifespan=lifespan)
 # El portal es del mismo origen: sin CORS. Cabeceras defensivas en todas las respuestas; la CSP
 # solo en el portal, porque /docs carga Swagger UI desde su CDN.
 PORTAL_CSP = (

@@ -1,3 +1,4 @@
+import time
 from functools import lru_cache
 
 from sqlalchemy import bindparam, case, column, false, func, literal, select, table, text, true
@@ -545,14 +546,28 @@ def territorial_summary() -> list[RowMapping]:
         )
 
 
+_FRESHNESS: dict = {}
+
+
 def data_freshness() -> dict:
-    """Cortes y fechas de los datos que sirve la API, para vigilar su frescura."""
+    """Cortes y fechas de los datos que sirve la API, para vigilar su frescura.
+
+    Se guarda 60 s: las cargas son diarias como mucho y el pie del portal la pide en cada visita."""
+    now = time.monotonic()
+    if _FRESHNESS and now - _FRESHNESS["at"] < 60:
+        return _FRESHNESS["value"]
+    value = _read_freshness()
+    _FRESHNESS.update(at=now, value=value)
+    return value
+
+
+def _read_freshness() -> dict:
     with read_only_connection(timeout="10s") as connection:
         row = (
             connection.execute(
                 text("""
-                    SELECT (SELECT max(corte_directorio) FROM public.v_ficha_empresa)
-                               AS corte_directorio,
+                    SELECT (SELECT max(periodo) FROM public.registro_empresa_fuente
+                            WHERE fuente = 'scvs') AS corte_directorio,
                            (SELECT max(anio) FROM public.v_ficha_empresa) AS ultimo_ejercicio,
                            (SELECT max(capturado_en) FROM public.perfil_empresa
                             WHERE estado_descubrimiento = 'verificado')

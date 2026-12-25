@@ -15,6 +15,7 @@ from sqlalchemy import text
 from api.db import read_only_connection
 
 ACTIVE = "(SELECT release_key FROM public.v_gold_release WHERE active)"
+SECTORS = ("TEC", "G", "C", "M", "K")
 CONCEPTS = {
     "ventas": ("ventas", "sales_revenue"),
     "activo": ("activo", "statement_total"),
@@ -306,3 +307,12 @@ def sector_evolution(sector: str) -> dict:
             "empresas de la categoría por año de adjudicación."
         ),
     }
+
+
+def warm_caches() -> None:
+    """Llena las cachés por versión Gold activa: evolución de cada sector y ventas por sector."""
+    with read_only_connection(timeout="5s") as connection:
+        release = connection.execute(text(ACTIVE)).scalar()
+    _sales_distribution(release)
+    for sector in SECTORS:
+        _sector_evolution(release, sector)
