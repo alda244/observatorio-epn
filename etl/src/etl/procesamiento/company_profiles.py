@@ -1249,3 +1249,43 @@ def contradicting_cohort_ruc(signals: dict, cohort_rucs: set[str]) -> str | None
         return None
     rivals = sorted(set(signals.get("otros_ruc_en_paginas") or ()) & cohort_rucs)
     return rivals[0] if rivals else None
+
+
+_PROMOTION = re.compile(
+    r"%\s*(de\s+)?descuento|compra ahora|env[ií]o gratis|black friday|ofertas? del mes", re.I
+)
+_MARKUP = re.compile(r"function\s*\(|\bvar\s+\w+\s*=|</?\w+[^>]*>|\{\s*\"", re.I)
+
+
+def semantic_audit(profiles: list[dict]) -> dict:
+    """Señales de texto no corporativo en los perfiles publicados, por campo.
+
+    Cuenta publicidad, restos de código o HTML, misión igual a visión y textos idénticos en
+    empresas distintas (plantillas). Son señales para revisar, no errores confirmados."""
+    flags: dict[str, Counter] = {}
+    texts: dict[tuple[str, str], set] = {}
+    for profile in profiles:
+        for name in _LONG_TEXT_FIELDS:
+            value = profile.get(name)
+            if not value:
+                continue
+            bucket = flags.setdefault(name, Counter())
+            bucket["con_valor"] += 1
+            if _PROMOTION.search(value):
+                bucket["publicidad"] += 1
+            if _MARKUP.search(value):
+                bucket["codigo_o_html"] += 1
+            if rejected_text(name, value):
+                bucket["rechazable_" + rejected_text(name, value)] += 1
+            key = (name, normalizar(value)[:200])
+            texts.setdefault(key, set()).add(profile.get("expediente"))
+        if profile.get("mision") and profile.get("mision") == profile.get("vision"):
+            flags.setdefault("mision", Counter())["igual_a_vision"] += 1
+    for (name, _), companies in texts.items():
+        if len(companies) > 1:
+            flags[name]["texto_repetido_en_otra_empresa"] += len(companies)
+    return {
+        "por_campo": {name: dict(counter) for name, counter in sorted(flags.items())},
+        "perfiles": len(profiles),
+        "nota": "Señales automáticas para revisión; no se corrigen ni se eliminan por sí solas.",
+    }

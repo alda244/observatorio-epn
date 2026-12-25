@@ -45,7 +45,7 @@
           "precision_independiente": null
         },
         "descripcion": {
-          "con_evidencia": 245,
+          "con_evidencia": 240,
           "denominador_cohorte": 1755,
           "denominador_perfiles": 317,
           "precision_independiente": null
@@ -81,7 +81,7 @@
           "precision_independiente": null
         },
         "servicios": {
-          "con_evidencia": 55,
+          "con_evidencia": 54,
           "denominador_cohorte": 1755,
           "denominador_perfiles": 317,
           "precision_independiente": null
@@ -109,19 +109,19 @@
     "G": {
       "universo": 5226,
       "dominios": {
-        "verificado": 558,
+        "verificado": 557,
         "pendiente_revision": 226,
         "no_encontrado": 4328,
-        "ambiguo": 112,
+        "ambiguo": 113,
         "restringido": 2
       },
-      "perfiles": 558,
-      "sitios_oficiales_verificados": 558,
+      "perfiles": 557,
+      "sitios_oficiales_verificados": 557,
       "actividad_economica_sri_con_evidencia": 5226,
       "identidad_por_evidencia": {
         "razon_social_en_pagina": 107,
         "nombre_distintivo_en_titulo": 112,
-        "nombre_comercial_sri_en_pagina": 229,
+        "nombre_comercial_sri_en_pagina": 228,
         "nombre_comercial_en_pagina": 15,
         "todos_los_tokens_en_pagina": 25,
         "nombre_comercial_sri_en_pagina_interior:nosotros": 14,
@@ -140,75 +140,75 @@
       },
       "campos": {
         "nombre_comercial": {
-          "con_evidencia": 555,
+          "con_evidencia": 554,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "logo": {
           "con_evidencia": 376,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "descripcion": {
           "con_evidencia": 432,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "mision": {
           "con_evidencia": 195,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "vision": {
-          "con_evidencia": 196,
+          "con_evidencia": 198,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "historia": {
-          "con_evidencia": 90,
+          "con_evidencia": 91,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "valores": {
-          "con_evidencia": 95,
+          "con_evidencia": 96,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "productos": {
-          "con_evidencia": 208,
+          "con_evidencia": 209,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "servicios": {
-          "con_evidencia": 123,
+          "con_evidencia": 122,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "ubicacion": {
           "con_evidencia": 33,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "correo_corporativo": {
-          "con_evidencia": 275,
+          "con_evidencia": 276,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         },
         "telefono": {
           "con_evidencia": 199,
           "denominador_cohorte": 5226,
-          "denominador_perfiles": 558,
+          "denominador_perfiles": 557,
           "precision_independiente": null
         }
       }
@@ -255,19 +255,19 @@
           "precision_independiente": null
         },
         "mision": {
-          "con_evidencia": 9,
+          "con_evidencia": 10,
           "denominador_cohorte": 522,
           "denominador_perfiles": 19,
           "precision_independiente": null
         },
         "vision": {
-          "con_evidencia": 9,
+          "con_evidencia": 10,
           "denominador_cohorte": 522,
           "denominador_perfiles": 19,
           "precision_independiente": null
         },
         "historia": {
-          "con_evidencia": 5,
+          "con_evidencia": 4,
           "denominador_cohorte": 522,
           "denominador_perfiles": 19,
           "precision_independiente": null
@@ -350,7 +350,7 @@
           "precision_independiente": null
         },
         "descripcion": {
-          "con_evidencia": 80,
+          "con_evidencia": 79,
           "denominador_cohorte": 652,
           "denominador_perfiles": 100,
           "precision_independiente": null
@@ -362,7 +362,7 @@
           "precision_independiente": null
         },
         "vision": {
-          "con_evidencia": 25,
+          "con_evidencia": 24,
           "denominador_cohorte": 652,
           "denominador_perfiles": 100,
           "precision_independiente": null
@@ -386,7 +386,7 @@
           "precision_independiente": null
         },
         "servicios": {
-          "con_evidencia": 55,
+          "con_evidencia": 54,
           "denominador_cohorte": 652,
           "denominador_perfiles": 100,
           "precision_independiente": null
@@ -454,7 +454,7 @@
           "precision_independiente": null
         },
         "descripcion": {
-          "con_evidencia": 204,
+          "con_evidencia": 200,
           "denominador_cohorte": 5925,
           "denominador_perfiles": 278,
           "precision_independiente": null
@@ -478,7 +478,7 @@
           "precision_independiente": null
         },
         "valores": {
-          "con_evidencia": 33,
+          "con_evidencia": 34,
           "denominador_cohorte": 5925,
           "denominador_perfiles": 278,
           "precision_independiente": null
@@ -517,8 +517,8 @@
     }
   },
   "dominios": {
-    "ambiguo": 287,
-    "verificado": 1272,
+    "ambiguo": 288,
+    "verificado": 1271,
     "restringido": 17,
     "no_encontrado": 11905,
     "pendiente_revision": 599
@@ -656,6 +656,7 @@
     "token_parcial_en_pagina:INSTRUMENTAL,OPTICA": 1,
     "token_parcial_en_pagina:ADEUCARPI": 1,
     "token_parcial_en_pagina:PANTANERO": 1,
+    "ruc_distinto_en_pagina_capturada:1792288312001": 1,
     "token_parcial_en_pagina:IMPORTADORA,ARGUDO": 1,
     "token_parcial_en_pagina:EQUADRAGON,FRUIT": 1,
     "token_parcial_en_pagina:MVCORP": 1,
@@ -758,30 +759,30 @@
     "None": 76
   },
   "perfiles": {
-    "empresas": 1272,
+    "empresas": 1271,
     "estado": {
-      "parcial": 1222,
+      "parcial": 1221,
       "completo": 49,
       "sin_evidencia": 1
     },
     "campos_con_evidencia": {
-      "nombre_comercial": 1262,
+      "nombre_comercial": 1261,
       "logo": 821,
-      "descripcion": 977,
-      "mision": 406,
-      "vision": 405,
+      "descripcion": 967,
+      "mision": 407,
+      "vision": 407,
       "historia": 214,
-      "valores": 217,
-      "productos": 458,
-      "servicios": 351,
+      "valores": 219,
+      "productos": 459,
+      "servicios": 348,
       "ubicacion": 91,
-      "correo_corporativo": 638,
+      "correo_corporativo": 639,
       "telefono": 425
     }
   },
   "validacion_identidad": {
     "ruc_en_pagina": 42,
-    "dominio_documentado_y_marca_en_pagina": 606,
+    "dominio_documentado_y_marca_en_pagina": 605,
     "precision_independiente": null,
     "nota": "La precision requiere revisar identidad por RUC/razon social de forma independiente."
   },
@@ -1099,8 +1100,8 @@
     },
     "G46": {
       "universo": 3610,
-      "verificadas": 421,
-      "porcentaje_verificado": 11.66,
+      "verificadas": 420,
+      "porcentaje_verificado": 11.63,
       "causas": {
         "sin_fuente_documentada": 2881,
         "robots_no_accesible": 65,
@@ -1114,7 +1115,8 @@
         "sitio_sin_contenido": 4,
         "url_historica_sin_permiso": 2,
         "bloqueado_por_robots": 2,
-        "vinculo_no_corroborado": 1
+        "vinculo_no_corroborado": 1,
+        "ruc_contradictorio": 1
       }
     },
     "G47": {
@@ -1400,6 +1402,11 @@
       "empresas": 6
     },
     {
+      "causa": "ruc_contradictorio",
+      "recuperabilidad": "no_recuperable_sin_revision",
+      "empresas": 5
+    },
+    {
       "causa": "varios_dominios_verificados",
       "recuperabilidad": "requiere_revision_de_grupo",
       "empresas": 5
@@ -1407,11 +1414,6 @@
     {
       "causa": "condiciones_restrictivas",
       "recuperabilidad": "no_recuperable_por_politica",
-      "empresas": 4
-    },
-    {
-      "causa": "ruc_contradictorio",
-      "recuperabilidad": "no_recuperable_sin_revision",
       "empresas": 4
     }
   ],
@@ -1428,14 +1430,47 @@
       "red": 1
     }
   },
+  "calidad_semantica": {
+    "por_campo": {
+      "descripcion": {
+        "con_valor": 967,
+        "codigo_o_html": 1,
+        "publicidad": 2,
+        "texto_repetido_en_otra_empresa": 2
+      },
+      "historia": {
+        "con_valor": 214
+      },
+      "mision": {
+        "con_valor": 407,
+        "igual_a_vision": 1
+      },
+      "productos": {
+        "con_valor": 459,
+        "codigo_o_html": 1
+      },
+      "servicios": {
+        "con_valor": 348,
+        "codigo_o_html": 1
+      },
+      "valores": {
+        "con_valor": 219
+      },
+      "vision": {
+        "con_valor": 407
+      }
+    },
+    "perfiles": 1271,
+    "nota": "Señales automáticas para revisión; no se corrigen ni se eliminan por sí solas."
+  },
   "corroboracion_identidad": {
     "total": {
-      "verificadas": 1272,
+      "verificadas": 1271,
       "ruc_propio_en_paginas": 20,
       "razon_social_en_paginas": 324,
-      "ruc_distinto_en_paginas": 1,
-      "se_nombra_a_si_misma": 1213,
-      "autoidentificada": 903,
+      "ruc_distinto_en_paginas": 0,
+      "se_nombra_a_si_misma": 1212,
+      "autoidentificada": 902,
       "confirmada_en_pagina": 338,
       "solo_mencion": 31
     },
@@ -1459,12 +1494,12 @@
         "confirmada_en_pagina": 3
       },
       "nombre_comercial_sri": {
-        "verificadas": 578,
+        "verificadas": 577,
         "ruc_propio_en_paginas": 2,
         "razon_social_en_paginas": 18,
-        "ruc_distinto_en_paginas": 1,
-        "se_nombra_a_si_misma": 557,
-        "autoidentificada": 539,
+        "ruc_distinto_en_paginas": 0,
+        "se_nombra_a_si_misma": 556,
+        "autoidentificada": 538,
         "confirmada_en_pagina": 19,
         "solo_mencion": 20
       },
@@ -1511,8 +1546,7 @@
     "clasificacion_automatica": {
       "marca_comercial": 583,
       "evidencia_insuficiente": 350,
-      "identidad_juridica_confirmada": 338,
-      "identidad_contradictoria": 1
+      "identidad_juridica_confirmada": 338
     },
     "nota": "Corroboracion en paginas capturadas; no es precision independiente."
   },
@@ -1523,8 +1557,8 @@
     "estratos": 18
   },
   "entradas": {
-    "/var/lib/observatorio/datos/seleccion/perfiles_corporativos/universo_con_dominios.csv": "2eb6e804bccf29f3fa16d8d9b4964b76ae0b6cb529091d698b6c18e4c3d54681",
+    "/var/lib/observatorio/datos/seleccion/perfiles_corporativos/universo_con_dominios.csv": "95f29d49bcb3c1d727f4a28b3a26a96a114f4d797954cc72338a8ba6426f801e",
     "/var/lib/observatorio/datos/seleccion/perfiles_corporativos/capturas/manifiesto.json": "c416203a98b07fb979cb7bc4b8db17d3958d5739d328c8db34e8a48e3e86f877",
-    "/var/lib/observatorio/datos/seleccion/perfiles_corporativos/perfiles.json": "1175864f04dc204f2463343615f6b1c69297186f12412300e6a5c09771e22087"
+    "/var/lib/observatorio/datos/seleccion/perfiles_corporativos/perfiles_publicados.json": "4f082ae2b81a6d5c745684a47eb8b4ed6ec5a040240f62f2239f474da698ae37"
   }
 }

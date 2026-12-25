@@ -1861,3 +1861,18 @@ def test_extraction_uses_the_current_discovery_not_the_state_copied_at_capture(t
     assert result.exit_code == 0, result.output
     profiles = json.loads(out.read_text())
     assert [(p["expediente"], p["evidencia_descubrimiento"]) for p in profiles] == [(1, "nueva|s")]
+
+
+def test_semantic_audit_flags_promotions_markup_templates_and_equal_mission_vision():
+    profiles = [
+        dict(expediente=1, descripcion="Envío gratis en compras con 20% de descuento hoy mismo",
+             mision="Servir con calidad a todos", vision="Servir con calidad a todos"),
+        dict(expediente=2, descripcion="Bienvenidos a nuestra empresa familiar del Ecuador",
+             productos="<div>Tableros</div>"),
+        dict(expediente=3, descripcion="Bienvenidos a nuestra empresa familiar del Ecuador"),
+    ]  # fmt: skip
+    audit = extract.semantic_audit(profiles)["por_campo"]
+    assert audit["descripcion"]["publicidad"] == 1
+    assert audit["descripcion"]["texto_repetido_en_otra_empresa"] == 2
+    assert audit["productos"]["codigo_o_html"] == 1
+    assert audit["mision"]["igual_a_vision"] == 1

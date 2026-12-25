@@ -7,18 +7,21 @@
   "solo_en_b": [],
   "verificadas": {
     "a": 1272,
-    "b": 1272,
+    "b": 1271,
     "ganadas": 0,
-    "perdidas": 0
+    "perdidas": 1
   },
-  "transiciones_de_estado": {},
+  "transiciones_de_estado": {
+    "verificado->ambiguo": 1
+  },
   "cambios_de_mecanismo": {
     "nombre_distintivo_en_titulo->nombre_comercial_sri_en_pagina": 174,
     "todos_los_tokens_en_pagina->nombre_comercial_sri_en_pagina": 41
   },
-  "cambios": 215,
+  "cambios": 216,
   "por_tipo": {
-    "mecanismo": 215
+    "mecanismo": 215,
+    "estado": 1
   },
   "detalle": [
     {
@@ -1349,6 +1352,25 @@
       "evidencia": [
         "nombre_distintivo_en_titulo|https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/download?type=json&year=2026&month=0&method=all",
         "nombre_comercial_sri_en_pagina|https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/download?type=json&year=2026&month=0&method=all"
+      ]
+    },
+    {
+      "expediente": "54371",
+      "ruc": "1791354613001",
+      "cambios": [
+        "estado"
+      ],
+      "estado": [
+        "verificado",
+        "ambiguo"
+      ],
+      "dominio": [
+        "tatoo.ws",
+        "tatoo.ws"
+      ],
+      "evidencia": [
+        "nombre_comercial_sri_en_pagina|https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/download?type=json&year=2018&month=0&method=all",
+        "ruc_distinto_en_pagina_capturada:1792288312001|nombre_comercial_sri_en_pagina|https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/download?type=json&year=2018&month=0&method=all"
       ]
     },
     {
@@ -4114,7 +4136,7 @@
     },
     "b": {
       "ruta": "etl/datos/seleccion/perfiles_corporativos/universo_con_dominios.csv",
-      "sha256": "2eb6e804bccf29f3fa16d8d9b4964b76ae0b6cb529091d698b6c18e4c3d54681"
+      "sha256": "95f29d49bcb3c1d727f4a28b3a26a96a114f4d797954cc72338a8ba6426f801e"
     }
   }
 }

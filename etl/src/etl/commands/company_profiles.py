@@ -942,6 +942,7 @@ def historico_evaluar_perfiles(
         identity_mechanism,
         identity_sample,
         score_identity_annotations,
+        semantic_audit,
     )
 
     with dominios.open(encoding="utf-8") as stream:
@@ -969,6 +970,7 @@ def historico_evaluar_perfiles(
         for k, v in capture_errors(json.loads(manifiesto.read_text(encoding="utf-8"))).items()
         if k != "filas"
     }
+    result["calidad_semantica"] = semantic_audit(json.loads(perfiles.read_text(encoding="utf-8")))
     result["corroboracion_identidad"] = identity_corroboration(
         discovery_rows, json.loads(manifiesto.read_text(encoding="utf-8"))
     )
