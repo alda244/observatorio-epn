@@ -199,3 +199,22 @@ def test_tic_context_filters_aggregates_and_reports_missing_data(client, tmp_pat
     assert client.get("/v1/contexto/tic", params={"cuadro": "x"}).status_code in (400, 422)
     monkeypatch.setattr(tic, "tic_context_file", lambda: tmp_path / "no.json")
     assert client.get("/v1/contexto/tic").status_code == 503
+
+
+def test_tic_series_filters_by_concept_and_dimension(client, tmp_path, monkeypatch):
+    import json
+
+    from api.repositories import tic
+
+    path = tmp_path / "serie.json"
+    path.write_text(json.dumps({"licencia": "CC-BY-4.0", "registros": [
+        {"anio": 2016, "concepto": "pagina_web", "dimension": "total", "valor": 0.5},
+        {"anio": 2024, "concepto": "pagina_web", "dimension": "sector", "valor": 0.7},
+        {"anio": 2024, "concepto": "inversion_tic", "dimension": "total", "valor": 0.45},
+    ]}))  # fmt: skip
+    monkeypatch.setattr(tic, "tic_series_file", lambda: path)
+    body = client.get(
+        "/v1/contexto/tic/serie", params={"concepto": "pagina_web", "dimension": "total"}
+    ).json()
+    assert [r["anio"] for r in body["registros"]] == [2016]
+    assert client.get("/v1/contexto/tic/serie", params={"concepto": "X;"}).status_code in (400, 422)

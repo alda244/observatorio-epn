@@ -128,7 +128,7 @@ def inec_context():
             result["enesem"] = run_etl(["historico", "enesem"], timeout=600, parse_json=True)[
                 "result"
             ]
-        if (survey / "tic_2024" / "2024_ENESEM_Modulo_de_TIC.zip").is_file():
+        if any(survey.glob("tic_*/*.zip")):
             result["enesem_tic"] = run_etl(
                 ["historico", "enesem-tic"], timeout=600, parse_json=True
             )["result"]

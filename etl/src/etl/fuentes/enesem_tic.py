@@ -10,6 +10,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import zipfile
 from collections import defaultdict
 from decimal import Decimal
@@ -27,19 +28,38 @@ TABLES_DIR = "2024_ENESEM_TIC_Tabulados_csv/"
 MICRODATA = "2024_ENESEM_BDD_CSV_TIC/INEC_Encuesta Estructural Empresarial_TIC_2024.csv"
 
 
-def _number(text: str) -> float | None:
+def _number(text: str, style: str = "es") -> float | None:
+    """Número de un cuadro: estilo «es» (1.234,5) o «us» (1,234.5); «44.1%» es 0,441."""
     text = (text or "").strip()
     if not text or text in {"-", "—"}:
         return None
+    percent = text.endswith("%")
+    text = text.rstrip("%").strip()
+    if style == "us":
+        # Algunos cuadros «us» escriben el porcentaje con coma decimal («39,1%»): una coma
+        # seguida de uno o dos dígitos es decimal; con tres, separador de miles.
+        if re.fullmatch(r"-?\d+,\d{1,2}", text):
+            text = text.replace(",", ".")
+        text = text.replace(",", "")
+    else:
+        text = text.replace(".", "").replace(",", ".")
     try:
-        return float(text.replace(".", "").replace(",", "."))
+        value = float(text)
     except ValueError:
         return None
+    return value / 100 if percent else value
 
 
-def _rows(raw: bytes) -> list[list[str]]:
-    text = raw.decode("utf-8-sig", errors="replace")
-    return list(csv.reader(io.StringIO(text), delimiter=";"))
+def _rows(raw: bytes) -> tuple[list[list[str]], str]:
+    """Filas y estilo numérico de un cuadro: UTF-8 o Latin-1, separado por «;» o «,»."""
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("latin-1")
+    sample = text[:3000]
+    delimiter = ";" if sample.count(";") > sample.count(",") else ","
+    style = "es" if delimiter == ";" else "us"
+    return list(csv.reader(io.StringIO(text), delimiter=delimiter)), style
 
 
 def parse_table(raw: bytes, table: str, title: str) -> list[dict]:
@@ -47,7 +67,10 @@ def parse_table(raw: bytes, table: str, title: str) -> list[dict]:
 
     Los encabezados tienen dos niveles: el grupo (se arrastra hacia la derecha) y el detalle
     («Total», una opción o «%»). Un «%» toma el nombre de la columna anterior."""
-    rows = _rows(raw)
+    rows, style = _rows(raw)
+    # Algunas ediciones empiezan los cuadros en la primera columna; se alinean a la segunda.
+    if any(r and r[0].strip().startswith("Código") for r in rows):
+        rows = [["", *r] for r in rows]
     header = next(i for i, r in enumerate(rows) if len(r) > 1 and r[1].startswith("Código"))
     # Los encabezados tienen dos o tres niveles; el último contiene «%» en las columnas de
     # proporción. Cada nivel se arrastra hacia la derecha y la etiqueta es la más específica.
@@ -89,7 +112,7 @@ def parse_table(raw: bytes, table: str, title: str) -> list[dict]:
             continue
         category = row[2].strip()
         for column, (label, unit) in labels.items():
-            value = _number(row[column]) if column < len(row) else None
+            value = _number(row[column], style) if column < len(row) else None
             if value is not None:
                 records.append(
                     {
@@ -132,7 +155,7 @@ def process_tic(zip_path: Path | None = None, destino: Path | None = None) -> di
     destino = destino or config.DATOS / "plata/historico/inec/enesem_tic"
     body = zip_path.read_bytes()
     with zipfile.ZipFile(io.BytesIO(body)) as archive:
-        index = _rows(archive.read(TABLES_DIR + "Índice.csv"))
+        index, _ = _rows(archive.read(TABLES_DIR + "Índice.csv"))
         titles = {
             r[1].replace("Cuadro No.", "").strip(): r[2].strip()
             for r in index
@@ -171,6 +194,203 @@ def process_tic(zip_path: Path | None = None, destino: Path | None = None) -> di
     }
     destino.mkdir(parents=True, exist_ok=True)
     target = destino / f"{EDITION}.json"
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    temp.replace(target)
+    return {k: v for k, v in result.items() if k != "registros"} | {
+        "registros": len(records),
+        "destino": str(target),
+    }
+
+
+# Serie armonizada 2016–2024. Los códigos de pregunta cambian de significado entre el
+# cuestionario de 2016–2021 («antiguo») y el de 2022–2024 («nuevo»), por lo que la serie se
+# arma por concepto y nunca por código. Solo entran conceptos con la misma pregunta en ambos.
+HARMONIZED = {
+    "inversion_tic": ("tic1_1", "tic1_1", "Invirtieron en TIC"),
+    "acceso_internet": ("tic2_1", "tic2_1", "Disponían de acceso a internet"),
+    "banda_ancha_fija": ("tic2_2", "tic2_2a", "Conexión por banda ancha fija"),
+    "banda_ancha_movil": ("tic2_3", "tic2_2b", "Conexión por banda ancha móvil"),
+    "servicios_nube": ("tic2_6c", "tic2_4c", "Usaron servicios en la nube"),
+    "banca_internet": ("tic2_6f", "tic2_4f", "Hicieron transacciones bancarias por internet"),
+    "gobierno_internet": (
+        "tic2_6e",
+        "tic2_4e",
+        "Interactuaron con entidades públicas por internet",
+    ),
+    "pagina_web": ("tic2_8", "tic2_6", "Tenían sitio o página web"),
+    "intranet": ("tic2_9", "tic2_7a", "Tenían intranet"),
+    "red_local": ("tic2_11", "tic2_8", "Tenían red de área local (LAN)"),
+    "venta_internet": ("tic3_1", "tic3_1", "Vendieron por internet"),
+    "compra_internet": ("tic3_2", "tic3_2", "Compraron por internet"),
+    "firma_digital": ("tic4_3", "tic4_3", "Usaron firma digital"),
+}
+SERIES_FILES = {
+    "tic_2016_2018/2016_2017_2018_MODULO_TIC.zip": "https://www.ecuadorencifras.gob.ec/documentos/"
+    "web-inec/Estadisticas_Economicas/Encuesta_Estructural_Empresarial/2018/"
+    "2016_2017_2018_MODULO_TIC.zip",
+    "tic_2019/2019_ENESEM_Modulo_TIC.zip": None,
+    "tic_2020/2020_ENESEM_Modulo_de_TIC.zip": None,
+    "tic_2021/2021_ENESEM_Modulo_de_TIC.zip": None,
+    "tic_2022/2022_ENESEM_Modulo_de_TIC.zip": None,
+    "tic_2023/2023_ENESEM_Modulo_de_TIC.zip": None,
+    "tic_2024/2024_ENESEM_Modulo_de_TIC.zip": None,
+}
+
+
+def _members(archive: zipfile.ZipFile):
+    """Archivos del paquete, abriendo los ZIP internos (2016–2018 los anida)."""
+    for name in archive.namelist():
+        if name.lower().endswith(".zip"):
+            with zipfile.ZipFile(io.BytesIO(archive.read(name))) as inner:
+                yield from ((n, inner.read(n)) for n in inner.namelist() if not n.endswith("/"))
+        elif not name.endswith("/"):
+            yield name, archive.read(name)
+
+
+def microdata_rows(body: bytes) -> list[dict]:
+    """Registros de microdatos TIC de un paquete, sin importar su anidamiento o separador."""
+    with zipfile.ZipFile(io.BytesIO(body)) as archive:
+        for name, raw in _members(archive):
+            low = name.lower()
+            if low.endswith(".csv") and "tabulado" not in low and ("bdd" in low or "tic_20" in low):
+                text = raw.decode("utf-8-sig", errors="replace")
+                sample = text[:2000]
+                delimiter = ";" if sample.count(";") > sample.count(",") else ","
+                reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
+                return [
+                    {k.strip().strip('"'): (v or "").strip() for k, v in r.items()} for r in reader
+                ]
+    raise ValueError("Paquete TIC sin microdatos CSV")
+
+
+def harmonized_shares(rows: list[dict]) -> list[dict]:
+    """Proporción expandida de empresas que responden «sí» a cada concepto, por año.
+
+    Denominador: total de empresas expandidas del año, como en los cuadros oficiales del INEC
+    (una respuesta en blanco no cuenta como «sí»); `observaciones` registra las respuestas
+    válidas. Desagregación por total, sector y tamaño de empresa."""
+    if not rows:
+        return []
+    scheme = "nuevo" if "tic2_2a" in rows[0] else "antiguo"
+    sums: dict[tuple, list[Decimal]] = defaultdict(lambda: [Decimal(0), Decimal(0), 0])
+    for row in rows:
+        weight = Decimal(row["f_exp"].replace(",", ".") or "0")
+        if weight <= 0:
+            continue
+        year = int(row.get("Año") or row.get("anio") or 0)
+        groups = [("total", "Total Nacional"), ("sector", row.get("des_sector") or "")]
+        groups.append(("tamano", row.get("des_tamano") or ""))
+        for concept, (old, new, _) in HARMONIZED.items():
+            answer = row.get(new if scheme == "nuevo" else old, "")
+            for dimension, category in groups:
+                bucket = sums[(year, concept, dimension, category)]
+                bucket[1] += weight
+                bucket[2] += answer in {"1", "2"}
+                if answer == "1":
+                    bucket[0] += weight
+    return [
+        {
+            "anio": year,
+            "concepto": concept,
+            "indicador": HARMONIZED[concept][2],
+            "dimension": dimension,
+            "categoria": category,
+            "valor": float(yes / total),
+            "empresas_expandidas": float(total),
+            "observaciones": n,
+            "esquema": scheme,
+        }
+        for (year, concept, dimension, category), (yes, total, n) in sorted(sums.items())
+        if total > 0 and category
+    ]
+
+
+SECTORS = {"Total Nacional", "Manufactura", "Minería", "Comercio", "Construcción", "Servicios"}
+
+
+def official_investment(raw: bytes, edition_year: int) -> dict[tuple[int, str], float]:
+    """Proporción oficial de empresas con inversión en TIC (cuadro 1-A) por año y sector.
+
+    Admite los formatos de todas las ediciones: decimal o porcentaje, y en 2016–2018 los tres
+    años en filas sucesivas bajo cada sector."""
+    rows, style = _rows(raw)
+    if not any(re.search(r"\d\s*%$", c.strip()) for r in rows for c in r):
+        # Formato decimal sin «%» (2024): el lector de cuadros ya identifica cada columna.
+        return {
+            (edition_year, r["categoria"]): r["valor"]
+            for r in parse_table(raw, "1A", "")
+            if r["unidad"] == "proporcion" and "inversi" in r["indicador"].lower()
+        }
+    result, category, year = {}, None, edition_year
+    for row in rows:
+        cells = [c.strip() for c in row]
+        named = next((c for c in cells if c in SECTORS or c == "Total"), None)
+        if named:
+            category = "Total Nacional" if named == "Total" else named
+        stated = next((c for c in cells if re.fullmatch(r"20\d\d", c)), None)
+        year = int(stated) if stated else (year if not named else edition_year)
+        shares = [v for c in cells if c.endswith("%") and (v := _number(c, style)) is not None]
+        if category and shares:
+            result.setdefault((year, category), shares[0])
+    return result
+
+
+def process_tic_series(root: Path | None = None, destino: Path | None = None) -> dict:
+    """Serie armonizada 2016–2024 desde los microdatos de todas las ediciones descargadas."""
+    root = root or config.DATOS / "crudo/inec/enesem"
+    destino = destino or config.DATOS / "plata/historico/inec/enesem_tic"
+    records, editions = [], []
+    for relative in SERIES_FILES:
+        path = root / relative
+        if not path.is_file():
+            continue
+        body = path.read_bytes()
+        rows = microdata_rows(body)
+        shares = harmonized_shares(rows)
+        computed = {
+            (r["anio"], r["categoria"]): r["valor"]
+            for r in shares
+            if r["concepto"] == "inversion_tic" and r["dimension"] in {"total", "sector"}
+        }
+        with zipfile.ZipFile(io.BytesIO(body)) as archive:
+            table = next(raw for name, raw in _members(archive) if re.search(r"C1-?A\.csv$", name))
+        official = official_investment(table, min(r["anio"] for r in shares))
+        differences = [abs(official[key] - computed[key]) for key in official if key in computed]
+        # Los cuadros publican el porcentaje con un decimal: tolerancia de media décima.
+        if not differences or max(differences) > 0.0006:
+            raise ValueError(f"{relative}: la serie no reproduce el cuadro 1-A oficial")
+        records += shares
+        editions.append(
+            {
+                "archivo": relative,
+                "sha256": hashlib.sha256(body).hexdigest(),
+                "anios": sorted({r["anio"] for r in shares}),
+                "registros_microdatos": len(rows),
+                "esquema": shares[0]["esquema"] if shares else None,
+                "validacion_cuadro_1A": {
+                    "comparaciones": len(differences),
+                    "diferencia_maxima": round(max(differences), 6),
+                },
+            }
+        )
+    result = {
+        "fuente": "INEC, ENESEM, módulo TIC (microdatos con factor de expansión)",
+        "licencia": LICENSE,
+        "metodo": (
+            "Proporción expandida de empresas con respuesta «sí» sobre el total expandido del año, "
+            "conceptos armonizados por pregunta equivalente entre cuestionarios"
+        ),
+        "poblacion": "Empresas medianas y grandes del marco de ENESEM de cada año",
+        "conceptos": {
+            k: {"codigo_2016_2021": v[0], "codigo_2022_2024": v[1], "indicador": v[2]}
+            for k, v in HARMONIZED.items()
+        },  # fmt: skip
+        "ediciones": editions,
+        "registros": records,
+    }
+    destino.mkdir(parents=True, exist_ok=True)
+    target = destino / "serie.json"
     temp = target.with_suffix(".tmp")
     temp.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     temp.replace(target)

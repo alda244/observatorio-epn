@@ -8,7 +8,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from api.config import tic_context_file
+from api.config import tic_context_file, tic_series_file
 
 
 @lru_cache(maxsize=2)
@@ -25,6 +25,21 @@ def tic_context(table: str | None = None, dimension: str | None = None) -> dict 
         r
         for r in data["registros"]
         if (table is None or r["cuadro"] == table)
+        and (dimension is None or r["dimension"] == dimension)
+    ]
+    return {k: v for k, v in data.items() if k != "registros"} | {"registros": records}
+
+
+def tic_series(concept: str | None = None, dimension: str | None = None) -> dict | None:
+    """Serie armonizada 2016–2024 (conceptos equivalentes entre cuestionarios)."""
+    path = tic_series_file()
+    if not path.is_file():
+        return None
+    data = _load(str(path), path.stat().st_mtime_ns)
+    records = [
+        r
+        for r in data["registros"]
+        if (concept is None or r["concepto"] == concept)
         and (dimension is None or r["dimension"] == dimension)
     ]
     return {k: v for k, v in data.items() if k != "registros"} | {"registros": records}

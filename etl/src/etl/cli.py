@@ -69,8 +69,11 @@ def publish_catalog(
 
 @historico_app.command("enesem-tic")
 def enesem_tic() -> None:
-    """Cuadros oficiales del módulo TIC de ENESEM, validados contra los microdatos."""
-    print(json.dumps(process_tic(), ensure_ascii=False, indent=2))
+    """Cuadros oficiales TIC 2024 y serie armonizada 2016–2024, validados contra el INEC."""
+    from etl.fuentes.enesem_tic import process_tic_series
+
+    result = {"cuadros_2024": process_tic(), "serie": process_tic_series()}
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 historico_app.command("contexto-regulatorio")(build_context)

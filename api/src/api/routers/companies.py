@@ -119,6 +119,21 @@ def tic_context(
     return data
 
 
+@router.get("/contexto/tic/serie", operation_id="serieTic", response_model=None)
+def tic_series(
+    request: Request,
+    concept: Annotated[str | None, Query(alias="concepto", pattern=r"^[a-z_]{3,40}$")] = None,
+    dimension: Annotated[str | None, Query(pattern=r"^(total|sector|tamano)$")] = None,
+) -> dict | JSONResponse:
+    """Evolución 2016–2024 de indicadores TIC armonizados (ENESEM, INEC; CC BY 4.0)."""
+    from api.repositories.tic import tic_series as read_series
+
+    data = read_series(concept, dimension)
+    if data is None:
+        return problem(503, "No disponible", "La serie TIC no está procesada", request.url.path)
+    return data
+
+
 @router.get("/estado-datos", operation_id="estadoDatos")
 def data_freshness() -> dict:
     """Cortes y fechas de actualización de los datos servidos, para vigilar su frescura."""

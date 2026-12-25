@@ -73,7 +73,10 @@ footer{margin:22px 0;text-align:center}
 <small id="ticNote">Encuesta Estructural Empresarial (ENESEM) 2024, módulo TIC, INEC. Población: empresas medianas y grandes. Estadística por sector económico o tamaño de empresa; no describe a ninguna empresa en particular.</small>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><select id="ticIndicator" aria-label="Indicador TIC" style="flex:1;min-width:260px"></select>
 <select id="ticDimension" aria-label="Desagregación"><option value="sector">Por sector económico</option><option value="tamano">Por tamaño de empresa</option></select></div>
-<div id="ticChart"></div></details>
+<div id="ticChart"></div>
+<h3>Evolución 2016–2024</h3>
+<select id="ticConcept" aria-label="Indicador TIC armonizado" style="min-width:260px"></select>
+<div id="ticSeries"></div></details>
 <form id="filters">
 <input name="nombre" type="search" aria-label="Razón social" placeholder="Buscar por razón social" minlength="2">
 <select name="grupo" aria-label="Sector"><option value="">Todos los sectores</option><option value="TEC">Tecnología</option><option value="G">Comercio</option><option value="C">Manufactura</option><option value="M">Actividades profesionales</option><option value="K">Finanzas y seguros</option></select>
@@ -168,6 +171,32 @@ async function tic(){
  sel.onchange=dim.onchange=draw;draw()
 }
 tic()
+async function ticSeries(){
+ const box=$('ticSeries'),sel=$('ticConcept')
+ let data
+ try{const r=await fetch('/v1/contexto/tic/serie');if(!r.ok)throw Error(r.status);data=await r.json()}catch(e){add(box,'p','Serie TIC no disponible.');return}
+ for(const [key,c] of Object.entries(data.conceptos)){const o=add(sel,'option',c.indicador);o.value=key}
+ const draw=()=>{
+  box.replaceChildren()
+  const rows=data.registros.filter(r=>r.concepto===sel.value)
+  const totals=rows.filter(r=>r.dimension==='total').sort((a,b)=>a.anio-b.anio)
+  const plot=add(box,'div');plot.id='ticPlot';plot.style.cssText='display:flex;align-items:end;gap:6px;height:150px;border-bottom:1px solid var(--line);margin-top:12px'
+  for(const r of totals){
+   const col=add(plot,'div');col.style.cssText='flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%'
+   add(col,'small',(r.valor*100).toFixed(1)+' %')
+   const bar=add(col,'div');bar.style.cssText='width:100%;border-radius:4px 4px 0 0;background:'+(r.esquema==='nuevo'?'var(--hero2)':'var(--brand)')+';height:'+Math.max(2,r.valor*100)+'%'
+   bar.title=r.anio+': '+(r.valor*100).toFixed(1)+' % ('+fmt(r.empresas_expandidas)+' empresas expandidas)'
+  }
+  const axis=add(box,'div');axis.style.cssText='display:flex;gap:6px'
+  for(const r of totals){const y=add(axis,'small',String(r.anio));y.style.cssText='flex:1;text-align:center'}
+  const sectors=[...new Set(rows.filter(r=>r.dimension==='sector').map(r=>r.categoria))].sort()
+  const years=totals.map(r=>r.anio)
+  table(box,['Sector',...years.map(String)],sectors.map(c=>[c,...years.map(y=>{const v=rows.find(r=>r.dimension==='sector'&&r.categoria===c&&r.anio===y);return v?(v.valor*100).toFixed(1)+' %':'—'})]))
+  add(box,'small','Proporción expandida de empresas (medianas y grandes) que respondieron «sí»; INEC, ENESEM módulo TIC. Barras claras: cuestionario 2016–2021; oscuras: cuestionario 2022–2024 (la pregunta es equivalente, pero el cambio de cuestionario puede afectar la comparabilidad). Cada edición se validó contra su cuadro oficial 1-A.')
+ }
+ sel.onchange=draw;draw()
+}
+ticSeries()
 fetch('/v1/estado-datos').then(r=>r.ok?r.json():null).then(d=>{if(d)$('freshness').textContent='Corte del directorio '+(d.corte_directorio||'—')+' · último ejercicio '+(d.ultimo_ejercicio||'—')+' · última carga de perfiles web '+String(d.ultima_carga_perfiles_web||'—').slice(0,10)+' · indicadores analíticos '+(d.version_variantes_analiticas||'—')+(d.vigilancia?' · vigilancia de fuentes '+String(d.vigilancia.fecha||'').slice(0,10)+': '+(d.vigilancia.criticas?d.vigilancia.criticas+' alertas críticas':'sin alertas críticas')+(d.vigilancia.fuentes_desactualizadas.length?', desactualizadas: '+d.vigilancia.fuentes_desactualizadas.join(', '):''):'')}).catch(()=>{})
 let offset=0,request=0,selection=0,query=new URLSearchParams()
 async function list(){

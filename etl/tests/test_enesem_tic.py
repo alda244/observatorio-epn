@@ -48,3 +48,33 @@ def test_microdata_reproduction_weights_each_company_once():
     assert totals["Total Nacional"]["con_inversion"] == 6.5
     with pytest.raises(ValueError):
         enesem_tic.reproduce_investment(raw + b"1;3;1;1\n")
+
+
+def test_numbers_follow_each_edition_style_including_mixed_percentages():
+    number = enesem_tic._number
+    assert number("17.325,32", "es") == 17325.32
+    assert number(" 1,710 ", "us") == 1710
+    assert number("44.1%", "us") == 0.441
+    assert abs(number("39,1%", "us") - 0.391) < 1e-12  # 2021: miles con coma, % con coma decimal
+    assert number("964,665,905", "us") == 964665905
+
+
+def test_harmonized_shares_use_concepts_not_codes_across_questionnaires():
+    old = [
+        {"f_exp": "2", "Año": "2019", "des_sector": "Comercio", "des_tamano": "Grande Empresa",
+         "tic2_11": "1", "tic2_8": "1", "tic1_1": "1"},
+        {"f_exp": "2", "Año": "2019", "des_sector": "Comercio", "des_tamano": "Grande Empresa",
+         "tic2_11": "2", "tic2_8": "2", "tic1_1": ""},
+    ]  # fmt: skip
+    new = [{"f_exp": "1", "Año": "2022", "des_sector": "Comercio", "des_tamano": "Grande Empresa",
+            "tic2_2a": "1", "tic2_6": "1", "tic2_8": "2", "tic1_1": "1"}]  # fmt: skip
+    shares = {
+        (r["anio"], r["concepto"], r["dimension"]): r
+        for r in enesem_tic.harmonized_shares(old) + enesem_tic.harmonized_shares(new)
+    }
+    # «página web» es tic2_8 en el cuestionario antiguo y tic2_6 en el nuevo
+    assert shares[(2019, "pagina_web", "total")]["valor"] == 0.5
+    assert shares[(2022, "pagina_web", "total")]["valor"] == 1.0
+    assert shares[(2022, "red_local", "total")]["valor"] == 0.0  # tic2_8 nuevo = LAN
+    inversion = shares[(2019, "inversion_tic", "total")]
+    assert inversion["valor"] == 0.5 and inversion["observaciones"] == 1  # en blanco no es «sí»
