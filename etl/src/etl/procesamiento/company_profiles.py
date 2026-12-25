@@ -72,6 +72,38 @@ def _boilerplate(value: str) -> bool:
     return bool(_BOILERPLATE.search(value))
 
 
+_PLACEHOLDER = re.compile(
+    r"this is the homepage|you are currently here|lorem ipsum|sample page|"
+    r"just another wordpress|p[aá]gina de ejemplo|coming soon|under construction|"
+    r"en construcci[oó]n|pr[oó]ximamente",
+    re.I,
+)
+_NAV_LABELS = re.compile(
+    r"\b(inicio|home|nosotros|qui[eé]nes somos|nuestra empresa|misi[oó]n|visi[oó]n|"
+    r"certificaciones|pol[ií]tica[s]?|servicios|productos|contacto|cont[aá]ctanos|blog|"
+    r"noticias|galer[ií]a|clientes|proyectos|trabaja con nosotros)\b",
+    re.I,
+)
+_SENTENCE_FIELDS = ("descripcion", "mision", "vision", "historia", "valores")
+
+
+def rejected_text(field: str, value: str) -> str | None:
+    """Motivo por el que un texto extraído no es contenido corporativo, o None.
+
+    Rechaza textos de relleno de plantillas, menús de navegación (cuatro o más etiquetas y
+    ninguna oración) y fragmentos de menos de cuatro palabras en campos que deben ser frases."""
+    if field not in _LONG_TEXT_FIELDS:
+        return None
+    if _PLACEHOLDER.search(value):
+        return "texto_de_plantilla"
+    labels = {m.group(1).lower() for m in _NAV_LABELS.finditer(value)}
+    if len(labels) >= 4 and "." not in value[:300]:
+        return "menu_de_navegacion"
+    if field in _SENTENCE_FIELDS and len(value.split()) < 4:
+        return "fragmento"
+    return None
+
+
 def _navigation_description(value: str) -> bool:
     return bool(
         re.search(
@@ -108,6 +140,7 @@ def merge_previous_profile(current: dict, previous: dict | None) -> dict:
                 and not (name == "descripcion" and _navigation_description(previous[name]))
                 and not (name == "nombre_comercial" and _generic_name(previous[name]))
                 and not (name in _LONG_TEXT_FIELDS and _boilerplate(previous[name]))
+                and not rejected_text(name, previous[name])
             ):
                 result[name] = previous[name]
                 result[f"{name}_fuente"] = previous.get(f"{name}_fuente")
@@ -384,7 +417,7 @@ def extract_fields(html: bytes, *, page_url: str) -> CompanyProfileFields:
                     return
             if attr == "descripcion" and _navigation_description(clean):
                 return
-            if attr in _LONG_TEXT_FIELDS and _boilerplate(clean):
+            if attr in _LONG_TEXT_FIELDS and (_boilerplate(clean) or rejected_text(attr, clean)):
                 return
             if (
                 attr == "descripcion"

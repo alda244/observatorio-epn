@@ -210,9 +210,21 @@ def historico_descubrir_dominios_perfiles(
                 )
         engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
         try:
+            # Se publica todo el descubrimiento vigente: la operación solo escribe las filas que
+            # difieren, así que también realinea la base si otro paso la dejó desfasada.
+            with engine.begin() as connection:
+                publish_discovery(
+                    connection,
+                    [
+                        {
+                            **r,
+                            "estado": r["estado_descubrimiento"],
+                            "dominio": r.get("dominio_descubierto") or None,
+                        }
+                        for r in rows
+                    ],
+                )
             if changed:
-                with engine.begin() as connection:
-                    publish_discovery(connection, changed)
                 retain_artifact(destino)
                 temp = destino.with_suffix(".tmp")
                 with temp.open("w", newline="", encoding="utf-8") as stream:
@@ -761,17 +773,38 @@ def historico_extraer_perfiles(
     from etl.procesamiento.company_profiles import consolidate_profile
 
     captures = json.loads(manifiesto.read_text())
-    profiles = [
-        {
-            **consolidate_profile(
-                c["expediente"], c["ruc_referencia"], c["nombre"], c["dominio"], c["paginas"]
-            ),
-            "estado_descubrimiento": c.get("estado_descubrimiento"),
-            "evidencia_descubrimiento": c.get("evidencia_descubrimiento"),
-        }
-        for c in captures
-        if any(page.get("path") and page.get("status") == 200 for page in c["paginas"])
-    ]
+    # El estado y la evidencia vigentes son los del descubrimiento, no los copiados en el
+    # manifiesto al capturar: una revisión posterior pudo reetiquetar o descartar una identidad.
+    discovery_file = manifiesto.parent.parent / "universo_con_dominios.csv"
+    current: dict[str, dict] = {}
+    if discovery_file.is_file():
+        with discovery_file.open(encoding="utf-8") as stream:
+            current = {r["expediente"]: r for r in csv.DictReader(stream)}
+
+    def discovery(capture: dict) -> tuple[str | None, str | None]:
+        row = current.get(str(capture["expediente"]))
+        if row is None:
+            return capture.get("estado_descubrimiento"), capture.get("evidencia_descubrimiento")
+        if row.get("dominio_descubierto") != capture["dominio"]:
+            return None, None
+        return row["estado_descubrimiento"], row["evidencia"]
+
+    profiles = []
+    for c in captures:
+        state, evidence = discovery(c)
+        if state != "verificado" or not any(
+            page.get("path") and page.get("status") == 200 for page in c["paginas"]
+        ):
+            continue
+        profiles.append(
+            {
+                **consolidate_profile(
+                    c["expediente"], c["ruc_referencia"], c["nombre"], c["dominio"], c["paginas"]
+                ),
+                "estado_descubrimiento": state,
+                "evidencia_descubrimiento": evidence,
+            }
+        )
     destino.parent.mkdir(parents=True, exist_ok=True)
     retain_artifact(destino)
     temp = destino.with_suffix(".tmp")

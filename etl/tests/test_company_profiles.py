@@ -569,7 +569,8 @@ ORGANIZATION_HTML = b"""
 <title>Pagina generica</title>
 <meta name="description" content="descripcion de meta, no debe ganar">
 <script type="application/ld+json">
-{"@type": "Organization", "name": "Empresa Uno S.A.", "description": "Fabricamos cosas.",
+{"@type": "Organization", "name": "Empresa Uno S.A.",
+ "description": "Fabricamos envases plasticos para la industria.",
  "logo": {"url": "https://empresa.ec/logo.png"}, "url": "https://empresa.ec",
  "address": {"addressLocality": "Quito", "addressRegion": "Pichincha"}}
 </script>
@@ -586,7 +587,7 @@ def test_extract_fields_prefers_json_ld_over_meta_and_fills_sections():
     fields = extract.extract_fields(ORGANIZATION_HTML, page_url="https://empresa.ec/")
     assert fields.nombre_comercial.value == "Empresa Uno S.A."
     assert fields.nombre_comercial.source == "json_ld"
-    assert fields.descripcion.value == "Fabricamos cosas."
+    assert fields.descripcion.value == "Fabricamos envases plasticos para la industria."
     assert fields.logo.value == "https://empresa.ec/logo.png"
     assert fields.ubicacion.value == "Quito, Pichincha"
     assert "calidad" in fields.mision.value
@@ -765,7 +766,7 @@ def test_incomplete_capture_preserves_fields_and_original_page_evidence():
     previous = dict(
         ruc_referencia=RUC,
         dominio="empresa.ec",
-        mision="Misión publicada",
+        mision="Servir a nuestros clientes con calidad.",
         mision_fuente="heading_section",
         paginas_usadas=[{"url": "old", "sha256": "a"}],
     )
@@ -1805,3 +1806,58 @@ def test_a_cohort_ruc_without_the_own_ruc_contradicts_identity_but_suppliers_do_
     assert (
         rule({"ruc_en_paginas": ["u"], "otros_ruc_en_paginas": ["1792288312001"]}, cohort) is None
     )
+
+
+def test_template_text_menus_and_fragments_are_not_corporate_content():
+    rule = extract.rejected_text
+    assert rule("descripcion", "This is the homepage of the website") == "texto_de_plantilla"
+    assert rule("mision", "You are currently here!") == "texto_de_plantilla"
+    nav = "Nuestra Empresa Nuestra Misión y Visión Certificaciones Política Integrada Contacto"
+    assert rule("descripcion", nav) == "menu_de_navegacion"
+    assert rule("vision", "Ser líderes") == "fragmento"
+    real = (
+        "Ser la empresa líder en tableros de madera del Ecuador. Servicios y productos de calidad."
+    )
+    assert rule("vision", real) is None
+    assert rule("productos", "Tableros") is None  # productos admite listas cortas
+    assert rule("logo", "https://x.ec/logo.png") is None
+
+
+def test_extraction_uses_the_current_discovery_not_the_state_copied_at_capture(tmp_path):
+    import csv as csv_module
+
+    from typer.testing import CliRunner
+
+    from etl.cli import app
+
+    page = tmp_path / "p.html"
+    page.write_bytes(b"<html><title>Uno</title><p>Fabricamos envases para la industria local.</p>")
+    captures = [
+        dict(expediente=n, ruc_referencia=f"179000000{n}001", nombre="Empresa", dominio=f"{n}.ec",
+             estado_descubrimiento="verificado", evidencia_descubrimiento="antigua|s",
+             paginas=[dict(url=f"https://{n}.ec/", status=200, path=str(page),
+                           sha256=extract.sha256_bytes(page.read_bytes()))])
+        for n in (1, 2, 3)
+    ]  # fmt: skip
+    (tmp_path / "capturas").mkdir()
+    manifest = tmp_path / "capturas" / "manifiesto.json"
+    manifest.write_text(json.dumps(captures))
+    with (tmp_path / "universo_con_dominios.csv").open("w", newline="") as stream:
+        writer = csv_module.DictWriter(
+            stream,
+            fieldnames=["expediente", "estado_descubrimiento", "evidencia", "dominio_descubierto"],
+        )
+        writer.writeheader()
+        writer.writerow(dict(expediente=1, estado_descubrimiento="verificado",
+                             evidencia="nueva|s", dominio_descubierto="1.ec"))  # fmt: skip
+        writer.writerow(dict(expediente=2, estado_descubrimiento="ambiguo",
+                             evidencia="ruc_distinto|s", dominio_descubierto="2.ec"))  # fmt: skip
+        writer.writerow(dict(expediente=3, estado_descubrimiento="verificado",
+                             evidencia="x|s", dominio_descubierto="otro.ec"))  # fmt: skip
+    out = tmp_path / "perfiles.json"
+    result = CliRunner().invoke(
+        app, ["historico", "extraer-perfiles", "--manifiesto", str(manifest), "--destino", str(out)]
+    )
+    assert result.exit_code == 0, result.output
+    profiles = json.loads(out.read_text())
+    assert [(p["expediente"], p["evidencia_descubrimiento"]) for p in profiles] == [(1, "nueva|s")]
