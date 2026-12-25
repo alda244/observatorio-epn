@@ -102,12 +102,13 @@ def test_extended_profile_has_no_scvs_contact_and_missing_company_is_404(client,
         indicadores=[dict(anio=2025, indicator="autonomia_patrimonial", valor="0.7")],
         comparacion_sectorial={"anio": 2025, "indicadores": []},
         procedencia={"registros": []},
+        indicadores_analiticos={"version": "v", "margen_bruto_alternativo": []},
     )
     monkeypatch.setattr(companies, "extended_profile", lambda _: record)
     body = client.get("/v1/empresas/5/ficha-ampliada").json()
     assert set(body) == {
         "empresa", "sucursales", "contratacion_publica", "cifras", "indicadores",
-        "comparacion_sectorial", "procedencia",
+        "comparacion_sectorial", "procedencia", "indicadores_analiticos",
     }  # fmt: skip
     assert "contacto" not in str(body).lower()
     monkeypatch.setattr(companies, "extended_profile", lambda _: None)
@@ -127,3 +128,38 @@ def test_profile_levels_follow_the_published_thresholds():
     assert companies.profile_elements(rich) == 3 and companies.profile_elements(empty) == 0
     both = dict(descripcion="x", correo_corporativo="a@b.ec", telefono="1")
     assert companies.profile_elements(both) == 2  # el contacto cuenta una sola vez
+
+
+def test_analytic_indicators_state_each_value_and_detect_summary_statement_gaps(
+    tmp_path, monkeypatch
+):
+    from api.repositories import financial_variants as fv
+
+    (tmp_path / "margen_bruto_alternativo.csv").write_text(
+        "expediente,anio,margen_bruto_oficial,estado_oficial,margen_bruto_variante,costo_usado,"
+        "motivo,formula,version\n7,2012,,unavailable,0.3,statement,resumen_ausente,f,v1\n"
+    )
+    (tmp_path / "patrimonio_derivado.csv").write_text(
+        "expediente,anio,activo,pasivo,patrimonio_publicado,patrimonio_derivado,evidencia,formula,"
+        "version\n7,2015,100,130,0,-30,solo_igualdad_contable,activo - pasivo,v1\n"
+    )
+    (tmp_path / "empleo_atipico.csv").write_text(
+        "expediente,anio,empleados,clase,fuentes,valores_por_fuente,version\n"
+        "7,2017,7262,salto_aislado,fuentes_coinciden,,v1\n"
+    )
+    (tmp_path / "resumen.json").write_text('{"version": "variantes-v1"}')
+    monkeypatch.setattr(fv, "financial_variants_dir", lambda: tmp_path)
+    figures = [
+        dict(anio=2018, concept="costo_ventas_produccion", scope="summary_sales_production_cost",
+             valor="0", status="reported"),
+        dict(anio=2018, concept="costo_ventas_produccion",
+             scope="statement_costo_ventas_produccion", valor="500", status="reported"),
+    ]  # fmt: skip
+    result = fv.analytic_indicators(7, figures, [])
+    assert result["version"] == "variantes-v1"
+    assert result["margen_bruto_alternativo"][0]["estado"] == "calculado"
+    assert result["margen_bruto_alternativo"][0]["estado_oficial"] == "no_disponible"
+    assert result["patrimonio_derivado"][0]["estado"] == "derivado"
+    assert result["empleo_atipico"][0]["estado"] == "inconsistente"
+    assert result["diferencias_resumen_estado"][0]["diferencia"] == 500
+    assert fv.analytic_indicators(99, [], [])["patrimonio_derivado"] == []

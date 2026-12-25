@@ -32,9 +32,15 @@ def database_url() -> str:
     ).render_as_string(hide_password=False)
 
 
+def data_root() -> Path:
+    root = Path(setting("ETL_DATOS_DIR", str(ROOT / "etl/datos"))).expanduser()
+    return root if root.is_absolute() else (ROOT / root).resolve()
+
+
+def financial_variants_dir() -> Path:
+    return data_root() / "plata/variantes_financieras"
+
+
 def ranking_manifest() -> Path:
-    data_root = Path(setting("ETL_DATOS_DIR", str(ROOT / "etl/datos"))).expanduser()
-    if not data_root.is_absolute():
-        data_root = (ROOT / data_root).resolve()
-    default = data_root / "crudo/MANIFEST.csv"
+    default = data_root() / "crudo/MANIFEST.csv"
     return Path(os.getenv("API_RANKING_MANIFEST", str(default)))

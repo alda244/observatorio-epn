@@ -207,6 +207,30 @@ function table(parent,heads,rows){
  for(const r of rows){const line=add(t,'tr');for(const c of r)add(line,'td',c)}
  return wrap
 }
+const STATES={oficial:'Oficial',calculado:'Calculado (variante)',derivado:'Derivado',inconsistente:'Inconsistente',no_disponible:'No disponible',cambio_de_nivel:'Cambio de nivel'}
+const REASONS_V={resumen_ausente:'el resumen no publica el costo de ventas; se usa el del estado financiero',
+ resumen_cero_con_estado_positivo:'el resumen publica costo 0 y el estado financiero un costo positivo',
+ corroborado_por_patrimonio_negativo_en_anios_adyacentes:'patrimonio publicado como 0; los años vecinos publican patrimonio negativo',
+ solo_igualdad_contable:'patrimonio publicado como 0; solo lo respalda la igualdad contable',
+ patrimonio_publicado_sin_signo:'el patrimonio se publicó sin su signo negativo',
+ patrimonio_cero_con_activo_mayor_que_pasivo:'patrimonio publicado como 0 aunque el activo supera al pasivo',
+ salto_aislado:'difiere más de 20 veces de lo habitual en la empresa y los años vecinos no; todas las fuentes publican lo mismo',
+ cambio_de_nivel:'cambio de nivel sostenido; puede ser real'}
+function state(parent,key){const c=add(parent,'span',STATES[key]||key);c.className='chip';if(key==='inconsistente'){c.style.background='var(--warn)';c.style.color='#fff'}return c}
+function analytics(out,a,year){
+ if(!a)return
+ const pick=list=>(list||[]).filter(r=>r.anio===year)
+ const m=pick(a.margen_bruto_alternativo),e=pick(a.patrimonio_derivado),w=pick(a.empleo_atipico),d=pick(a.diferencias_resumen_estado)
+ const box=add(out,'div');box.style.gridColumn='1 / -1'
+ add(box,'h3','Indicadores analíticos complementarios '+year)
+ if(!m.length&&!e.length&&!w.length&&!d.length){add(box,'p','Sin observaciones analíticas para este ejercicio.');return}
+ const list=add(box,'div')
+ for(const r of m){const p=add(list,'p');add(p,'strong','Margen bruto: ');state(p,r.estado_oficial);add(p,'span',' oficial '+indicatorValue('pct',r.oficial)+' · ');state(p,r.estado);add(p,'span',' '+indicatorValue('pct',r.valor));add(p,'small',' — '+(REASONS_V[r.motivo]||r.motivo)+'. Fórmula: '+r.formula+'.')}
+ for(const r of e){const p=add(list,'p');add(p,'strong','Patrimonio: ');state(p,'inconsistente');add(p,'span',' publicado US$ '+fmt(r.publicado)+' · ');state(p,'derivado');add(p,'span',' US$ '+fmt(r.valor));add(p,'small',' — '+(REASONS_V[r.evidencia]||r.evidencia)+'. Fórmula: '+r.formula+'.')}
+ for(const r of w){const p=add(list,'p');add(p,'strong','Empleados: ');state(p,r.estado);add(p,'span',' '+fmt(r.valor)+' personas');add(p,'small',' — '+(REASONS_V[r.clase]||r.clase)+'.')}
+ for(const r of d){const p=add(list,'p');add(p,'strong',concept(r.concepto)+': ');state(p,'inconsistente');add(p,'span',' resumen US$ '+fmt(r.resumen)+' frente a estado financiero US$ '+fmt(r.estado_financiero)+'.')}
+ add(box,'small','Versión '+a.version+'. '+a.nota)
+}
 async function extended(expediente,id,facts,panels){
  let data
  try{data=await read('/'+expediente+'/ficha-ampliada')}catch{
@@ -244,13 +268,8 @@ async function extended(expediente,id,facts,panels){
    if(figures.length)table(left,['Concepto','Valor'],figures.map(([c,o])=>[concept(c),fmt(num(o.value))]))
    else add(left,'p','Sin cifras reportadas para este ejercicio.')
    const staff=data.cifras.filter(r=>r.concept==='empleados'&&r.status==='reported'&&num(r.valor)!=null)
-   const mine=staff.find(r=>r.anio===year),sorted=staff.map(r=>num(r.valor)).sort((a,b)=>a-b)
-   const median=sorted.length?sorted[Math.floor(sorted.length/2)]:null
-   if(mine){
-    const value=num(mine.valor),odd=median&&(value>20*Math.max(median,1)||value<median/20)
-    add(left,'p','Personas reportadas: '+fmt(value)+'. Es un conteo de personas, no de empleados equivalentes a tiempo completo.')
-    if(odd)add(left,'p','Atención: esta cifra difiere mucho de la que reporta la empresa en otros años (mediana '+fmt(median)+'); los indicadores por persona de este año pueden no ser comparables.').style.color='var(--warn)'
-   }
+   const mine=staff.find(r=>r.anio===year)
+   if(mine)add(left,'p','Personas reportadas: '+fmt(num(mine.valor))+'. Es un conteo de personas, no de empleados equivalentes a tiempo completo.')
    const ind=data.indicadores.filter(r=>r.anio===year)
    add(right,'h3','Indicadores '+year)
    const rows=ind.map(r=>{
@@ -261,6 +280,7 @@ async function extended(expediente,id,facts,panels){
    const holder=table(right,['Indicador','Valor','Estado'],rows.map(r=>r.slice(0,3)))
    holder.querySelectorAll('tr').forEach((tr,i)=>{if(i>0)tr.firstChild.title=rows[i-1][3]})
    if(rows.some(r=>r[1]==='—'))add(right,'small','«No calculable» no significa cero: falta algún dato necesario o el año previo.')
+   analytics(out,data.indicadores_analiticos,year)
   }
   select.onchange()
   add(fin,'small','Cifras reportadas a la SCVS; los indicadores se calculan solo cuando existen todos sus componentes.')

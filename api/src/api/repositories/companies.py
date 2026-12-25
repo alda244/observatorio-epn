@@ -478,12 +478,15 @@ def extended_profile(company_id: int) -> dict | None:
     }
     for source in provenance:
         source["significado_del_periodo"] = meaning.get(source["fuente"])
+    from api.repositories.financial_variants import analytic_indicators
+
     return {
         "empresa": company,
         "sucursales": offices,
         "contratacion_publica": procurement,
         "cifras": figures,
         "indicadores": indicators,
+        "indicadores_analiticos": analytic_indicators(company_id, figures, indicators),
         "comparacion_sectorial": {"anio": company.get("anio"), "indicadores": peers},
         "procedencia": {
             "gold": {"release_key": release, "fuente": "SCVS, estados financieros y ranking"},

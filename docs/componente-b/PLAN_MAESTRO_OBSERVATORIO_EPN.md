@@ -2919,7 +2919,7 @@ Estados: **Cerrada** (criterios cumplidos y comprobados en local), **Funcional c
 | MB-17 | Concordancia SCVS/INEC y CIIU | Cerrada | Cohorte TEC/G/C/M/K y divisiones CIIU en API | — |
 | MB-18 | Inventario de años y cuentas | Cerrada | `auditar-calidad-financiera`: cobertura 2012–2025, huecos, duplicados | — |
 | MB-19 | Backfill financiero comparable | Funcional con reservas | 123.439 empresas-año; variantes analíticas separadas | Decidir uso oficial de las variantes |
-| MB-20 | Conservar y conciliar 2012–2015 | Funcional con reservas | Patrimonio 2015 sin signo explicado (268 casos); valores originales intactos | Decisión sobre patrimonio derivado |
+| MB-20 | Conservar y conciliar 2012–2015 | Funcional con reservas | Patrimonio derivado en 276 balances (2015: 237 → 8); valores originales intactos | Decisión sobre patrimonio derivado |
 | MB-21 | Modelo de perfil, evidencia y completitud | Cerrada | Ficha pública consolidada, niveles de identidad y completitud separados, procedencia por campo | — |
 | MB-22 | Identidad, RUC, dominios compartidos | Funcional con reservas | 1.271 verificadas; contradicciones con RUC de otra empresa; precedencia corregida | Precisión humana (MB-26) |
 | MB-23 | Captura con reintentos y política común | Cerrada | Robots RFC 9309, variantes www, rastreo profundo sin rutas adivinadas, huella de lotes con código | — |
