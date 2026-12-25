@@ -652,4 +652,4 @@ Se añadieron el comando `etl historico publicar-catalogo` (simulación por defe
 
 ### Publicación
 
-Propuesta de pull request en [PULL_REQUEST_COMPONENTE_B.md](../../PULL_REQUEST_COMPONENTE_B.md): 70 commits (73 con este cierre), solo de Componente B, 4 migraciones aditivas (0033–0036), API 1.13 → 1.22 con cambios aditivos y contratos compartidos intactos. Suite: 501 aprobadas.
+Propuesta de pull request en [PULL_REQUEST_COMPONENTE_B.md](../../PULL_REQUEST_COMPONENTE_B.md): 70 commits al redactarla (74 con este cierre), solo de Componente B, 4 migraciones aditivas (0033–0036), API 1.13 → 1.22 con cambios aditivos y contratos compartidos intactos. Suite: 501 aprobadas.
