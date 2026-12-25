@@ -128,7 +128,7 @@ footer{margin:22px 0;text-align:center}
 <div class="toolbar"><select id="ticIndicator" aria-label="Indicador TIC" style="flex:1;min-width:240px"></select>
 <select id="ticDimension" aria-label="Desagregación"><option value="sector">Por sector económico</option><option value="tamano">Por tamaño de empresa</option></select></div>
 <div id="ticChart"></div>
-<h3>Evolución 2016–2024</h3>
+<h3>Evolución 2016–2024 y proyección exploratoria</h3>
 <div class="toolbar"><select id="ticConcept" aria-label="Indicador TIC armonizado" style="flex:1;min-width:240px"></select><button id="ticCsv" type="button">Descargar CSV</button></div>
 <div id="ticSeries"></div></div>
 </div>
@@ -222,6 +222,8 @@ async function ticSeries(){
  const box=$('ticSeries'),sel=$('ticConcept')
  let data
  try{const r=await fetch('/v1/contexto/tic/serie');if(!r.ok)throw Error(r.status);data=await r.json()}catch(e){add(box,'p','Serie TIC no disponible.');return}
+ let projection=null
+ try{const r=await fetch('/v1/contexto/tic/proyeccion');if(r.ok)projection=await r.json()}catch(e){}
  for(const [key,c] of Object.entries(data.conceptos)){const o=add(sel,'option',c.indicador);o.value=key}
  const draw=()=>{
   box.replaceChildren()
@@ -234,8 +236,29 @@ async function ticSeries(){
    const bar=add(col,'div');bar.style.cssText='width:100%;border-radius:4px 4px 0 0;background:'+(r.esquema==='nuevo'?'var(--hero2)':'var(--brand)')+';height:'+Math.max(2,r.valor*100)+'%'
    bar.title=r.anio+': '+(r.valor*100).toFixed(1)+' % ('+fmt(r.empresas_expandidas)+' empresas expandidas)'
   }
+  const proj=projection&&projection.conceptos[sel.value]
+  const best=proj&&proj.proyectable?proj.metodos[proj.metodo_recomendado]:null
+  const estimates=best?best.estimaciones:[]
+  for(const e of estimates){
+   const col=add(plot,'div');col.style.cssText='flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%'
+   add(col,'small',(e.valor*100).toLocaleString('es-EC',{maximumFractionDigits:1})+'*').style.cssText='white-space:nowrap;font-size:11px;font-style:italic'
+   const bar=add(col,'div');bar.style.cssText='width:100%;border-radius:4px 4px 0 0;border:2px dashed var(--brand);background:repeating-linear-gradient(45deg,transparent 0 4px,var(--soft) 4px 8px);box-sizing:border-box;height:'+Math.max(2,e.valor*100)+'%'
+   bar.title=e.anio+' (estimado, '+proj.metodo_recomendado+'): '+(e.valor*100).toFixed(1)+' %'
+  }
   const axis=add(box,'div');axis.style.cssText='display:flex;gap:6px'
   for(const r of totals){const y=add(axis,'small',String(r.anio));y.style.cssText='flex:1;text-align:center'}
+  for(const e of estimates){const y=add(axis,'small',e.anio+'*');y.style.cssText='flex:1;text-align:center;font-style:italic'}
+  if(proj){
+   const info=add(box,'div');info.className='sec';info.style.margin='12px 0'
+   add(info,'strong','Ámbito: '+proj.ambito_tecnologico)
+   if(!proj.proyectable)add(info,'p','Solo histórico, sin proyección. '+proj.motivo)
+   else{
+    const pp=v=>v==null?'—':(v*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' pp'
+    add(info,'p','* Estimación exploratoria, no cifra oficial. Último año observado: '+proj.ultimo_anio_observado+'; periodo proyectado: '+proj.periodo_proyectado.join('–')+'. Método mostrado: '+(proj.metodo_recomendado==='ingenuo'?'último valor observado':'tendencia lineal')+', el de menor error a un año en el backtest.')
+    table(info,['Método','Error medio a 1 año','Error medio a 2 años','Evaluaciones (1 / 2 años)',...estimates.map(e=>'Estimado '+e.anio)],Object.entries(proj.metodos).map(([k,m])=>[k==='ingenuo'?'Último valor':'Tendencia lineal',pp(m.mae['1']),pp(m.mae['2']),m.evaluaciones['1']+' / '+m.evaluaciones['2'],...m.estimaciones.map(e=>pctf(e.valor)+(e.acotada?' (acotada en el límite)':''))]))
+    add(info,'small',projection.limites+' '+projection.evaluacion+' Fuente: '+projection.fuente+'. Población: '+projection.poblacion+'.')
+   }
+  }
   const sectors=[...new Set(rows.filter(r=>r.dimension==='sector').map(r=>r.categoria))].sort()
   const years=totals.map(r=>r.anio)
   table(box,['Sector',...years.map(String)],sectors.map(c=>[c,...years.map(y=>{const v=rows.find(r=>r.dimension==='sector'&&r.categoria===c&&r.anio===y);return v?pctf(v.valor):'—'})]))

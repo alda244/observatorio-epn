@@ -316,3 +316,36 @@ def test_quality_dashboard_reports_missing_board_and_merges_live_profile_state(
     monkeypatch.setattr(quality, "read_only_connection", fake)
     body = client.get("/v1/calidad").json()
     assert body["perfiles_en_vivo"]["verificados"] == 3 and body["vigilancia"] is None
+
+
+def test_tic_projection_separates_observed_and_estimates(client, tmp_path, monkeypatch):
+    import json
+
+    from api.repositories import tic
+
+    path = tmp_path / "proyeccion.json"
+    path.write_text(
+        json.dumps(
+            {
+                "fuente": "INEC",
+                "limites": "Exploratorio",
+                "conceptos": {
+                    "servicios_nube": {
+                        "proyectable": True,
+                        "observado": [{"anio": 2024, "valor": 0.71}],
+                        "metodo_recomendado": "ingenuo",
+                        "metodos": {"ingenuo": {"estimaciones": [{"anio": 2025, "valor": 0.71}]}},
+                    },
+                    "banda_ancha_movil": {"proyectable": False, "motivo": "Ruptura"},
+                },
+            }
+        )
+    )
+    monkeypatch.setattr(tic, "tic_projection_file", lambda: path)
+    body = client.get("/v1/contexto/tic/proyeccion", params={"concepto": "servicios_nube"}).json()
+    assert list(body["conceptos"]) == ["servicios_nube"] and body["limites"] == "Exploratorio"
+    assert body["conceptos"]["servicios_nube"]["observado"][0]["anio"] == 2024
+    other = client.get("/v1/contexto/tic/proyeccion").json()["conceptos"]["banda_ancha_movil"]
+    assert other == {"proyectable": False, "motivo": "Ruptura"}
+    monkeypatch.setattr(tic, "tic_projection_file", lambda: tmp_path / "ausente.json")
+    assert client.get("/v1/contexto/tic/proyeccion").status_code == 503

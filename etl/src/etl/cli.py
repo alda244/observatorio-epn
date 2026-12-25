@@ -98,7 +98,31 @@ def enesem_tic() -> None:
     from etl.fuentes.enesem_tic import process_tic_series
 
     result = {"cuadros_2024": process_tic(), "serie": process_tic_series()}
+    result["proyeccion"] = _project_tic()
     print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+def _project_tic() -> dict:
+    from etl.procesamiento.tic_projection import project_series
+
+    folder = config.DATOS / "plata/historico/inec/enesem_tic"
+    document = project_series(json.loads((folder / "serie.json").read_text(encoding="utf-8")))
+    target = folder / "proyeccion.json"
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp.replace(target)
+    concepts = document["conceptos"]
+    return {
+        "destino": str(target),
+        "proyectables": sorted(k for k, c in concepts.items() if c["proyectable"]),
+        "solo_historico": {k: c["motivo"] for k, c in concepts.items() if not c["proyectable"]},
+    }
+
+
+@historico_app.command("proyectar-tic")
+def project_tic() -> None:
+    """Proyección exploratoria de la serie TIC armonizada (ingenuo frente a lineal)."""
+    print(json.dumps(_project_tic(), ensure_ascii=False, indent=2))
 
 
 historico_app.command("contexto-regulatorio")(build_context)

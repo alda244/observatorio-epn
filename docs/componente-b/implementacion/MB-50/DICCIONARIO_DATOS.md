@@ -1,6 +1,6 @@
 # Diccionario de datos e indicadores
 
-Fuente del contrato: `api/contracts/openapi-v1.20.0.json` (vigente). Todos los importes están en USD nominales. La ausencia de un valor nunca se interpreta como cero.
+Fuente del contrato: `api/contracts/openapi-v1.26.0.json` (vigente). Todos los importes están en USD nominales. La ausencia de un valor nunca se interpreta como cero.
 
 ## 1. Identidad y clasificación de la empresa
 
@@ -98,3 +98,19 @@ Productos analíticos que no forman parte de las fórmulas Gold aprobadas. Descr
 | Contratación sectorial | Conteo y suma de adjudicaciones SERCOP | Empresas de la categoría | Año de adjudicación | Montos solo de adjudicaciones con valor informado |
 
 Endpoints: `/v1/empresas/{exp}/evolucion`, `/v1/empresas/ranking-publico` (indicador, año, categoría, provincia, paginación acotada a 100) y `/v1/empresas/sectores/{sector}/evolucion`. La serie TIC armonizada (`/v1/contexto/tic/serie`) está descrita en `MB-37/FUENTES_OFICIALES.md`.
+
+
+## 8. Proyección exploratoria de indicadores TIC (API 1.26)
+
+`/v1/contexto/tic/proyeccion` y la vista TIC del portal. Artefacto: `plata/historico/inec/enesem_tic/proyeccion.json`, generado por `etl historico enesem-tic` o `proyectar-tic` (también desde el DAG `observatorio_inec_context`). Implementación: `etl/src/etl/procesamiento/tic_projection.py`.
+
+| Campo | Significado |
+|---|---|
+| `observado` | Valores oficiales del total nacional, por año y cuestionario; no se modifican |
+| `proyectable`, `motivo` | Si la serie admite proyección. Excluye las series con menos de 6 años, saturadas (todos los años ≥ 90 %) o con ruptura en el cambio de cuestionario (salto 2021→2022 mayor que el máximo cambio interanual dentro de un mismo cuestionario) |
+| `ambito_tecnologico` | Qué mide la serie: conectividad, nube, comercio electrónico, etc. Ninguna mide IA ni ciencia de datos; la inversión en TIC no es adopción de IA |
+| `metodos.ingenuo` / `metodos.lineal` | Último valor observado; recta de mínimos cuadrados sobre los años reales, acotada a [0, 1] |
+| `mae`, `error_maximo`, `evaluaciones`, `errores_por_corte` | Backtest de origen móvil (al menos 4 años de entrenamiento; solo años anteriores al objetivo) a 1 y 2 años: error absoluto en proporción |
+| `estimaciones` | Valores para `ultimo_anio_observado + 1` y `+ 2`; `acotada` indica que la recta salió de [0, 1] |
+| `metodo_recomendado` | El de menor error a un año, excluidos los acotados (empate: ingenuo) |
+| `caracter` | Siempre `exploratorio`: 9 años, 5 evaluaciones a un año y 4 a dos |

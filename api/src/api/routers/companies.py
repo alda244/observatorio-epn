@@ -196,6 +196,25 @@ def tic_series(
     return data
 
 
+@router.get("/contexto/tic/proyeccion", operation_id="proyeccionTic", response_model=None)
+def tic_projection(
+    request: Request,
+    concept: Annotated[str | None, Query(alias="concepto", pattern=r"^[a-z_]{3,40}$")] = None,
+) -> dict | JSONResponse:
+    """Proyección exploratoria 2025–2026 de indicadores TIC (ingenuo frente a lineal).
+
+    Las estimaciones se separan de los observados y llevan método, error del backtest, fuente,
+    población y límites. Las series no aptas devuelven solo el histórico con el motivo."""
+    from api.repositories.tic import tic_projection as read_projection
+
+    data = read_projection(concept)
+    if data is None:
+        return problem(
+            503, "No disponible", "La proyección TIC no está procesada", request.url.path
+        )
+    return data
+
+
 @router.get("/calidad", operation_id="calidadDatos", response_model=None)
 def data_quality(request: Request) -> dict | JSONResponse:
     """Cobertura, faltantes, duplicados, rechazos, alertas financieras, perfiles y frescura."""

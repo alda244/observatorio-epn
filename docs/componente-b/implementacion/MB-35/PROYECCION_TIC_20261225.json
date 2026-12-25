@@ -1,0 +1,3022 @@
+{
+  "fuente": "INEC, ENESEM, módulo TIC (microdatos con factor de expansión)",
+  "licencia": "CC-BY-4.0",
+  "poblacion": "Empresas medianas y grandes del marco de ENESEM de cada año",
+  "unidad": "Proporción expandida de empresas",
+  "desagregacion": "Total nacional (los sectores tienen más ruido y no se proyectan)",
+  "metodos": {
+    "ingenuo": "Último valor observado.",
+    "lineal": "Mínimos cuadrados sobre los años reales, acotado a [0, 1]."
+  },
+  "evaluacion": "Origen móvil con al menos 4 años de entrenamiento; horizontes 1, 2 años; error absoluto medio en puntos de proporción. Método recomendado: el de menor error a un año (empate: ingenuo).",
+  "limites": "Ejercicio exploratorio: nueve años y pocas evaluaciones por horizonte. El marco muestral cambia cada año y en 2022 cambió el cuestionario. Las estimaciones no son cifras oficiales ni sustituyen a una nueva edición de la encuesta.",
+  "vacio_ia": "Ninguna edición 2016–2024 del módulo TIC incluye preguntas sobre inteligencia artificial, macrodatos o ciencia de datos; no hay serie oficial para proyectarlas.",
+  "conceptos": {
+    "inversion_tic": {
+      "indicador": "Invirtieron en TIC",
+      "ambito_tecnologico": "Inversión en TIC (gasto en tecnología; no mide adopción de IA)",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.4723730219451471,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.5292530701115863,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.49750031267980316,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.42061826037807337,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.3934845046619113,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.39100677865203093,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.3676305136132484,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.36459198973779106,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.4505256088296004,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": true,
+      "motivo": "Comparable: misma unidad, población objetivo y frecuencia; sin ruptura evidente.",
+      "metodos": {
+        "ingenuo": {
+          "mae": {
+            "1": 0.028391977946418335,
+            "2": 0.041193839226324316
+          },
+          "error_maximo": {
+            "1": 0.08593361909180935,
+            "2": 0.08289509521635202
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.42061826037807337,
+                "observado": 0.3934845046619113,
+                "error_absoluto": 0.027133755716162056
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.3934845046619113,
+                "observado": 0.39100677865203093,
+                "error_absoluto": 0.0024777260098803877
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.39100677865203093,
+                "observado": 0.3676305136132484,
+                "error_absoluto": 0.02337626503878254
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.3676305136132484,
+                "observado": 0.36459198973779106,
+                "error_absoluto": 0.003038523875457333
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.36459198973779106,
+                "observado": 0.4505256088296004,
+                "error_absoluto": 0.08593361909180935
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.42061826037807337,
+                "observado": 0.39100677865203093,
+                "error_absoluto": 0.029611481726042443
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.3934845046619113,
+                "observado": 0.3676305136132484,
+                "error_absoluto": 0.025853991048662928
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.39100677865203093,
+                "observado": 0.36459198973779106,
+                "error_absoluto": 0.026414788914239873
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.3676305136132484,
+                "observado": 0.4505256088296004,
+                "error_absoluto": 0.08289509521635202
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.4505256088296004,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.4505256088296004,
+              "acotada": false
+            }
+          ]
+        },
+        "lineal": {
+          "mae": {
+            "1": 0.04045136029260975,
+            "2": 0.04980398690797354
+          },
+          "error_maximo": {
+            "1": 0.12324657195050831,
+            "2": 0.13574752781161076
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.43318190574540144,
+                "observado": 0.3934845046619113,
+                "error_absoluto": 0.039697401083490125
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.3827222806653089,
+                "observado": 0.39100677865203093,
+                "error_absoluto": 0.00828449798672204
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.36160409489312517,
+                "observado": 0.3676305136132484,
+                "error_absoluto": 0.006026418720123217
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.339590078015586,
+                "observado": 0.36459198973779106,
+                "error_absoluto": 0.02500191172220506
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.3272790368790921,
+                "observado": 0.4505256088296004,
+                "error_absoluto": 0.12324657195050831
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.41448020153210097,
+                "observado": 0.39100677865203093,
+                "error_absoluto": 0.02347342288007004
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.3560810962353105,
+                "observado": 0.3676305136132484,
+                "error_absoluto": 0.01154941737793791
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.3361464101755156,
+                "observado": 0.36459198973779106,
+                "error_absoluto": 0.028445579562275447
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.31477808101798965,
+                "observado": 0.4505256088296004,
+                "error_absoluto": 0.13574752781161076
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.35932678672523877,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.34481472050119333,
+              "acotada": false
+            }
+          ]
+        }
+      },
+      "metodo_recomendado": "ingenuo",
+      "periodo_proyectado": [
+        2025,
+        2026
+      ],
+      "caracter": "exploratorio"
+    },
+    "acceso_internet": {
+      "indicador": "Disponían de acceso a internet",
+      "ambito_tecnologico": "Conectividad",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.9907294375707844,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.9899980370696652,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.9898617780404715,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.9963876665934156,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.9881832836562285,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.9860361454154664,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.9953670244086051,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.9792890300401836,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.9501453351232566,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": false,
+      "motivo": "Saturada: todos los años superan el 90,0 %; una tendencia no es informativa cerca del techo."
+    },
+    "banda_ancha_fija": {
+      "indicador": "Conexión por banda ancha fija",
+      "ambito_tecnologico": "Conectividad",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.9859284028360257,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.9468190265795611,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.9657770976992243,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.9727402801716677,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.9582676963825684,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.9796124828413398,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.9863056750332133,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.9692339098418744,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.9302375716643922,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": false,
+      "motivo": "Saturada: todos los años superan el 90,0 %; una tendencia no es informativa cerca del techo."
+    },
+    "banda_ancha_movil": {
+      "indicador": "Conexión por banda ancha móvil",
+      "ambito_tecnologico": "Conectividad",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.44601898939048334,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.48100103517401,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.5507309709188084,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.44858409985645437,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.4751392219590629,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.5846359093625648,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.2745193681946081,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.24745750303667227,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.2649773139690559,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": false,
+      "motivo": "Ruptura en el cambio de cuestionario: 31,0 % frente a un cambio interanual máximo de 10,9 % dentro del mismo cuestionario."
+    },
+    "servicios_nube": {
+      "indicador": "Usaron servicios en la nube",
+      "ambito_tecnologico": "Computación en la nube",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.5456018795722772,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.553979677175099,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.6025335231411963,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.6731435514226769,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.7134684740969898,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.7793355784128508,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.7450875974592939,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.723292531011624,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.7120604284185559,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": true,
+      "motivo": "Comparable: misma unidad, población objetivo y frecuencia; sin ruptura evidente.",
+      "metodos": {
+        "ingenuo": {
+          "mae": {
+            "1": 0.034693435396893776,
+            "2": 0.056720341698610705
+          },
+          "error_maximo": {
+            "1": 0.06586710431586107,
+            "2": 0.10619202699017394
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.6731435514226769,
+                "observado": 0.7134684740969898,
+                "error_absoluto": 0.04032492267431287
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.7134684740969898,
+                "observado": 0.7793355784128508,
+                "error_absoluto": 0.06586710431586107
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.7793355784128508,
+                "observado": 0.7450875974592939,
+                "error_absoluto": 0.03424798095355697
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.7450875974592939,
+                "observado": 0.723292531011624,
+                "error_absoluto": 0.02179506644766982
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.723292531011624,
+                "observado": 0.7120604284185559,
+                "error_absoluto": 0.011232102593068172
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.6731435514226769,
+                "observado": 0.7793355784128508,
+                "error_absoluto": 0.10619202699017394
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.7134684740969898,
+                "observado": 0.7450875974592939,
+                "error_absoluto": 0.0316191233623041
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.7793355784128508,
+                "observado": 0.723292531011624,
+                "error_absoluto": 0.056043047401226787
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.7450875974592939,
+                "observado": 0.7120604284185559,
+                "error_absoluto": 0.03302716904073799
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.7120604284185559,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.7120604284185559,
+              "acotada": false
+            }
+          ]
+        },
+        "lineal": {
+          "mae": {
+            "1": 0.06263912660961501,
+            "2": 0.09639623017202961
+          },
+          "error_maximo": {
+            "1": 0.1033934186528922,
+            "2": 0.15412245231656097
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.7016093732071365,
+                "observado": 0.7134684740969898,
+                "error_absoluto": 0.011859100889853313
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.7542145400707487,
+                "observado": 0.7793355784128508,
+                "error_absoluto": 0.02512103834210211
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.8164516052951838,
+                "observado": 0.7450875974592939,
+                "error_absoluto": 0.07136400783588992
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.8247505983389616,
+                "observado": 0.723292531011624,
+                "error_absoluto": 0.10145806732733753
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.8154538470714481,
+                "observado": 0.7120604284185559,
+                "error_absoluto": 0.1033934186528922
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.7447272593588661,
+                "observado": 0.7793355784128508,
+                "error_absoluto": 0.03460831905398476
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.7997042464004491,
+                "observado": 0.7450875974592939,
+                "error_absoluto": 0.054616648941155255
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.8655300313880415,
+                "observado": 0.723292531011624,
+                "error_absoluto": 0.14223750037641747
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.8661828807351168,
+                "observado": 0.7120604284185559,
+                "error_absoluto": 0.15412245231656097
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.802478660011262,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.828563208886613,
+              "acotada": false
+            }
+          ]
+        }
+      },
+      "metodo_recomendado": "ingenuo",
+      "periodo_proyectado": [
+        2025,
+        2026
+      ],
+      "caracter": "exploratorio"
+    },
+    "banca_internet": {
+      "indicador": "Hicieron transacciones bancarias por internet",
+      "ambito_tecnologico": "Servicios financieros digitales",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.882893229769559,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.8871429911937853,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.9339955251763458,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.9134755597627886,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.9513248085636463,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.9616228450323775,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.9719131462529091,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.9553579568450817,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.9073639498727032,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": true,
+      "motivo": "Comparable: misma unidad, población objetivo y frecuencia; sin ruptura evidente.",
+      "metodos": {
+        "ingenuo": {
+          "mae": {
+            "1": 0.0245973565740653,
+            "2": 0.03488742688158836
+          },
+          "error_maximo": {
+            "1": 0.047994006972378545,
+            "2": 0.06454919638020595
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.9134755597627886,
+                "observado": 0.9513248085636463,
+                "error_absoluto": 0.037849248800857715
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.9513248085636463,
+                "observado": 0.9616228450323775,
+                "error_absoluto": 0.010298036468731175
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.9616228450323775,
+                "observado": 0.9719131462529091,
+                "error_absoluto": 0.01029030122053165
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.9719131462529091,
+                "observado": 0.9553579568450817,
+                "error_absoluto": 0.01655518940782741
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.9553579568450817,
+                "observado": 0.9073639498727032,
+                "error_absoluto": 0.047994006972378545
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.9134755597627886,
+                "observado": 0.9616228450323775,
+                "error_absoluto": 0.04814728526958889
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.9513248085636463,
+                "observado": 0.9719131462529091,
+                "error_absoluto": 0.020588337689262826
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.9616228450323775,
+                "observado": 0.9553579568450817,
+                "error_absoluto": 0.0062648881872957585
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.9719131462529091,
+                "observado": 0.9073639498727032,
+                "error_absoluto": 0.06454919638020595
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.9073639498727032,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.9073639498727032,
+              "acotada": false
+            }
+          ]
+        },
+        "lineal": {
+          "mae": {
+            "1": 0.027291190205259275,
+            "2": 0.03690444922660602
+          },
+          "error_maximo": {
+            "1": 0.08120011544435302,
+            "2": 0.09263605012729681
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.939026707466182,
+                "observado": 0.9513248085636463,
+                "error_absoluto": 0.01229810109746432
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.9627251407403784,
+                "observado": 0.9616228450323775,
+                "error_absoluto": 0.001102295708000911
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.9783098495507623,
+                "observado": 0.9719131462529091,
+                "error_absoluto": 0.006396703297853135
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.9908166923237067,
+                "observado": 0.9553579568450817,
+                "error_absoluto": 0.03545873547862499
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.9885640653170562,
+                "observado": 0.9073639498727032,
+                "error_absoluto": 0.08120011544435302
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.952886659862407,
+                "observado": 0.9616228450323775,
+                "error_absoluto": 0.008736185169970545
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.9790447133560962,
+                "observado": 0.9719131462529091,
+                "error_absoluto": 0.007131567103187075
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.9944719513510514,
+                "observado": 0.9553579568450817,
+                "error_absoluto": 0.03911399450596964
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 1.0,
+                "observado": 0.9073639498727032,
+                "error_absoluto": 0.09263605012729681
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.9649969712290093,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.9721054763088289,
+              "acotada": false
+            }
+          ]
+        }
+      },
+      "metodo_recomendado": "ingenuo",
+      "periodo_proyectado": [
+        2025,
+        2026
+      ],
+      "caracter": "exploratorio"
+    },
+    "gobierno_internet": {
+      "indicador": "Interactuaron con entidades públicas por internet",
+      "ambito_tecnologico": "Gobierno electrónico",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.9587003415972125,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.9319685897583262,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.8812505266683716,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.957830310556146,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.8876484848575389,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.8454246657280816,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.9481878138568077,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.9305309686689056,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.9179089855583774,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": false,
+      "motivo": "Ruptura en el cambio de cuestionario: 10,3 % frente a un cambio interanual máximo de 7,7 % dentro del mismo cuestionario."
+    },
+    "pagina_web": {
+      "indicador": "Tenían sitio o página web",
+      "ambito_tecnologico": "Presencia web",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.4965531849023667,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.5323231046167888,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.538541985649356,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.5274975748014091,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.47371352195605265,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.5112460478118322,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.5185699609718825,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.4528846763764206,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.4483765972118799,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": true,
+      "motivo": "Comparable: misma unidad, población objetivo y frecuencia; sin ruptura evidente.",
+      "metodos": {
+        "ingenuo": {
+          "mae": {
+            "1": 0.033766771124237774,
+            "2": 0.047415675300205226
+          },
+          "error_maximo": {
+            "1": 0.06568528459546186,
+            "2": 0.07019336376000257
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.5274975748014091,
+                "observado": 0.47371352195605265,
+                "error_absoluto": 0.05378405284535648
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.47371352195605265,
+                "observado": 0.5112460478118322,
+                "error_absoluto": 0.0375325258557796
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.5112460478118322,
+                "observado": 0.5185699609718825,
+                "error_absoluto": 0.0073239131600502105
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.5185699609718825,
+                "observado": 0.4528846763764206,
+                "error_absoluto": 0.06568528459546186
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.4528846763764206,
+                "observado": 0.4483765972118799,
+                "error_absoluto": 0.0045080791645407126
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.5274975748014091,
+                "observado": 0.5112460478118322,
+                "error_absoluto": 0.01625152698957688
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.47371352195605265,
+                "observado": 0.5185699609718825,
+                "error_absoluto": 0.04485643901582981
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.5112460478118322,
+                "observado": 0.4528846763764206,
+                "error_absoluto": 0.058361371435411646
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.5185699609718825,
+                "observado": 0.4483765972118799,
+                "error_absoluto": 0.07019336376000257
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.4483765972118799,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.4483765972118799,
+              "acotada": false
+            }
+          ]
+        },
+        "lineal": {
+          "mae": {
+            "1": 0.038018359970300473,
+            "2": 0.04410540404301187
+          },
+          "error_maximo": {
+            "1": 0.07477845321885113,
+            "2": 0.05837769840831314
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.5484919751749038,
+                "observado": 0.47371352195605265,
+                "error_absoluto": 0.07477845321885113
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.49857441767279237,
+                "observado": 0.5112460478118322,
+                "error_absoluto": 0.01267163013903988
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.5019716855280182,
+                "observado": 0.5185699609718825,
+                "error_absoluto": 0.016598275443864274
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.5082161616592884,
+                "observado": 0.4528846763764206,
+                "error_absoluto": 0.0553314852828678
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.4790885529787592,
+                "observado": 0.4483765972118799,
+                "error_absoluto": 0.030711955766879295
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.5583971802478732,
+                "observado": 0.5112460478118322,
+                "error_absoluto": 0.047151132436040966
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.4935239321019916,
+                "observado": 0.5185699609718825,
+                "error_absoluto": 0.02504602886989088
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.4987314328342231,
+                "observado": 0.4528846763764206,
+                "error_absoluto": 0.04584675645780251
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.506754295620193,
+                "observado": 0.4483765972118799,
+                "error_absoluto": 0.05837769840831314
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.4593659717141452,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.45124568485035227,
+              "acotada": false
+            }
+          ]
+        }
+      },
+      "metodo_recomendado": "ingenuo",
+      "periodo_proyectado": [
+        2025,
+        2026
+      ],
+      "caracter": "exploratorio"
+    },
+    "intranet": {
+      "indicador": "Tenían intranet",
+      "ambito_tecnologico": "Infraestructura de red interna",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.20385302190966093,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.21136143473417987,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.2196369263010772,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.2932075140461365,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.2606516371965128,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.30690237649005636,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.28279004838534505,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.3500985298971925,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.2998683264484692,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": true,
+      "motivo": "Comparable: misma unidad, población objetivo y frecuencia; sin ruptura evidente.",
+      "metodos": {
+        "ingenuo": {
+          "mae": {
+            "1": 0.04409152584168985,
+            "2": 0.024026926275753105
+          },
+          "error_maximo": {
+            "1": 0.06730848151184743,
+            "2": 0.04319615340713612
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.2932075140461365,
+                "observado": 0.2606516371965128,
+                "error_absoluto": 0.03255587684962369
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.2606516371965128,
+                "observado": 0.30690237649005636,
+                "error_absoluto": 0.046250739293543564
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.30690237649005636,
+                "observado": 0.28279004838534505,
+                "error_absoluto": 0.02411232810471131
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.28279004838534505,
+                "observado": 0.3500985298971925,
+                "error_absoluto": 0.06730848151184743
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.3500985298971925,
+                "observado": 0.2998683264484692,
+                "error_absoluto": 0.050230203448723254
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.2932075140461365,
+                "observado": 0.30690237649005636,
+                "error_absoluto": 0.013694862443919875
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.2606516371965128,
+                "observado": 0.28279004838534505,
+                "error_absoluto": 0.022138411188832252
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.30690237649005636,
+                "observado": 0.3500985298971925,
+                "error_absoluto": 0.04319615340713612
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.28279004838534505,
+                "observado": 0.2998683264484692,
+                "error_absoluto": 0.017078278063124175
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.2998683264484692,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.2998683264484692,
+              "acotada": false
+            }
+          ]
+        },
+        "lineal": {
+          "mae": {
+            "1": 0.0345253311133352,
+            "2": 0.024748952065474242
+          },
+          "error_maximo": {
+            "1": 0.0524498292011506,
+            "2": 0.03792275231664072
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.30109946624184464,
+                "observado": 0.2606516371965128,
+                "error_absoluto": 0.04044782904533184
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.2963750998032116,
+                "observado": 0.30690237649005636,
+                "error_absoluto": 0.010527276686844778
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.3229376152496741,
+                "observado": 0.28279004838534505,
+                "error_absoluto": 0.040147566864329076
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.32104437612817277,
+                "observado": 0.3500985298971925,
+                "error_absoluto": 0.029054153769019708
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.3523181556496198,
+                "observado": 0.2998683264484692,
+                "error_absoluto": 0.0524498292011506
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.32873336303947703,
+                "observado": 0.30690237649005636,
+                "error_absoluto": 0.021830986549420672
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.3159194307917776,
+                "observado": 0.28279004838534505,
+                "error_absoluto": 0.03312938240643254
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.34398584290778944,
+                "observado": 0.3500985298971925,
+                "error_absoluto": 0.006112686989403038
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.33779107876510994,
+                "observado": 0.2998683264484692,
+                "error_absoluto": 0.03792275231664072
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.34817500256679723,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.36384622940440936,
+              "acotada": false
+            }
+          ]
+        }
+      },
+      "metodo_recomendado": "lineal",
+      "periodo_proyectado": [
+        2025,
+        2026
+      ],
+      "caracter": "exploratorio"
+    },
+    "red_local": {
+      "indicador": "Tenían red de área local (LAN)",
+      "ambito_tecnologico": "Infraestructura de red interna",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.7088762372263917,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.7508439261105188,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.7063601102537923,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.6755545315771675,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.6925037387053063,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.7288441575697566,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.7990982136419867,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.6656197057381947,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.7091159447189984,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": true,
+      "motivo": "Comparable: misma unidad, población objetivo y frecuencia; sin ruptura evidente.",
+      "metodos": {
+        "ingenuo": {
+          "mae": {
+            "1": 0.06010368578988299,
+            "2": 0.07827270542095494
+          },
+          "error_maximo": {
+            "1": 0.133478507903792,
+            "2": 0.1065944749366804
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.6755545315771675,
+                "observado": 0.6925037387053063,
+                "error_absoluto": 0.016949207128138855
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.6925037387053063,
+                "observado": 0.7288441575697566,
+                "error_absoluto": 0.036340418864450275
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.7288441575697566,
+                "observado": 0.7990982136419867,
+                "error_absoluto": 0.07025405607223012
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.7990982136419867,
+                "observado": 0.6656197057381947,
+                "error_absoluto": 0.133478507903792
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.6656197057381947,
+                "observado": 0.7091159447189984,
+                "error_absoluto": 0.04349623898080368
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.6755545315771675,
+                "observado": 0.7288441575697566,
+                "error_absoluto": 0.05328962599258913
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.6925037387053063,
+                "observado": 0.7990982136419867,
+                "error_absoluto": 0.1065944749366804
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.7288441575697566,
+                "observado": 0.6656197057381947,
+                "error_absoluto": 0.06322445183156189
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.7990982136419867,
+                "observado": 0.7091159447189984,
+                "error_absoluto": 0.08998226892298833
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.7091159447189984,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.7091159447189984,
+              "acotada": false
+            }
+          ]
+        },
+        "lineal": {
+          "mae": {
+            "1": 0.05356842395234873,
+            "2": 0.07194191894806981
+          },
+          "error_maximo": {
+            "1": 0.09919975065237496,
+            "2": 0.1354842614975602
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.6742964680908677,
+                "observado": 0.6925037387053063,
+                "error_absoluto": 0.01820727061443861
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.6744173913019788,
+                "observado": 0.7288441575697566,
+                "error_absoluto": 0.05442676626777787
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.6998984629896118,
+                "observado": 0.7990982136419867,
+                "error_absoluto": 0.09919975065237496
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.7535558479573851,
+                "observado": 0.6656197057381947,
+                "error_absoluto": 0.08793614221919033
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.7171881347269603,
+                "observado": 0.7091159447189984,
+                "error_absoluto": 0.008072190007961888
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.6598515748104279,
+                "observado": 0.7288441575697566,
+                "error_absoluto": 0.06899258275932874
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.6636139521444265,
+                "observado": 0.7990982136419867,
+                "error_absoluto": 0.1354842614975602
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.6968702761560279,
+                "observado": 0.6656197057381947,
+                "error_absoluto": 0.03125057041783319
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.7611562058365555,
+                "observado": 0.7091159447189984,
+                "error_absoluto": 0.05204026111755711
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.7138728407509931,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.7136070407780337,
+              "acotada": false
+            }
+          ]
+        }
+      },
+      "metodo_recomendado": "lineal",
+      "periodo_proyectado": [
+        2025,
+        2026
+      ],
+      "caracter": "exploratorio"
+    },
+    "venta_internet": {
+      "indicador": "Vendieron por internet",
+      "ambito_tecnologico": "Comercio electrónico",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.13840976075616798,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.15224184969553634,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.235215844699509,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.260500547538116,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.3221166931913222,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.27924158456626713,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.35006445761833554,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.24199454743912002,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.38033245272942706,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": true,
+      "motivo": "Comparable: misma unidad, población objetivo y frecuencia; sin ruptura evidente.",
+      "metodos": {
+        "ingenuo": {
+          "mae": {
+            "1": 0.08434438855997044,
+            "2": 0.028550958423350772
+          },
+          "error_maximo": {
+            "1": 0.13833790529030704,
+            "2": 0.03724703712714711
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.260500547538116,
+                "observado": 0.3221166931913222,
+                "error_absoluto": 0.06161614565320617
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.3221166931913222,
+                "observado": 0.27924158456626713,
+                "error_absoluto": 0.04287510862505506
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.27924158456626713,
+                "observado": 0.35006445761833554,
+                "error_absoluto": 0.07082287305206841
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.35006445761833554,
+                "observado": 0.24199454743912002,
+                "error_absoluto": 0.10806991017921552
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.24199454743912002,
+                "observado": 0.38033245272942706,
+                "error_absoluto": 0.13833790529030704
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.260500547538116,
+                "observado": 0.27924158456626713,
+                "error_absoluto": 0.01874103702815111
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.3221166931913222,
+                "observado": 0.35006445761833554,
+                "error_absoluto": 0.027947764427013355
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.27924158456626713,
+                "observado": 0.24199454743912002,
+                "error_absoluto": 0.03724703712714711
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.35006445761833554,
+                "observado": 0.38033245272942706,
+                "error_absoluto": 0.030267995111091517
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.38033245272942706,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.38033245272942706,
+              "acotada": false
+            }
+          ]
+        },
+        "lineal": {
+          "mae": {
+            "1": 0.05596423197598769,
+            "2": 0.08181874245549489
+          },
+          "error_maximo": {
+            "1": 0.1456704735444559,
+            "2": 0.1486019541313875
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.3089035895097866,
+                "observado": 0.3221166931913222,
+                "error_absoluto": 0.01321310368153561
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.36439870798999674,
+                "observado": 0.27924158456626713,
+                "error_absoluto": 0.08515712342372961
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.35519454864546585,
+                "observado": 0.35006445761833554,
+                "error_absoluto": 0.005130091027130301
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.3876650209835759,
+                "observado": 0.24199454743912002,
+                "error_absoluto": 0.1456704735444559
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.34968208452634003,
+                "observado": 0.38033245272942706,
+                "error_absoluto": 0.03065036820308703
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.35382822504476824,
+                "observado": 0.27924158456626713,
+                "error_absoluto": 0.07458664047850111
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.41196596426128557,
+                "observado": 0.35006445761833554,
+                "error_absoluto": 0.06190150664295002
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.3905965015705075,
+                "observado": 0.24199454743912002,
+                "error_absoluto": 0.1486019541313875
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.422517321298568,
+                "observado": 0.38033245272942706,
+                "error_absoluto": 0.04218486856914094
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.38601756458066605,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.4107740166471593,
+              "acotada": false
+            }
+          ]
+        }
+      },
+      "metodo_recomendado": "lineal",
+      "periodo_proyectado": [
+        2025,
+        2026
+      ],
+      "caracter": "exploratorio"
+    },
+    "compra_internet": {
+      "indicador": "Compraron por internet",
+      "ambito_tecnologico": "Comercio electrónico",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.13992459926035095,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.20912959621172023,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.3757107215438389,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.36834657665484205,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.31479419604880776,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.40307092545740697,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.4032353747920031,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.3880745999711803,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.4417388404275163,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": true,
+      "motivo": "Comparable: misma unidad, población objetivo y frecuencia; sin ruptura evidente.",
+      "metodos": {
+        "ingenuo": {
+          "mae": {
+            "1": 0.042163714925277686,
+            "2": 0.04416632966687503
+          },
+          "error_maximo": {
+            "1": 0.08827672940859921,
+            "2": 0.08844117874319535
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.36834657665484205,
+                "observado": 0.31479419604880776,
+                "error_absoluto": 0.05355238060603429
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.31479419604880776,
+                "observado": 0.40307092545740697,
+                "error_absoluto": 0.08827672940859921
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.40307092545740697,
+                "observado": 0.4032353747920031,
+                "error_absoluto": 0.00016444933459613953
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.4032353747920031,
+                "observado": 0.3880745999711803,
+                "error_absoluto": 0.015160774820822787
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.3880745999711803,
+                "observado": 0.4417388404275163,
+                "error_absoluto": 0.053664240456336
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.36834657665484205,
+                "observado": 0.40307092545740697,
+                "error_absoluto": 0.03472434880256492
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.31479419604880776,
+                "observado": 0.4032353747920031,
+                "error_absoluto": 0.08844117874319535
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.40307092545740697,
+                "observado": 0.3880745999711803,
+                "error_absoluto": 0.014996325486226647
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.4032353747920031,
+                "observado": 0.4417388404275163,
+                "error_absoluto": 0.03850346563551321
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.4417388404275163,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.4417388404275163,
+              "acotada": false
+            }
+          ]
+        },
+        "lineal": {
+          "mae": {
+            "1": 0.076339033681417,
+            "2": 0.11175870520387259
+          },
+          "error_maximo": {
+            "1": 0.17144544174777832,
+            "2": 0.16835341809073823
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.4862396377965861,
+                "observado": 0.31479419604880776,
+                "error_absoluto": 0.17144544174777832
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.4342679901499226,
+                "observado": 0.40307092545740697,
+                "error_absoluto": 0.031197064692515653
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.4643655644235824,
+                "observado": 0.4032353747920031,
+                "error_absoluto": 0.06113018963157929
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.47587292136575265,
+                "observado": 0.3880745999711803,
+                "error_absoluto": 0.08779832139457233
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.4718629913681558,
+                "observado": 0.4417388404275163,
+                "error_absoluto": 0.03012415094063947
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.5714243435481452,
+                "observado": 0.40307092545740697,
+                "error_absoluto": 0.16835341809073823
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.48516360755192617,
+                "observado": 0.4032353747920031,
+                "error_absoluto": 0.08192823275992306
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.5108044582980837,
+                "observado": 0.3880745999711803,
+                "error_absoluto": 0.12272985832690342
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.515762152065442,
+                "observado": 0.4417388404275163,
+                "error_absoluto": 0.07402331163792564
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.4910471837557909,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.5216116109432232,
+              "acotada": false
+            }
+          ]
+        }
+      },
+      "metodo_recomendado": "ingenuo",
+      "periodo_proyectado": [
+        2025,
+        2026
+      ],
+      "caracter": "exploratorio"
+    },
+    "firma_digital": {
+      "indicador": "Usaron firma digital",
+      "ambito_tecnologico": "Firma electrónica",
+      "observado": [
+        {
+          "anio": 2016,
+          "valor": 0.5260323278040689,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2017,
+          "valor": 0.5444331804954845,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2018,
+          "valor": 0.7282577388030087,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2019,
+          "valor": 0.6365492799382002,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2020,
+          "valor": 0.7171379255895984,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2021,
+          "valor": 0.7509615945136698,
+          "esquema": "antiguo"
+        },
+        {
+          "anio": 2022,
+          "valor": 0.9018906964088292,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2023,
+          "valor": 0.9563045753670909,
+          "esquema": "nuevo"
+        },
+        {
+          "anio": 2024,
+          "valor": 0.8984724267236853,
+          "esquema": "nuevo"
+        }
+      ],
+      "ultimo_anio_observado": 2024,
+      "proyectable": true,
+      "motivo": "Comparable: misma unidad, población objetivo y frecuencia; sin ruptura evidente.",
+      "metodos": {
+        "ingenuo": {
+          "mae": {
+            "1": 0.07551748881445926,
+            "2": 0.12698158398331635
+          },
+          "error_maximo": {
+            "1": 0.1509291018951594,
+            "2": 0.20534298085342106
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.6365492799382002,
+                "observado": 0.7171379255895984,
+                "error_absoluto": 0.08058864565139823
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.7171379255895984,
+                "observado": 0.7509615945136698,
+                "error_absoluto": 0.033823668924071404
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.7509615945136698,
+                "observado": 0.9018906964088292,
+                "error_absoluto": 0.1509291018951594
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.9018906964088292,
+                "observado": 0.9563045753670909,
+                "error_absoluto": 0.05441387895826166
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.9563045753670909,
+                "observado": 0.8984724267236853,
+                "error_absoluto": 0.05783214864340558
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.6365492799382002,
+                "observado": 0.7509615945136698,
+                "error_absoluto": 0.11441231457546963
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.7171379255895984,
+                "observado": 0.9018906964088292,
+                "error_absoluto": 0.1847527708192308
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.7509615945136698,
+                "observado": 0.9563045753670909,
+                "error_absoluto": 0.20534298085342106
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.9018906964088292,
+                "observado": 0.8984724267236853,
+                "error_absoluto": 0.0034182696851439154
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 0.8984724267236853,
+              "acotada": false
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 0.8984724267236853,
+              "acotada": false
+            }
+          ]
+        },
+        "lineal": {
+          "mae": {
+            "1": 0.055338434451134885,
+            "2": 0.07183951152816329
+          },
+          "error_maximo": {
+            "1": 0.09622347755493699,
+            "2": 0.10632158194275476
+          },
+          "evaluaciones": {
+            "1": 5,
+            "2": 4
+          },
+          "errores_por_corte": {
+            "1": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2020,
+                "estimado": 0.7376619854376701,
+                "observado": 0.7171379255895984,
+                "error_absoluto": 0.020524059848071707
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2021,
+                "estimado": 0.7727802790302045,
+                "observado": 0.7509615945136698,
+                "error_absoluto": 0.02181868451653468
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2022,
+                "estimado": 0.8056672188538923,
+                "observado": 0.9018906964088292,
+                "error_absoluto": 0.09622347755493699
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2023,
+                "estimado": 0.904967837741443,
+                "observado": 0.9563045753670909,
+                "error_absoluto": 0.051336737625647944
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2023
+                ],
+                "objetivo": 2024,
+                "estimado": 0.9852616394341684,
+                "observado": 0.8984724267236853,
+                "error_absoluto": 0.08678921271048312
+              }
+            ],
+            "2": [
+              {
+                "entrenamiento": [
+                  2016,
+                  2019
+                ],
+                "objetivo": 2021,
+                "estimado": 0.7891995269086619,
+                "observado": 0.7509615945136698,
+                "error_absoluto": 0.03823793239499207
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2020
+                ],
+                "objetivo": 2022,
+                "estimado": 0.8202130085315821,
+                "observado": 0.9018906964088292,
+                "error_absoluto": 0.08167768787724716
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2021
+                ],
+                "objetivo": 2023,
+                "estimado": 0.8499829934243361,
+                "observado": 0.9563045753670909,
+                "error_absoluto": 0.10632158194275476
+              },
+              {
+                "entrenamiento": [
+                  2016,
+                  2022
+                ],
+                "objetivo": 2024,
+                "estimado": 0.9595932706213445,
+                "observado": 0.8984724267236853,
+                "error_absoluto": 0.06112084389765915
+              }
+            ]
+          },
+          "estimaciones": [
+            {
+              "anio": 2025,
+              "horizonte": 1,
+              "valor": 1.0,
+              "acotada": true
+            },
+            {
+              "anio": 2026,
+              "horizonte": 2,
+              "valor": 1.0,
+              "acotada": true
+            }
+          ]
+        }
+      },
+      "metodo_recomendado": "ingenuo",
+      "periodo_proyectado": [
+        2025,
+        2026
+      ],
+      "caracter": "exploratorio"
+    }
+  }
+}
