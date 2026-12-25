@@ -123,5 +123,105 @@ def historico_vigilar_fuentes(
         raise typer.Exit(code=1)
 
 
+def historico_publicar_calidad(
+    destino: Annotated[Path, typer.Option(help="Directorio de las auditorías de calidad")] = (
+        config.DATOS / "ejecuciones/calidad"
+    ),
+    reutilizar: Annotated[
+        bool, typer.Option(help="Reutiliza auditorías financieras y de fuentes ya generadas")
+    ] = False,
+) -> None:
+    """Consolida las auditorías existentes en `tablero.json` para el panel de calidad.
+
+    Solo lectura: ejecuta (o reutiliza) `auditar-calidad-financiera` y `auditar-fuentes-empresa` y
+    añade rechazados del ranking SCVS, calidad REEM, evaluación de perfiles y variantes."""
+    import polars as pl
+
+    from etl.commands.company_profiles import historico_auditar_fuentes_empresa
+    from etl.commands.gold import historico_auditar_calidad_financiera
+
+    destino.mkdir(parents=True, exist_ok=True)
+    financial, sources = destino / "financiera.json", destino / "fuentes.json"
+    if not (reutilizar and financial.is_file()):
+        historico_auditar_calidad_financiera(destino=financial)
+    if not (reutilizar and sources.is_file()):
+        historico_auditar_fuentes_empresa(destino=sources)
+
+    def stamp(path: Path) -> str | None:
+        if not path.is_file():
+            return None
+        return datetime.fromtimestamp(path.stat().st_mtime, UTC).isoformat()
+
+    rejected = {}
+    for path in sorted(
+        (config.DATOS / "plata/historico/scvs/rankings").glob("*/ranking_rechazados.parquet")
+    ):
+        rejected[path.parent.name] = pl.scan_parquet(path).select(pl.len()).collect().item()
+    reem_file = config.DATOS / "plata/historico/inec/reem/resumen.json"
+    reem = json.loads(reem_file.read_text()) if reem_file.is_file() else {}
+    reem_quality = {
+        resource: {
+            k: v[k]
+            for k in ("rows_in", "rows_accepted", "rows_rejected", "claves_duplicadas")
+            if k in v
+        }
+        for group in reem.values()
+        if isinstance(group, dict)
+        for resource, v in group.items()
+        if isinstance(v, dict) and "rows_in" in v
+    }
+    evaluation_file = config.DATOS / "seleccion/perfiles_corporativos/evaluacion_calidad.json"
+    evaluation = json.loads(evaluation_file.read_text()) if evaluation_file.is_file() else {}
+    variants_file = config.DATOS / "plata/variantes_financieras/resumen.json"
+    variants = json.loads(variants_file.read_text()) if variants_file.is_file() else {}
+    board = {
+        "generado_en": datetime.now(UTC).isoformat(),
+        "secciones": {
+            "financiera": {
+                "comando": "etl historico auditar-calidad-financiera",
+                "fecha": stamp(financial),
+                "datos": json.loads(financial.read_text()),
+            },
+            "fuentes": {
+                "comando": "etl historico auditar-fuentes-empresa",
+                "fecha": stamp(sources),
+                "datos": json.loads(sources.read_text()),
+            },
+            "rechazados_ranking_scvs": {
+                "comando": "etl historico ranking (Plata)",
+                "datos": rejected,
+            },
+            "reem": {
+                "comando": "etl historico reem",
+                "fecha": stamp(reem_file),
+                "datos": reem_quality,
+            },
+            "perfiles": {
+                "comando": "etl historico evaluar-perfiles",
+                "fecha": stamp(evaluation_file),
+                "datos": {
+                    k: evaluation.get(k) for k in ("calidad_semantica", "errores_de_captura")
+                },
+            },
+            "variantes": {
+                "comando": "etl historico calcular-variantes-financieras",
+                "fecha": stamp(variants_file),
+                "datos": {"version": variants.get("version"), "matriz": variants.get("matriz", [])},
+            },
+        },  # fmt: skip
+        "nota": (
+            "Cobertura, alertas y evidencia automática; no son precisión independiente. Cada "
+            "sección indica el comando que la produce y su fecha."
+        ),
+    }
+    target = destino / "tablero.json"
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(board, ensure_ascii=False, default=str), encoding="utf-8")
+    temp.replace(target)
+    typer.echo(json.dumps({"status": "calidad_publicada", "destino": str(target),
+                           "secciones": list(board["secciones"])}, ensure_ascii=False))  # fmt: skip
+
+
 def register(app: typer.Typer) -> None:
     app.command("vigilar-fuentes")(historico_vigilar_fuentes)
+    app.command("publicar-calidad")(historico_publicar_calidad)

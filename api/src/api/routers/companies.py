@@ -196,6 +196,19 @@ def tic_series(
     return data
 
 
+@router.get("/calidad", operation_id="calidadDatos", response_model=None)
+def data_quality(request: Request) -> dict | JSONResponse:
+    """Cobertura, faltantes, duplicados, rechazos, alertas financieras, perfiles y frescura."""
+    from api.repositories.quality import quality_dashboard
+
+    data = quality_dashboard()
+    if data is None:
+        return problem(
+            503, "No disponible", "El tablero de calidad no está generado", request.url.path
+        )
+    return data
+
+
 @router.get("/estado-datos", operation_id="estadoDatos")
 def data_freshness() -> dict:
     """Cortes y fechas de actualización de los datos servidos, para vigilar su frescura."""

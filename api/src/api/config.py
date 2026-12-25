@@ -41,6 +41,10 @@ def tic_series_file() -> Path:
     return data_root() / "plata/historico/inec/enesem_tic/serie.json"
 
 
+def quality_board() -> Path:
+    return data_root() / "ejecuciones/calidad/tablero.json"
+
+
 def source_watch_report() -> Path:
     return data_root() / "ejecuciones/vigilancia/ultimo.json"
 

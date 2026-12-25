@@ -48,7 +48,7 @@ EXPECTED = {
         "activate",
         "publish_catalog",
     },
-    "observatorio_source_watch": {"watch"},
+    "observatorio_source_watch": {"watch", "quality"},
     "observatorio_company_profiles": {
         "authorize_pilot",
         "select_universe",

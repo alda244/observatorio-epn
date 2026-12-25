@@ -29,7 +29,12 @@ def source_watch():
     def watch():
         return run_etl(["historico", "vigilar-fuentes"], timeout=1800, parse_json=True)
 
-    watch()
+    @task(pool="etl_io", trigger_rule="all_done")
+    def quality():
+        """Regenera el tablero de calidad (solo lectura) aunque la vigilancia tenga alertas."""
+        return run_etl(["historico", "publicar-calidad"], timeout=1800, parse_json=True)
+
+    watch() >> quality()
 
 
 source_watch()

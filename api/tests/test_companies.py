@@ -277,3 +277,42 @@ def test_public_ranking_rejects_unknown_indicators_and_bounds_pagination(client,
     assert ok.status_code == 200
     for params in ({"indicador": "contrasena"}, {"limit": 1000}, {"sector": "X"}, {"anio": 1990}):
         assert client.get("/v1/empresas/ranking-publico", params=params).status_code in (400, 422)
+
+
+def test_quality_dashboard_reports_missing_board_and_merges_live_profile_state(
+    client, tmp_path, monkeypatch
+):
+    import json
+
+    from api.repositories import quality
+
+    monkeypatch.setattr(quality, "quality_board", lambda: tmp_path / "no.json")
+    assert client.get("/v1/calidad").status_code == 503
+    board = tmp_path / "tablero.json"
+    board.write_text(json.dumps({"secciones": {"financiera": {"datos": {}}}, "nota": "n"}))
+    monkeypatch.setattr(quality, "quality_board", lambda: board)
+    monkeypatch.setattr(quality, "source_watch_report", lambda: tmp_path / "sin.json")
+
+    class Connection:
+        def execute(self, query, *_a):
+            class R:
+                def mappings(self):
+                    return self
+
+                def one(self):
+                    return {"verificados": 3, "cohorte": 10}
+
+                def all(self):
+                    return [("verificado", 3)]
+
+            return R()
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def fake(timeout=None):
+        yield Connection()
+
+    monkeypatch.setattr(quality, "read_only_connection", fake)
+    body = client.get("/v1/calidad").json()
+    assert body["perfiles_en_vivo"]["verificados"] == 3 and body["vigilancia"] is None
