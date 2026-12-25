@@ -190,3 +190,37 @@ def sync_packages(packages: list[dict], action) -> dict:
         )
         summary["actualizados"] += 1
     return summary
+
+
+def ckan_action_client(base_url: str, api_key: str):
+    """Cliente mínimo de la API de acción de CKAN para `sync_packages`."""
+    import json
+    import urllib.error
+    from urllib.request import Request, urlopen
+
+    def action(name: str, data: dict):
+        request = Request(
+            f"{base_url.rstrip('/')}/api/3/action/{name}",
+            data=json.dumps(data).encode(),
+            headers={"Content-Type": "application/json", "Authorization": api_key},
+        )
+        try:
+            with urlopen(request, timeout=60) as response:
+                return json.load(response)["result"]
+        except urllib.error.HTTPError as error:
+            if name == "package_show" and error.code == 404:
+                return None
+            raise
+
+    return action
+
+
+def dry_run_client(log: list):
+    """Cliente de simulación: registra las acciones sin escribir y responde como un catálogo
+    vacío, para ver qué haría la publicación antes de desplegar CKAN."""
+
+    def action(name: str, data: dict):
+        log.append({"accion": name, "paquete": data.get("id") or data.get("name")})
+        return None if name == "package_show" else data
+
+    return action

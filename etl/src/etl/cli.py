@@ -39,6 +39,34 @@ register_profile_commands(historico_app)
 historico_app.command("enesem")(process_survey)
 
 
+@historico_app.command("publicar-catalogo")
+def publish_catalog(
+    aplicar: bool = typer.Option(False, help="Escribe en CKAN; por defecto solo simula"),
+) -> None:
+    """Sincroniza los paquetes preparados con CKAN (CKAN_API_URL y CKAN_API_KEY en .env)."""
+    import os
+
+    from dotenv import dotenv_values
+
+    from etl.publicacion.ckan import ckan_action_client, dry_run_client, sync_packages
+
+    settings = {**dotenv_values(config.RAIZ / ".env"), **os.environ}
+    prepared = sorted((config.DATOS / "seleccion/ckan").glob("*.json"))
+    if not prepared:
+        raise typer.BadParameter("No hay paquetes preparados; ejecute prepare_catalog")
+    packages = json.loads(prepared[-1].read_text(encoding="utf-8"))
+    log: list = []
+    if aplicar:
+        if not settings.get("CKAN_API_URL") or not settings.get("CKAN_API_KEY"):
+            raise typer.BadParameter("Faltan CKAN_API_URL o CKAN_API_KEY")
+        action = ckan_action_client(settings["CKAN_API_URL"], settings["CKAN_API_KEY"])
+    else:
+        action = dry_run_client(log)
+    summary = sync_packages(packages, action)
+    print(json.dumps({"modo": "aplicado" if aplicar else "simulacion", "paquetes": len(packages),
+                      **summary, "acciones": log[:40]}, ensure_ascii=False, indent=2))  # fmt: skip
+
+
 @historico_app.command("enesem-tic")
 def enesem_tic() -> None:
     """Cuadros oficiales del módulo TIC de ENESEM, validados contra los microdatos."""

@@ -46,6 +46,7 @@ EXPECTED = {
         "build_dbt",
         "authorize_activation",
         "activate",
+        "publish_catalog",
     },
     "observatorio_source_watch": {"watch"},
     "observatorio_company_profiles": {

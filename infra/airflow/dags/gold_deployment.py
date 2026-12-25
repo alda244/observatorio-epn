@@ -19,6 +19,8 @@ PARAMS = {
     "release_reason": Param("", type="string", maxLength=500),
     "expected_release_id": Param("0" * 64, type="string", pattern="^[0-9a-f]{64}$"),
     "materialization_run_id": Param("NOT_SET", type="string", minLength=1, maxLength=250),
+    # Publicación opcional en CKAN tras activar; sin CKAN desplegado queda en False.
+    "publish_catalog": Param(False, type="boolean"),
 }
 
 
@@ -174,7 +176,17 @@ def gold_deployment():
     activation_approval = authorize_promotion(
         build_dbt(verify_relational(load_gold(authorize_loading(plan_result))))
     )
-    activate(activation_approval)
+
+    @task(pool="etl_io", execution_timeout=timedelta(minutes=15))
+    def publish_catalog(_activation):
+        """Sincroniza el catálogo CKAN con la versión recién activada, solo si se pidió."""
+        from airflow.sdk import get_current_context
+
+        if not get_current_context()["params"].get("publish_catalog"):
+            return {"status": "omitido", "motivo": "publish_catalog=false"}
+        return run_etl(["historico", "publicar-catalogo", "--aplicar"], timeout=900)
+
+    publish_catalog(activate(activation_approval))
 
 
 gold_deployment()
