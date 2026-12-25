@@ -2891,3 +2891,74 @@ Informe detallado y evidencias: [MB-21/PILOTO_REAL.md](implementacion/MB-21/PILO
 | MB-49 | `.env.example` sin secretos; `prepare_environment.py` regenera los publicados. Los secretos del stack local no se rotaron por decisión del usuario (entorno local sin despliegue). |
 
 **Pendientes que requieren decisión humana:** anotar la muestra de identidad (150 casos); aprobar o rechazar una fórmula alternativa de margen bruto basada en el costo del estado financiero (10.360 empresas-año con el costo solo en el estado financiero, 9.579 de ellas en 2012–2013); decidir si derivar patrimonio = activo − pasivo para los 229 balances de 2015 publicados con patrimonio 0; licencia del contacto registral SCVS antes de mostrarlo públicamente; ADR0009 y despliegue de CKAN; servicio de búsqueda comercial para empresas sin fuente; materializar o desplegar Gold; push.
+
+## 34. Estado vigente de las 50 historias · 24 de diciembre de 2026
+
+**Esta es la única matriz vigente.** Sustituye a las de §21, §30 y §33 y a la de `AUDITORIA_ALINEACION_Y_PROGRESO.md`, que se conservan como historia. Cada estado se comprobó en código, ejecución, base de datos, API, portal o evidencia el 24-12-2026. Informe técnico: [MB-21/PILOTO_REAL.md](implementacion/MB-21/PILOTO_REAL.md).
+
+Estados: **Cerrada** (criterios cumplidos y comprobados en local), **Funcional con reservas** (opera con datos reales; queda una condición documentada), **Parcial**, **Pendiente**, **Bloqueada** (depende de una decisión humana o un tercero).
+
+| Historia | Objetivo | Estado | Evidencia comprobable | Para cerrarla (dependencia) |
+|---|---|---|---|---|
+| MB-01 | Inventario, línea base y evidencia duradera | Cerrada con reserva histórica | `MANIFEST.csv`, informes MB-01 | Refrescar cortes de reguladores |
+| MB-02 | ADR híbrido y propiedad de esquemas | Bloqueada | `PROPUESTA_CKAN_ADR0009.md` definitiva | Revisión conjunta A/B y redacción de ADR0009 |
+| MB-03 | Contrato de fuente, licencias, unidades y CIIU | Parcial | Manifiestos con SHA-256; licencias SERCOP y SRI registradas | Licencias de SCVS, INEC, BCE, SEPS y Superbancos |
+| MB-04 | CI y fixtures | Funcional con reservas | 484 pruebas + 94 opt-in + 3 dbt | Ejecutar la CI remota (requiere push) |
+| MB-05 | Entorno mínimo PG16, API y secretos | Cerrada | Compose único, `prepare_environment.py --verify`, `.env.example` sin secretos | Ensayo de instalación limpia (opcional) |
+| MB-06 | Migraciones y manifiestos | Cerrada | Alembic 0035 (una cabeza), 33 tablas B, 60 Airflow | — |
+| MB-07 | Plata financiera SCVS con contrato | Cerrada | Plata validada; Gold activo `cff67994…` | — |
+| MB-08 | Modelos dbt financieros | Cerrada | 3 pruebas Gold dbt aprobadas en solo lectura | — |
+| MB-09 | Release aislado, exports inmutables, puntero | Cerrada | Versión activa, 51 sintéticos conservados | — |
+| MB-10 | Endpoints financieros y OpenAPI | Cerrada | API 1.19, snapshots versionados, prueba de contrato | — |
+| MB-11 | Vista financiera propia | Cerrada | Portal: series, Finanzas en español, comparación sectorial | Evaluación de usuarios (MB-50) |
+| MB-12 | Airflow con DAGs y pools | Funcional con reservas | 8 DAGs con éxito real; perfiles con `revalidate_identity`; `verify_dags.py` | Programación periódica; retirar 3 DAGs huérfanos en metadatos (decisión) |
+| MB-13 | Prueba de CKAN | Bloqueada | 19 paquetes privados validados contra el API | Ensayo tras ADR0009 |
+| MB-14 | Metadatos DCAT y licencia por recurso | Parcial | Extras de procedencia, claves y licencia en los paquetes | Licencias por recurso (MB-03) |
+| MB-15 | Publicación idempotente al catálogo | Pendiente | Diseño `publish_catalog` en la propuesta | ADR0009 y MB-13 |
+| MB-16 | Integración visual catálogo y plataforma | Pendiente | — | MB-15 |
+| MB-17 | Concordancia SCVS/INEC y CIIU | Cerrada | Cohorte TEC/G/C/M/K y divisiones CIIU en API | — |
+| MB-18 | Inventario de años y cuentas | Cerrada | `auditar-calidad-financiera`: cobertura 2012–2025, huecos, duplicados | — |
+| MB-19 | Backfill financiero comparable | Funcional con reservas | 123.439 empresas-año; variantes analíticas separadas | Decidir uso oficial de las variantes |
+| MB-20 | Conservar y conciliar 2012–2015 | Funcional con reservas | Patrimonio 2015 sin signo explicado (268 casos); valores originales intactos | Decisión sobre patrimonio derivado |
+| MB-21 | Modelo de perfil, evidencia y completitud | Cerrada | Ficha pública consolidada, niveles de identidad y completitud separados, procedencia por campo | — |
+| MB-22 | Identidad, RUC, dominios compartidos | Funcional con reservas | 1.271 verificadas; contradicciones con RUC de otra empresa; precedencia corregida | Precisión humana (MB-26) |
+| MB-23 | Captura con reintentos y política común | Cerrada | Robots RFC 9309, variantes www, rastreo profundo sin rutas adivinadas, huella de lotes con código | — |
+| MB-24 | JSON-LD, texto institucional, procedencia | Cerrada | `rejected_text`, `semantic_audit`, procedencia por campo | — |
+| MB-25 | PDF, activos y logos con derechos | Parcial | 822 logos enlazados, no almacenados | Política de derechos y retención de binarios |
+| MB-26 | Muestra de revisión de identidad | Funcional con reservas | 150 casos, 18 estratos, pesos = población, hoja HTML, estimador estratificado | **Anotación humana** |
+| MB-27 | Misión, visión, valores, historia, servicios | Funcional con reservas | Misión 407, visión 407, historia 214, valores 219 | Precisión por campo (anotación) |
+| MB-28 | Campaña completa y baseline | Cerrada | Cohorte completa, idempotencia en transacción revertida, comparación por expediente | — |
+| MB-29 | API y ficha pública de perfiles | Cerrada | `/perfil-corporativo` con niveles; portal con advertencia de identidad no confirmada | — |
+| MB-30 | Evaluación opcional de IA | Pendiente (opcional) | — | Corpus anotado (MB-26) |
+| MB-31 | Plan para la cohorte y cobertura | Funcional con reservas | 1.271 (9,03 %) verificadas; causas por empresa | Fuente para las 11.700 sin dominio (decisión) |
+| MB-32 | Contrato REEM, UTF-16, cuarentena | Cerrada | Lectura en flujo desde el ZIP, sin CSV permanentes | — |
+| MB-33 | Agregados nacionales REEM | Cerrada | 33.256 estadísticas en Gold; contexto por actividad | — |
+| MB-34 | Backfill 2006–2015 y establecimientos | Funcional con reservas | Tabulados y establecimientos procesados | Comparabilidad de ediciones antiguas |
+| MB-35 | Armonización ENESEM/TIC | Parcial | ENESEM 2024 por CLI y Airflow | Ediciones adicionales viables |
+| MB-36 | Estimadores y validación oficial | Cerrada | 144 estimaciones con diferencia < 0,001 frente al tabulado | — |
+| MB-37 | SRI por empresa | Cerrada | 14.078 empresas, 13.881 con establecimientos abiertos | 2 sin SRI explicadas (RUC SCVS de persona natural; compañía extranjera) |
+| MB-38 | Series macro BCE | Cerrada | 14 años de PIB, contexto sin inferencia empresarial | — |
+| MB-39 | SERCOP por empresa | Cerrada | 2.396 empresas, CC BY 3.0 Ecuador | — |
+| MB-40 | ARCOTEL | Bloqueada | Archivo con columnas ambiguas | Archivo corregido por el emisor |
+| MB-41 | SEPS | Cerrada como contexto | 20.719 organizaciones, 0 de la cohorte | Licencia de redistribución |
+| MB-42 | Superbancos, acceso moderno | Parcial | Catastro procesado, sin identificador empresarial | Recurso con RUC |
+| MB-43 | Ingesta de periodos regulados | Bloqueada | — | MB-42 |
+| MB-44 | Discovery SENAE/SENADI/ACTI | Parcial | SENAE sin identificador de importador | Decisión de alcance |
+| MB-45 | API de series y comparaciones | Cerrada | Ficha ampliada con comparación por sector y división; rendimiento medido | — |
+| MB-46 | Dashboard financiero, territorial y perfiles | Funcional con reservas | Portal comprobado en Chrome: panorama, filtros, comparación entre empresas | Vista territorial agregada y TIC |
+| MB-47 | Observabilidad y rendimiento | Parcial | Latencias medidas (ficha 359 ms, listado 16 ms); errores de captura registrados | Métricas y alertas persistentes |
+| MB-48 | Copias y recuperación | Pendiente por restricción | — | Autorización de copias fuera de desarrollo |
+| MB-49 | Seguridad de acceso y secretos | Funcional con reservas | Bearer privado (200/401), `.env.example` sin secretos, enlaces no HTTP bloqueados en la hoja de revisión | Rotar secretos antes de desplegar |
+| MB-50 | Evaluación académica y transferencia | Parcial | Informes, evidencias y métricas reproducibles | Evaluación con usuarios, guía de usuario, defensa |
+
+### Diagnóstico para terminar el Componente B
+
+Conteo: 23 cerradas, 12 funcionales con reservas, 8 parciales, 3 pendientes y 4 bloqueadas o dependientes de terceros. El trabajo de ingeniería restante es acotado. Lo que separa al Componente B del cierre son decisiones, no construcción.
+
+**Indispensable para la defensa:**
+1. Anotar la muestra de 150 casos para reportar la precisión de identidad con su intervalo. Es el único resultado central que hoy está sin determinar.
+2. Fijar la postura sobre las variantes financieras: reportarlas como analíticas o adoptarlas como fórmula.
+3. Una evaluación breve con usuarios del portal y una guía de uso (MB-50).
+4. Push y ejecución de la CI remota.
+
+**Deseable, no indispensable:** ensayo de CKAN tras ADR0009, vista territorial, programación periódica de DAGs, observabilidad persistente y licencias pendientes.
