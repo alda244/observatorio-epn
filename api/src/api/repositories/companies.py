@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 from sqlalchemy import bindparam, case, column, false, func, literal, select, table, text, true
 from sqlalchemy.engine import RowMapping
 
@@ -359,6 +361,48 @@ PEER_INDICATORS = (
 )
 
 
+@lru_cache(maxsize=512)
+def _peer_distribution(release, year, sector, division) -> tuple:
+    """Cuartiles por sector y mediana por división de una versión Gold y un ejercicio.
+
+    Es la misma para todas las empresas del grupo, así que se guarda en caché por versión:
+    al activarse otra versión Gold cambia la clave y nunca se sirve un valor anterior."""
+    with read_only_connection(timeout="30s") as connection:
+        return tuple(
+            connection.execute(
+                text("""WITH s AS (
+                   SELECT i.indicator, i.value_exact::numeric AS v, f.sector,
+                          left(f.ciiu, 3) AS division
+                   FROM public.v_gold_indicador i
+                   JOIN public.v_ficha_empresa f USING (expediente)
+                   WHERE i.release_key=:release AND i.anio=:anio AND i.status='calculated'
+                     AND i.indicator = ANY(:indicators)
+                     AND (f.sector=:sector OR left(f.ciiu, 3)=:division))
+               SELECT indicator,
+                      count(*) FILTER (WHERE sector=:sector) AS empresas_sector,
+                      percentile_cont(0.25) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE sector=:sector) AS p25_sector,
+                      percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE sector=:sector) AS mediana_sector,
+                      percentile_cont(0.75) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE sector=:sector) AS p75_sector,
+                      count(*) FILTER (WHERE division=:division) AS empresas_division,
+                      percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE division=:division) AS mediana_division
+               FROM s GROUP BY indicator ORDER BY indicator"""),
+                {
+                    "release": release,
+                    "anio": year,
+                    "indicators": list(PEER_INDICATORS),
+                    "sector": sector,
+                    "division": division,
+                },
+            )
+            .mappings()
+            .all()
+        )
+
+
 def extended_profile(company_id: int) -> dict | None:
     """Ficha ampliada de una empresa de la cohorte activa: actividad y sucursales del SRI,
     cifras e indicadores del Gold activo y contratación pública.
@@ -437,33 +481,12 @@ def extended_profile(company_id: int) -> dict | None:
             ruc=ruc,
         )
         division = (company.get("ciiu") or "")[:3]
-        peers = rows(
-            """WITH s AS (
-                   SELECT i.indicator, i.value_exact::numeric AS v, f.sector,
-                          left(f.ciiu, 3) AS division
-                   FROM public.v_gold_indicador i
-                   JOIN public.v_ficha_empresa f USING (expediente)
-                   WHERE i.release_key=:release AND i.anio=:anio AND i.status='calculated'
-                     AND i.indicator = ANY(:indicators)
-                     AND (f.sector=:sector OR left(f.ciiu, 3)=:division))
-               SELECT indicator,
-                      count(*) FILTER (WHERE sector=:sector) AS empresas_sector,
-                      percentile_cont(0.25) WITHIN GROUP (ORDER BY v)
-                          FILTER (WHERE sector=:sector) AS p25_sector,
-                      percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
-                          FILTER (WHERE sector=:sector) AS mediana_sector,
-                      percentile_cont(0.75) WITHIN GROUP (ORDER BY v)
-                          FILTER (WHERE sector=:sector) AS p75_sector,
-                      count(*) FILTER (WHERE division=:division) AS empresas_division,
-                      percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
-                          FILTER (WHERE division=:division) AS mediana_division
-               FROM s GROUP BY indicator ORDER BY indicator""",
-            release=release,
-            anio=company.get("anio"),
-            indicators=list(PEER_INDICATORS),
-            sector=company.get("sector"),
-            division=division,
-        )
+        peers = [
+            dict(r)
+            for r in _peer_distribution(
+                release, company.get("anio"), company.get("sector"), division
+            )
+        ]
     own = {
         r["indicator"]: r["valor"]
         for r in indicators
