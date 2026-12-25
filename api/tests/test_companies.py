@@ -176,3 +176,26 @@ def test_territorial_summary_and_data_freshness_expose_only_aggregates(client, m
     )
     state = client.get("/v1/estado-datos").json()
     assert state["corte_directorio"] == "2026-12-16" and "version_variantes_analiticas" in state
+
+
+def test_tic_context_filters_aggregates_and_reports_missing_data(client, tmp_path, monkeypatch):
+    import json
+
+    from api.repositories import tic
+
+    path = tmp_path / "2024.json"
+    path.write_text(json.dumps({
+        "edicion": 2024, "licencia": "CC-BY-4.0", "granularidad": "agregado",
+        "registros": [
+            {"cuadro": "1A", "dimension": "sector", "categoria": "Comercio",
+             "indicador": "Con inversión en TIC (%)", "unidad": "proporcion", "valor": 0.43},
+            {"cuadro": "1B", "dimension": "tamano", "categoria": "Grande Empresa",
+             "indicador": "Con inversión en TIC (%)", "unidad": "proporcion", "valor": 0.7},
+        ],
+    }))  # fmt: skip
+    monkeypatch.setattr(tic, "tic_context_file", lambda: path)
+    body = client.get("/v1/contexto/tic", params={"dimension": "sector"}).json()
+    assert body["licencia"] == "CC-BY-4.0" and [r["cuadro"] for r in body["registros"]] == ["1A"]
+    assert client.get("/v1/contexto/tic", params={"cuadro": "x"}).status_code in (400, 422)
+    monkeypatch.setattr(tic, "tic_context_file", lambda: tmp_path / "no.json")
+    assert client.get("/v1/contexto/tic").status_code == 503

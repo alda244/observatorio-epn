@@ -69,6 +69,11 @@ footer{margin:22px 0;text-align:center}
 <details class="panorama" id="territory"><summary><h2 style="display:inline">Panorama por provincia</h2></summary>
 <small>Empresas de la cohorte, ventas del ejercicio y sitios verificados por provincia del domicilio.</small>
 <div id="provinces"></div></details>
+<details class="panorama" id="tic"><summary><h2 style="display:inline">Adopción de TIC en empresas</h2></summary>
+<small id="ticNote">Encuesta Estructural Empresarial (ENESEM) 2024, módulo TIC, INEC. Estadística por sector económico o tamaño de empresa; no describe a ninguna empresa en particular.</small>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><select id="ticIndicator" aria-label="Indicador TIC" style="flex:1;min-width:260px"></select>
+<select id="ticDimension" aria-label="Desagregación"><option value="sector">Por sector económico</option><option value="tamano">Por tamaño de empresa</option></select></div>
+<div id="ticChart"></div></details>
 <form id="filters">
 <input name="nombre" type="search" aria-label="Razón social" placeholder="Buscar por razón social" minlength="2">
 <select name="grupo" aria-label="Sector"><option value="">Todos los sectores</option><option value="TEC">Tecnología</option><option value="G">Comercio</option><option value="C">Manufactura</option><option value="M">Actividades profesionales</option><option value="K">Finanzas y seguros</option></select>
@@ -137,6 +142,32 @@ async function territory(){
  }catch(e){add(box,'p','Resumen territorial no disponible.')}
 }
 territory()
+async function tic(){
+ const chart=$('ticChart'),sel=$('ticIndicator'),dim=$('ticDimension')
+ let data
+ try{const r=await fetch('/v1/contexto/tic');if(!r.ok)throw Error(r.status);data=await r.json()}catch(e){add(chart,'p','Estadísticas TIC no disponibles.');return}
+ const pct=data.registros.filter(r=>r.unidad==='proporcion')
+ const options={}
+ for(const r of pct){const key=r.cuadro.slice(0,-1)+'|'+r.indicador;(options[key]=options[key]||{n:Number(r.cuadro.slice(0,-1)),label:r.indicador.replace(' (%)',''),title:data.cuadros[r.cuadro]})}
+ const groups={}
+ Object.entries(options).sort((a,b)=>a[1].n-b[1].n).forEach(([key,o])=>{const t=o.title.replace(/ según (sector económico|tamaño de empresa).*/,'');(groups[t]=groups[t]||[]).push([key,o.label])})
+ for(const [title,items] of Object.entries(groups)){const g=document.createElement('optgroup');g.label=title;sel.append(g);for(const [key,label] of items){const o=add(g,'option',label);o.value=key}}
+ const draw=()=>{
+  chart.replaceChildren()
+  const [n,label]=sel.value.split('|'),table=n+(dim.value==='sector'?'A':'B')
+  const rows=pct.filter(r=>r.cuadro===table&&r.indicador===label)
+  const total=rows.find(r=>r.categoria==='Total Nacional')
+  for(const r of rows.filter(r=>r.categoria!=='Total Nacional').sort((a,b)=>b.valor-a.valor)){
+   const line=add(chart,'div');line.style.margin='8px 0'
+   add(line,'strong',r.categoria+' · '+(r.valor*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' %')
+   const bar=add(line,'div'),fill=add(bar,'i');bar.className='bar';fill.className='b1';fill.style.width=Math.min(100,r.valor*100)+'%'
+  }
+  if(total)add(chart,'small','Total nacional: '+(total.valor*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' % de las empresas. Cuadro '+table+': '+data.cuadros[table]+'.')
+  add(chart,'small',' Fuente: INEC, ENESEM '+data.edicion+' (licencia '+data.licencia+'). Valores expandidos con el factor de la encuesta; el cuadro 1-A se reprodujo desde los microdatos con diferencia relativa '+data.validacion.diferencia_relativa_maxima.toExponential(1)+'.')
+ }
+ sel.onchange=dim.onchange=draw;draw()
+}
+tic()
 fetch('/v1/estado-datos').then(r=>r.ok?r.json():null).then(d=>{if(d)$('freshness').textContent='Corte del directorio '+(d.corte_directorio||'—')+' · último ejercicio '+(d.ultimo_ejercicio||'—')+' · última carga de perfiles web '+String(d.ultima_carga_perfiles_web||'—').slice(0,10)+' · indicadores analíticos '+(d.version_variantes_analiticas||'—')}).catch(()=>{})
 let offset=0,request=0,selection=0,query=new URLSearchParams()
 async function list(){

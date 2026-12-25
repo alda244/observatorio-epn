@@ -532,7 +532,8 @@ def data_freshness() -> dict:
                                AS corte_directorio,
                            (SELECT max(anio) FROM public.v_ficha_empresa) AS ultimo_ejercicio,
                            (SELECT max(capturado_en) FROM public.perfil_empresa
-                            WHERE estado_descubrimiento = 'verificado') AS ultima_carga_perfiles_web,
+                            WHERE estado_descubrimiento = 'verificado')
+                               AS ultima_carga_perfiles_web,
                            (SELECT max(actualizado_en) FROM public.perfil_empresa)
                                AS ultima_actualizacion_perfiles,
                            (SELECT max(actualizado_en) FROM public.registro_empresa_fuente)

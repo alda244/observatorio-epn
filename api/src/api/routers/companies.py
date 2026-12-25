@@ -97,6 +97,28 @@ def territorial_summary() -> list[dict]:
     ]
 
 
+@router.get(
+    "/contexto/tic",
+    operation_id="contextoTic",
+    response_model=None,
+    responses={503: {"content": {"application/problem+json": {}}, "description": "Sin datos TIC"}},
+)
+def tic_context(
+    request: Request,
+    table: Annotated[str | None, Query(alias="cuadro", pattern=r"^\d{1,2}[AB]$")] = None,
+    dimension: Annotated[str | None, Query(pattern=r"^(sector|tamano)$")] = None,
+) -> dict | JSONResponse:
+    """Adopción y uso de TIC en empresas por sector o tamaño (ENESEM, INEC; CC BY 4.0)."""
+    from api.repositories.tic import tic_context as read_tic
+
+    data = read_tic(table, dimension)
+    if data is None:
+        return problem(
+            503, "No disponible", "Las estadísticas TIC no están procesadas", request.url.path
+        )
+    return data
+
+
 @router.get("/estado-datos", operation_id="estadoDatos")
 def data_freshness() -> dict:
     """Cortes y fechas de actualización de los datos servidos, para vigilar su frescura."""
