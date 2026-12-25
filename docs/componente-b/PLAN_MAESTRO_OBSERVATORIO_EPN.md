@@ -2892,68 +2892,68 @@ Informe detallado y evidencias: [MB-21/PILOTO_REAL.md](implementacion/MB-21/PILO
 
 **Pendientes que requieren decisión humana:** anotar la muestra de identidad (150 casos); aprobar o rechazar una fórmula alternativa de margen bruto basada en el costo del estado financiero (10.360 empresas-año con el costo solo en el estado financiero, 9.579 de ellas en 2012–2013); decidir si derivar patrimonio = activo − pasivo para los 229 balances de 2015 publicados con patrimonio 0; licencia del contacto registral SCVS antes de mostrarlo públicamente; ADR0009 y despliegue de CKAN; servicio de búsqueda comercial para empresas sin fuente; materializar o desplegar Gold; push.
 
-## 34. Estado vigente de las 50 historias · actualizado el 25 de diciembre de 2026 (segunda parte)
+## 34. Estado vigente de las 50 historias · actualizado el 25 de diciembre de 2026 (tercera parte)
 
 **Esta es la única matriz vigente.** Sustituye a las de §21, §30 y §33 y a la de `AUDITORIA_ALINEACION_Y_PROGRESO.md`, que se conservan como historia. Cada estado se comprobó en código, ejecución, base de datos, API, portal o evidencia (24 y 25-12-2026). Informe técnico: [MB-21/PILOTO_REAL.md](implementacion/MB-21/PILOTO_REAL.md).
 
 Estados: **Cerrada** (criterios cumplidos y comprobados en local), **Funcional con reservas** (opera con datos reales; queda una condición documentada), **Parcial**, **Pendiente**, **Bloqueada** (depende de una decisión humana o un tercero).
 
-| Historia | Objetivo | Estado | Evidencia comprobable | Para cerrarla (dependencia) |
-|---|---|---|---|---|
-| MB-01 | Inventario, línea base y evidencia duradera | Cerrada con reserva histórica | `MANIFEST.csv`, informes MB-01 | Refrescar cortes de reguladores |
-| MB-02 | ADR híbrido y propiedad de esquemas | Bloqueada | `PROPUESTA_CKAN_ADR0009.md` definitiva | Revisión conjunta A/B y redacción de ADR0009 |
-| MB-03 | Contrato de fuente, licencias, unidades y CIIU | Funcional con reservas | Licencias comprobadas por fuente con URL oficial (`LICENSES` en `ckan.py`, tabla en `PROPUESTA_CKAN_ADR0009.md`): INEC CC BY 4.0; SRI, SERCOP y Turismo CC BY; SCVS sin licencia; BCE derechos reservados | Licencia o autorización expresa de SCVS y BCE (terceros) |
-| MB-04 | CI y fixtures | Funcional con reservas | 484 pruebas + 94 opt-in + 3 dbt | Ejecutar la CI remota (requiere push) |
-| MB-05 | Entorno mínimo PG16, API y secretos | Cerrada | Compose único, `prepare_environment.py --verify`, `.env.example` sin secretos | Ensayo de instalación limpia (opcional) |
-| MB-06 | Migraciones y manifiestos | Cerrada | Alembic 0035 (una cabeza), 33 tablas B, 60 Airflow | — |
-| MB-07 | Plata financiera SCVS con contrato | Cerrada | Plata validada; Gold activo `cff67994…` | — |
-| MB-08 | Modelos dbt financieros | Cerrada | 3 pruebas Gold dbt aprobadas en solo lectura | — |
-| MB-09 | Release aislado, exports inmutables, puntero | Cerrada | Versión activa, 51 sintéticos conservados | — |
-| MB-10 | Endpoints financieros y OpenAPI | Cerrada | API 1.19, snapshots versionados, prueba de contrato | — |
-| MB-11 | Vista financiera propia | Cerrada | Portal: series, Finanzas en español, comparación sectorial | Evaluación de usuarios (MB-50) |
-| MB-12 | Airflow con DAGs y pools | Funcional con reservas | 9 DAGs verificados; `observatorio_source_watch` diario en pausa, probado con `dags test`; TIC en contexto INEC; `publish_catalog` opcional; 3 huérfanos sin ejecuciones ni XCom (solo metadatos) | Activar la vigilancia tras validar su consumo; retirar huérfanos con `airflow dags delete <id> -y` (autorización) |
-| MB-13 | Prueba de CKAN | Bloqueada | 19 paquetes privados validados contra el API | Ensayo tras ADR0009 |
-| MB-14 | Metadatos DCAT y licencia por recurso | Cerrada | 19 paquetes con procedencia, claves, licencia, `publicable`, atribución y evidencia, validados contra el API | — |
-| MB-15 | Publicación idempotente al catálogo | Bloqueada | `sync_packages`, `publicar-catalogo` (simulación: 19 paquetes) y tarea `publish_catalog` en Airflow | Despliegue de CKAN tras ADR0009 |
-| MB-16 | Integración visual catálogo y plataforma | Bloqueada | Fuentes y licencias visibles en cada ficha del portal | Enlaces a paquetes CKAN cuando exista el catálogo (MB-15) |
-| MB-17 | Concordancia SCVS/INEC y CIIU | Cerrada | Cohorte TEC/G/C/M/K y divisiones CIIU en API | — |
-| MB-18 | Inventario de años y cuentas | Cerrada | `auditar-calidad-financiera`: cobertura 2012–2025, huecos, duplicados | — |
-| MB-19 | Backfill financiero comparable | Cerrada | 123.439 empresas-año; variantes analíticas complementarias servidas por API 1.20 y portal con estado y fórmula | — |
-| MB-20 | Conservar y conciliar 2012–2015 | Cerrada | 350 balances descuadrados (3.860 medidas) conciliados: 276 explicados con patrimonio derivado, 72 sin explicar y 2 con componentes en discrepancia; valores originales intactos | — |
-| MB-21 | Modelo de perfil, evidencia y completitud | Cerrada | Ficha pública consolidada, niveles de identidad y completitud separados, procedencia por campo | — |
-| MB-22 | Identidad, RUC, dominios compartidos | Funcional con reservas | 1.271 verificadas; contradicciones con RUC de otra empresa; precedencia corregida | Precisión humana (MB-26) |
-| MB-23 | Captura con reintentos y política común | Cerrada | Robots RFC 9309, variantes www, rastreo profundo sin rutas adivinadas, huella de lotes con código | — |
-| MB-24 | JSON-LD, texto institucional, procedencia | Cerrada | `rejected_text`, `semantic_audit`, procedencia por campo | — |
-| MB-25 | PDF, activos y logos con derechos | Funcional con reservas | Política aplicada: logos y textos de terceros solo como enlace con fuente; ningún binario almacenado (tabla de licencias por recurso) | Autorización de los titulares para redistribuir binarios, si se requiere |
-| MB-26 | Muestra de revisión de identidad | Funcional con reservas | 150 casos, 18 estratos; herramienta interactiva con progreso, filtros, exportación y métricas idénticas al ETL; clasificación automática oculta hasta el veredicto | **Anotación humana** |
-| MB-27 | Misión, visión, valores, historia, servicios | Funcional con reservas | Misión 407, visión 407, historia 214, valores 219 | Precisión por campo (anotación) |
-| MB-28 | Campaña completa y baseline | Cerrada | Cohorte completa, idempotencia en transacción revertida, comparación por expediente | — |
-| MB-29 | API y ficha pública de perfiles | Cerrada | `/perfil-corporativo` con niveles; portal con advertencia de identidad no confirmada | — |
-| MB-30 | Evaluación opcional de IA | Pendiente (opcional) | — | Corpus anotado (MB-26) |
-| MB-31 | Plan para la cohorte y cobertura | Funcional con reservas | 1.271 (9,03 %) verificadas; causas por empresa | Fuente para las 11.700 sin dominio (decisión) |
-| MB-32 | Contrato REEM, UTF-16, cuarentena | Cerrada | Lectura en flujo desde el ZIP, sin CSV permanentes | — |
-| MB-33 | Agregados nacionales REEM | Cerrada | 33.256 estadísticas en Gold; contexto por actividad | — |
-| MB-34 | Backfill 2006–2015 y establecimientos | Funcional con reservas | Tabulados y establecimientos procesados | Comparabilidad de ediciones antiguas |
-| MB-35 | Armonización ENESEM/TIC | Funcional con reservas | ENESEM 2024 Tomo I y módulo TIC: 20 cuadros oficiales, cuadro 1-A reproducido desde microdatos (diferencia 9e-16) | Ediciones TIC anteriores (2016–2023) para la serie comparable (descarga autorizada) |
-| MB-36 | Estimadores y validación oficial | Cerrada | 144 estimaciones con diferencia < 0,001 frente al tabulado | — |
-| MB-37 | SRI por empresa | Cerrada | 14.078 empresas, 13.881 con establecimientos abiertos | 2 sin SRI explicadas (RUC SCVS de persona natural; compañía extranjera) |
-| MB-38 | Series macro BCE | Cerrada | 14 años de PIB, contexto sin inferencia empresarial | — |
-| MB-39 | SERCOP por empresa | Cerrada | 2.396 empresas, CC BY 3.0 Ecuador | — |
-| MB-40 | ARCOTEL | Bloqueada | Archivo con columnas ambiguas | Archivo corregido por el emisor |
-| MB-41 | SEPS | Cerrada como contexto | 20.719 organizaciones, 0 de la cohorte | Licencia de redistribución |
-| MB-42 | Superbancos, acceso moderno | Parcial | Catastro procesado, sin identificador empresarial | Recurso con RUC |
-| MB-43 | Ingesta de periodos regulados | Bloqueada | — | MB-42 |
-| MB-44 | Discovery SENAE/SENADI/ACTI | Parcial | SENAE sin identificador de importador | Decisión de alcance |
-| MB-45 | API de series y comparaciones | Cerrada | Ficha ampliada con comparación por sector y división; rendimiento medido | — |
-| MB-46 | Dashboard financiero, territorial, TIC y perfiles | Cerrada | Portal comprobado en Chrome: panorama sectorial, territorial y TIC (por sector y tamaño), ficha con indicadores analíticos, comparación entre empresas | — |
-| MB-47 | Observabilidad y rendimiento | Funcional con reservas | Vigilancia con alertas de frescura, integridad y calidad (falla el DAG y se muestra en el portal); 8 lectores: 168,6 sol./s, p99 133 ms; caché sectorial e índice 0036 | Activar el DAG de vigilancia; sin Prometheus por simplicidad (decisión documentada) |
-| MB-48 | Copias y recuperación | Pendiente por restricción | — | Autorización de copias fuera de desarrollo |
-| MB-49 | Seguridad de acceso y secretos | Funcional con reservas | Bearer verificado (401 sin token o con token incorrecto, 200 con token) en 3 endpoints; roles sin login salvo `postgres` y `rol_asistente`; historial auditado: 5 secretos en uso publicados, Fernet no; plan de rotación en la guía §14 | Ejecutar la rotación antes de desplegar (autorización) |
-| MB-50 | Evaluación académica y transferencia | Funcional con reservas | Manual de usuario, diccionario de datos, instrumento de usabilidad (8 escenarios y SUS), plantilla y metodología en `implementacion/MB-50/`; guía operativa actualizada | Sesiones con usuarios reales y defensa |
+| Historia | Objetivo | Estado | Criterios cumplidos y evidencia | Pendiente | Dependencia | Siguiente acción | Decide |
+|---|---|---|---|---|---|---|---|
+| MB-01 | Inventario, línea base y evidencia duradera | Cerrada con reserva histórica | `MANIFEST.csv`, informes MB-01 | Refrescar cortes de reguladores | Reguladores | Refrescar cortes al publicar los emisores | B (técnico) |
+| MB-02 | ADR híbrido y propiedad de esquemas | Bloqueada | `PROPUESTA_CKAN_ADR0009.md` definitiva | Revisión conjunta A/B y redacción de ADR0009 | Componente A | Revisión conjunta y redacción de ADR0009 | A y B |
+| MB-03 | Contrato de fuente, licencias, unidades y CIIU | Funcional con reservas | Licencias comprobadas por fuente con URL oficial (`LICENSES` en `ckan.py`, tabla en `PROPUESTA_CKAN_ADR0009.md`): INEC CC BY 4.0; SRI, SERCOP y Turismo CC BY; SCVS sin licencia; BCE derechos reservados | Licencia o autorización expresa de SCVS y BCE (terceros) | SCVS, BCE | Solicitar licencia o autorización expresa | Emisores; tutor |
+| MB-04 | CI y fixtures | Funcional con reservas | Suite local: ETL 441 + API 65 aprobadas, 20 opt-in omitidas por diseño; opt-in nuevos ejecutados en local (mínimo privilegio con rollback); `verify_dags.py` aprobado | Ejecutar la CI remota (requiere push) | Push autorizado | Push y revisar la CI | Usuario |
+| MB-05 | Entorno mínimo PG16, API y secretos | Cerrada | Compose único, `prepare_environment.py --verify`, `.env.example` sin secretos | Ensayo de instalación limpia (opcional) | — | — | — |
+| MB-06 | Migraciones y manifiestos | Cerrada | Alembic 0037 (una cabeza; 0036 y 0037 son índices aditivos), 33 tablas B, 60 Airflow | — | — | — | — |
+| MB-07 | Plata financiera SCVS con contrato | Cerrada | Plata validada; Gold activo `cff67994…` | — | — | — | — |
+| MB-08 | Modelos dbt financieros | Cerrada | 3 pruebas Gold dbt aprobadas en solo lectura | — | — | — | — |
+| MB-09 | Release aislado, exports inmutables, puntero | Cerrada | Versión activa, 51 sintéticos conservados | — | — | — | — |
+| MB-10 | Endpoints financieros y OpenAPI | Cerrada | API 1.25, un snapshot OpenAPI por versión en `api/contracts/`, prueba de contrato | — | — | — | — |
+| MB-11 | Vista financiera propia | Cerrada | Portal: series, Finanzas en español, comparación sectorial | Evaluación de usuarios (MB-50) | MB-50 | Sesiones de usabilidad | Usuario |
+| MB-12 | Airflow con DAGs y pools | Funcional con reservas | 9 DAGs verificados; `observatorio_source_watch` (diario, en pausa) con propuesta de procesamiento y detección de estructura; `scope` selectivo en SCVS e INEC; lote real INEC `scope=tabulations` con artefactos idénticos; 3 DAGs huérfanos (solo metadatos) | Activar la vigilancia; retirar los huérfanos con `airflow dags delete <id> -y` | Autorización operativa | Activar `observatorio_source_watch`; retirar 3 huérfanos | Usuario |
+| MB-13 | Prueba de CKAN | Bloqueada | 19 paquetes privados validados contra el API | Ensayo tras ADR0009 | MB-02 | Ensayo de CKAN tras ADR0009 | A y B |
+| MB-14 | Metadatos DCAT y licencia por recurso | Cerrada | 19 paquetes válidos contra el contrato de metadatos (`validar-catalogo`): `license_id`, extras, evidencia HTTPS, versión fijada y sin credenciales | — | — | — | — |
+| MB-15 | Publicación idempotente al catálogo | Bloqueada | `sync_packages` idempotente; regla de público solo con licencia abierta y sin recursos privados; simulación: 19 por crear | Desplegar CKAN tras ADR0009 | MB-02 | Desplegar CKAN y ejecutar `publicar-catalogo --aplicar` | A y B |
+| MB-16 | Integración visual catálogo y plataforma | Bloqueada | Fuentes y licencias visibles en cada ficha del portal | Enlaces a paquetes CKAN cuando exista el catálogo (MB-15) | MB-15 | Enlazar paquetes desde las fichas | B tras MB-15 |
+| MB-17 | Concordancia SCVS/INEC y CIIU | Cerrada | Cohorte TEC/G/C/M/K y divisiones CIIU en API | — | — | — | — |
+| MB-18 | Inventario de años y cuentas | Cerrada | `auditar-calidad-financiera`: cobertura 2012–2025, huecos, duplicados | — | — | — | — |
+| MB-19 | Backfill financiero comparable | Cerrada | 123.439 empresas-año; variantes analíticas complementarias servidas por API 1.20 y portal con estado y fórmula | — | — | — | — |
+| MB-20 | Conservar y conciliar 2012–2015 | Cerrada | 350 balances descuadrados (3.860 medidas) conciliados: 276 explicados con patrimonio derivado, 72 sin explicar y 2 con componentes en discrepancia; valores originales intactos | — | — | — | — |
+| MB-21 | Modelo de perfil, evidencia y completitud | Cerrada | Ficha pública consolidada, niveles de identidad y completitud separados, procedencia por campo | — | — | — | — |
+| MB-22 | Identidad, RUC, dominios compartidos | Funcional con reservas | 1.271 verificadas; contradicciones con RUC de otra empresa; precedencia corregida | Precisión humana (MB-26) | MB-26 | Anotar la muestra | Usuario (anotador) |
+| MB-23 | Captura con reintentos y política común | Cerrada | Robots RFC 9309, variantes www, rastreo profundo sin rutas adivinadas, huella de lotes con código | — | — | — | — |
+| MB-24 | JSON-LD, texto institucional, procedencia | Cerrada | `rejected_text`, `semantic_audit`, procedencia por campo | — | — | — | — |
+| MB-25 | PDF, activos y logos con derechos | Funcional con reservas | Política aplicada: logos y textos de terceros solo como enlace con fuente; ningún binario almacenado (tabla de licencias por recurso) | Autorización de los titulares para redistribuir binarios, si se requiere | Titulares | Pedir autorización solo si se redistribuyen binarios | Usuario |
+| MB-26 | Muestra de revisión de identidad | Funcional con reservas | 150 casos, 18 estratos; herramienta interactiva con progreso, filtros, exportación y métricas idénticas al ETL; clasificación automática oculta hasta el veredicto | **Anotación humana** | Anotador humano | Revisar los 150 casos con la herramienta HTML y ejecutar `evaluar-perfiles --anotaciones` | Usuario (anotador) |
+| MB-27 | Misión, visión, valores, historia, servicios | Funcional con reservas | Misión 407, visión 407, historia 214, valores 219 | Precisión por campo (anotación) | MB-26 | Precisión por campo tras la anotación | Usuario (anotador) |
+| MB-28 | Campaña completa y baseline | Cerrada | Cohorte completa, idempotencia en transacción revertida, comparación por expediente | — | — | — | — |
+| MB-29 | API y ficha pública de perfiles | Cerrada | `/perfil-corporativo` con niveles; portal con advertencia de identidad no confirmada | — | — | — | — |
+| MB-30 | Evaluación opcional de IA | Pendiente (opcional) | — | Corpus anotado (MB-26) | MB-26 | Evaluar solo si hay corpus anotado | Usuario (opcional) |
+| MB-31 | Plan para la cohorte y cobertura | Funcional con reservas | 1.271 (9,03 %) verificadas; causas por empresa | Fuente para las 11.700 sin dominio (decisión) | Decisión de alcance | Decidir fuente para las empresas sin dominio | Usuario y tutor |
+| MB-32 | Contrato REEM, UTF-16, cuarentena | Cerrada | Lectura en flujo desde el ZIP, sin CSV permanentes | — | — | — | — |
+| MB-33 | Agregados nacionales REEM | Cerrada | 33.256 estadísticas en Gold; contexto por actividad | — | — | — | — |
+| MB-34 | Backfill 2006–2015 y establecimientos | Funcional con reservas | Tabulados y establecimientos procesados | Comparabilidad de ediciones antiguas | — | Documentar la comparabilidad de las ediciones REEM 2006–2015 | B (técnico) |
+| MB-35 | Armonización ENESEM/TIC | Cerrada | Serie TIC armonizada 2016–2024: 7 ediciones, 13 conceptos con equivalencias entre cuestionarios, 49 comparaciones contra el cuadro 1-A oficial (diferencia máxima 0,00049); API `/v1/contexto/tic/serie` y portal | — | — | — | — |
+| MB-36 | Estimadores y validación oficial | Cerrada | 144 estimaciones con diferencia < 0,001 frente al tabulado | — | — | — | — |
+| MB-37 | SRI por empresa | Cerrada | 14.078 empresas, 13.881 con establecimientos abiertos | 2 sin SRI explicadas (RUC SCVS de persona natural; compañía extranjera) | — | — | — |
+| MB-38 | Series macro BCE | Cerrada | 14 años de PIB, contexto sin inferencia empresarial | — | — | — | — |
+| MB-39 | SERCOP por empresa | Cerrada | 2.396 empresas, CC BY 3.0 Ecuador | — | — | — | — |
+| MB-40 | ARCOTEL | Bloqueada | Archivo con columnas ambiguas | Archivo corregido por el emisor | ARCOTEL | Esperar archivo corregido | Emisor |
+| MB-41 | SEPS | Cerrada como contexto | 20.719 organizaciones, 0 de la cohorte | Licencia de redistribución | SEPS | Licencia de redistribución | Emisor |
+| MB-42 | Superbancos, acceso moderno | Parcial | Catastro procesado, sin identificador empresarial | Recurso con RUC | Superbancos | Recurso con RUC | Emisor |
+| MB-43 | Ingesta de periodos regulados | Bloqueada | — | MB-42 | MB-42 | — | Emisor |
+| MB-44 | Discovery SENAE/SENADI/ACTI | Parcial | SENAE sin identificador de importador | Decisión de alcance | Decisión de alcance | Incluir o descartar SENAE/SENADI/ACTI | Usuario y tutor |
+| MB-45 | API de series y comparaciones | Cerrada | Ficha ampliada; analítica complementaria: evolución por empresa (variación interanual, CAGR, percentil), rankings dinámicos y evolución sectorial (HHI, CR4, medianas, SERCOP), con fórmulas en el diccionario | — | — | — | — |
+| MB-46 | Dashboard financiero, territorial, TIC y perfiles | Cerrada | Portal con 7 vistas (empresas, rankings, sectores, territorio, TIC, calidad, fuentes), evolución por empresa, exportación CSV de datos públicos; verificado en Chrome en escritorio y a 390 px sin desplazamiento horizontal | Evaluación con usuarios (MB-50) | MB-50 | — | — |
+| MB-47 | Observabilidad y rendimiento | Funcional con reservas | Tablero de calidad `/v1/calidad` y vista en el portal; vigilancia con estructura y propuesta; rendimiento reproducible: 176,5 sol./s y p99 157 ms con 8 lectores, 0 errores; precalentamiento de cachés | Activar el DAG de vigilancia; sin Prometheus (decisión documentada) | Autorización operativa | Activar la vigilancia | Usuario |
+| MB-48 | Copias y recuperación | Pendiente por restricción | — | Autorización de copias fuera de desarrollo | Restricción vigente | Copias solo fuera de desarrollo | Usuario |
+| MB-49 | Seguridad de acceso y secretos | Funcional con reservas | Propuesta de mínimo privilegio validada en transacción revertida (13 endpoints con `rol_api`, RLS que oculta el directorio SCVS); plan de rotación `--plan` sin valores: 5 secretos publicados, Fernet no; cabeceras defensivas y CSP | Aplicar la propuesta y rotar antes de desplegar | Despliegue | Aplicar `least_privilege_proposal.sql` y rotar con la guía §14 | Usuario |
+| MB-50 | Evaluación académica y transferencia | Funcional con reservas | Manual de usuario, diccionario de datos, instrumento de usabilidad (8 escenarios y SUS), plantilla y metodología en `implementacion/MB-50/`; guía operativa actualizada | Sesiones con usuarios reales y defensa | Usuarios reales | Sesiones (8 escenarios y SUS) y defensa | Usuario |
 
 ### Diagnóstico para terminar el Componente B
 
-Conteo: **27 cerradas, 13 funcionales con reservas, 2 parciales, 2 pendientes y 6 bloqueadas** (primera parte del 25-12: 26, 12, 4, 3 y 5; 24-12: 23, 11, 8, 4 y 4). Salvo MB-34 (documentar la comparabilidad de las ediciones REEM 2006–2015) y la evaluación opcional de IA (MB-30), cada historia abierta espera una acción humana (anotar, evaluar con usuarios, autorizar, activar) o de terceros (licencias, CKAN, emisores).
+Conteo: **28 cerradas, 12 funcionales con reservas, 2 parciales, 2 pendientes y 6 bloqueadas** (segunda parte del 25-12: 27, 13, 2, 2 y 6; primera parte: 26, 12, 4, 3 y 5; 24-12: 23, 11, 8, 4 y 4). En esta tercera parte se cerró MB-35 (serie TIC 2016–2024) y se ampliaron con evidencia nueva MB-12, MB-14, MB-15, MB-45, MB-46, MB-47 y MB-49. La columna «Decide» indica quién debe actuar: «Usuario» es una autorización o una tarea humana del estudiante, «A y B» requiere revisión conjunta, y «Emisor» depende de un tercero. Salvo MB-34 (documentar la comparabilidad de las ediciones REEM 2006–2015) y la evaluación opcional de IA (MB-30), cada historia abierta espera una acción humana (anotar, evaluar con usuarios, autorizar, activar) o de terceros (licencias, CKAN, emisores).
 
 **Indispensable para la defensa:**
 1. Anotar la muestra de 150 casos para reportar la precisión de identidad con su intervalo. Es el único resultado central que hoy está sin determinar.
@@ -2961,4 +2961,4 @@ Conteo: **27 cerradas, 13 funcionales con reservas, 2 parciales, 2 pendientes y 
 3. Una evaluación breve con usuarios del portal y una guía de uso (MB-50).
 4. Push y ejecución de la CI remota.
 
-**Deseable, no indispensable:** ensayo de CKAN tras ADR0009, vista territorial, programación periódica de DAGs, observabilidad persistente y licencias pendientes.
+**Deseable, no indispensable:** ensayo de CKAN tras ADR0009, activación de la vigilancia diaria, aplicación de la propuesta de mínimo privilegio, observabilidad persistente y licencias pendientes. La evaluación consolidada de los objetivos de la tesis está en [implementacion/MB-50/EVALUACION_OBJETIVOS.md](implementacion/MB-50/EVALUACION_OBJETIVOS.md).
