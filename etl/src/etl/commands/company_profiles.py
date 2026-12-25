@@ -802,21 +802,11 @@ def historico_capturar_perfiles(
     )
 
 
-def historico_extraer_perfiles(
-    manifiesto: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
-    destino: Annotated[Path, typer.Option()] = config.DATOS / "seleccion/perfiles/perfiles.json",
-) -> None:
-    """Consolida las capturas en un registro por empresa; campos sin evidencia quedan en null."""
+def extract_profiles(captures: list[dict], discovery_rows: list[dict] | None) -> list[dict]:
+    """Un perfil por captura cuya identidad sigue verificada en el descubrimiento vigente."""
     from etl.procesamiento.company_profiles import consolidate_profile
 
-    captures = json.loads(manifiesto.read_text())
-    # El estado y la evidencia vigentes son los del descubrimiento, no los copiados en el
-    # manifiesto al capturar: una revisión posterior pudo reetiquetar o descartar una identidad.
-    discovery_file = manifiesto.parent.parent / "universo_con_dominios.csv"
-    current: dict[str, dict] = {}
-    if discovery_file.is_file():
-        with discovery_file.open(encoding="utf-8") as stream:
-            current = {r["expediente"]: r for r in csv.DictReader(stream)}
+    current = {r["expediente"]: r for r in discovery_rows or []}
 
     def discovery(capture: dict) -> tuple[str | None, str | None]:
         row = current.get(str(capture["expediente"]))
@@ -842,6 +832,23 @@ def historico_extraer_perfiles(
                 "evidencia_descubrimiento": evidence,
             }
         )
+    return profiles
+
+
+def historico_extraer_perfiles(
+    manifiesto: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    destino: Annotated[Path, typer.Option()] = config.DATOS / "seleccion/perfiles/perfiles.json",
+) -> None:
+    """Consolida las capturas en un registro por empresa; campos sin evidencia quedan en null."""
+    captures = json.loads(manifiesto.read_text())
+    # El estado y la evidencia vigentes son los del descubrimiento, no los copiados en el
+    # manifiesto al capturar: una revisión posterior pudo reetiquetar o descartar una identidad.
+    discovery_file = manifiesto.parent.parent / "universo_con_dominios.csv"
+    discovery_rows = None
+    if discovery_file.is_file():
+        with discovery_file.open(encoding="utf-8") as stream:
+            discovery_rows = list(csv.DictReader(stream))
+    profiles = extract_profiles(captures, discovery_rows)
     destino.parent.mkdir(parents=True, exist_ok=True)
     retain_artifact(destino)
     temp = destino.with_suffix(".tmp")
@@ -865,22 +872,20 @@ def historico_extraer_perfiles(
     )
 
 
-def historico_cargar_perfiles(
-    perfiles: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
-) -> None:
-    """Carga (upsert por expediente) en public.perfil_empresa; nunca toca Gold."""
-    from sqlalchemy import create_engine, text
+def load_profiles(connection, rows: list[dict]) -> list[dict]:
+    """Upsert por expediente en public.perfil_empresa dentro de la conexión recibida.
 
-    from etl.procesamiento.company_profiles import merge_previous_profile
+    Solo escribe cuando cambia el contenido o la empresa no estaba verificada, de modo que
+    aplicar dos veces las mismas filas deja la tabla igual. Devuelve las filas publicadas."""
+    from sqlalchemy import text
 
-    rows = json.loads(perfiles.read_text())
+    from etl.procesamiento.company_profiles import PROFILE_FIELDS, merge_previous_profile
+
     if not rows or any(
         not row["paginas_usadas"] or row.get("estado_descubrimiento") != "verificado"
         for row in rows
     ):
         raise ValueError("Captura sin evidencia publicable")
-    from etl.procesamiento.company_profiles import PROFILE_FIELDS
-
     content_columns = [col for name in PROFILE_FIELDS for col in (name, f"{name}_fuente")]
     parameters = [
         "expediente",
@@ -904,31 +909,39 @@ def historico_cargar_perfiles(
         WHERE public.perfil_empresa.content_sha256 != EXCLUDED.content_sha256
            OR public.perfil_empresa.estado_descubrimiento <> 'verificado'
     """
-    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     published = []
+    for row in rows:
+        previous = (
+            connection.execute(
+                text("SELECT * FROM public.perfil_empresa WHERE expediente=:expediente FOR UPDATE"),
+                {"expediente": row["expediente"]},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        row = merge_previous_profile(row, dict(previous) if previous else None)
+        published.append(row)
+        connection.execute(
+            text(upsert),
+            {
+                **{k: row.get(k) for k in parameters},
+                "paginas_usadas": json.dumps(row.get("paginas_usadas") or []),
+            },
+        )
+    return published
+
+
+def historico_cargar_perfiles(
+    perfiles: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+) -> None:
+    """Carga (upsert por expediente) en public.perfil_empresa; nunca toca Gold."""
+    from sqlalchemy import create_engine
+
+    rows = json.loads(perfiles.read_text())
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
     try:
-        with engine.begin() as c:
-            for row in rows:
-                previous = (
-                    c.execute(
-                        text(
-                            "SELECT * FROM public.perfil_empresa "
-                            "WHERE expediente=:expediente FOR UPDATE"
-                        ),
-                        {"expediente": row["expediente"]},
-                    )
-                    .mappings()
-                    .one_or_none()
-                )
-                row = merge_previous_profile(row, dict(previous) if previous else None)
-                published.append(row)
-                c.execute(
-                    text(upsert),
-                    {
-                        **{k: row.get(k) for k in parameters},
-                        "paginas_usadas": json.dumps(row.get("paginas_usadas") or []),
-                    },
-                )
+        with engine.begin() as connection:
+            published = load_profiles(connection, rows)
     finally:
         engine.dispose()
     artifact = perfiles.with_name("perfiles_publicados.json")
@@ -1141,6 +1154,94 @@ def historico_evaluar_perfiles(
     )
 
 
+TABLE_DIGEST_SQL = """
+    SELECT count(*), count(DISTINCT ruc_referencia),
+           md5(string_agg(concat_ws('|', expediente, ruc_referencia, estado_descubrimiento,
+                                    dominio, evidencia_descubrimiento, estado_verificacion,
+                                    content_sha256, nivel_identidad), E'\n' ORDER BY expediente))
+    FROM public.perfil_empresa
+"""
+
+
+def historico_verificar_idempotencia_perfiles(
+    dominios: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = config.DATOS
+    / "seleccion/perfiles_corporativos/universo_con_dominios.csv",
+    manifiesto: Annotated[Path, typer.Option(exists=True, dir_okay=False)] = config.DATOS
+    / "seleccion/perfiles_corporativos/capturas/manifiesto.json",
+    destino: Annotated[Path | None, typer.Option(help="Archivo JSON del resultado")] = None,
+) -> None:
+    """Repite dos veces extracción, publicación y carga con capturas congeladas, en una sola
+    transacción que siempre se revierte, y compara huellas, claves y duplicados."""
+    from sqlalchemy import create_engine, text
+
+    from etl.fuentes.company_profiles import publish_discovery
+
+    with dominios.open(encoding="utf-8") as stream:
+        discovery_rows = list(csv.DictReader(stream))
+    captures = json.loads(manifiesto.read_text(encoding="utf-8"))
+
+    def digest(value) -> str:
+        return hashlib.sha256(
+            json.dumps(value, sort_keys=True, ensure_ascii=False, default=str).encode()
+        ).hexdigest()
+
+    first, second = (extract_profiles(captures, discovery_rows) for _ in range(2))
+    published_rows = [
+        {**r, "estado": r["estado_descubrimiento"], "dominio": r.get("dominio_descubierto") or None}
+        for r in discovery_rows
+    ]
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    snapshots = []
+    try:
+        with engine.connect() as connection:
+            before = tuple(connection.execute(text(TABLE_DIGEST_SQL)).one())
+            connection.rollback()
+            transaction = connection.begin()
+            try:
+                for profiles in (first, second):
+                    publish_discovery(connection, published_rows)
+                    load_profiles(connection, profiles)
+                    snapshots.append(tuple(connection.execute(text(TABLE_DIGEST_SQL)).one()))
+            finally:
+                transaction.rollback()
+        with engine.connect() as connection:
+            after_rollback = tuple(connection.execute(text(TABLE_DIGEST_SQL)).one())
+    finally:
+        engine.dispose()
+    result = {
+        "status": "idempotencia_verificada",
+        "entradas": {
+            str(dominios): hashlib.sha256(dominios.read_bytes()).hexdigest(),
+            str(manifiesto): hashlib.sha256(manifiesto.read_bytes()).hexdigest(),
+        },
+        "extraccion": {
+            "perfiles": len(first),
+            "identica_entre_repeticiones": digest(first) == digest(second),
+            "sha256": digest(first),
+        },
+        "base": {
+            "filas_y_ruc_distintos_antes": list(before[:2]),
+            "repeticiones": [list(s[:2]) + [s[2]] for s in snapshots],
+            "identica_entre_repeticiones": snapshots[0] == snapshots[1],
+            "reproduce_el_estado_persistido": snapshots[0] == before,
+            "sin_duplicados": all(s[0] == s[1] for s in snapshots),
+            "revertida_sin_cambios": after_rollback == before,
+        },
+    }
+    result["idempotente"] = (
+        result["extraccion"]["identica_entre_repeticiones"]
+        and result["base"]["identica_entre_repeticiones"]
+        and result["base"]["sin_duplicados"]
+        and result["base"]["revertida_sin_cambios"]
+    )
+    text_out = json.dumps(result, ensure_ascii=False, indent=2)
+    if destino:
+        destino.write_text(text_out + "\n", encoding="utf-8")
+    typer.echo(text_out)
+    if not result["idempotente"]:
+        raise typer.Exit(code=1)
+
+
 def historico_auditar_fuentes_empresa(
     destino: Annotated[Path | None, typer.Option(help="Archivo JSON del resultado")] = None,
 ) -> None:
@@ -1241,6 +1342,7 @@ def register(app: typer.Typer) -> None:
     app.command("comparar-corridas-perfiles")(historico_comparar_corridas_perfiles)
     app.command("comparar-descubrimiento")(historico_comparar_descubrimiento)
     app.command("auditar-fuentes-empresa")(historico_auditar_fuentes_empresa)
+    app.command("verificar-idempotencia-perfiles")(historico_verificar_idempotencia_perfiles)
     app.command("capturar-perfiles")(historico_capturar_perfiles)
     app.command("extraer-perfiles")(historico_extraer_perfiles)
     app.command("cargar-perfiles")(historico_cargar_perfiles)

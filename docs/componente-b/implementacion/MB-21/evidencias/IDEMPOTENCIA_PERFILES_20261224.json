@@ -1,0 +1,35 @@
+{
+  "status": "idempotencia_verificada",
+  "entradas": {
+    "/var/lib/observatorio/datos/seleccion/perfiles_corporativos/universo_con_dominios.csv": "95f29d49bcb3c1d727f4a28b3a26a96a114f4d797954cc72338a8ba6426f801e",
+    "/var/lib/observatorio/datos/seleccion/perfiles_corporativos/capturas/manifiesto.json": "c416203a98b07fb979cb7bc4b8db17d3958d5739d328c8db34e8a48e3e86f877"
+  },
+  "extraccion": {
+    "perfiles": 1271,
+    "identica_entre_repeticiones": true,
+    "sha256": "9e5b3c4457ad5b39a69189c2ad97db7e3f50949545738c4138843804fdf5302d"
+  },
+  "base": {
+    "filas_y_ruc_distintos_antes": [
+      14080,
+      14080
+    ],
+    "repeticiones": [
+      [
+        14080,
+        14080,
+        "f24acbd61d80b9328257fc63a26ca007"
+      ],
+      [
+        14080,
+        14080,
+        "f24acbd61d80b9328257fc63a26ca007"
+      ]
+    ],
+    "identica_entre_repeticiones": true,
+    "reproduce_el_estado_persistido": true,
+    "sin_duplicados": true,
+    "revertida_sin_cambios": true
+  },
+  "idempotente": true
+}
