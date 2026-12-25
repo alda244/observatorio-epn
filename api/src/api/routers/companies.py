@@ -122,10 +122,27 @@ def tic_context(
 @router.get("/estado-datos", operation_id="estadoDatos")
 def data_freshness() -> dict:
     """Cortes y fechas de actualización de los datos servidos, para vigilar su frescura."""
+    import json
+
+    from api.config import source_watch_report
     from api.repositories.financial_variants import variants
 
     freshness = companies.data_freshness()
     freshness["version_variantes_analiticas"] = variants()["version"]
+    report = source_watch_report()
+    if report.is_file():
+        watch = json.loads(report.read_text(encoding="utf-8"))
+        freshness["vigilancia"] = {
+            "fecha": watch.get("fecha"),
+            "criticas": watch.get("criticas", 0),
+            "avisos": len(watch.get("alertas", [])) - watch.get("criticas", 0),
+            "fuentes_desactualizadas": sorted(
+                s
+                for s, v in watch.get("frescura", {}).items()
+                if v.get("estado") == "desactualizada"
+            ),
+            "cambios_pendientes": watch.get("accion_sugerida", []),
+        }
     return freshness
 
 

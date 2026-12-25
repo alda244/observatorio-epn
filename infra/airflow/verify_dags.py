@@ -47,6 +47,7 @@ EXPECTED = {
         "authorize_activation",
         "activate",
     },
+    "observatorio_source_watch": {"watch"},
     "observatorio_company_profiles": {
         "authorize_pilot",
         "select_universe",
@@ -58,6 +59,9 @@ EXPECTED = {
         "load",
     },
 }
+
+
+SCHEDULED_READ_ONLY = {"observatorio_source_watch"}
 
 
 def main() -> None:
@@ -76,9 +80,20 @@ def main() -> None:
     for dag_id, expected_tasks in EXPECTED.items():
         current = bag.dags[dag_id]
         tasks = set(current.task_ids)
-        if current.schedule is not None or current.catchup or current.max_active_runs != 1:
+        # Solo la vigilancia de solo lectura se programa, y debe crearse en pausa; los DAGs que
+        # escriben datos siguen siendo manuales y con aprobación.
+        scheduled_ok = dag_id in SCHEDULED_READ_ONLY and current.is_paused_upon_creation
+        if (
+            (current.schedule is not None and not scheduled_ok)
+            or current.catchup
+            or current.max_active_runs != 1
+        ):
             raise SystemExit(f"Unsafe scheduling/concurrency for {dag_id}")
-        if dag_id not in {"observatorio_gold_consumption", "observatorio_company_profiles"}:
+        if dag_id not in {
+            "observatorio_gold_consumption",
+            "observatorio_company_profiles",
+            "observatorio_source_watch",
+        }:
             selector = (
                 "select_processing_path" if dag_id == "observatorio_scvs_silver" else "select_mode"
             )

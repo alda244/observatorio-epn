@@ -15,6 +15,7 @@ import typer
 from etl import config
 from etl.commands.company_profiles import register as register_profile_commands
 from etl.commands.gold import register as register_gold_commands
+from etl.commands.monitoring import register as register_monitoring_commands
 from etl.common import configurar_registro
 from etl.fuentes.enesem import process_survey
 from etl.fuentes.enesem_tic import process_tic
@@ -33,6 +34,7 @@ historico_app = typer.Typer(
     ),
 )
 register_gold_commands(historico_app)
+register_monitoring_commands(historico_app)
 register_profile_commands(historico_app)
 historico_app.command("enesem")(process_survey)
 

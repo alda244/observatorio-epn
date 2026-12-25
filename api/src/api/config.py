@@ -37,6 +37,10 @@ def data_root() -> Path:
     return root if root.is_absolute() else (ROOT / root).resolve()
 
 
+def source_watch_report() -> Path:
+    return data_root() / "ejecuciones/vigilancia/ultimo.json"
+
+
 def tic_context_file() -> Path:
     return data_root() / "plata/historico/inec/enesem_tic/2024.json"
 

@@ -70,7 +70,7 @@ footer{margin:22px 0;text-align:center}
 <small>Empresas de la cohorte, ventas del ejercicio y sitios verificados por provincia del domicilio.</small>
 <div id="provinces"></div></details>
 <details class="panorama" id="tic"><summary><h2 style="display:inline">Adopción de TIC en empresas</h2></summary>
-<small id="ticNote">Encuesta Estructural Empresarial (ENESEM) 2024, módulo TIC, INEC. Estadística por sector económico o tamaño de empresa; no describe a ninguna empresa en particular.</small>
+<small id="ticNote">Encuesta Estructural Empresarial (ENESEM) 2024, módulo TIC, INEC. Población: empresas medianas y grandes. Estadística por sector económico o tamaño de empresa; no describe a ninguna empresa en particular.</small>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><select id="ticIndicator" aria-label="Indicador TIC" style="flex:1;min-width:260px"></select>
 <select id="ticDimension" aria-label="Desagregación"><option value="sector">Por sector económico</option><option value="tamano">Por tamaño de empresa</option></select></div>
 <div id="ticChart"></div></details>
@@ -168,7 +168,7 @@ async function tic(){
  sel.onchange=dim.onchange=draw;draw()
 }
 tic()
-fetch('/v1/estado-datos').then(r=>r.ok?r.json():null).then(d=>{if(d)$('freshness').textContent='Corte del directorio '+(d.corte_directorio||'—')+' · último ejercicio '+(d.ultimo_ejercicio||'—')+' · última carga de perfiles web '+String(d.ultima_carga_perfiles_web||'—').slice(0,10)+' · indicadores analíticos '+(d.version_variantes_analiticas||'—')}).catch(()=>{})
+fetch('/v1/estado-datos').then(r=>r.ok?r.json():null).then(d=>{if(d)$('freshness').textContent='Corte del directorio '+(d.corte_directorio||'—')+' · último ejercicio '+(d.ultimo_ejercicio||'—')+' · última carga de perfiles web '+String(d.ultima_carga_perfiles_web||'—').slice(0,10)+' · indicadores analíticos '+(d.version_variantes_analiticas||'—')+(d.vigilancia?' · vigilancia de fuentes '+String(d.vigilancia.fecha||'').slice(0,10)+': '+(d.vigilancia.criticas?d.vigilancia.criticas+' alertas críticas':'sin alertas críticas')+(d.vigilancia.fuentes_desactualizadas.length?', desactualizadas: '+d.vigilancia.fuentes_desactualizadas.join(', '):''):'')}).catch(()=>{})
 let offset=0,request=0,selection=0,query=new URLSearchParams()
 async function list(){
  const id=++request
