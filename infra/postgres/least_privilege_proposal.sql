@@ -3,6 +3,10 @@
 -- dentro de una transacción revertida y se aplica solo con autorización.
 -- Conjunto obtenido empíricamente: cada endpoint público respondió 200 asumiendo rol_api con
 -- exactamente estos objetos (25-12-2026).
+-- ENABLE ROW LEVEL SECURITY toma un bloqueo ACCESS EXCLUSIVE sobre registro_empresa_fuente:
+-- mientras dure la transacción, las lecturas concurrentes esperan (observado el 25-12-2026).
+-- Aplicar en una ventana sin tráfico; si no se obtiene el bloqueo en 5 s, la transacción falla.
+SET LOCAL lock_timeout = '5s';
 GRANT SELECT ON
     public.v_ficha_empresa,
     public.perfil_empresa,

@@ -1,0 +1,129 @@
+{
+  "base": "http://127.0.0.1:8001",
+  "fecha": "2026-12-25T16:54:10-0500",
+  "aprobadas": 14,
+  "total": 15,
+  "resultados": [
+    {
+      "comprobacion": "contrato_openapi",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "version": "1.26.0"
+      }
+    },
+    {
+      "comprobacion": "portal",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 4
+      }
+    },
+    {
+      "comprobacion": "cabeceras_seguridad",
+      "ok": true,
+      "detalle": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "X-Frame-Options": "DENY"
+      }
+    },
+    {
+      "comprobacion": "publico /v1/empresas?limit=1",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 88
+      }
+    },
+    {
+      "comprobacion": "publico /v1/empresas/resumen-sectorial",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 50
+      }
+    },
+    {
+      "comprobacion": "publico /v1/empresas/ranking-publico?indicador=ventas&limit=1",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 92
+      }
+    },
+    {
+      "comprobacion": "publico /v1/empresas/sectores/C/evolucion",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 3
+      }
+    },
+    {
+      "comprobacion": "publico /v1/contexto/tic",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 17,
+        "licencia": "CC-BY-4.0"
+      }
+    },
+    {
+      "comprobacion": "publico /v1/contexto/tic/serie?dimension=total",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 7,
+        "licencia": "CC-BY-4.0"
+      }
+    },
+    {
+      "comprobacion": "publico /v1/contexto/tic/proyeccion",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 6,
+        "licencia": "CC-BY-4.0"
+      }
+    },
+    {
+      "comprobacion": "publico /v1/calidad",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 10
+      }
+    },
+    {
+      "comprobacion": "publico /v1/estado-datos",
+      "ok": true,
+      "detalle": {
+        "codigo": 200,
+        "ms": 2
+      }
+    },
+    {
+      "comprobacion": "privado sin token /v1/privado/gold/datasets",
+      "ok": true,
+      "detalle": {
+        "codigo": 401
+      }
+    },
+    {
+      "comprobacion": "privado sin token /v1/privado/empresas/ranking",
+      "ok": true,
+      "detalle": {
+        "codigo": 401
+      }
+    },
+    {
+      "comprobacion": "https",
+      "ok": false,
+      "detalle": {
+        "base": "http://127.0.0.1:8001"
+      }
+    }
+  ]
+}

@@ -47,7 +47,7 @@ La prueba aplica la propuesta dentro de una transacción, ejecuta el API en proc
 - `rol_dbt` sigue viendo las filas SCVS;
 - `rol_api` no puede escribir en `perfil_empresa`.
 
-Resultado: **aprobada** en tres ejecuciones consecutivas, de unos 5 s cada una. Las dos primeras ejecuciones, previas a esas tres, excedieron 60 s en cuatro endpoints (`QueryCanceled`), probablemente por caché fría. Antes de aplicar la propuesta conviene repetir la prueba en frío. Después de cada ejecución se comprobó en la base: RLS desactivada, 0 políticas y sin grants nuevos.
+Resultado: **aprobada** en tres ejecuciones consecutivas, de unos 5 s cada una. Las dos primeras ejecuciones, previas a esas tres, excedieron 60 s en cuatro endpoints (`QueryCanceled`). *(Actualización: la hipótesis de caché fría no se comprobó; ver §6.)* Antes de aplicar la propuesta conviene repetir la prueba en frío. Después de cada ejecución se comprobó en la base: RLS desactivada, 0 políticas y sin grants nuevos.
 
 Propuesta para los demás consumidores (no probada con endpoints porque no son consultas HTTP):
 
@@ -86,3 +86,53 @@ La rotación **no se ejecutó**: el usuario decidió mantener los secretos mient
 | Cabeceras | `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` y `X-Frame-Options: DENY` en todas las respuestas; CSP en `/portal` (comprobada en Chrome sin violaciones; carga logos externos y genera el CSV) |
 | Datos restringidos | El directorio SCVS y sus contactos solo salen por el canal privado. El CSV del portal exporta solo datos del API público |
 | Registros | Los tokens viajan en la cabecera y no aparecen en las URL registradas |
+
+
+## 6. Revalidación estricta (25-12-2026, tarde)
+
+Prueba: `LEAST_PRIVILEGE_PROBE=1 LEAST_PRIVILEGE_REPORT=<json> uv run --no-sync pytest -q api/tests/test_least_privilege.py`. Evidencia: `MINIMO_PRIVILEGIO_PRUEBA_20261225.json`. Resultado: **aprobada**, 14 endpoints públicos con 200.
+
+| Garantía | Cómo se comprueba | Resultado |
+|---|---|---|
+| Una sola conexión | `pg_backend_pid()` en cada lectura y un listener `checkout` en el pool del API | PID único 92233; 0 conexiones del pool. Las rutas que usan su propio engine (releases privadas) no participan: son privadas y responden 401 antes de consultar |
+| El rollback cubre todo | Fotografía antes y después en otra sesión: RLS, políticas en `public`, objetos con SELECT para `rol_api` y CONNECT de PUBLIC | `[false, 0, 10, true]` antes y después |
+| Rol efectivo | `current_user`, `rolsuper`, `rolbypassrls`, propiedad de la tabla y `row_security_active` | `rol_api`; sin superusuario; sin BYPASSRLS; no es dueño; RLS activa |
+| Cachés | Todas las `lru_cache` y la caché de frescura se vacían antes, así que se calculan con `rol_api` | Sí |
+| Denegación | Vistas privadas (`v_gold_medida_observada`, `v_gold_observacion_fuente`, `v_bce_pib_anual`): `permission denied`; filas SCVS: 0; inserción: denegada; `/v1/privado/...` (descarga CSV, registros SCVS, ficha privada, catálogo Gold) sin token: 401 | Cumple |
+
+Limitación: la sesión es de `postgres` con `SET LOCAL ROLE`. La prueba acredita los privilegios del rol, pero no el comportamiento de un usuario con login propio, porque una sesión de superusuario podría ejecutar `RESET ROLE`. Eso se acredita al crear la credencial (decisión de despliegue).
+
+Latencia dentro de la prueba, con cachés vacías y luego llenas (ms): evolución sectorial 2.401 → 6; evolución de empresa 460 → 7; ficha ampliada 411 → 26; ranking 172 → 164; resumen territorial 115 → 96; el resto ≤ 83.
+
+### Los cuatro tiempos de espera iniciales
+
+Lo comprobado:
+1. Con el código de la versión en que ocurrieron (`f56f8c9`, en un worktree temporal), 3 ejecuciones aprobaron en unos 4,5 s, sin esperas por bloqueo ni consultas de más de 2 s (muestreo de `pg_stat_activity` cada segundo).
+2. Con carga concurrente sobre el API de Docker (8 y 16 lectores), la prueba aprobó 2 de 2. El muestreo mostró lo contrario: las consultas del API de Docker esperaron un bloqueo de relación (`Lock/relation`) mientras duró la transacción de prueba, porque `ENABLE ROW LEVEL SECURITY` toma `ACCESS EXCLUSIVE`. Con 16 lectores, el p99 de esa carga subió a unos 3 s, sin errores. Registro: `BLOQUEOS_DURANTE_LA_PRUEBA_20261225.log`.
+3. `v_ficha_empresa`, común a los cuatro endpoints, pertenece a `postgres` y no es `security_invoker`, así que la RLS no se le aplica.
+
+Conclusión: **causa no determinada y no reproducida**. La caché fría no se pudo probar (vaciar la caché del sistema operativo requiere privilegios del equipo). La contención por bloqueos con otra sesión es posible, pero no se observó en la dirección necesaria. Medida tomada: la propuesta fija `SET LOCAL lock_timeout = '5s'` y advierte que se aplique sin tráfico; la prueba no debe ejecutarse con usuarios conectados.
+
+## 7. Contrato consumido por A
+
+`contracts/README.md` (compartido, sin cambios) lista `GET /empresas`, `GET /empresas/{expediente}`, `GET /empresas/{expediente}/documentos` y `GET /indicadores`. El `openapi.yaml` compartido sigue sin redactar.
+
+En `rag/src/rag/cliente_b`, A lee una exportación CSV (`piloto_500.csv`, ausente en este equipo) con la «forma prevista» de `GET /empresas`; `ClienteBHttp` todavía no existe.
+
+| Verificación | Tipo | Resultado |
+|---|---|---|
+| `api/tests/test_consumer_contract.py::test_openapi_exposes_the_fields_component_a_uses` | Contrato, sin red | Listado y detalle exponen expediente, nombre, ciudad, ciiu, provincia, grupo y ventas. No exponen en el listado activo, patrimonio, utilidad neta, ingreso total, `alerta_empleados` ni `en_top50_tec`, que A trata como opcionales |
+| `test_live_api_answers_component_a_examples` (`CONSUMER_LIVE=1`) | API local en vivo con preguntas reales de A (P21–P24) | Aprobada: Ambato J 81, Cuenca J62 154, Loja J61 30, Quito G4711 41 empresas |
+| Integración en vivo A→B | — | **No ejecutable**: A no tiene cliente HTTP. `documentos` e `indicadores` no tienen ruta equivalente en `/v1` (existe `/v1/datasets/{dataset}/indicadores`); requiere acordar el contrato (A y B) |
+
+## 8. Comprobación de despliegue EPN
+
+`uv run --no-sync python infra/scripts/check_deployment.py --base-url <url> --version 1.26.0` hace solo solicitudes GET y comprueba contrato, portal con CSP, cabeceras, 9 endpoints públicos, licencia en los datos TIC, 401 de rutas privadas y HTTPS. En local: 14 de 15; solo falla HTTPS, como corresponde. Evidencia: `COMPROBACION_DESPLIEGUE_LOCAL_20261225.json`.
+
+Para ejecutarla en la EPN falta:
+- servidor y dominio asignados por la EPN, con certificado TLS;
+- autorización de despliegue;
+- credenciales nuevas con login aplicando la propuesta de mínimo privilegio;
+- rotación de los secretos publicados.
+
+**Riesgo urgente pendiente de autorización:** cinco secretos en uso figuran en el historial publicado del repositorio (`prepare_environment.py --plan`). No se enumeran sus valores.

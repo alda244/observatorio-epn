@@ -1,0 +1,171 @@
+{
+  "pid_unico": 93192,
+  "conexiones_del_pool": 0,
+  "rol_efectivo": {
+    "usuario": "rol_api",
+    "superusuario": false,
+    "bypassrls": false,
+    "dueno_tabla_rls": false,
+    "rls_activa": true
+  },
+  "privados_sin_token": {
+    "/v1/privado/datasets/empresa/versiones/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/descargas/csv": 401,
+    "/v1/privado/empresas/384/registros/scvs": 401,
+    "/v1/privado/empresas/384/ficha": 401,
+    "/v1/privado/gold/datasets": 401
+  },
+  "estado_antes": [
+    false,
+    0,
+    10,
+    true
+  ],
+  "estado_despues": [
+    false,
+    0,
+    10,
+    true
+  ],
+  "tiempos_ms": {
+    "/v1/empresas?limit=2": {
+      "frio": {
+        "ms": 90,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 63,
+        "codigo": 200
+      }
+    },
+    "/v1/empresas?grupo=TEC&provincia=PICHINCHA&limit=2": {
+      "frio": {
+        "ms": 30,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 26,
+        "codigo": 200
+      }
+    },
+    "/v1/empresas/384": {
+      "frio": {
+        "ms": 11,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 10,
+        "codigo": 200
+      }
+    },
+    "/v1/empresas/384/ficha-ampliada": {
+      "frio": {
+        "ms": 417,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 27,
+        "codigo": 200
+      }
+    },
+    "/v1/empresas/384/perfil-corporativo": {
+      "frio": {
+        "ms": 6,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 5,
+        "codigo": 200
+      }
+    },
+    "/v1/empresas/384/evolucion": {
+      "frio": {
+        "ms": 483,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 8,
+        "codigo": 200
+      }
+    },
+    "/v1/empresas/resumen-sectorial": {
+      "frio": {
+        "ms": 40,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 38,
+        "codigo": 200
+      }
+    },
+    "/v1/empresas/resumen-territorial": {
+      "frio": {
+        "ms": 119,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 98,
+        "codigo": 200
+      }
+    },
+    "/v1/empresas/ranking-publico?indicador=margen_neto": {
+      "frio": {
+        "ms": 174,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 160,
+        "codigo": 200
+      }
+    },
+    "/v1/empresas/sectores/C/evolucion": {
+      "frio": {
+        "ms": 2451,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 6,
+        "codigo": 200
+      }
+    },
+    "/v1/contexto/tic": {
+      "frio": {
+        "ms": 18,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 13,
+        "codigo": 200
+      }
+    },
+    "/v1/contexto/tic/proyeccion": {
+      "frio": {
+        "ms": 7,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 6,
+        "codigo": 200
+      }
+    },
+    "/v1/calidad": {
+      "frio": {
+        "ms": 15,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 17,
+        "codigo": 200
+      }
+    },
+    "/v1/estado-datos": {
+      "frio": {
+        "ms": 51,
+        "codigo": 200
+      },
+      "caliente": {
+        "ms": 6,
+        "codigo": 200
+      }
+    }
+  }
+}
