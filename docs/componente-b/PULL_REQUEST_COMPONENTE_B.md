@@ -37,6 +37,9 @@ Lleva el Componente B desde la ficha básica hasta una plataforma consultable pa
   - procesamiento TIC en el DAG de contexto INEC;
   - `publish_catalog` opcional tras activar Gold.
 - **CKAN (preparación):** licencias por recurso con `license_id`, contrato de metadatos (`validar-catalogo`: 19 de 19 válidos), regla de público solo sin recursos privados, sincronizador idempotente y `publicar-catalogo` con simulación por defecto. No se despliega CKAN.
+- **Proyección TIC exploratoria** (`/v1/contexto/tic/proyeccion`): ingenuo frente a tendencia lineal con backtest cronológico; 9 de 13 series.
+- **Conciliación de cobertura** (`conciliar-cobertura`): 5.090 es el panel común; 4.634 con ventas en los 14 ejercicios.
+- **Datos abiertos:** `preparar-datos-abiertos` prepara 5 conjuntos INEC con licencia abierta y metadatos (0 publicados).
 - **Seguridad:** propuesta de mínimo privilegio validada en transacción revertida (no aplicada), plan de rotación sin valores (`prepare_environment.py --plan`), cabeceras defensivas y CSP en el portal.
 
 ## Migraciones (todas aditivas)
@@ -53,11 +56,11 @@ Siguen siendo 33 tablas de B y 60 de Airflow, y `rol_asistente` no cambia.
 
 ## Contrato del API
 
-API 1.13 → **1.25**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints nuevos o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. Los contratos compartidos de `contracts/` no se modifican.
+API 1.13 → **1.26**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints nuevos o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. Los contratos compartidos de `contracts/` no se modifican.
 
 ## Pruebas
 
-- Suite local: **509 aprobadas**, 21 omitidas por diseño (opt-in). Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
+- Suite local: **522 aprobadas**, 25 omitidas por diseño (opt-in). Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
 - Opt-in ejecutados en local con rollback o `pg_temp`: perfiles, disposición pública, esquema, proyección Gold, cancelación Gold y disposición de Airflow. Quedan omitidas la sonda de activación Gold y la transición de modelo, que necesita una base anterior a 0022 y se ejecuta en el trabajo `integracion` de la CI.
 - dbt: 3 pruebas Gold aprobadas en solo lectura. `verify_dags.py`: aprobado.
 - Rendimiento con 8 lectores: 176,5 solicitudes/s, p95 124 ms, p99 157 ms, 0 errores (`RENDIMIENTO_API_20261225_B.json`).

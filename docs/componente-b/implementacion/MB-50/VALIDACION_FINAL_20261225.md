@@ -41,3 +41,47 @@ curl -s 'http://127.0.0.1:8001/v1/contexto/tic/serie?concepto=servicios_nube&dim
 ```
 
 Después, abrir `http://127.0.0.1:8001/portal#tic`.
+
+
+## Actualización del 25-12-2026 (tarde): brechas académicas
+
+### Pruebas
+
+| Capa | Comprobación | Antes | Después |
+|---|---|---|---|
+| Pruebas | `uv run --no-sync pytest -q` | 509 aprobadas, 21 omitidas | **522 aprobadas**, 25 omitidas (opt-in) |
+| Pruebas nuevas | cobertura (2), proyección (7), datos abiertos (2), contrato de A (1 sin red y 4 en vivo opt-in), API de proyección (1), mínimo privilegio reforzado (opt-in) | — | Aprobadas |
+| Opt-in ejecutadas | `LEAST_PRIVILEGE_PROBE=1` y `CONSUMER_LIVE=1` | — | Aprobadas |
+| API | Contrato OpenAPI | 1.25.0 | **1.26.0** (aditivo: `/v1/contexto/tic/proyeccion`) |
+| Airflow | `verify_dags.py`; `dags test observatorio_inec_context` con `scope=tabulations` | — | Verificado; éxito en 8,4 s; proyección idéntica byte a byte a la local |
+| dbt | `parse` y `test` | 3 de 3 | 3 de 3 (repetido a las 21:58) |
+| Alembic | Cabeza | 0037 | 0037 (sin migraciones nuevas) |
+| Programaciones | `airflow.dag.is_paused` | — | `observatorio_source_watch` en pausa; los demás son manuales |
+| Sintéticos | `publication_release` sin release Gold | 51 | 51 |
+| Despliegue | `check_deployment.py --version 1.26.0` | — | 14 de 15 en local (falta HTTPS) |
+
+### Cifras conciliadas
+
+| Indicador | Antes (etiqueta) | Después (definición explícita) |
+|---|---|---|
+| Historia completa | «5.090 con serie completa 2012–2025» | 5.090 con alguna cifra en los 14 ejercicios (panel común); **4.634** con ventas en los 14; **3.538** con ventas positivas en los 14 |
+| Ventas 2012 | 4.676 | 4.676 con ventas (457 en cero, 0 nulas; 4.219 positivas); 5.092 con alguna cifra |
+| Diferencias | — | 415 del panel común sin ventas en 2012 (413 empiezan en 2019, 2 en 2018); 1 con ventas en 2012 fuera del panel |
+| Huecos | 369 en 222 empresas | Igual; todos entre 2019 y 2024, 361 con otras cifras ese año |
+| Años TIC | «2016–2024» | 9 años (2016–2024) en 7 ediciones; la primera reúne 2016–2018 |
+
+### Recorrido reproducible de la fuente al gráfico de proyección
+
+1. ZIP del INEC (SHA-256 del manifiesto verificado).
+2. `observatorio_inec_context` con `scope=tabulations`, que ejecuta `enesem-tic`.
+3. `serie.json` (`923f6344…`, sin cambios).
+4. `proyeccion.json` (`a56cd6db…`, igual en Airflow y en local).
+5. `/v1/contexto/tic/proyeccion`.
+6. Portal, vista TIC: barras observadas y, aparte, barras rayadas marcadas con asterisco para 2025 y 2026, con la tabla de errores y los límites.
+
+### Incidencias
+
+- **La prueba de mínimo privilegio bloquea a otros lectores.** `ENABLE ROW LEVEL SECURITY` toma `ACCESS EXCLUSIVE` y las consultas concurrentes del API esperan. Ahora tiene `lock_timeout` y la advertencia de ejecutarla sin tráfico.
+- **Los cuatro tiempos de espera iniciales** no se reproducen y su causa no se determinó.
+- **El runtime ETL de Airflow** es una imagen del 16-12. Los DAGs usan el código del repositorio montado porque `run_etl` fija `PYTHONPATH`; ejecutar el binario sin esa variable usa la copia antigua.
+- **El disco** sigue al 95 %, con 14 GB libres. La reconstrucción del API y los 6,3 MB de datos abiertos preparados no lo cambiaron.
