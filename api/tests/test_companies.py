@@ -70,13 +70,15 @@ def test_sector_summary_aggregates_divisions_without_individual_data(client, mon
             sector="G", division_ciiu="G46", anio=2025, empresas=10, con_ventas=9,
             ventas_totales=1000.5, con_web_verificada=4, perfiles_completos=1,
             perfiles_parciales=3, perfiles_ricos=2, perfiles_basicos=1,
-            perfiles_sin_elementos=0, con_logo=2, con_mision=1,
+            perfiles_sin_elementos=0, identidad_confirmada=1,
+            identidad_por_marca=2, identidad_no_confirmada=1, con_logo=2, con_mision=1,
         ),
         dict(
             sector="G", division_ciiu="G47", anio=2025, empresas=5, con_ventas=5,
             ventas_totales=200, con_web_verificada=1, perfiles_completos=0,
             perfiles_parciales=1, perfiles_ricos=1, perfiles_basicos=0,
-            perfiles_sin_elementos=1, con_logo=1, con_mision=0,
+            perfiles_sin_elementos=1, identidad_confirmada=0,
+            identidad_por_marca=1, identidad_no_confirmada=0, con_logo=1, con_mision=0,
         ),
     ]  # fmt: skip
     monkeypatch.setattr(companies, "sector_summary", lambda: rows)
@@ -87,6 +89,7 @@ def test_sector_summary_aggregates_divisions_without_individual_data(client, mon
     assert sector["con_web_verificada"] == 5 and sector["ventas_totales"] == 1200.5
     assert [d["division_ciiu"] for d in sector["divisiones"]] == ["G46", "G47"]
     assert "no implica" in sector["nota"]
+    assert (sector["identidad_confirmada"], sector["identidad_por_marca"]) == (1, 3)
     assert "ruc" not in str(sector).lower()
 
 

@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import os
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
@@ -136,6 +137,7 @@ def historico_descubrir_dominios_perfiles(
     """Valida fuentes de dominio documentadas con identidad y nombres publicados por SRI."""
     from sqlalchemy import create_engine, text
 
+    from etl.common import normalizar
     from etl.fuentes.company_profiles import (
         classify_domain_evidence,
         declared_domains,
@@ -145,7 +147,12 @@ def historico_descubrir_dominios_perfiles(
         preferred_identity_evidence,
         publish_discovery,
     )
-    from etl.procesamiento.company_profiles import contradicting_cohort_ruc, page_identity_signals
+    from etl.procesamiento.company_profiles import (
+        automatic_identity_class,
+        contradicting_cohort_ruc,
+        identity_mechanism,
+        page_identity_signals,
+    )
 
     if revalidate_captures:
         import re
@@ -155,7 +162,7 @@ def historico_descubrir_dominios_perfiles(
             reader = csv.DictReader(stream)
             fieldnames = reader.fieldnames
             rows = list(reader)
-        changed, relabeled = [], []
+        changed, relabeled, signals_by = [], [], {}
         manifest_file = destino.parent / "capturas" / "manifiesto.json"
         captured = (
             {str(c["expediente"]): c["paginas"] for c in json.loads(manifest_file.read_text())}
@@ -171,6 +178,7 @@ def historico_descubrir_dominios_perfiles(
             signals = page_identity_signals(
                 row["ruc_referencia"], row["nombre"], captured.get(row["expediente"], [])
             )
+            signals_by[row["expediente"]] = signals
             rival = contradicting_cohort_ruc(signals, cohort_rucs)
             if rival:
                 row["estado_descubrimiento"] = "ambiguo"
@@ -208,6 +216,18 @@ def historico_descubrir_dominios_perfiles(
                 changed.append(
                     {**row, "estado": "verificado", "dominio": row["dominio_descubierto"]}
                 )
+        shared = Counter(r["dominio_descubierto"] for r in rows if r.get("dominio_descubierto"))
+        levels = {}
+        for row in rows:
+            if row["estado_descubrimiento"] != "verificado":
+                continue
+            trade = normalizar(row.get("nombre_comercial_sri") or "")
+            levels[row["expediente"]] = automatic_identity_class(
+                signals_by[row["expediente"]],
+                identity_mechanism(row).split(":")[0].removesuffix("_interior"),
+                shared[row["dominio_descubierto"]],
+                bool(trade and trade not in normalizar(row["nombre"])),
+            )[0]
         engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
         try:
             # Se publica todo el descubrimiento vigente: la operación solo escribe las filas que
@@ -223,6 +243,22 @@ def historico_descubrir_dominios_perfiles(
                         }
                         for r in rows
                     ],
+                )
+                connection.execute(
+                    text("""
+                        UPDATE public.perfil_empresa p
+                        SET nivel_identidad = x.nivel
+                        FROM jsonb_each_text(cast(:levels AS jsonb)) AS x(expediente, nivel)
+                        WHERE p.expediente = x.expediente::bigint
+                          AND p.nivel_identidad IS DISTINCT FROM x.nivel
+                    """),
+                    {"levels": json.dumps(levels)},
+                )
+                connection.execute(
+                    text("""
+                        UPDATE public.perfil_empresa SET nivel_identidad = NULL
+                        WHERE estado_descubrimiento <> 'verificado' AND nivel_identidad IS NOT NULL
+                    """)
                 )
             if changed:
                 retain_artifact(destino)
@@ -242,6 +278,7 @@ def historico_descubrir_dominios_perfiles(
                     "cambios": len(changed),
                     "ruc_contradictorio": len(changed) - len(relabeled),
                     "reetiquetadas": len(relabeled),
+                    "nivel_identidad": dict(Counter(levels.values()).most_common()),
                     "expedientes": [r["expediente"] for r in changed][:50],
                 }
             )

@@ -106,8 +106,8 @@ async function sectors(){
  const box=$('sectors')
  try{
   const rows=await read('/resumen-sectorial')
-  const total=rows.reduce((a,s)=>({e:a.e+s.empresas,v:a.v+s.ventas_totales,w:a.w+s.con_web_verificada,c:a.c+s.perfiles_completos+s.perfiles_ricos}),{e:0,v:0,w:0,c:0})
-  for(const [label,value] of [['Empresas en la cohorte',fmt(total.e)],['Ventas del ejercicio',compact(total.v)+' USD'],['Con sitio verificado',fmt(total.w)],['Perfil rico o completo',fmt(total.c)+' ('+fmt(total.w?100*total.c/total.w:0)+' % de los verificados)']]){
+  const total=rows.reduce((a,s)=>({e:a.e+s.empresas,v:a.v+s.ventas_totales,w:a.w+s.con_web_verificada,c:a.c+s.perfiles_completos+s.perfiles_ricos,i:a.i+s.identidad_confirmada}),{e:0,v:0,w:0,c:0,i:0})
+  for(const [label,value] of [['Empresas en la cohorte',fmt(total.e)],['Ventas del ejercicio',compact(total.v)+' USD'],['Con sitio verificado',fmt(total.w)+' ('+fmt(total.i)+' con identidad confirmada)'],['Perfil rico o completo',fmt(total.c)+' ('+fmt(total.w?100*total.c/total.w:0)+' % de los verificados)']]){
    const k=add($('kpis'),'div');k.className='kpi';add(k,'small',label);add(k,'strong',value)
   }
   for(const s of rows){
@@ -402,7 +402,14 @@ async function show(row,tr,scroll){
   if(id!==selection)return
   add(main,'h3','Información corporativa')
   const level={completo:'Perfil completo',rico:'Perfil rico',basico:'Perfil básico',solo_nombre:'Solo nombre comercial',sin_evidencia:'Sin información extraíble'}[web.nivel_perfil]
-  if(level)add(add(main,'div'),'span',level+' · '+web.elementos_publicados+' de 7 elementos').className='chip'
+  const identity={identidad_juridica_confirmada:['Identidad confirmada','El sitio muestra el RUC o la razón social completa de la empresa.'],
+   marca_comercial:['Identidad por nombre comercial','El sitio muestra el nombre comercial registrado en el SRI, no el RUC ni la razón social.'],
+   evidencia_insuficiente:['Identidad no confirmada','Solo coinciden palabras del nombre; la asociación del sitio con la empresa requiere revisión.']}[web.nivel_identidad]
+  const badges=add(main,'div');badges.className='chips'
+  if(identity){const b=add(badges,'span',identity[0]);b.className='chip';b.title=identity[1]
+   if(web.nivel_identidad==='evidencia_insuficiente'){b.style.background='var(--warn)';b.style.color='#fff'}}
+  if(level)add(badges,'span','Completitud: '+level+' · '+web.elementos_publicados+' de 7 elementos').className='chip'
+  if(identity)add(main,'small',identity[1])
   if(web.logo?.startsWith('https://')){
    const logo=add(main,'img')
    logo.src=web.logo;logo.alt='Logo de '+(web.nombre_comercial||web.dominio)

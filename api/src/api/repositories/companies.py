@@ -219,6 +219,7 @@ def get_company(company_id: int) -> tuple[RowMapping, list[RowMapping], RowMappi
 
 
 _PROFILE_PILOT_COLUMNS = (
+    "nivel_identidad",
     "correo_corporativo",
     "correo_corporativo_fuente",
     "telefono",
@@ -326,6 +327,12 @@ def sector_summary() -> list[RowMapping]:
                            count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
                                AND p.estado_verificacion <> 'completo'
                                AND {ELEMENTS_SQL} = 0) AS perfiles_sin_elementos,
+                           count(*) FILTER (WHERE p.nivel_identidad
+                               = 'identidad_juridica_confirmada') AS identidad_confirmada,
+                           count(*) FILTER (WHERE p.nivel_identidad = 'marca_comercial')
+                               AS identidad_por_marca,
+                           count(*) FILTER (WHERE p.nivel_identidad = 'evidencia_insuficiente')
+                               AS identidad_no_confirmada,
                            count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
                                AND p.logo IS NOT NULL) AS con_logo,
                            count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'

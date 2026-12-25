@@ -21,6 +21,7 @@ def verify_consumption(engine, api_base, token, *, request=None):
         "0032_company_directory": 33,
         "0033_profile_contacts": 33,
         "0034_profile_history_values": 33,
+        "0035_profile_identity_level": 33,
     }.get(status.get("revision"), 30)
     if status.get("schema_tables") != {"public": expected, "airflow": 60}:
         raise ValueError(

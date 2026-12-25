@@ -131,6 +131,16 @@ class CompanyProfilePilot(BaseModel):
     level: Literal["completo", "rico", "basico", "solo_nombre", "sin_evidencia"] = Field(
         alias="nivel_perfil"
     )
+    identity_level: (
+        Literal[
+            "identidad_juridica_confirmada",
+            "marca_comercial",
+            "dominio_compartido",
+            "identidad_contradictoria",
+            "evidencia_insuficiente",
+        ]
+        | None
+    ) = Field(default=None, alias="nivel_identidad")
     elements: int = Field(alias="elementos_publicados", ge=0, le=7)
     sources: dict[str, str] = Field(alias="fuentes")
     captured_at: datetime = Field(alias="capturado_en")
@@ -164,6 +174,9 @@ class SectorSummaryRow(BaseModel):
     rich_profiles: int = Field(alias="perfiles_ricos")
     basic_profiles: int = Field(alias="perfiles_basicos")
     profiles_without_elements: int = Field(alias="perfiles_sin_elementos")
+    confirmed_identity: int = Field(alias="identidad_confirmada")
+    brand_identity: int = Field(alias="identidad_por_marca")
+    unconfirmed_identity: int = Field(alias="identidad_no_confirmada")
     with_logo: int = Field(alias="con_logo")
     with_mission: int = Field(alias="con_mision")
 
@@ -180,6 +193,9 @@ class SectorSummary(BaseModel):
     rich_profiles: int = Field(alias="perfiles_ricos")
     basic_profiles: int = Field(alias="perfiles_basicos")
     profiles_without_elements: int = Field(alias="perfiles_sin_elementos")
+    confirmed_identity: int = Field(alias="identidad_confirmada")
+    brand_identity: int = Field(alias="identidad_por_marca")
+    unconfirmed_identity: int = Field(alias="identidad_no_confirmada")
     divisions: list[SectorSummaryRow] = Field(alias="divisiones")
     note: str = Field(alias="nota")
 
