@@ -97,3 +97,68 @@ def test_catalog_sync_is_idempotent_keeps_history_and_respects_licenses():
     assert urls == ["https://x/v1/reem", "https://x/v2/reem"]  # la versión anterior se conserva
     sync_packages([package("v2", "false")], action)
     assert store["observatorio-reem-estadistica"]["private"] is True
+
+
+def _valid_package(**changes):
+    import json
+
+    version = "a" * 64
+    package = {
+        "name": "observatorio-reem-estadistica",
+        "title": "Reem estadistica",
+        "notes": "Fuente: INEC. Acceso privado mediante FastAPI con token Bearer y cursor.",
+        "author": "Observatorio EPN",
+        "version": version,
+        "license_id": "cc-by",
+        "private": True,
+        "resources": [
+            {
+                "name": "reem_estadistica",
+                "url": f"http://127.0.0.1:8001/v1/privado/gold/{version}/datasets/reem/datos",
+                "format": "JSON",
+            }
+        ],
+        "extras": [
+            {"key": "filas", "value": "10"},
+            {"key": "procedencia", "value": "INEC"},
+            {"key": "claves", "value": "[]"},
+            {"key": "licencia", "value": "CC-BY-4.0"},
+            {"key": "publicable", "value": "true"},
+            {"key": "atribucion", "value": "INEC"},
+            {"key": "evidencia_licencia", "value": json.dumps(["https://www.inec.gob.ec"])},
+        ],
+    }
+    return package | changes
+
+
+def test_metadata_contract_accepts_valid_and_reports_each_problem():
+    from etl.publicacion.ckan import ckan_license_id, validate_package
+
+    assert validate_package(_valid_package()) == []
+    assert "nombre_ckan_invalido" in validate_package(_valid_package(name="Observatorio X"))
+    assert "license_id_no_coincide" in validate_package(_valid_package(license_id="notspecified"))
+    assert "recurso_sin_version_fijada" in validate_package(
+        _valid_package(resources=[{"name": "r", "url": "https://x/latest", "format": "JSON"}])
+    )
+    leaked = _valid_package(notes="Use Bearer " + "f" * 40)
+    assert "posible_credencial" in validate_package(leaked)
+    assert ckan_license_id("CC-BY-4.0+derechos_reservados+no_declarada") == "other-closed"
+    assert ckan_license_id("no_declarada") == "notspecified"
+
+
+def test_open_license_with_private_api_resource_stays_private():
+    from etl.publicacion.ckan import is_public, sync_packages, validate_package
+
+    package = _valid_package()
+    assert not is_public(package)
+    assert "publico_con_recurso_privado_o_licencia_cerrada" in validate_package(
+        package | {"private": False}
+    )
+    created = []
+    sync_packages(
+        [package], lambda name, data: created.append(data) if name != "package_show" else None
+    )
+    assert created[0]["private"] is True
+    public_url = "https://datos.example/v1/empresas/reem/" + "a" * 64
+    open_package = package | {"resources": [{"name": "r", "url": public_url, "format": "CSV"}]}
+    assert is_public(open_package)

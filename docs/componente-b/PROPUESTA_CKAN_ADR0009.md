@@ -93,7 +93,9 @@ Las cifras de CKAN son estimaciones que deben medirse con `docker compose build`
 | Pieza | Dónde | Comprobación |
 |---|---|---|
 | Preparación de los 19 paquetes contra Gold | `etl.publicacion.ckan.prepare_catalog` | Huella de versión y total de filas por recurso iguales al catálogo Gold (25-12-2026) |
-| Licencia, atribución y alcance por recurso | `LICENSES`, `license_for` | Pruebas; 2 paquetes publicables (REEM), 17 privados |
+| Licencia, atribución y alcance por recurso | `LICENSES`, `license_for`, `ckan_license_id` (`cc-by`, `notspecified`, `other-closed`; con varias fuentes, la más restrictiva) | Pruebas; 2 paquetes con licencia abierta (REEM), 17 cerrados |
+| Contrato de metadatos | `validate_package` y `etl historico validar-catalogo` (solo lectura): nombre válido en CKAN, título, notas, autor, versión de 64 hex, `license_id` coherente con la licencia, extras obligatorios sin duplicados, evidencia de licencia en HTTPS, recursos con la versión fijada en la URL y sin credenciales | 19 de 19 paquetes válidos (25-12-2026) |
+| Recursos públicos y privados | `is_public`: un paquete solo es público si su licencia lo permite **y** ningún recurso apunta a `/v1/privado/` | Los 2 paquetes REEM con licencia abierta siguen privados porque hoy solo se sirven por el canal privado; ser públicos requiere un recurso público (decisión del ADR) |
 | Sincronizador idempotente | `sync_packages` | Pruebas con cliente en memoria: crea, conserva versiones anteriores, respeta licencias |
 | Comando de publicación | `etl historico publicar-catalogo` (simulación por defecto; `--aplicar` requiere `CKAN_API_URL` y `CKAN_API_KEY`) | Simulación: 19 paquetes por crear en un CKAN vacío |
 | Integración con Airflow | Tarea `publish_catalog` al final de `observatorio_gold_deployment`, con el parámetro `publish_catalog=false` por defecto | `verify_dags.py` aprobado |

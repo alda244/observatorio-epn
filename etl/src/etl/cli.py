@@ -67,6 +67,31 @@ def publish_catalog(
                       **summary, "acciones": log[:40]}, ensure_ascii=False, indent=2))  # fmt: skip
 
 
+@historico_app.command("validar-catalogo")
+def validate_catalog() -> None:
+    """Valida los paquetes CKAN preparados contra el contrato de metadatos (solo lectura)."""
+    from etl.publicacion.ckan import is_public, validate_package
+
+    prepared = sorted((config.DATOS / "seleccion/ckan").glob("*.json"))
+    if not prepared:
+        raise typer.BadParameter("No hay paquetes preparados; ejecute preparar-ckan")
+    packages = json.loads(prepared[-1].read_text(encoding="utf-8"))
+    problems = {p["name"]: issues for p in packages if (issues := validate_package(p))}
+    print(json.dumps({
+        "archivo": prepared[-1].name,
+        "paquetes": len(packages),
+        "validos": len(packages) - len(problems),
+        "publicables_por_licencia": sum(
+            1 for p in packages
+            if {e["key"]: e["value"] for e in p["extras"]}.get("publicable") == "true"
+        ),
+        "publicos_tras_regla_de_recursos": sum(1 for p in packages if is_public(p)),
+        "problemas": problems,
+    }, ensure_ascii=False, indent=2))  # fmt: skip
+    if problems:
+        raise typer.Exit(code=1)
+
+
 @historico_app.command("enesem-tic")
 def enesem_tic() -> None:
     """Cuadros oficiales TIC 2024 y serie armonizada 2016–2024, validados contra el INEC."""

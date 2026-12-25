@@ -64,6 +64,91 @@ def license_for(origin: str) -> dict:
     }
 
 
+# Identificadores de licencia del registro de CKAN; con varias fuentes manda la más restrictiva.
+CKAN_LICENSE_IDS = {
+    "CC-BY-4.0": "cc-by",
+    "CC-BY": "cc-by",
+    "no_declarada": "notspecified",
+    "derechos_reservados": "other-closed",
+}
+REQUIRED_EXTRAS = (
+    "filas",
+    "procedencia",
+    "claves",
+    "licencia",
+    "publicable",
+    "atribucion",
+    "evidencia_licencia",
+)
+PRIVATE_PATH = "/v1/privado/"
+
+
+def ckan_license_id(license_key: str) -> str:
+    parts = license_key.split("+")
+    for restrictive in ("derechos_reservados", "no_declarada"):
+        if restrictive in parts:
+            return CKAN_LICENSE_IDS[restrictive]
+    return CKAN_LICENSE_IDS[parts[0]]
+
+
+def is_public(package: dict) -> bool:
+    """Público solo si la licencia lo permite y ningún recurso apunta al canal privado del API."""
+    extras = {e["key"]: e["value"] for e in package.get("extras", [])}
+    resources = package.get("resources", [])
+    return (
+        extras.get("publicable") == "true"
+        and bool(resources)
+        and not any(PRIVATE_PATH in r.get("url", "") for r in resources)
+    )
+
+
+def validate_package(package: dict) -> list[str]:
+    """Problemas del paquete frente al contrato de metadatos; lista vacía si cumple."""
+    import json
+
+    problems = []
+    if not re.fullmatch(r"[a-z0-9_-]{2,100}", package.get("name", "")):
+        problems.append("nombre_ckan_invalido")
+    for field in ("title", "notes", "author"):
+        if not str(package.get(field) or "").strip():
+            problems.append(f"falta_{field}")
+    version = str(package.get("version", ""))
+    if not re.fullmatch("[a-f0-9]{64}", version):
+        problems.append("version_invalida")
+    if package.get("license_id") not in set(CKAN_LICENSE_IDS.values()):
+        problems.append("license_id_invalido")
+    keys = [e["key"] for e in package.get("extras", [])]
+    if len(keys) != len(set(keys)):
+        problems.append("extras_duplicados")
+    extras = {e["key"]: e["value"] for e in package.get("extras", [])}
+    problems += [f"falta_extra_{k}" for k in REQUIRED_EXTRAS if not extras.get(k)]
+    if extras.get("publicable") not in ("true", "false"):
+        problems.append("publicable_invalido")
+    if extras.get("licencia") and package.get("license_id") != ckan_license_id(extras["licencia"]):
+        problems.append("license_id_no_coincide")
+    try:
+        evidence = json.loads(extras.get("evidencia_licencia") or "[]")
+        if not evidence or not all(str(u).startswith("https://") for u in evidence):
+            problems.append("evidencia_licencia_invalida")
+    except ValueError:
+        problems.append("evidencia_licencia_invalida")
+    resources = package.get("resources", [])
+    if not resources:
+        problems.append("sin_recursos")
+    for resource in resources:
+        if not all(resource.get(k) for k in ("name", "url", "format")):
+            problems.append("recurso_incompleto")
+        elif version not in resource["url"]:
+            problems.append("recurso_sin_version_fijada")
+    text = json.dumps(package)
+    credential = r'(?i)bearer\s+[a-z0-9._-]{20,}|"(authorization|api_key|apikey)"\s*:|[?&]token='
+    if re.search(credential, text):
+        problems.append("posible_credencial")
+    if package.get("private") is False and not is_public(package):
+        problems.append("publico_con_recurso_privado_o_licencia_cerrada")
+    return problems
+
+
 def preview_catalog(catalog):
     release = catalog["fingerprint"]
     if not re.fullmatch("[a-f0-9]{64}", release):
@@ -130,6 +215,7 @@ def prepare_catalog():
             else "SCVS"
         )
         package.update(
+            license_id=ckan_license_id(license_for(origin)["licencia"]),
             author="Observatorio EPN",
             notes=f"Fuente ecuatoriana: {origin}. "
             "Acceso privado mediante FastAPI con token Bearer y cursor. "
@@ -164,11 +250,10 @@ def sync_packages(packages: list[dict], action) -> dict:
     `package_patch`) y devuelve el campo `result`, o None si el paquete no existe. Un recurso se
     identifica por su URL fijada en la versión: si ya figura, no se escribe nada. Las versiones
     anteriores se conservan como recursos históricos. Un paquete se publica solo si su licencia
-    lo permite."""
+    lo permite y ninguno de sus recursos apunta al canal privado del API."""
     summary = {"creados": 0, "actualizados": 0, "sin_cambios": 0}
     for package in packages:
-        extras = {e["key"]: e["value"] for e in package.get("extras", [])}
-        wanted = {**package, "private": extras.get("publicable") != "true"}
+        wanted = {**package, "private": not is_public(package)}
         current = action("package_show", {"id": package["name"]})
         if current is None:
             action("package_create", wanted)
