@@ -443,3 +443,86 @@ Campos con evidencia: descripción 842 → 979, logo 704 → 822, misión 339 �
 El rastreo aportó pocas páginas nuevas: 40 de profundidad 2 y 78 del sitemap. La mayor parte del aumento viene de las 176 verificadas nuevas del descubrimiento, porque sitios que antes fallaban esta vez respondieron. El porcentaje sobre verificados se mantiene, porque las nuevas tienen la misma distribución de niveles.
 
 **Defecto detectado y corregido:** la evidencia intermedia se evaluaba antes que el nombre comercial del SRI, así que muchas verificadas por el SRI quedaron etiquetadas con la evidencia débil («nombre distintivo» 414, «nombre comercial SRI» 363). Las verificadas no cambian, pero sí su etiqueta. Se corrigió la precedencia (commit `0f57d74`) y se relanzó la corrida `manual__20261224_etiquetas_identidad` reutilizando las capturas.
+
+## Continuidad integral · 24 de diciembre de 2026
+
+### Fase 1. Cierre técnico de Company Profiles
+
+**DAG `manual__20261224_etiquetas_identidad`: fallido por diseño.** En modo reutilización solo se aceptan capturas de menos de 24 horas y las del rastreo profundo tenían tres días (`Falta captura local válida para 2151`). Además, ese modo solo revisaba RUC en las portadas y no aplicaba la precedencia nueva. Repetir el descubrimiento completo (más de dos horas de red) para cambiar etiquetas no se justificaba, así que la corrección se aplicó **sin red** sobre las portadas ya capturadas, con `descubrir-dominios-perfiles --revalidar-capturas`.
+
+**Precedencia (commit `0f57d74`) y reetiquetado.** `preferred_identity_evidence` reproduce la precedencia sobre la portada guardada: si muestra el nombre comercial del SRI, esa es la evidencia. Solo cambia la etiqueta y nunca verifica una empresa nueva. Resultado: **215 etiquetas corregidas** (174 desde «nombre distintivo», 41 desde «todos los tokens»), **verificadas idénticas** (1.272 → 1.272) y una segunda ejecución con **0 cambios y el mismo SHA-256**. Quedan 314 verificadas con evidencia intermedia real, que son el estrato que más necesita revisión humana. Evidencia: [REETIQUETADO_IDENTIDAD_20261224.json](evidencias/REETIQUETADO_IDENTIDAD_20261224.json).
+
+**Comparativas sin `/tmp`.** Cada corrida ya conserva su CSV de descubrimiento en `historial/universo_con_dominios.csv/<sha256>`, con `run_id` en `eventos.jsonl`. Faltaba compararlos: el nuevo `etl historico comparar-descubrimiento --a <csv> --b <csv>` informa por expediente, RUC y dominio los cambios de estado, de dominio y de mecanismo. Así se reconstruyó la comparación por empresa entre la corrida de recuperación y el rastreo profundo, que se creía perdida: +181 verificadas, −5 perdidas (cuatro por robots o DNS que no respondieron y una por varios dominios), y 183 etiquetas degradadas por el defecto de precedencia. Evidencia: [DESCUBRIMIENTO_RASTREO_PROFUNDO_20261222.json](evidencias/DESCUBRIMIENTO_RASTREO_PROFUNDO_20261222.json).
+
+**Defecto de reproducibilidad: lotes con reglas viejas.** Los lotes de descubrimiento (`lotes/<offset>.json`) se reutilizaban durante 24 horas si coincidían las entradas, pero su huella no incluía el código. La corrida de recuperación empezó menos de 24 horas después de la anterior y mezcló lotes calculados con las reglas antiguas: por eso 201 empresas figuraron como «bloqueado por robots» y 121 como «token parcial» con un código que ya distinguía ambos casos. Ahora la huella incluye el SHA-256 de los módulos que deciden el descubrimiento (`discovery_code_fingerprint`). Las cifras de la corrida de recuperación (1.096) deben leerse con esa reserva; las del rastreo profundo y posteriores son coherentes.
+
+**Contradicción en páginas capturadas.** `tatoo.ws`, declarado en SERCOP por PERFORMANCE-SPORTS (54371), publica datos de pago de Tagear S.A. (RUC 1792288312001, expediente 64653, también en la cohorte). La regla documentada dejaba ambigua una empresa con otro RUC en una página interior, pero solo se aplicaba a la portada y a las páginas de identidad. `contradicting_cohort_ruc` la aplica a todas las páginas capturadas, contando solo RUC de otras empresas de la cohorte (los de proveedores o pasarelas no cuentan) y siempre que el propio no aparezca. No se infiere relación societaria ni se transfiere el dominio a Tagear. El DAG incorpora la tarea `revalidate_identity` entre captura y extracción, para que la regla se aplique siempre.
+
+**Defecto: la carga resucitaba identidades.** La extracción tomaba el estado del manifiesto de capturas, copiado antes de la revisión. Al recargar, 54371 volvió a figurar como verificada y las 215 etiquetas se revirtieron en PostgreSQL. Ahora la extracción usa el descubrimiento vigente y descarta capturas cuyo dominio ya no coincide. La revisión sin red publica todo el descubrimiento, y la operación solo escribe filas que difieren, de modo que realinea la base aunque otro paso la haya desfasado.
+
+**Conciliación final.** 1.271 verificadas = 49 completos + 802 ricos + 366 básicos + 54 sin elementos. Los 54 son 53 perfiles con solo nombre comercial (tres con historia y dos con valores, que no cuentan entre los siete elementos) y GASDYNCA, sin evidencia. El API los clasificaba como «sin evidencia»; ahora usa `solo_nombre` y publica `perfiles_sin_elementos` (API 1.17). CSV, PostgreSQL y API: **0 diferencias** de RUC, estado, dominio o evidencia en 14.080 filas, y en una muestra de 40 verificadas y 40 no verificadas el API devolvió 200 y 404 sin excepción.
+
+**Idempotencia con entradas congeladas.** La revisión sin red y la comparación son idempotentes sobre las mismas capturas (verificado). La repetición completa con respuestas web grabadas (`web_cache_mode=record/replay`) queda disponible, pero no se ejecutó sobre la cohorte porque el DAG escribe en la base viva; requiere una base de prueba o autorización.
+
+### Fase 2. Precisión y calidad de identidad
+
+**Muestra regenerada.** 150 casos, 18 estratos (mecanismo × nivel de evidencia), semilla `observatorio-epn-2026`, población 1.271. El archivo guarda ahora tamaño del estrato, casos, probabilidad, peso, población y semilla, y los pesos suman exactamente la población. Regenerada con la misma semilla, sale idéntica byte a byte. Se puntúa desde el propio CSV anotado y no desde una muestra recalculada con los datos del momento. Evidencia: [MUESTRA_IDENTIDAD_20261224.csv](evidencias/MUESTRA_IDENTIDAD_20261224.csv).
+
+**Matriz para revisión humana.** Cada caso trae enlace al sitio y a la fuente, páginas capturadas, RUC y razón social visibles, otros RUC, empresas que comparten el dominio, quién declaró el dominio (SERCOP con su RUC 104, ProEcuador 41, semilla 4, redirección 1) y una **clasificación automática separada del veredicto humano**:
+
+| Clasificación automática (población 1.271) | Empresas |
+|---|---:|
+| Marca comercial (nombre registrado en el SRI visible) | 583 |
+| Evidencia insuficiente (solo palabras del nombre) | 350 |
+| Identidad jurídica confirmada (RUC o razón social visible) | 338 |
+| Identidad contradictoria | 0 tras descartar 54371 |
+| Dominio compartido | 0 (se descartan en el descubrimiento) |
+
+«Grupo empresarial» no se asigna automáticamente, porque exige conocer la relación societaria. Los veredictos humanos admitidos son `correcto`, `marca_comercial`, `grupo_empresarial`, `dominio_compartido`, `incorrecto` y `no_determinable`. La **precisión estricta** cuenta solo `correcto`; la **amplia** suma `marca_comercial`. Ambas usan un estimador estratificado con corrección por población finita e intervalo normal al 95 %; `no_determinable` y los casos sin anotar no se imputan. **Sin anotaciones: precisión no determinada.**
+
+**Contraste con fuentes ecuatorianas.** La fuente más fuerte disponible por RUC es la propia declaración de la empresa en contratación pública (SERCOP, CC BY 3.0 Ecuador), que respalda el 69 % de la muestra. SCVS, SRI, el catálogo nacional, SEPS y Superbancos no publican sitio web por RUC (verificado el 20 y el 21-12), así que no ofrecen una referencia independiente para certificar la asociación dominio-RUC. Esa certificación requiere revisión humana.
+
+**Calidad semántica.** Se midieron los textos publicados y se corrigió en origen lo que era defecto: textos de plantilla («This is the homepage of the website», «You are currently here!»), menús tomados como descripción y 29 descripciones de menos de cuatro palabras que eran nombres de empresa. `rejected_text` los descarta tanto en la extracción como al conservar valores previos. Señales residuales que mide ahora cada evaluación (`calidad_semantica`): 2 descripciones con publicidad, 1 texto repetido en dos empresas, 3 campos con restos de HTML y 1 misión igual a visión. Los 29 logos sin extensión de imagen son endpoints de Odoo y Next.js y no son defectos.
+
+### Fase 3. Aprovechamiento de las fuentes
+
+`etl historico auditar-fuentes-empresa` ([FUENTES_POR_EMPRESA_20261224.json](evidencias/FUENTES_POR_EMPRESA_20261224.json)):
+
+| Fuente | Granularidad | Empresas de la cohorte |
+|---|---|---:|
+| SCVS, cifras reportadas | empresa-año | 14.080 (5.090 con serie completa 2012–2025) |
+| Indicadores calculados | empresa-año | 14.080 |
+| SCVS, directorio (contacto registral) | empresa | 13.939 |
+| SRI, catastro | establecimiento | 14.078 (13.881 con establecimientos abiertos) |
+| SERCOP, adjudicaciones | adjudicación | 2.396 |
+| ProEcuador DIREX | empresa | 656 |
+| Sitio web verificado | empresa | 1.271 |
+| SEPS (20.719 organizaciones) | organización | 0 |
+| Superintendencia de Bancos | entidad | 0 |
+| INEC REEM y ENESEM, BCE, ARCOTEL | agregada | contexto sectorial o nacional; no se asigna a empresas |
+
+**12.807 empresas sin sitio web tienen SRI y cifras**, de modo que la ficha es útil sin sitio. La ficha pública (`/ficha-ampliada`, API 1.18) ya reúne actividad y sucursales del SRI, estados financieros, indicadores, contratación pública, **comparación con su sector y su división CIIU** (cuartiles de siete indicadores) y la **procedencia por fuente** (registros, archivos, licencia y significado de la fecha: en el SRI es el inicio de actividades, no un corte). El contacto registral SCVS sigue solo en la ficha privada porque su licencia no está verificada. No se identificó otra fuente viable y autorizada de descubrimiento; no se repitieron rastreos masivos.
+
+### Fase 4. Calidad financiera histórica
+
+`etl historico auditar-calidad-financiera` ([CALIDAD_FINANCIERA_20261224.json](evidencias/CALIDAD_FINANCIERA_20261224.json)), en solo lectura sobre el Gold activo:
+
+| Problema | Medición | Causa raíz | Acción |
+|---|---|---|---|
+| Cobertura anual | 4.676 empresas con ventas en 2012 → 14.065 en 2025 | La cohorte es el ranking 2025: muchas empresas no existían o no reportaban antes | Ninguna; no se imputan ceros |
+| Años intermedios ausentes | 222 empresas, 369 años | Ejercicios no publicados en la fuente | Se conservan como ausencia |
+| Claves duplicadas | 0 | — | — |
+| Empleados atípicos | 1.148 empresa-año en 753 empresas (más de 20 veces la mediana propia, o menos de 1/20) | Conteos reportados inconsistentes (p. ej. El Rosado: 3 a 9 personas, 7.262 en 2017) | Advertencia en el portal; valor original intacto |
+| Resumen frente a estado financiero | Difieren 113 costos de ventas (de 52.399) y 163 utilidades netas (de 62.739) | Diferencias entre formularios de la fuente | Se conserva cada uno con su alcance |
+| Margen bruto no calculable | 10.360 empresas-año con costo solo en el estado financiero (4.633 en 2012 y 4.946 en 2013) | La fórmula aprobada exige el costo del resumen | **Decisión humana**: fórmula alternativa |
+| Balances descuadrados | 3.860 medidas; en 2015, 237 empresas | En 2015, 229 de 237 tienen patrimonio 0 con pasivo mayor que activo: la edición 2015 publica el patrimonio negativo como 0 (solo 10 negativos publicados frente a 181–1.139 en otros años). Coinciden balance bruto, BI y ranking | Alerta conservada; **decisión humana** si derivar patrimonio |
+
+No se encontró un defecto del procesamiento propio en esta fase: las anomalías son de la fuente o de la regla aprobada. No se modificaron valores ni fórmulas Gold.
+
+### Fase 5. Portal
+
+Comprobado en Chrome con datos reales, sin errores de consola: indicadores clave, panorama por sector con niveles de perfil, filtros por sector, provincia (nuevo), tamaño y orden, ficha a ancho completo con pestañas Resumen (incluye fuentes de la ficha), Finanzas (en español, porcentajes y veces, advertencia de empleados atípicos), Sucursales, Contratación pública y **Comparación sectorial** (rango típico del sector con la posición de la empresa), y **comparación entre empresas** (hasta cuatro, indicadores del último ejercicio). Rendimiento con tres lectores concurrentes: ficha ampliada mediana 359 ms (p95 419 ms), resumen sectorial 36 ms y listado filtrado 16 ms, sin errores.
+
+### Verificación
+
+479 pruebas aprobadas y 20 omitidas en la suite; opt-in de perfiles, disposición pública y esquema: 94 aprobadas; 3 pruebas Gold de dbt aprobadas en solo lectura (`gold_dbt_tests_passed`); `verify_dags.py` aprobado con la nueva tarea. Ruff sin hallazgos en B (los hallazgos de `rag/` son de A y no se tocaron). No se materializó ni desplegó Gold, no se retiraron sintéticos, no se tocaron A ni contratos compartidos y no se hizo push.
