@@ -584,10 +584,6 @@ def discover_and_validate_domain(
 
     def judge(page_text: str, surface: str = "", host: str = "") -> tuple[str, str]:
         estado, evidencia = classify_domain_evidence(razon_social, ruc, page_text)
-        if estado == "ambiguo" and evidencia.startswith("token_parcial_en_pagina"):
-            tier = _distinctive_name_evidence(razon_social, page_text, surface, host)
-            if tier:
-                return "verificado", tier
         for candidate_brand, evidence_name in (
             (official_trade_name, "nombre_comercial_sri_en_pagina"),
             (brand, "marca_documentada_en_pagina"),
@@ -600,6 +596,11 @@ def discover_and_validate_domain(
                 and f" {normalized_brand} " in f" {normalizar(page_text)} "
             ):
                 estado, evidencia = "verificado", evidence_name
+        # La evidencia intermedia solo se usa si ninguna evidencia más fuerte verificó la página.
+        if estado == "ambiguo" and evidencia.startswith("token_parcial_en_pagina"):
+            tier = _distinctive_name_evidence(razon_social, page_text, surface, host)
+            if tier:
+                return "verificado", tier
         return estado, evidencia
 
     unique: dict[str, str] = {}

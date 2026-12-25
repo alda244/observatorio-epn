@@ -1692,3 +1692,17 @@ def test_deeper_crawl_follows_two_links_per_category_any_interior_page_and_the_s
     assert any(p["origen"] == "sitemap" and p["categoria"] == "servicios" for p in result)
     assert "https://empresa.ec/servicios" not in fetched  # nunca se adivina una ruta
     assert len(set(fetched)) == len(fetched)
+
+
+def test_official_trade_name_is_preferred_over_the_intermediate_name_evidence(monkeypatch):
+    html = b"<html><head><title>Novopan</title></head><body><p>Novopan tableros</p></body></html>"
+    _site(monkeypatch, {"https://novopan.ec/": html})
+    result = capture.discover_and_validate_domain(
+        "NOVOPAN DEL ECUADOR SA",
+        "1790000000001",
+        capture.DomainThrottle(min_interval=0),
+        {"novopan.ec": "https://f.ec/"},
+        official_trade_name="NOVOPAN",
+    )
+    assert result["estado"] == "verificado"
+    assert result["evidencia"].startswith("nombre_comercial_sri_en_pagina|")
