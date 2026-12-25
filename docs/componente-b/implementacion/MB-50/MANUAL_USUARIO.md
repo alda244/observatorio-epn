@@ -12,7 +12,7 @@ La barra bajo la cabecera, siempre visible al desplazarse, tiene siete vistas:
 
 | Vista | Para qué sirve |
 |---|---|
-| Empresas | Indicadores clave, panorama por sector, buscador y lista de empresas (secciones 3 y 4) |
+| Empresas | Indicadores clave, panorama por sector, buscador y lista de empresas (secciones 3 a 5) |
 | Rankings | Ordena empresas por ventas, activo, pasivo, patrimonio, utilidad, personas reportadas o un indicador oficial, para un año, sector y provincia. La participación es sobre la suma de las empresas filtradas, no cuota de mercado nacional |
 | Sectores | Por categoría, de 2012 a 2025: ventas agregadas, empresas con ventas, concentración (HHI y CR4), medianas de indicadores, liquidez y monto adjudicado en SERCOP, con la tabla anual |
 | Territorio | Empresas, ventas y sitios verificados por provincia |
