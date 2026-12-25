@@ -526,3 +526,48 @@ Comprobado en Chrome con datos reales, sin errores de consola: indicadores clave
 ### Verificación
 
 479 pruebas aprobadas y 20 omitidas en la suite; opt-in de perfiles, disposición pública y esquema: 94 aprobadas; 3 pruebas Gold de dbt aprobadas en solo lectura (`gold_dbt_tests_passed`); `verify_dags.py` aprobado con la nueva tarea. Ruff sin hallazgos en B (los hallazgos de `rag/` son de A y no se tocaron). No se materializó ni desplegó Gold, no se retiraron sintéticos, no se tocaron A ni contratos compartidos y no se hizo push.
+
+## Consolidación · 24 de diciembre de 2026 (segunda parte)
+
+### Calidad e identidad
+
+- **Conciliación 14.080 = 1.271 verificadas + 12.807 con SRI y cifras sin sitio + 2.** Las dos restantes: G2 Automatización Inteligente S.A.S. (729487), cuyo RUC publicado por la SCVS (0703040113001) corresponde en el catastro del SRI a una persona natural, y TIPTI NEWCO, LLC (762658), compañía extranjera ausente del catastro. No se vincularon por diseño.
+- **Nivel de identidad persistido** (migración aditiva 0035, columna `nivel_identidad`). Lo calcula la revisión sin red y la carga no lo altera; se comprobó tras una nueva extracción y carga. API 1.19 y portal lo separan de la completitud: «Identidad confirmada», «Identidad por nombre comercial» o «Identidad no confirmada» (en rojo, con la explicación).
+- **Defecto corregido:** 42 empresas aceptadas por RUC o razón social en páginas de contacto o legales no conservadas figuraban como «evidencia insuficiente». Distribución final: **380 confirmadas, 583 por nombre comercial, 308 no confirmadas.** Por fuente: SERCOP declaró el dominio en 936, ProEcuador en 320 y otras fuentes en 15.
+- **Niveles de completitud mutuamente excluyentes por construcción** (una sola función devuelve un nivel). Suman 1.271: 49 completos, 802 ricos, 366 básicos y 54 solo nombre.
+- **Revisión humana:** [REVISION_IDENTIDAD_20261224.html](evidencias/REVISION_IDENTIDAD_20261224.html) muestra los 150 casos con enlaces al sitio, a cada página capturada y a la fuente, la evidencia y la clasificación automática, y enlaces a las consultas de RUC del SRI y de compañías de la SCVS para contrastar. Los veredictos se registran en [MUESTRA_IDENTIDAD_20261224.csv](evidencias/MUESTRA_IDENTIDAD_20261224.csv). No se generó ninguna anotación.
+- **Metodología:** 18 estratos (mecanismo × nivel de evidencia); censo de estratos de hasta 12 casos; los pesos suman la población (1.271); estimador estratificado con corrección por población finita; precisión estricta y amplia. Se corrigió la varianza: un estrato con todos los casos correctos aportaba varianza cero y producía intervalos engañosamente estrechos; ahora se usa la proporción con corrección de Laplace (prueba: 5 de 5 correctos da intervalo con límite inferior menor de 0,9).
+
+### Idempotencia y reproducibilidad
+
+`etl historico verificar-idempotencia-perfiles` repite dos veces la extracción, la publicación del descubrimiento y la carga con las capturas congeladas, **dentro de una única transacción sobre `observatorio_local` que siempre se revierte**, y luego vuelve a leer la tabla desde otra conexión. Resultado ([IDEMPOTENCIA_PERFILES_20261224.json](evidencias/IDEMPOTENCIA_PERFILES_20261224.json)): extracción idéntica (SHA-256 `9e5b3c44…`); misma huella de tabla en ambas repeticiones e **igual al estado persistido**; 14.080 filas y 14.080 RUC distintos, sin duplicados; base revertida sin cambios. Para hacerlo posible se separaron `extract_profiles` y `load_profiles` como funciones con conexión explícita, que también usan los comandos del DAG.
+
+### Calidad financiera: variantes analíticas
+
+`etl historico calcular-variantes-financieras` lee el Gold activo en solo lectura y escribe aparte (`plata/variantes_financieras/`) un CSV por variante y un resumen con fórmula, versión (`variantes-v1`) y motivo por fila. Las fórmulas oficiales y los valores originales no cambian. Evidencias: [VARIANTES_FINANCIERAS_20261224.json](evidencias/VARIANTES_FINANCIERAS_20261224.json), [PATRIMONIO_DERIVADO_20261224.csv](evidencias/PATRIMONIO_DERIVADO_20261224.csv) y [EMPLEO_ATIPICO_20261224.csv](evidencias/EMPLEO_ATIPICO_20261224.csv).
+
+**A. Margen bruto.** Donde existen ambos costos (52.399 empresas-año), la unidad es la misma (USD nominales), el signo coincide salvo en un caso y el 99,8 % es idéntico. De las 113 diferencias, en 71 el resumen publica costo 0 mientras el estado financiero registra decenas de millones, de modo que el margen oficial sale del 100 %; 36 de ellas tienen el margen oficial calculado. La réplica de la fórmula oficial coincide con el Gold con diferencia máxima de 2×10⁻²² en 72.348 casos. La variante usa el costo del estado financiero cuando el resumen falta o es 0 con estado positivo: **recupera 9.430 de los 10.360** empresas-año sin margen oficial (los demás no tienen costo elegible o las ventas no son positivas). Margen bruto no calculable: 51.028 → 41.598; en 2012, de 5.092 a 875.
+
+**B. Patrimonio derivado.** De los 237 balances descuadrados de 2015: 226 con patrimonio publicado 0 y pasivo mayor que activo se derivan (166 corroborados por patrimonio negativo publicado en años adyacentes, 60 solo con la igualdad contable y marcados así); 3 con patrimonio 0 y activo 0 no se derivan; 3 publican el patrimonio **sin signo** (la brecha es exactamente el doble del patrimonio); 4 tienen activo publicado 0; 1 difiere 50 USD. La regla de signo perdido aparece también en 2014–2021 (37 casos más). En total se derivan 268 patrimonios; balances descuadrados: 348 → 72 (2015: 237 → 8).
+
+**C. Empleo.** Con la mediana propia sin el año evaluado, 1.317 empresa-año son atípicos. En todos, las familias de fuente activas (ranking, BI, balance) publican el mismo valor, así que el error es de origen y no de selección del pipeline: **no hay defecto demostrable que corregir**. 580 son cambios de nivel sostenidos (posible crecimiento real) y 737 saltos aislados que mantienen la alerta en el portal.
+
+| Problema | Antes | Después | Comprobación |
+|---|---:|---:|---|
+| Margen bruto no calculable | 51.028 | 41.598 | Réplica del oficial exacta; 99,8 % de equivalencia entre costos |
+| Balance descuadrado | 348 | 72 | Evidencia graduada por años adyacentes |
+| Empleo atípico con alerta | 1.317 | 737 | Fuentes coinciden; cambios de nivel excluidos |
+
+El resumen incluye la matriz por problema, año y categoría.
+
+### Auditoría del repositorio
+
+53 commits sobre `origin/feat/componente-b` (60 con esta parte). Solo tocan Componente B; ningún archivo añadido supera 500 KB; lockfile coherente (`uv lock --check`); una cabeza de Alembic; todas las tablas y vistas de `public` están referenciadas por código. Se retiraron dos funciones sin uso (`sha256_texto`, `leer_jsonl`). Se actualizaron los README del API y del portal y se marcó como histórica la auditoría de noviembre. Los snapshots OpenAPI 1.14 a 1.18, intermedios de esta tanda, se conservan porque los informes los citan. Deuda registrada: tres DAGs huérfanos en los metadatos de Airflow (sin archivo, pausados y sin ejecuciones; un corte anterior decidió conservarlos), la normalización de hosts duplicada entre SERCOP y Turismo, y `AGENTS.md`, que aún menciona el piloto de 500 (archivo de ambos componentes).
+
+### CKAN
+
+`prepare_catalog` regeneró y validó contra el API los 19 paquetes privados: misma huella de versión y mismo total de filas por recurso, uno por producto Gold (15 SCVS, 2 INEC, 1 BCE y 1 de referencias). La propuesta definitiva está en [PROPUESTA_CKAN_ADR0009.md](../../PROPUESTA_CKAN_ADR0009.md): CKAN solo como catálogo de metadatos y enlaces, esquema `ckan` en la misma base, publicación idempotente desde el DAG de despliegue Gold, recursos públicos solo con licencia verificada y unos 2,5 GB de imágenes nuevas. El despliegue queda para la revisión conjunta.
+
+### Verificación
+
+484 pruebas aprobadas y 20 omitidas (opt-in); Ruff y formato sin hallazgos en B; `verify_dags.py` aprobado. Sin materialización ni activación de Gold, sin retirar sintéticos, sin tocar A ni contratos compartidos, sin reescribir historial y sin push.

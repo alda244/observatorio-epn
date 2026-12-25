@@ -2953,7 +2953,7 @@ Estados: **Cerrada** (criterios cumplidos y comprobados en local), **Funcional c
 
 ### Diagnóstico para terminar el Componente B
 
-Conteo: 23 cerradas, 12 funcionales con reservas, 8 parciales, 3 pendientes y 4 bloqueadas o dependientes de terceros. El trabajo de ingeniería restante es acotado. Lo que separa al Componente B del cierre son decisiones, no construcción.
+Conteo: 23 cerradas, 11 funcionales con reservas, 8 parciales, 4 pendientes y 4 bloqueadas o dependientes de terceros. El trabajo de ingeniería restante es acotado. Lo que separa al Componente B del cierre son decisiones, no construcción.
 
 **Indispensable para la defensa:**
 1. Anotar la muestra de 150 casos para reportar la precisión de identidad con su intervalo. Es el único resultado central que hoy está sin determinar.
