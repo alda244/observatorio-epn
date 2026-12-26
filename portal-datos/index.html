@@ -114,7 +114,7 @@ footer{margin:22px 0;text-align:center}
 </div>
 <div data-view="sectores" hidden>
 <div class="panorama"><h2>Dashboard sectorial</h2>
-<small>Evolución 2012–2025 de cada categoría de la cohorte: ventas agregadas, concentración (HHI del Gold y CR4), medianas de indicadores oficiales y contratación pública.</small></div>
+<small>Evolución 2012–2025 de cada categoría de la cohorte: ventas agregadas, concentración (HHI del Gold y CR4), medianas de indicadores oficiales y contratación pública; y, debajo, inteligencia empresarial con control de supervivencia y selección.</small></div>
 <div class="toolbar"><select id="sectorPick" aria-label="Sector"></select><button id="sectorCsv" type="button">Descargar CSV</button></div>
 <div id="sectorBody"></div>
 </div>
@@ -910,21 +910,23 @@ async function extended(expediente,id,facts,panels){
  }
  // Comparación sectorial
  const sec=panels.sector,cmpData=data.comparacion_sectorial
- add(sec,'p','Posición de la empresa frente a las empresas de su sector ('+(names[c.sector]||c.sector)+') y de su división CIIU '+((cmpData.indicadores[0]||{}).division_ciiu||'')+' en '+cmpData.anio+'. La barra va del percentil 25 al 75 del sector; la marca es la empresa.')
+ const SIZES={micro:'microempresa',pequena:'pequeña empresa',mediana:'mediana empresa',grande:'empresa grande'}
+ add(sec,'p','Posición de la empresa frente a las empresas de su sector ('+(names[c.sector]||c.sector)+'), de su división CIIU '+((cmpData.indicadores[0]||{}).division_ciiu||'')+' y de sus pares (misma división y tamaño por ventas'+(cmpData.tamano_por_ventas?': '+SIZES[cmpData.tamano_por_ventas]:'')+') en '+cmpData.anio+'. La barra va del percentil 25 al 75 de los pares cuando hay al menos 10 y, si no, del sector; la marca es la empresa.')
  for(const r of cmpData.indicadores){
   const meta=INDICATORS[r.indicator]||[words(r.indicator),'num',''],box2=add(sec,'div')
   box2.style.margin='14px 0'
   add(box2,'strong',meta[0])
-  const v=num(r.valor_empresa),lo=r.p25_sector,hi=r.p75_sector
+  const peers=r.empresas_pares>=10,lo=peers?r.p25_pares:r.p25_sector,hi=peers?r.p75_pares:r.p75_sector,v=num(r.valor_empresa)
   const raw=Math.max(hi,v??hi)-Math.min(lo,v??lo)||1,pad=raw*0.15
   const min=Math.min(lo,v??lo)-pad,max=Math.max(hi,v??hi)+pad,span=max-min,pos=x=>100*(x-min)/span
   if(v!=null)add(box2,'span',v<lo?'Por debajo del rango típico':v>hi?'Por encima del rango típico':'Dentro del rango típico').className='pos'
   const bar=add(box2,'div'),band=add(bar,'i');bar.className='range'
   band.style.left=pos(lo)+'%';band.style.width=(pos(hi)-pos(lo))+'%'
   if(v!=null){const mark=add(bar,'b');mark.style.left='calc('+pos(v)+'% - 2px)'}
-  add(box2,'small','Empresa: '+indicatorValue(meta[1],v)+' · mediana del sector '+indicatorValue(meta[1],r.mediana_sector)+' ('+fmt(r.empresas_sector)+' empresas) · mediana de la división '+indicatorValue(meta[1],r.mediana_division)+' ('+fmt(r.empresas_division)+')')
+  add(box2,'small','Empresa: '+indicatorValue(meta[1],v)+(peers?' · mediana de los pares '+indicatorValue(meta[1],r.mediana_pares)+' ('+fmt(r.empresas_pares)+' empresas, incluida esta)':'')+' · mediana del sector '+indicatorValue(meta[1],r.mediana_sector)+' ('+fmt(r.empresas_sector)+' empresas) · mediana de la división '+indicatorValue(meta[1],r.mediana_division)+' ('+fmt(r.empresas_division)+')')
  }
  if(!cmpData.indicadores.length)add(sec,'p','Sin indicadores comparables para este ejercicio.')
+ else add(sec,'p','Estar por encima o por debajo del rango típico no es bueno ni malo por sí mismo (por ejemplo, más endeudamiento o más liquidez). Tamaño por ventas según el Reglamento al Código Orgánico de la Producción.').className='note'
  // Procedencia
  const prov=data.procedencia,list=add(panels.resumen,'div')
  add(list,'h3','Fuentes de esta ficha')
@@ -1036,7 +1038,10 @@ const usdf=v=>v==null?'—':'US$ '+compact(v)
 function lineChart(parent,years,series,format,label,wide=false){
  const values=series.flatMap(s=>s.values).filter(v=>v!=null)
  if(!values.length){add(parent,'p','Sin datos para graficar.').className='note';return}
- const base=parent.clientWidth||Math.min(innerWidth-60,900),W=Math.round(Math.max(340,Math.min(wide?1100:640,base))),H=230,L=70,R=14,T=14,B=28
+ // En una grilla .charts se usa el ancho final de la columna (minmax 320px, separación 14px):
+ // al dibujar el primer gráfico la grilla aún tiene una sola columna.
+ const grid=parent.closest('.charts'),cols=grid?Math.max(1,Math.floor((grid.clientWidth+14)/334)):1
+ const base=grid?(grid.clientWidth-14*(cols-1))/cols-34:parent.clientWidth||Math.min(innerWidth-60,900),W=Math.round(Math.max(340,Math.min(wide?1100:640,base))),H=230,L=70,R=14,T=14,B=28
  let lo=Math.min(0,...values),hi=Math.max(0,...values);if(hi===lo)hi=lo+1
  const x=i=>L+(years.length<2?(W-L-R)/2:i*(W-L-R)/(years.length-1)),y=v=>T+(hi-v)*(H-T-B)/(hi-lo)
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
@@ -1155,8 +1160,52 @@ async function sectorDraw(){
  lineChart(card(grid,'Liquidez corriente mediana (veces)'),years,[{name:'Liquidez',values:col('mediana_liquidez'),color:COLORS[2]}],v=>v.toLocaleString('es-EC',{maximumFractionDigits:2}),'Liquidez mediana por año')
  add(box,'h3','Serie anual')
  table(box,['Año','Empresas','Cobertura','Ventas (USD)','HHI','CR4','Margen neto','ROA','Liquidez','Endeudamiento','Adjudicaciones','Monto (USD)'],[...rows].reverse().map(r=>[r.anio,fmt(r.empresas_con_ventas),pctf(Number(r.cobertura)),compact(r.ventas_totales),r.hhi==null?'—':r.hhi.toLocaleString('es-EC',{maximumFractionDigits:3}),pctf(r.cr4),pctf(r.mediana_margen_neto),pctf(r.mediana_roa),r.mediana_liquidez==null?'—':fmt(r.mediana_liquidez),pctf(r.mediana_endeudamiento),fmt(r.adjudicaciones),compact(r.monto_adjudicado_usd)]))
- if(rows.some(r=>r.mediana_roa===0))add(box,'p','Una mediana de ROA igual a 0 es un dato real: en esos años al menos la mitad de las empresas con ROA calculable reportó utilidad neta igual a 0.').className='note'
+ add(box,'p','Margen neto, ROA y ROE usan la utilidad neta del resumen SCVS. En 2014 la fuente casi no la publica (96 % de ceros) y en 2015–2019 muchos ceros corresponden a sociedades con resultado del ejercicio negativo: una mediana de 0 o un salto en esos años refleja la publicación de la fuente, no una rentabilidad nula. La sección de inteligencia empresarial usa el resultado del ejercicio para comparar la rentabilidad.').className='note'
  add(box,'p',sectorData.nota+' La cobertura es la proporción de empresas de la categoría con ventas reportadas ese año; en los primeros años es baja y los totales describen solo a las empresas observadas.').className='note'
+ business(box,code)
+}
+let businessData
+async function business(box,code){
+ const out=add(box,'section');out.className='sec';out.style.marginTop='18px'
+ add(out,'h2','Inteligencia empresarial con control de sesgos')
+ const wait=add(out,'p','Consultando…');wait.className='note'
+ try{businessData=businessData||await read('/inteligencia-empresarial')}catch{wait.textContent='Inteligencia empresarial no disponible.';return}
+ if($('sectorPick').value!==code)return
+ wait.remove()
+ const d=businessData,gap=d.brecha_de_seleccion[code]||[],last=gap.at(-1)||{},perm=d.permanencia,curve=perm.curva_desde_la_entrada[code]||[],growth=d.crecimiento[code]||[]
+ const hg=(d.alto_crecimiento.series[code]||[]),hgLast=hg.at(-1)||{},exp=d.exposicion_contratacion_publica[code]||[],expLast=exp.at(-1)||{}
+ add(out,'p','La cohorte reúne sociedades que siguen activas en 2025 y, salvo Tecnología, las de mayor tamaño. Estos indicadores comparan la cohorte con todas las sociedades del ranking SCVS de cada año para mostrar cuánto difiere; son descriptivos y no permiten conclusiones causales.')
+ const kpis=add(out,'div');kpis.className='cards'
+ const five=curve.find(r=>r.edad===5)||{}
+ const g=growth.find(r=>r.desde===2018)||{}
+ for(const [label,value,hint] of [
+  ['Permanencia a 5 años de la entrada',pctf(five.presentes),'Sociedades del sector que entraron al ranking desde 2018 y siguen presentándolo 5 años después ('+fmt(five.entradas)+' entradas). Salir del ranking no equivale a cerrar.'],
+  ['Ventas medianas '+last.anio+': cohorte frente a todas',usdf(last.cohorte?.mediana_ventas_usd)+' / '+usdf(last.todas?.mediana_ventas_usd),'La cohorte concentra '+pctf(last.participacion_cohorte_en_ventas)+' de las ventas del sector en el ranking.'],
+  ['Crecimiento anual de ventas 2018–'+(g.hasta||''),pctf(g.tcac_agregada_balanceado)+' balanceado','No balanceado '+pctf(g.tcac_agregada_no_balanceado)+': la diferencia ('+(g.efecto_composicion==null?'—':(100*g.efecto_composicion).toLocaleString('es-EC',{maximumFractionDigits:1})+' puntos')+') se debe a empresas que entran a la serie, no a crecimiento de las existentes.'],
+  ['Alto crecimiento '+(hgLast.anio||''),pctf(hgLast.alto_crecimiento_empleo)+' por empleo','Definición Eurostat–OCDE (≥10 empleados, >10 % anual en 3 años); '+pctf(hgLast.alto_crecimiento_ventas)+' por ventas en dólares corrientes. Sobrestimado: solo sobrevivientes.'],
+  ['Exposición a compras públicas '+(expLast.anio||''),pctf(expLast.proporcion_adjudicadas)+' adjudicadas','Entre las adjudicadas, la mediana del monto adjudicado equivale a '+pctf(expLast.adjudicado_sobre_ventas?.mediana)+' de sus ventas; '+fmt(expLast.adjudicadas_con_mitad_o_mas)+' superan la mitad.']]){
+  const c=add(kpis,'div');c.className='sec';add(c,'small',label);add(c,'div',value).className='big';add(c,'small',hint)
+ }
+ const grid=add(out,'div');grid.className='charts'
+ const years=gap.map(r=>r.anio)
+ lineChart(card(grid,'Margen del resultado del ejercicio (mediana): cohorte frente a todas'),years,[{name:'Cohorte',values:gap.map(r=>r.cohorte.mediana_margen_resultado),color:COLORS[0]},{name:'Todas las del sector',values:gap.map(r=>r.todas.mediana_margen_resultado),color:COLORS[1],dash:'5 4'}],pctf,'Margen mediano del resultado del ejercicio por año, cohorte y población')
+ lineChart(card(grid,'Proporción con pérdidas: cohorte frente a todas'),years,[{name:'Cohorte',values:gap.map(r=>r.cohorte.proporcion_con_perdidas),color:COLORS[0]},{name:'Todas las del sector',values:gap.map(r=>r.todas.proporcion_con_perdidas),color:COLORS[1],dash:'5 4'}],pctf,'Proporción de sociedades con pérdidas por año')
+ lineChart(card(grid,'Permanencia en el ranking por años desde la entrada'),curve.map(r=>r.edad+' a'),[{name:'Presentes',values:curve.map(r=>r.presentes),color:COLORS[2]}],pctf,'Proporción de entradas que siguen en el ranking')
+ const dist=d.distribuciones[code]||{},series=(k,q)=>(dist[k]||[]).map(r=>r[q])
+ const dy=(dist.ventas_por_empleado||[]).map(r=>r.anio)
+ lineChart(card(grid,'Ventas por persona empleada (USD, cuartiles)'),dy,[{name:'Percentil 75',values:series('ventas_por_empleado','p75'),color:COLORS[2],dash:'4 4'},{name:'Mediana',values:series('ventas_por_empleado','mediana'),color:COLORS[0]},{name:'Percentil 25',values:series('ventas_por_empleado','p25'),color:COLORS[2],dash:'4 4'}],compact,'Productividad aparente por año')
+ const ly=(dist.endeudamiento_activos||[]).map(r=>r.anio),neg=d.patrimonio_negativo[code]||[]
+ lineChart(card(grid,'Apalancamiento'),ly,[{name:'Endeudamiento sobre activos (mediana)',values:series('endeudamiento_activos','mediana'),color:COLORS[0]},{name:'Con patrimonio negativo',values:ly.map(y=>(neg.find(r=>r.anio===y)||{}).proporcion??null),color:COLORS[3]}],pctf,'Endeudamiento mediano y proporción con patrimonio negativo')
+ lineChart(card(grid,'Alto crecimiento (Eurostat–OCDE)'),hg.map(r=>r.anio),[{name:'Por empleo',values:hg.map(r=>r.alto_crecimiento_empleo),color:COLORS[0]},{name:'Por ventas',values:hg.map(r=>r.alto_crecimiento_ventas),color:COLORS[1]}],pctf,'Proporción de empresas de alto crecimiento por año')
+ lineChart(card(grid,'Exposición a la contratación pública'),exp.map(r=>r.anio),[{name:'Empresas adjudicadas',values:exp.map(r=>r.proporcion_adjudicadas),color:COLORS[0]},{name:'Adjudicado sobre ventas (mediana)',values:exp.map(r=>r.adjudicado_sobre_ventas?.mediana??null),color:COLORS[3]}],pctf,'Exposición a la contratación pública por año')
+ add(out,'h3','Crecimiento de ventas: panel balanceado y no balanceado')
+ table(out,['Ventana','Empresas en panel balanceado','Con ventas al inicio','Con ventas al final','TCAC balanceado','TCAC no balanceado','Efecto de composición (puntos)','TCAC mediana por empresa'],growth.map(r=>[r.desde+'–'+r.hasta,fmt(r.empresas_balanceado),fmt(r.empresas_con_ventas_inicio),fmt(r.empresas_con_ventas_fin),pctf(r.tcac_agregada_balanceado),pctf(r.tcac_agregada_no_balanceado),r.efecto_composicion==null?'—':(100*r.efecto_composicion).toLocaleString('es-EC',{maximumFractionDigits:1})+' p. p.',pctf(r.tcac_mediana_por_empresa_balanceado)]))
+ const sizes=d.tamano_por_ventas.empresas[code]||{}
+ add(out,'p','Tamaño por ventas '+d.tamano_por_ventas.anio+': '+['micro','pequena','mediana','grande'].filter(k=>sizes[k]).map(k=>fmt(sizes[k])+' '+({micro:'micro',pequena:'pequeñas',mediana:'medianas',grande:'grandes'}[k])).join(' · ')+'.').className='note'
+ const ul=add(out,'ul');ul.className='src'
+ for(const t of d.limites)add(ul,'li',t)
+ const dl=add(out,'button','Descargar brecha de selección (CSV)');dl.type='button'
+ dl.onclick=()=>csv('brecha_seleccion_'+code+'.csv',['anio','grupo','sociedades','con_resultado_publicado','mediana_ventas_usd','mediana_margen_resultado','proporcion_con_perdidas'],gap.flatMap(r=>['todas','cohorte'].map(k=>[r.anio,k,r[k].sociedades,r[k].con_resultado_publicado,r[k].mediana_ventas_usd,r[k].mediana_margen_resultado,r[k].proporcion_con_perdidas])))
 }
 
 // Evolución financiera de una empresa

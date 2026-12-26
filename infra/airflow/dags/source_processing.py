@@ -228,12 +228,15 @@ def bce_context():
     @task(task_id="sercop_technology", pool="etl_heavy", execution_timeout=timedelta(minutes=30))
     def sercop_technology(_approval_record):
         """Contratación tecnológica (OCDS JSON, CPC por ítem) y ecosistema de empresas
-        tecnológicas de la cohorte, que usa sus proveedores (lectura del Gold activo)."""
+        tecnológicas de la cohorte, que usa sus proveedores, e inteligencia empresarial (lectura
+        del Gold activo, rankings SCVS completos y adjudicaciones)."""
         if not _in_scope("sercop_technology"):
             return {"status": "skipped_by_scope"}
         procurement = run_etl(["historico", "sercop-tecnologia"], timeout=1800, parse_json=True)
         ecosystem = run_etl(["historico", "ecosistema-tecnologico"], timeout=600, parse_json=True)
-        return {"contratacion": procurement["result"], "ecosistema": ecosystem["result"]}
+        business = run_etl(["historico", "inteligencia-empresarial"], timeout=600, parse_json=True)
+        return {"contratacion": procurement["result"], "ecosistema": ecosystem["result"],
+                "inteligencia_empresarial": business["result"]}  # fmt: skip
 
     @task(task_id="digital_skills", pool="etl_io", execution_timeout=timedelta(minutes=10))
     def digital_skills(_approval_record):

@@ -536,6 +536,169 @@ def digital_maturity_indices() -> None:
                       for k, v in result.items()}}, ensure_ascii=False))  # fmt: skip
 
 
+BUSINESS_INDICATORS = (
+    "margen_neto",
+    "roe_promedio",
+    "endeudamiento_activos",
+    "endeudamiento_patrimonio",
+    "liquidez_corriente",
+    "ventas_por_empleado",
+)
+
+
+def business_intelligence() -> None:
+    """Inteligencia empresarial descriptiva de la cohorte con control de supervivencia y
+    selección: permanencia en los rankings completos, brecha cohorte–población, panel
+    balanceado, alto crecimiento, distribuciones y exposición a la contratación pública."""
+    import pandas as pd
+    from sqlalchemy import create_engine, text
+
+    from etl.procesamiento import business_intelligence as bi
+
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 5})
+    active = "(SELECT release_key FROM public.v_gold_release WHERE active)"
+    with engine.connect() as connection:
+        connection.execute(text("SET TRANSACTION READ ONLY"))
+        release = connection.execute(
+            text("SELECT release_id FROM public.v_gold_release WHERE active")
+        ).scalar()
+        categories = dict(connection.execute(text(
+            f"SELECT expediente, categoria_referencia FROM public.v_gold_empresa "
+            f"WHERE release_key = {active}")).all())  # fmt: skip
+        measures = connection.execute(
+            text(f"""
+            SELECT expediente, anio, concept, value_exact::float
+            FROM public.v_gold_medida_conciliada
+            WHERE release_key = {active} AND status = 'reported'
+              AND ((concept = 'ventas' AND scope = 'sales_revenue') OR concept = 'empleados'
+                   OR (concept = 'patrimonio' AND scope = 'statement_total')
+                   OR (concept = 'utilidad_neta' AND scope = 'summary_net_result'))""")
+        ).all()
+        indicators = connection.execute(
+            text(f"""
+            SELECT expediente, anio, indicator, value_exact::float FROM public.v_gold_indicador
+            WHERE release_key = {active} AND status = 'calculated'
+              AND indicator = ANY(:names)""").bindparams(names=list(BUSINESS_INDICATORS))
+        ).all()
+        awards = connection.execute(
+            text("""
+            SELECT expediente, coalesce(
+                     extract(year FROM nullif(datos->>'fecha_adjudicacion', '')::date)::int,
+                     (datos->>'anio_paquete')::int),
+                   sum((datos->>'monto_usd')::numeric)::float
+            FROM public.registro_empresa_fuente WHERE fuente = 'sercop' GROUP BY 1, 2""")
+        ).all()
+    atypical_file = config.PLATA / "variantes_financieras/empleo_atipico.csv"
+    atypical = pd.read_csv(atypical_file, usecols=["expediente", "anio", "clase"])
+    excluded = {(int(e), int(y)) for e, y, c in atypical.itertuples(index=False)
+                if c == "salto_aislado"}  # fmt: skip
+    values: dict = defaultdict(dict)
+    for company, year, concept, value in measures:
+        values[(company, year)][concept] = value
+    sales = {k: v["ventas"] for k, v in values.items() if v.get("ventas") is not None}
+    by_category: dict = defaultdict(lambda: defaultdict(dict))
+    for (company, year), value in sales.items():
+        by_category[categories[company]][company][year] = value
+    series: dict = defaultdict(dict)
+    for (company, year), v in values.items():
+        series[company][year] = (v.get("empleados"), v.get("ventas"))
+    grouped: dict = defaultdict(list)
+    for company, year, indicator, value in indicators:
+        unusable = (company, year) in excluded or not sales.get((company, year))
+        if value is not None and not (indicator == "ventas_por_empleado" and unusable):
+            grouped[(categories[company], indicator, year)].append(value)
+    distributions: dict = defaultdict(lambda: defaultdict(list))
+    for (cat, indicator, year), items in sorted(grouped.items()):
+        if summary := bi.quartiles(items):
+            distributions[cat][indicator].append({"anio": year, **summary})
+    equity: dict = defaultdict(lambda: defaultdict(lambda: [0, 0]))
+    for (company, year), v in values.items():
+        if v.get("patrimonio") is not None:
+            equity[categories[company]][year][0] += 1
+            equity[categories[company]][year][1] += v["patrimonio"] < 0
+    net_income: dict = defaultdict(lambda: [0, 0, 0])
+    for (_, year), v in values.items():
+        if v.get("utilidad_neta") is not None:
+            net_income[year][0] += 1
+            net_income[year][1] += v["utilidad_neta"] == 0
+            net_income[year][2] += v["utilidad_neta"] < 0
+    last = max(year for _, year in sales)
+    bands: dict = defaultdict(lambda: defaultdict(int))
+    for (company, year), value in sales.items():
+        if year == last and (band := bi.size_band(value)):
+            bands[categories[company]][band] += 1
+    rankings = {}
+    for folder in sorted((config.PLATA / "historico/scvs/rankings").glob("20[0-9][0-9]")):
+        columns = ["expediente", "ciiu", "ventas", "utilidad_ejercicio"]
+        frame = pd.read_parquet(folder / "ranking.parquet", columns=columns)
+        rankings[int(folder.name)] = {
+            int(e): (bi.category(c), None if pd.isna(s) else float(s),
+                     None if pd.isna(p) or p == 0 else float(p))
+            for e, c, s, p in frame.itertuples(index=False)}  # fmt: skip
+    award_map = {(e, y): v for e, y, v in awards if e in categories and y and v}
+    document = {
+        "fuente": "Gold activo del Observatorio (SCVS) en solo lectura; rankings SCVS completos "
+        "de cada año (Plata); adjudicaciones SERCOP vinculadas por RUC",
+        "release_gold": release,
+        "metodo": bi.__doc__.strip(),
+        "cohorte": dict(sorted(pd.Series(categories).value_counts().items())),
+        "rankings_completos": {y: len(r) for y, r in rankings.items()},
+        "permanencia": bi.permanence(rankings),
+        "brecha_de_seleccion": bi.selection_gap(rankings, set(categories)),
+        "crecimiento": bi.balanced_growth(by_category, ((2012, last), (2018, last))),
+        "alto_crecimiento": {"definicion": bi.HIGH_GROWTH,
+                             "series": bi.high_growth(series, categories, excluded)},
+        "distribuciones": {c: dict(v) for c, v in distributions.items()},
+        "calidad_utilidad_neta": {
+            "nota": "Utilidad neta del resumen SCVS que usa el Gold para margen neto, ROA y ROE. "
+            "Una proporción alta de ceros o casi ningún valor negativo indica que la fuente no "
+            "publicó la utilidad (o publicó 0 en lugar de pérdidas): las medianas oficiales de "
+            "esos años no describen la rentabilidad real.",
+            "por_anio": [{"anio": y, "empresas": n, "proporcion_cero": round(z / n, 4),
+                          "proporcion_negativa": round(neg / n, 4)}
+                         for y, (n, z, neg) in sorted(net_income.items())],
+        },
+        "patrimonio_negativo": {c: [{"anio": y, "empresas": n, "proporcion": bi._share(k, n)}
+                                    for y, (n, k) in sorted(v.items())]
+                                for c, v in equity.items()},
+        "tamano_por_ventas": {"anio": last, "umbrales_usd": dict(
+            (name, limit) for limit, name in bi.SIZE_BANDS), "empresas": {
+            c: dict(v) for c, v in sorted(bands.items())}},
+        "exposicion_contratacion_publica": bi.procurement_dependence(award_map, sales,
+                                                                     categories),
+        "limites": [
+            "La cohorte está condicionada a seguir activa en 2025 y a su tamaño: sus tasas de "
+            "crecimiento, rentabilidad y alto crecimiento describen a sobrevivientes y no al "
+            "sector; la brecha de selección muestra cuánto difiere de la población de cada año.",
+            "Salir del ranking SCVS no equivale a cerrar la empresa. Los rankings 2012–2017 casi "
+            "no registran salidas (menos del 0,25 % anual): la población de esos años ya incluye "
+            "solo sociedades que siguieron existiendo, por lo que la brecha de selección de esos "
+            "años es una cota inferior y la permanencia se mide desde 2018.",
+            "Utilidad neta: en 2014 la fuente casi no la publica (96 % de ceros en la cohorte) y "
+            "en 2015–2019 muchos ceros corresponden a sociedades con resultado del ejercicio "
+            "negativo; las medianas de margen neto, ROA y ROE de esos años están sesgadas al alza "
+            "o en cero. La brecha de selección usa el resultado del ejercicio por eso.",
+            "Actividades financieras (K): muchas sociedades son tenedoras de acciones cuyos "
+            "ingresos no son ventas; su margen neto sobre ventas no es comparable con los demás "
+            "sectores.",
+            "Dólares corrientes, sin deflactar.",
+            "Empleo: personas declaradas, no equivalentes a tiempo completo; se excluyen los "
+            f"saltos aislados de empleo ({len(excluded)} empresa-año) de la productividad y del "
+            "alto crecimiento por empleo. La productividad solo usa empresa-año con ventas "
+            "positivas.",
+            "La exposición a la contratación pública divide el monto adjudicado (año de "
+            "adjudicación o, si falta, año del paquete OCDS) entre las ventas del mismo año; un "
+            "contrato puede ejecutarse en varios años y el monto puede no coincidir con el "
+            "ingreso reconocido.",
+            "Grupos con menos de 10 empresas no se publican.",
+        ],
+    }  # fmt: skip
+    target = config.PLATA / "historico/empresas/inteligencia.json"
+    write_json_atomic(target, document, indent=1)
+    summary = {"destino": str(target), "empresas": len(categories), "rankings": len(rankings)}
+    print(json.dumps(summary | {"anio_final": last}, ensure_ascii=False))
+
+
 def register(app: typer.Typer) -> None:
     app.command("ecosistema-tecnologico")(technology_ecosystem)
     app.command("modelos-predictivos")(forecasting_models)
@@ -543,3 +706,4 @@ def register(app: typer.Typer) -> None:
     app.command("herramienta-validacion")(validation_tool)
     app.command("indices-digitales")(digital_maturity_indices)
     app.command("evaluar-contratacion")(score_procurement)
+    app.command("inteligencia-empresarial")(business_intelligence)

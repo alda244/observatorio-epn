@@ -10,6 +10,7 @@ from pathlib import Path
 
 from api.config import (
     ai_observatory_file,
+    business_intelligence_file,
     digital_government_file,
     digital_indices_file,
     digital_registries_file,
@@ -97,6 +98,11 @@ def technology_procurement() -> dict | None:
 def technology_ecosystem() -> dict | None:
     """Ecosistema de empresas tecnológicas de la cohorte con denominadores REEM."""
     return _artifact(technology_ecosystem_file())
+
+
+def business_intelligence() -> dict | None:
+    """Inteligencia empresarial de la cohorte con control de supervivencia y selección."""
+    return _artifact(business_intelligence_file())
 
 
 def ai_observatory() -> dict | None:

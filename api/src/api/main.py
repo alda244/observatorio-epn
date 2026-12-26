@@ -34,7 +34,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Observatorio EPN", version="1.34.0", lifespan=lifespan)
+app = FastAPI(title="Observatorio EPN", version="1.35.0", lifespan=lifespan)
 # El portal es del mismo origen: sin CORS. Cabeceras defensivas en todas las respuestas; la CSP
 # solo en el portal, porque /docs carga Swagger UI desde su CDN.
 PORTAL_CSP = (

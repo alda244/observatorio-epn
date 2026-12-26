@@ -269,6 +269,13 @@ def test_company_evolution_computes_growth_percentile_and_skips_gaps(monkeypatch
     assert data["crecimiento_compuesto"]["ventas"]["desde"] == 2012
 
 
+def test_peer_size_band_follows_copci_sales_thresholds():
+    from api.repositories.companies import size_band
+
+    assert [size_band(v) for v in (None, "0", 100_000, "100000.01", 5_000_000, 5e6 + 1)] == [
+        None, None, "micro", "pequena", "mediana", "grande"]  # fmt: skip
+
+
 def test_public_ranking_rejects_unknown_indicators_and_bounds_pagination(client, monkeypatch):
     from api.repositories import analytics
 

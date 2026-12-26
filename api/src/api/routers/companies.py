@@ -370,6 +370,22 @@ def technology_ecosystem(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/empresas/inteligencia-empresarial", operation_id="inteligenciaEmpresarial",
+            response_model=None)  # fmt: skip
+def business_intelligence(request: Request) -> dict | JSONResponse:
+    """Inteligencia empresarial descriptiva con control de sesgos: permanencia en los rankings
+    SCVS completos, brecha entre la cohorte y la población de cada año, crecimiento en panel
+    balanceado y no balanceado, alto crecimiento (Eurostat–OCDE), distribuciones de
+    rentabilidad, apalancamiento y productividad, y exposición a la contratación pública."""
+    from api.repositories.tic import business_intelligence as read_business
+
+    data = read_business()
+    if data is None:
+        return problem(503, "No disponible", "La inteligencia empresarial no está procesada",
+                       request.url.path)  # fmt: skip
+    return data
+
+
 @router.get("/contexto/inteligencia-artificial", operation_id="observatorioIa",
             response_model=None)  # fmt: skip
 def ai_observatory(request: Request) -> dict | JSONResponse:

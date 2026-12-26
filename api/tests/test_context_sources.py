@@ -25,6 +25,7 @@ def client(tmp_path, monkeypatch):
     forecasting = {"series": {"sri.total_ventas_mensual": {"recomendado": "holt_winters_log"}}}
     government = {"instantanea": "2026-12-26", "nacional": {"tramites": 9397}}
     ai = {"dimensiones": {"adopcion": {"disponible": False}}}
+    business = {"permanencia": {"salidas_observables_desde": 2018}}
     household = {
         "unidades": {"hogares_internet": {"unidad": "hogares"}},
         "ediciones": {"2025": {"indicadores": {"hogares_internet": {}, "celular_activado": {}}}},
@@ -35,7 +36,7 @@ def client(tmp_path, monkeypatch):
                           ("household", household), ("patents", patents),
                           ("procurement", procurement), ("ecosystem", ecosystem),
                           ("forecasting", forecasting), ("government", government),
-                          ("ai", ai)):  # fmt: skip
+                          ("ai", ai), ("business", business)):  # fmt: skip
         files[name] = tmp_path / f"{name}.json"
         files[name].write_text(json.dumps(content), encoding="utf-8")
     monkeypatch.setattr(tic, "smart_cities_file", lambda: files["cities"])
@@ -47,6 +48,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(tic, "forecasting_file", lambda: files["forecasting"])
     monkeypatch.setattr(tic, "digital_government_file", lambda: files["government"])
     monkeypatch.setattr(tic, "ai_observatory_file", lambda: files["ai"])
+    monkeypatch.setattr(tic, "business_intelligence_file", lambda: files["business"])
     tic._load.cache_clear()
     return TestClient(app)
 
@@ -80,6 +82,8 @@ def test_digital_registries_and_household_filters(client):
     assert client.get("/v1/contexto/gobierno-digital").json()["nacional"]["tramites"] == 9397
     ai = client.get("/v1/contexto/inteligencia-artificial").json()
     assert ai["dimensiones"]["adopcion"]["disponible"] is False
+    business = client.get("/v1/empresas/inteligencia-empresarial").json()
+    assert business["permanencia"]["salidas_observables_desde"] == 2018
 
 
 def test_unprocessed_sources_answer_503(client, monkeypatch, tmp_path):

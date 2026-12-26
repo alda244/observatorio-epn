@@ -4,7 +4,10 @@ A espera, para `GET /empresas` y `GET /empresas/{expediente}`, los campos que us
 `rag/src/rag/cliente_b`: expediente, nombre, ciudad, ciiu, provincia, grupo y ventas (los demás
 los convierte solo si existen). La primera prueba revisa el esquema OpenAPI sin red. La segunda
 (opt-in, `CONSUMER_LIVE=1`) consulta el API local con las preguntas «actividad y lugar» del
-prototipo de A. Ninguna es una integración en vivo con A: A aún no tiene cliente HTTP."""
+prototipo de A. La tercera (también opt-in) recorre todas las rutas públicas sin parámetros de
+ruta abiertos, más las de una empresa y un sector, contra la base real: detecta errores de SQL que
+las pruebas con conexiones simuladas no ven. Ninguna es una integración en vivo con A: A aún no
+tiene cliente HTTP."""
 
 import json
 import os
@@ -64,3 +67,31 @@ def test_live_api_answers_component_a_examples(question, section, city, province
             break
     assert found, f"{question}: sin empresas {ciiu} en {city}"
     assert all(REQUIRED <= set(r) for r in found)
+
+
+def test_live_public_routes_answer_against_the_real_database():
+    if os.getenv("CONSUMER_LIVE") != "1":
+        pytest.skip("Opt-in: requiere el API local en 127.0.0.1:8001")
+    import urllib.error
+
+    def get(path):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:8001{path}", timeout=60) as response:
+                return response.status, json.load(response)
+        except urllib.error.HTTPError as error:
+            return error.code, json.load(error)
+
+    spec = get("/openapi.json")[1]
+    company = get("/v1/empresas?limit=1")[1]["datos"][0]["expediente"]
+    checked, failures = 0, []
+    for path in sorted(spec["paths"]):
+        url = path.replace("{expediente}", str(company)).replace("{sector}", "TEC")
+        if path.startswith("/v1/privado") or "{" in url:
+            continue
+        status, body = get(url)
+        checked += 1
+        # El canal público de versiones aún no tiene conjuntos publicados (decisión conjunta).
+        unpublished = status == 404 and body.get("title") == "Error de release"
+        if status != 200 and not unpublished:
+            failures.append((url, status, body.get("detail")))
+    assert checked >= 25 and not failures, failures

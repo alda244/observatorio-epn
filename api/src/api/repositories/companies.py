@@ -378,23 +378,43 @@ PEER_INDICATORS = (
     "endeudamiento_activos",
     "crecimiento_ventas",
     "autonomia_patrimonial",
+    "ventas_por_empleado",
 )
+# Tamaño por ventas anuales (Reglamento al Código Orgánico de la Producción, art. 106; la misma
+# regla usa `etl historico inteligencia-empresarial`).
+SIZE_SQL = """CASE WHEN v.ventas IS NULL OR v.ventas <= 0 THEN NULL
+                   WHEN v.ventas <= 100000 THEN 'micro' WHEN v.ventas <= 1000000 THEN 'pequena'
+                   WHEN v.ventas <= 5000000 THEN 'mediana' ELSE 'grande' END"""
+
+
+def size_band(sales) -> str | None:
+    if sales is None or float(sales) <= 0:
+        return None
+    limits = ((1e5, "micro"), (1e6, "pequena"), (5e6, "mediana"))
+    return next((name for limit, name in limits if float(sales) <= limit), "grande")
 
 
 @lru_cache(maxsize=512)
-def _peer_distribution(release, year, sector, division) -> tuple:
-    """Cuartiles por sector y mediana por división de una versión Gold y un ejercicio.
+def _peer_distribution(release, year, sector, division, band=None) -> tuple:
+    """Cuartiles por sector, mediana por división y cuartiles de los pares (misma división y
+    tamaño por ventas del mismo ejercicio) de una versión Gold.
 
     Es la misma para todas las empresas del grupo, así que se guarda en caché por versión:
     al activarse otra versión Gold cambia la clave y nunca se sirve un valor anterior."""
     with read_only_connection(timeout="30s") as connection:
         return tuple(
             connection.execute(
-                text("""WITH s AS (
+                text(f"""WITH v AS (
+                   SELECT expediente, value_exact::numeric AS ventas
+                   FROM public.v_gold_medida_conciliada
+                   WHERE release_key=:release AND anio=:anio AND concept='ventas'
+                     AND scope='sales_revenue' AND status='reported'),
+                 s AS (
                    SELECT i.indicator, i.value_exact::numeric AS v, f.sector,
-                          left(f.ciiu, 3) AS division
+                          left(f.ciiu, 3) AS division, {SIZE_SQL} AS tamano
                    FROM public.v_gold_indicador i
                    JOIN public.v_ficha_empresa f USING (expediente)
+                   LEFT JOIN v USING (expediente)
                    WHERE i.release_key=:release AND i.anio=:anio AND i.status='calculated'
                      AND i.indicator = ANY(:indicators)
                      AND (f.sector=:sector OR left(f.ciiu, 3)=:division))
@@ -408,7 +428,15 @@ def _peer_distribution(release, year, sector, division) -> tuple:
                           FILTER (WHERE sector=:sector) AS p75_sector,
                       count(*) FILTER (WHERE division=:division) AS empresas_division,
                       percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
-                          FILTER (WHERE division=:division) AS mediana_division
+                          FILTER (WHERE division=:division) AS mediana_division,
+                      count(*) FILTER (WHERE division=:division AND tamano=:band)
+                          AS empresas_pares,
+                      percentile_cont(0.25) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE division=:division AND tamano=:band) AS p25_pares,
+                      percentile_cont(0.5) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE division=:division AND tamano=:band) AS mediana_pares,
+                      percentile_cont(0.75) WITHIN GROUP (ORDER BY v)
+                          FILTER (WHERE division=:division AND tamano=:band) AS p75_pares
                FROM s GROUP BY indicator ORDER BY indicator"""),
                 {
                     "release": release,
@@ -416,6 +444,7 @@ def _peer_distribution(release, year, sector, division) -> tuple:
                     "indicators": list(PEER_INDICATORS),
                     "sector": sector,
                     "division": division,
+                    "band": band,
                 },
             )
             .mappings()
@@ -501,10 +530,14 @@ def extended_profile(company_id: int) -> dict | None:
             ruc=ruc,
         )
         division = (company.get("ciiu") or "")[:3]
+        sales = next((f["valor"] for f in figures if f["anio"] == company.get("anio")
+                      and f["concept"] == "ventas" and f["scope"] == "sales_revenue"
+                      and f["status"] == "reported"), None)  # fmt: skip
+        band = size_band(sales)
         peers = [
             dict(r)
             for r in _peer_distribution(
-                release, company.get("anio"), company.get("sector"), division
+                release, company.get("anio"), company.get("sector"), division, band
             )
         ]
     own = {
@@ -530,7 +563,11 @@ def extended_profile(company_id: int) -> dict | None:
         "cifras": figures,
         "indicadores": indicators,
         "indicadores_analiticos": analytic_indicators(company_id, figures, indicators),
-        "comparacion_sectorial": {"anio": company.get("anio"), "indicadores": peers},
+        "comparacion_sectorial": {
+            "anio": company.get("anio"),
+            "tamano_por_ventas": band,
+            "indicadores": peers,
+        },
         "procedencia": {
             "gold": {"release_key": release, "fuente": "SCVS, estados financieros y ranking"},
             "directorio": {"corte": company.get("corte_directorio")},

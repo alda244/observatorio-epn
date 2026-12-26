@@ -257,7 +257,9 @@ def _sector_evolution(release: int, sector: str) -> tuple:
             r[0]: (r[1], r[2], r[3])
             for r in connection.execute(
                 text("""
-                    SELECT extract(year FROM nullif(r.datos->>'fecha_adjudicacion','')::date)::int,
+                    SELECT coalesce(
+                        extract(year FROM nullif(r.datos->>'fecha_adjudicacion','')::date)::int,
+                        (r.datos->>'anio_paquete')::int),
                            count(*), count(DISTINCT r.expediente),
                            sum((r.datos->>'monto_usd')::numeric)::float
                     FROM public.registro_empresa_fuente r
@@ -304,7 +306,8 @@ def sector_evolution(sector: str) -> dict:
             "Cohorte del Observatorio, no mercado nacional. HHI: el publicado por el Gold (panel "
             "disponible). CR4: participación de las cuatro mayores ventas del año en la categoría. "
             "Medianas de indicadores oficiales calculables. Contratación: adjudicaciones SERCOP de "
-            "empresas de la categoría por año de adjudicación."
+            "empresas de la categoría por año de adjudicación o, si falta (compras por catálogo "
+            "electrónico sin fecha), por año del paquete OCDS."
         ),
     }
 
