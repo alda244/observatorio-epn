@@ -39,8 +39,7 @@ def source_watch():
         """Ediciones nuevas en fuentes externas (solo metadatos); no descarga ni reprocesa."""
         return run_etl(["historico", "vigilar-fuentes-remotas"], timeout=900, parse_json=True)
 
-    watch() >> quality()
-    watch() >> remote()
+    watch() >> [quality(), remote()]
 
 
 source_watch()
