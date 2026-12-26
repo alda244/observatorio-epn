@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -363,7 +365,79 @@ def ai_observatory() -> None:
                      ensure_ascii=False))  # fmt: skip
 
 
+def validation_tool() -> None:
+    """Herramienta única de validación humana: muestra de identidad (150 empresas) y muestra
+    de contratación tecnológica (358 procesos). No contiene veredictos: los registra el revisor."""
+    import csv
+
+    from etl.procesamiento.human_review import identity_lot, procurement_lot, review_tool_html
+
+    identity_file = config.DATOS / "seleccion/perfiles_corporativos/muestra_identidad.csv"
+    procurement_file = config.PLATA / "historico/sercop/tecnologia/muestra_validacion.csv"
+    lots = []
+    if identity_file.is_file():
+        with identity_file.open(encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+        lots.append(
+            identity_lot(
+                rows,
+                seed=rows[0].get("semilla", ""),
+                population=int(rows[0].get("poblacion_verificada") or 0),
+            )
+        )
+    if procurement_file.is_file():
+        with procurement_file.open(encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+        population = json.loads((procurement_file.parent / "indicadores.json").read_text(
+            encoding="utf-8"))["anios"]  # fmt: skip
+        lots.append(procurement_lot(rows, seed="20261226", population=sum(
+            y["procesos_tecnologicos"] for y in population)))  # fmt: skip
+    target = config.DATOS / "ejecuciones/validacion/herramienta_validacion.html"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(review_tool_html(lots), encoding="utf-8")
+    print(json.dumps({"destino": str(target), "lotes": {x["id"]: len(x["rows"]) for x in lots}},
+                     ensure_ascii=False))  # fmt: skip
+
+
+def score_procurement(
+    anotaciones: Annotated[
+        Path, typer.Option(exists=True, help="CSV exportado por la herramienta")
+    ],
+) -> None:
+    """Puntúa la muestra de contratación anotada: precisión estratificada en los grupos,
+    proporción de tecnológicos entre candidatos y acierto de categoría, con intervalos."""
+    import csv
+
+    from etl.procesamiento.human_review import stratified_precision, wilson
+
+    with anotaciones.open(encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    verdict, decided = "es_tecnologico_humano", {"si", "no"}
+    reviewed = [r for r in rows if r.get(verdict) in decided]
+    by_stratum = {}
+    for name in sorted({r["estrato"] for r in rows}):
+        group = [r for r in reviewed if r["estrato"] == name]
+        by_stratum[name] = {
+            "revisados": len(group),
+            "tamano": int(next(r["tamano_del_estrato"] for r in rows if r["estrato"] == name)),
+            "proporcion_tecnologico": wilson(sum(r[verdict] == "si" for r in group), len(group)),
+        }
+    yes = [r for r in reviewed if r[verdict] == "si" and r.get("categoria_correcta_humana")]
+    result = {
+        "anotaciones": len(reviewed),
+        "pendientes_o_no_determinables": len(rows) - len(reviewed),
+        "precision_grupos": stratified_precision(rows, verdict, {"si"}, decided, "grupo:"),
+        "tecnologicos_entre_candidatos": by_stratum.get("candidato_solo_texto"),
+        "acierto_de_categoria": wilson(sum(r["categoria_correcta_humana"] == r[
+            "categoria_asignada"] for r in yes), len(yes)),
+        "por_estrato": by_stratum,
+    }  # fmt: skip
+    print(json.dumps(result, ensure_ascii=False, indent=1))
+
+
 def register(app: typer.Typer) -> None:
     app.command("ecosistema-tecnologico")(technology_ecosystem)
     app.command("modelos-predictivos")(forecasting_models)
     app.command("observatorio-ia")(ai_observatory)
+    app.command("herramienta-validacion")(validation_tool)
+    app.command("evaluar-contratacion")(score_procurement)

@@ -349,7 +349,8 @@ def validation_sample(records: list[dict], seed: int = 20261226, per_stratum: in
                 continue
             seen.add(record["ocid"])
             rows.append({
-                "id_muestra": len(rows) + 1, "estrato": name, "ocid": record["ocid"],
+                "id_muestra": len(rows) + 1, "estrato": name,
+                "tamano_del_estrato": len(pool), "ocid": record["ocid"],
                 "anio": record["anio"], "entidad": record["entidad"],
                 "titulo": record["titulo"], "descripcion": record["descripcion"],
                 "cpc_evidencia": " ".join(record["cpc_evidencia"]),

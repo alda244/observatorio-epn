@@ -1,0 +1,118 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Validación humana del Observatorio EPN</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui;color:#122d41;background:#f4f6f8}
+header{background:#102e42;color:#fff;padding:14px 20px}header small{opacity:.8}
+nav{display:flex;gap:4px;padding:8px 20px 0;background:#102e42}nav button{border:0;border-radius:6px 6px 0 0;padding:8px 14px;background:#284b62;color:#fff;font-weight:600;cursor:pointer}nav button[aria-selected=true]{background:#f4f6f8;color:#102e42}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 20px;background:#fff;border-bottom:1px solid #d8e1e7}
+input,select,textarea,button{font:inherit;padding:7px 10px;border:1px solid #c5d1da;border-radius:6px;background:#fff}
+button{cursor:pointer;font-weight:600}.primary{background:#086956;color:#fff;border-color:#086956}
+main{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:16px;padding:16px 20px}
+#list{background:#fff;border:1px solid #d8e1e7;border-radius:8px;max-height:75vh;overflow:auto}
+#list div{padding:8px 10px;border-bottom:1px solid #eef2f4;cursor:pointer}#list div:hover,#list .on{background:#e2f5ef}
+#list small{display:block;color:#52697a}.done::before{content:"✓ ";color:#086956}
+#case{background:#fff;border:1px solid #d8e1e7;border-radius:8px;padding:16px}
+dl{display:grid;grid-template-columns:200px 1fr;gap:4px 12px}dt{color:#52697a}dd{margin:0;overflow-wrap:anywhere}
+fieldset{border:1px solid #d8e1e7;border-radius:8px;margin:14px 0}label{display:block;margin:4px 0}
+textarea{width:100%;min-height:70px}.auto{margin-top:10px;padding:10px;background:#fff7e6;border-radius:6px}
+#metrics{padding:0 20px 30px}table{border-collapse:collapse;background:#fff}td,th{border:1px solid #d8e1e7;padding:6px 10px;text-align:left}
+@media(max-width:800px){main{grid-template-columns:1fr}dl{grid-template-columns:1fr}}
+</style>
+<header><strong>Validación humana del Observatorio EPN</strong><br><small id="info"></small></header>
+<nav id="lots" role="tablist" aria-label="Lotes de revisión"></nav>
+<div class="bar">
+<input id="reviewer" placeholder="Nombre del revisor" aria-label="Revisor">
+<select id="filter" aria-label="Filtro"><option value="all">Todos</option><option value="pending">Pendientes</option><option value="done">Revisados</option></select>
+<input id="search" placeholder="Buscar" aria-label="Buscar">
+<button id="export" class="primary">Exportar CSV</button>
+<label style="display:inline">Importar <input id="import" type="file" accept=".csv,.json"></label>
+<span id="progress"></span>
+</div>
+<main><div id="list" role="listbox"></div><section id="case" aria-live="polite">Selecciona un caso.</section></main>
+<section id="metrics"></section>
+<script>
+const LOTS=__DATA__
+let lot=LOTS[0],notes={},current=null
+const $=id=>document.getElementById(id)
+const key=()=>'revision:'+lot.id+':'+lot.seed+':'+lot.population
+function el(parent,tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e}
+function link(parent,url,text){if(!/^https?:\/\//.test(url||'')){el(parent,'span',text||'—');return}const a=el(parent,'a',text);a.href=url;a.target='_blank';a.rel='noreferrer';return a}
+function load(){try{notes=JSON.parse(localStorage.getItem(key())||'{}')}catch(e){notes={}}try{$('reviewer').value=localStorage.getItem('revision:revisor')||''}catch(e){}}
+function save(){try{localStorage.setItem(key(),JSON.stringify(notes));localStorage.setItem('revision:revisor',$('reviewer').value)}catch(e){alert('El navegador no permite guardar; exporta el CSV para no perder el avance.')}}
+const id=r=>String(r[lot.key])
+function render(){
+ const q=$('search').value.toLowerCase(),f=$('filter').value,list=$('list');list.replaceChildren()
+ let done=0
+ lot.rows.forEach((r,i)=>{
+  const n=notes[id(r)];if(n&&n.veredicto)done++
+  if(f==='pending'&&n&&n.veredicto)return;if(f==='done'&&!(n&&n.veredicto))return
+  if(q&&!lot.search.map(k=>r[k]).join(' ').toLowerCase().includes(q))return
+  const d=el(list,'div');el(d,'span',(i+1)+'. '+r[lot.title]);el(d,'small',lot.subtitle.map(k=>r[k]).filter(Boolean).join(' · '))
+  if(n&&n.veredicto)d.className='done';if(current===i)d.classList.add('on');d.onclick=()=>show(i)
+ })
+ $('progress').textContent=done+' de '+lot.rows.length+' revisados';metrics()
+}
+function show(i){
+ current=i;const r=lot.rows[i],box=$('case'),n=notes[id(r)]||{};box.replaceChildren()
+ el(box,'h2',r[lot.title])
+ const dl=el(box,'dl')
+ for(const [label,field,kind] of lot.fields){el(dl,'dt',label);const dd=el(dl,'dd')
+  if(kind==='link')link(dd,r[field],r[field])
+  else if(kind==='links')(r[field]||'').split(';').map(s=>s.trim()).filter(Boolean).forEach((u,k)=>{link(dd,u,'página '+(k+1));el(dd,'span',' ')})
+  else if(kind==='template')link(dd,field.replace(/\{(\w+)\}/g,(_,k)=>encodeURIComponent(r[k]||'')),'abrir')
+  else dd.textContent=r[field]||'—'}
+ const fs=el(box,'fieldset');el(fs,'legend','Veredicto')
+ lot.verdicts.forEach(([v,t])=>{const l=el(fs,'label'),input=document.createElement('input');input.type='radio';input.name='v';input.value=v;input.checked=n.veredicto===v;l.prepend(input);l.append(' '+t)})
+ let extra=null
+ if(lot.extra){el(box,'label',lot.extra.label);extra=el(box,'select');el(extra,'option','—').value='';for(const o of lot.extra.options){const op=el(extra,'option',o);op.value=o}extra.value=n.extra||''}
+ el(box,'label','Observación');const obs=el(box,'textarea');obs.value=n.observacion||''
+ const b=el(box,'button','Guardar veredicto');b.className='primary'
+ const auto=el(box,'div');auto.className='auto';auto.hidden=!n.veredicto
+ el(auto,'strong','Clasificación automática (se muestra después del veredicto): ');el(auto,'span',lot.auto.map(k=>r[k]).filter(Boolean).join(' — '))
+ b.onclick=()=>{const v=fs.querySelector('input:checked'),who=$('reviewer').value.trim()
+  if(!who){alert('Escribe el nombre del revisor.');return}if(!v){alert('Elige un veredicto.');return}
+  notes[id(r)]={revisor:who,veredicto:v.value,extra:extra?extra.value:'',observacion:obs.value.trim(),fecha:new Date().toISOString()};save();auto.hidden=false;render()}
+}
+function csvCell(v){v=v==null?'':String(v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCsv(){
+ const out=lot.export,cols=[...lot.columns.filter(c=>!Object.values(out).includes(c)),...Object.values(out)]
+ const lines=[cols.join(',')]
+ for(const r of lot.rows){const n=notes[id(r)]||{},o={...r};o[out.revisor]=n.revisor||'';o[out.veredicto]=n.veredicto||'';o[out.observacion]=n.observacion||'';o[out.fecha]=n.fecha||'';if(out.extra)o[out.extra]=n.extra||'';lines.push(cols.map(c=>csvCell(o[c])).join(','))}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download='anotaciones_'+lot.id+'_'+lot.seed+'.csv';a.click()
+}
+function parseCsv(text){const out=[];let row=[],cell='',q=false
+ for(let i=0;i<text.length;i++){const c=text[i]
+  if(q){if(c=='"'&&text[i+1]=='"'){cell+='"';i++}else if(c=='"')q=false;else cell+=c}
+  else if(c=='"')q=true;else if(c==','){row.push(cell);cell=''}else if(c=='\n'){row.push(cell);out.push(row);row=[];cell=''}else if(c!='\r')cell+=c}
+ if(cell||row.length){row.push(cell);out.push(row)}return out}
+$('import').onchange=async e=>{const file=e.target.files[0];if(!file)return;const text=await file.text(),out=lot.export
+ let imported=0
+ if(file.name.endsWith('.json')){const o=JSON.parse(text);for(const k in o){notes[k]=o[k];imported++}}
+ else{const rows=parseCsv(text),head=rows.shift(),ix=n=>head.indexOf(n)
+  for(const r of rows){const k=r[ix(lot.key)],v=r[ix(out.veredicto)];if(k&&v){notes[k]={revisor:r[ix(out.revisor)],veredicto:v,extra:out.extra&&ix(out.extra)>=0?r[ix(out.extra)]:'',observacion:r[ix(out.observacion)]||'',fecha:ix(out.fecha)>=0?r[ix(out.fecha)]:''};imported++}}}
+ save();render();alert(imported+' anotaciones importadas.')}
+// Estimador estratificado con corrección por población finita (varianza con corrección de
+// Laplace) para estratos disjuntos; intervalo de Wilson para cada estrato por separado.
+function wilson(x,n){if(!n)return null;const z=1.96,p=x/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return [p,Math.max(0,c-h),Math.min(1,c+h)]}
+function metrics(){
+ const box=$('metrics');box.replaceChildren();el(box,'h2','Métricas (vista previa)')
+ const strata={}
+ for(const r of lot.rows){const n=notes[id(r)];const s=strata[r[lot.stratum]]||(strata[r[lot.stratum]]={size:Number(r[lot.size])||0,c:{}});if(n&&n.veredicto)s.c[n.veredicto]=(s.c[n.veredicto]||0)+1}
+ const pct=x=>(100*x).toFixed(1)+' %',decided=s=>lot.decided.reduce((a,k)=>a+(s.c[k]||0),0),hit=(s,h)=>h.reduce((a,k)=>a+(s.c[k]||0),0)
+ const t=el(box,'table');const tr=(...cells)=>{const r=el(t,'tr');cells.forEach((c,i)=>el(r,i?'td':'th',c))}
+ for(const [name,h,pool] of lot.hits){
+  const cov=Object.entries(strata).filter(([k,s])=>(!pool||pool.some(p=>k.startsWith(p)))&&decided(s))
+  let pop=0,mean=0,v=0;cov.forEach(([,s])=>pop+=s.size)
+  for(const [,s] of cov){const n=decided(s),x=hit(s,h),p=x/n,pv=(x+1)/(n+2),w=s.size/pop,f=Math.max(0,1-n/s.size);mean+=w*p;v+=w*w*f*pv*(1-pv)/Math.max(n-1,1)}
+  const hw=1.96*Math.sqrt(v);tr(name,pop?pct(mean)+' (IC 95 %: '+pct(Math.max(0,mean-hw))+' – '+pct(Math.min(1,mean+hw))+'; población cubierta '+pop+')':'sin veredictos cerrados')}
+ el(box,'h3','Por estrato (intervalo de Wilson)')
+ const t2=el(box,'table');const r0=el(t2,'tr');['Estrato','Tamaño','Revisados','Aciertos ('+lot.hits[0][0]+')','IC 95 %'].forEach(c=>el(r0,'th',c))
+ for(const [k,s] of Object.entries(strata)){const n=decided(s),w=wilson(hit(s,lot.hits[0][1]),n),r=el(t2,'tr');[k,s.size,n,w?pct(w[0]):'—',w?pct(w[1])+' – '+pct(w[2]):'—'].forEach(c=>el(r,'td',c))}
+ el(box,'p',lot.note)
+}
+function selectLot(i){lot=LOTS[i];current=null;load();document.querySelectorAll('#lots button').forEach((b,k)=>b.setAttribute('aria-selected',k===i));$('info').textContent=lot.rows.length+' casos · población '+lot.population+' · semilla '+lot.seed+' · el avance se guarda en este navegador; exporta el CSV para conservarlo.';$('case').textContent='Selecciona un caso.';render()}
+LOTS.forEach((l,i)=>{const b=el($('lots'),'button',l.label);b.setAttribute('role','tab');b.onclick=()=>selectLot(i)})
+$('filter').onchange=render;$('search').oninput=render;$('reviewer').onchange=save;$('export').onclick=exportCsv
+selectLot(0)
+</script></html>

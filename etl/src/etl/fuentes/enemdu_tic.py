@@ -301,10 +301,15 @@ def estimate_talent(path: Path | None = None, rows: list[dict] | None = None) ->
         "indicadores": result,
         "brecha_salarial_genero": gaps,
         "mediana_ingreso_laboral": {
-            (group if sex is None else f"{group} · {sex}"): weighted_median([
-                (u["pares"]["ingreso_laboral_medio"][0], u["peso"]) for u in rows
-                if u["grupo"] == group and (sex is None or u["sexo"] == sex)
-                and "ingreso_laboral_medio" in u["pares"]])
+            (group if sex is None else f"{group} · {sex}"): weighted_median(
+                [
+                    (u["pares"]["ingreso_laboral_medio"][0], u["peso"])
+                    for u in rows
+                    if u["grupo"] == group
+                    and (sex is None or u["sexo"] == sex)
+                    and "ingreso_laboral_medio" in u["pares"]
+                ]
+            )
             for group in ("Especialistas TIC", "Resto de ocupados")
             for sex in (None, "Hombre", "Mujer")
         },  # fmt: skip

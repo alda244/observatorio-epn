@@ -1301,16 +1301,8 @@ def semantic_audit(profiles: list[dict]) -> dict:
 
 
 def review_sheet_html(rows: list[dict], *, seed: str, population: int) -> str:
-    """Herramienta de revisión humana en un único HTML, sin servidor ni base de datos.
+    """Herramienta de revisión humana de la muestra de identidad (lote único de la herramienta
+    de validación compartida con la contratación tecnológica)."""
+    from etl.procesamiento.human_review import identity_lot, review_tool_html
 
-    Guarda el progreso en el navegador, permite exportar e importar las anotaciones en el
-    formato del CSV de la muestra (que `evaluar-perfiles --anotaciones` puntúa) y calcula una
-    vista previa de la precisión con el mismo estimador estratificado. La clasificación
-    automática solo se muestra después de registrar el veredicto, para no sesgar al revisor."""
-    columns = list(rows[0]) if rows else []
-    payload = json.dumps(
-        {"seed": seed, "population": population, "columns": columns, "rows": rows},
-        ensure_ascii=False,
-    ).replace("</", "<\\/")
-    template = (Path(__file__).with_name("revision_identidad.html")).read_text(encoding="utf-8")
-    return template.replace("__DATA__", payload)
+    return review_tool_html([identity_lot(rows, seed=seed, population=population)])

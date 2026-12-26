@@ -1892,9 +1892,9 @@ def test_review_tool_embeds_the_sample_safely_and_hides_automatic_classes_until_
         estrato="ruc|confirmada_en_pagina", peso="1.0",
     )  # fmt: skip
     html = extract.review_sheet_html([row], seed="s", population=10)
-    data = json.loads(html.split("const DATA=", 1)[1].split("\n", 1)[0])
+    data = json.loads(html.split("const LOTS=", 1)[1].split("\n", 1)[0])[0]
     assert data["rows"][0]["razon_social"] == "Empresa <Uno>" and data["population"] == 10
-    assert "</script" not in html.split("const DATA=", 1)[1].split("\n", 1)[0]
+    assert "</script" not in html.split("const LOTS=", 1)[1].split("\n", 1)[0]
     # La plantilla escribe texto con textContent, solo enlaza http(s) y oculta la clasificación
     # automática hasta que se registra un veredicto.
     assert "textContent" in html and "^https?:" in html and "auto.hidden=!n.veredicto" in html
