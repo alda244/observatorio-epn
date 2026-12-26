@@ -61,7 +61,7 @@ En 2026 un solo servicio del Ministerio de Salud (240,3 M USD) explica el 40 % d
 **Control del sesgo de selección.**
 - **Supervivencia.** La cohorte solo incluye sociedades activas en 2025, así que el crecimiento histórico del número de empresas está sobreestimado.
 - **Denominador nacional.** Es el REEM del INEC, sección J sumada por provincia. Incluye edición, cine y radiodifusión, por lo que la cobertura es una cota inferior.
-- **Ruptura del REEM en 2022.** Sus unidades suben 42 % en todas las actividades porque desde 2022 incorpora a las empresas del régimen RIMPE: «con el propósito de ampliar la cobertura del número de empresas» (Metodología REEM 2025, INEC). Sus ventas suben 15 % y su empleo 4 %.
+- **Cambio de población del REEM en 2022.** Sus unidades suben 42 % en todas las actividades el año en que incorpora a las empresas del régimen RIMPE: «con el propósito de ampliar la cobertura del número de empresas» (Metodología REEM 2025, INEC). Sus ventas suben 15 % y su empleo 4 %. *Corrección del 26-12-2026:* el INEC declara la serie comparable en 2012–2025; lo que se sostiene es que la variación del número de empresas entre 2021 y 2022 refleja sobre todo el cambio de población, no que toda la serie deje de ser comparable (`MB-34/COMPARABILIDAD_REEM_2006_2025.md`).
 
 ## 3. Especialistas TIC en el empleo (personas, ENEMDU)
 
