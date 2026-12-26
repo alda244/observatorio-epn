@@ -92,6 +92,13 @@ def test_public_api_works_with_least_privilege_proposal(monkeypatch):
         before = tuple(c.execute(text(SNAPSHOT)).one())
         c.rollback()
 
+    # Otras pruebas arrancan la aplicación con su ciclo de vida, que precalienta cachés en un hilo
+    # contra la base real; si sigue activo, sus conexiones contarían como fugas de la sonda.
+    import threading
+
+    for thread in threading.enumerate():
+        if thread.name == "cache-warmup":
+            thread.join(timeout=120)
     pool_checkouts = []
 
     def on_checkout(*args):
