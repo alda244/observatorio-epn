@@ -722,6 +722,16 @@ async function foreignTrade(){
  add(box,'p','Fuente: '+d.fuente+' (licencia '+d.licencia+'). '+d.recibos.length+' archivos procesados en flujo; cada uno con su SHA-256 en los metadatos del conjunto abierto.').className='note'
  const dl=add(box,'p');for(const [f,l] of [['senae_importaciones_anual.csv','Totales anuales'],['senae_tic_por_mes.csv','TIC por mes'],['senae_tic_por_anio.parquet','TIC por año (Parquet)']]){const a=add(dl,'a',l);a.href='/v1/datos-abiertos/senae-importaciones-tic/'+f;dl.append(' · ')}
 }
+async function academicOffer(box){
+ let d;try{const r=await fetch('/v1/contexto/talento/oferta-academica');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){return}
+ const sec=add(box,'section');sec.style.marginTop='18px'
+ add(sec,'h3','Formación: carreras TIC vigentes en las IES')
+ add(sec,'p',fmt(d.carreras_tic_vigentes)+' de '+fmt(d.carreras_vigentes)+' carreras vigentes son del campo TIC ('+pctf(d.participacion_tic)+'); '+fmt(d.por_subarea.inteligencia_artificial||0)+' mencionan inteligencia artificial y '+fmt(d.por_subarea.ciencia_de_datos||0)+' datos o analítica en su nombre.').className='note'
+ table(sec,['Nivel','Carreras'],Object.entries(d.por_nivel).map(([k,v])=>[{tecnico_tecnologico:'Técnico o tecnológico',grado:'Grado',posgrado:'Posgrado'}[k]||k,fmt(v)]))
+ table(sec,['Subárea (por nombre)','Carreras'],Object.entries(d.por_subarea).map(([k,v])=>[k.replace(/_/g,' '),fmt(v)]))
+ const ul=add(sec,'ul');ul.className='src';for(const t of d.limites)add(ul,'li',t)
+ add(sec,'small','Fuente: '+d.fuente+' (corte '+d.corte+'). Licencia '+d.licencia+': '+d.uso+'.').className='note'
+}
 async function technologyPresence(){
  const box=$('presenceBody')
  let d;try{const r=await fetch('/v1/empresas/presencia-tecnologica');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Presencia tecnológica no disponible.',technologyPresence);return}
@@ -1203,7 +1213,7 @@ function route(){
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
  const tab=document.querySelector('#viewbar a[aria-current]'),bar=$('viewbar');if(tab&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=tab.offsetLeft-(bar.clientWidth-tab.offsetWidth)/2
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},ia:()=>{aiObservatory();technologyPresence()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();foreignTrade();indices();forecasts()},calidad:()=>{webCoverage();quality()},fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},ia:()=>{aiObservatory();technologyPresence().then(()=>academicOffer($('presenceBody')))},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();foreignTrade();indices();forecasts()},calidad:()=>{webCoverage();quality()},fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('contenido').focus()})

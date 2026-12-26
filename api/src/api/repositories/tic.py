@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from api.config import (
+    academic_offer_file,
     ai_observatory_file,
     business_intelligence_file,
     digital_government_file,
@@ -102,6 +103,11 @@ def technology_procurement() -> dict | None:
 def technology_ecosystem() -> dict | None:
     """Ecosistema de empresas tecnológicas de la cohorte con denominadores REEM."""
     return _artifact(technology_ecosystem_file())
+
+
+def academic_offer() -> dict | None:
+    """Oferta académica TIC vigente de las IES (SENESCYT, licencia no comercial)."""
+    return _artifact(academic_offer_file())
 
 
 def foreign_trade() -> dict | None:

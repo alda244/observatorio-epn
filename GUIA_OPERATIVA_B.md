@@ -491,6 +491,30 @@ Notas:
 - `hallazgos` omite, sin fallar, los hallazgos cuyo artefacto no exista.
 - Copia lógica: en `MB-48/MEDICION_COPIA_LOGICA_20261226.md` están el procedimiento medido en flujo (1,57 GB y 109 s) y la propuesta de retención. No hay copias automáticas.
 
+### Perfiles ampliados, documentos PDF, comercio exterior y talento
+
+```bash
+uv run --no-sync etl historico descubrir-sitios-commoncrawl     # candidatos .ec por nombre (lee el grafo en flujo)
+ETL_PERFILES_CONCURRENCIA=10 uv run --no-sync etl historico descubrir-dominios-perfiles \
+  --universo <lote>/universo.csv --fuentes sitios_commoncrawl.csv --fuentes sitios_exportadores.csv \
+  --fuentes sitios_sercop.csv --fuentes etl/seed/dominios.csv --destino <lote>/universo_con_dominios.csv
+uv run --no-sync etl historico capturar-perfiles --dominios <lote>/universo_con_dominios.csv --destino <lote>/capturas
+uv run --no-sync etl historico extraer-perfiles --manifiesto <lote>/capturas/manifiesto.json --destino <lote>/perfiles.json
+uv run --no-sync etl historico cargar-perfiles --perfiles <lote>/perfiles.json
+uv run --no-sync etl historico extraer-atributos-perfiles       # sin red; redes, certificaciones, fundación, tecnologías
+uv run --no-sync etl historico procesar-documentos-web          # PDF del sitio verificado; reanudable (30 días)
+uv run --no-sync etl historico presencia-tecnologica
+uv run --no-sync etl historico senae-importaciones [--regimen simplificado]   # en flujo, ~25 min la primera vez
+uv run --no-sync etl historico senescyt-oferta                   # CC BY-NC: solo API y portal, no catálogo abierto
+# Airflow: observatorio_company_profiles (tarea enrich) y observatorio_bce_context (scope foreign_trade)
+```
+
+Notas:
+- La concurrencia solo agrega dominios distintos en paralelo; cada dominio mantiene una solicitud a la vez, su intervalo y su `robots.txt`.
+- Los candidatos de Common Crawl solo se aceptan con identidad fuerte (RUC, razón social o nombre comercial del SRI en el sitio).
+- Los PDF no se guardan; sin capa de texto quedan como `requiere_ocr` porque no hay OCR instalado.
+- La migración 0038 debe estar aplicada (`alembic upgrade head`).
+
 `registrar-gobec` no repite la instantánea del día salvo con `--forzar`, y descarta contactos y HTML largo. La muestra de validación de la contratación queda en `plata/historico/sercop/tecnologia/muestra_validacion.csv` con las etiquetas vacías.
 
 Para operar sin superusuario: `infra/postgres/superuser_independence_proposal.sql`, validada con `SUPERUSER_PROBE=1 uv run --no-sync pytest etl/tests/test_superuser_independence.py`. Se aplica solo con autorización y credenciales nuevas.

@@ -875,6 +875,96 @@ def senae_imports(
                      ensure_ascii=False))  # fmt: skip
 
 
+SENESCYT_OFFER = (
+    "https://www.datosabiertos.gob.ec/dataset/b2c4bf96-7c3b-40d5-8f8c-3a7a929bdb4b/resource/"
+    "5a244b71-e3aa-4ee1-9e40-6bb03c5dfe68/download/base-datos-abiertos_oferta-academica_05022025.xlsx"
+)
+TIC_SUBAREAS = {
+    "inteligencia_artificial": r"inteligencia artificial|machine learning|aprendizaje autom",
+    "ciencia_de_datos": r"ciencia de datos|datos|analitica|big data|estadistica computacional",
+    "ciberseguridad": r"ciberseguridad|seguridad (informatica|de la informacion)",
+    "software": r"software|programacion|desarrollo (de )?(aplicaciones|web)",
+    "redes_y_telecomunicaciones": r"redes|telecomunicaciones|telematica",
+    "sistemas_e_informatica": r"sistemas|informatica|computacion|tecnologias de la informacion",
+}
+
+
+def senescyt_academic_offer() -> None:
+    """Oferta académica de las IES (SENESCYT, CC BY-NC): carreras del campo TIC (CINE-F 06)
+    vigentes por nivel, modalidad, provincia y financiamiento, con subáreas por nombre. Licencia
+    no comercial: se procesa y muestra con atribución, pero no entra al catálogo abierto."""
+    import re
+    from collections import defaultdict
+
+    from python_calamine import CalamineWorkbook
+
+    from etl.common import normalizar
+
+    folder = config.CRUDO / "senescyt/oferta"
+    path = folder / "base-datos-abiertos_oferta-academica_05022025.xlsx"
+    register_bronze(config.CRUDO / "MANIFEST.csv", [{
+        "archivo": f"senescyt/oferta/{path.name}", "ruta": path, "corte": "2025-02-05",
+        "url": SENESCYT_OFFER, "nota": "SENESCYT; CC-BY-NC (ficha del catálogo nacional): uso no "
+        "comercial con atribución, sin redistribución abierta"}])  # fmt: skip
+    rows = list(CalamineWorkbook.from_path(str(path)).get_sheet_by_index(0).iter_rows())
+    start = next(i for i, r in enumerate(rows) if r and r[0] == "NOMBRE_IES")
+    header = rows[start]
+    if header[:10] != ["NOMBRE_IES", "TIPO_IES", "TIPO_FINANCIAMIENTO", "NOMBRE_CARRERA",
+                       "CAMPO_AMPLIO", "NIVEL_FORMACIÓN", "MODALIDAD", "PROVINCIA", "CANTÓN",
+                       "ESTADO"]:  # fmt: skip
+        raise ValueError("Encabezado inesperado en la oferta académica")
+    programs = [dict(zip(header, r, strict=False)) for r in rows[start + 1 :] if r and r[0]]
+    current = [p for p in programs if normalizar(p["ESTADO"]).startswith("VIGENTE")]
+
+    def is_tic(p):
+        return normalizar(p["CAMPO_AMPLIO"]).startswith("TECNOLOGIAS DE LA INFORMACION")
+
+    def level(p):
+        text = normalizar(p["NIVEL_FORMACIÓN"])
+        return ("posgrado" if "POSGRADO" in text or "CUARTO" in text else
+                "tecnico_tecnologico" if "TECN" in text else "grado")  # fmt: skip
+
+    tic = [p for p in current if is_tic(p)]
+    groups: dict = defaultdict(lambda: defaultdict(int))
+    for p in tic:
+        groups["por_nivel"][level(p)] += 1
+        groups["por_modalidad"][p["MODALIDAD"]] += 1
+        groups["por_provincia"][p["PROVINCIA"]] += 1
+        groups["por_financiamiento"][p["TIPO_FINANCIAMIENTO"]] += 1
+        groups["por_tipo_ies"][p["TIPO_IES"]] += 1
+        name = normalizar(p["NOMBRE_CARRERA"]).lower()
+        for area, pattern in TIC_SUBAREAS.items():
+            if re.search(pattern, name):
+                groups["por_subarea"][area] += 1
+    by_field: dict = defaultdict(int)
+    for p in current:
+        by_field["TIC" if is_tic(p) else "Otros campos"] += 1
+    document = {
+        "fuente": "SENESCYT, base de datos de oferta académica de las IES (catálogo nacional)",
+        "licencia": "CC-BY-NC", "uso": "No comercial con atribución; no se redistribuye como "
+        "dato abierto", "corte": "2025-02-05", "url": SENESCYT_OFFER,
+        "carreras_registradas": len(programs), "carreras_vigentes": len(current),
+        "carreras_tic_vigentes": len(tic),
+        "participacion_tic": round(len(tic) / len(current), 4) if current else None,
+        **{k: dict(sorted(v.items(), key=lambda x: -x[1])) for k, v in groups.items()},
+        "ies_con_mas_carreras_tic": [
+            {"ies": ies, "carreras": n} for ies, n in sorted(
+                ((i, sum(1 for p in tic if p["NOMBRE_IES"] == i))
+                 for i in {p["NOMBRE_IES"] for p in tic}), key=lambda x: -x[1])[:15]],
+        "limites": [
+            "Oferta (carreras habilitadas), no matrícula ni graduados: SENESCYT publica títulos "
+            "y matrícula con licencia no comercial o sin campo TIC homologado.",
+            "Las subáreas se asignan por el nombre de la carrera; una carrera puede tener varias.",
+            "Campo TIC según la Clasificación Internacional Normalizada de la Educación (CINE-F "
+            "2013, campo 06) declarada por la IES.",
+        ],
+    }  # fmt: skip
+    target = config.PLATA / "historico/senescyt/oferta_tic.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "carreras_vigentes": len(current),
+                      "carreras_tic_vigentes": len(tic)}, ensure_ascii=False))  # fmt: skip
+
+
 def register(app: typer.Typer) -> None:
     app.command("enesem-tic")(enesem_tic)
     app.command("enemdu-tic")(enemdu_tic)
@@ -889,3 +979,4 @@ def register(app: typer.Typer) -> None:
     app.command("senadi-patentes")(senadi_patents)
     app.command("acti-innovacion")(acti_innovation)
     app.command("senae-importaciones")(senae_imports)
+    app.command("senescyt-oferta")(senescyt_academic_offer)

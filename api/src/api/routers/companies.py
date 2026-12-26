@@ -366,6 +366,20 @@ def industrial_property(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/contexto/talento/oferta-academica", operation_id="ofertaAcademicaTic",
+            response_model=None)  # fmt: skip
+def academic_offer(request: Request) -> dict | JSONResponse:
+    """Carreras del campo TIC vigentes en las IES (SENESCYT, CC BY-NC: uso no comercial con
+    atribución, fuera del catálogo abierto) por nivel, modalidad, provincia y subárea."""
+    from api.repositories.tic import academic_offer as read_offer
+
+    data = read_offer()
+    if data is None:
+        return problem(503, "No disponible", "La oferta académica no está procesada",
+                       request.url.path)  # fmt: skip
+    return data
+
+
 @router.get("/contexto/comercio-exterior", operation_id="comercioExterior", response_model=None)
 def foreign_trade(request: Request) -> dict | JSONResponse:
     """Importaciones del régimen general (SENAE, CC BY) procesadas en flujo desde los CSV
