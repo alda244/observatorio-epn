@@ -8,6 +8,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlparse
 
 import typer
 
@@ -410,6 +411,25 @@ def historico_descubrir_dominios_perfiles(
             row["evidencia"] = "dominio_compartido_tras_verificar|" + row["evidencia"]
             row["estado"] = "ambiguo"
             row.pop("portada", None)
+    # Un candidato propuesto solo por coincidencia de nombre con el dominio exige identidad fuerte
+    # en el sitio (RUC, razón social o nombre comercial del SRI); un título parecido no basta.
+    by_name_only = {
+        (r["ruc_referencia"], urlparse(r["web_declarada"]).netloc.removeprefix("www."))
+        for r in references
+        if r.get("revision") == "candidato_por_nombre"
+    }
+    declared_hosts = {(r["ruc_referencia"], urlparse(r.get("web_declarada") or "").netloc
+                       .removeprefix("www.")) for r in references
+                      if r.get("revision") != "candidato_por_nombre"}  # fmt: skip
+    strong = ("ruc_en_pagina", "razon_social_en_pagina", "nombre_comercial_sri_en_pagina")
+    for row in results:
+        key = (row["ruc_referencia"], (row.get("dominio") or "").removeprefix("www."))
+        mechanism = row["evidencia"].split("|")[0].removesuffix("_interior")
+        if (row.get("estado") == "verificado" and key in by_name_only
+                and key not in declared_hosts and mechanism not in strong):  # fmt: skip
+            row["estado"] = "pendiente_revision"
+            row["evidencia"] = "candidato_por_nombre_sin_identidad_fuerte|" + row["evidencia"]
+            row.pop("portada", None)
     for row in results:
         reason = row["evidencia"]
         if reason in {"terminos_pendientes_o_restrictivos", "bloqueado_por_robots"}:
@@ -553,6 +573,276 @@ def historico_descubrir_sitios_sercop(
             indent=2,
         )
     )
+
+
+def historico_descubrir_sitios_commoncrawl(
+    grafo: Annotated[str, typer.Option(help="Grafo de dominios de Common Crawl")] = (
+        "cc-main-2026-oct-nov-dec"
+    ),
+    destino: Annotated[Path, typer.Option()] = config.DATOS
+    / "seleccion/perfiles_corporativos/sitios_commoncrawl.csv",
+    lote: Annotated[Path, typer.Option(help="Universo del lote a descubrir")] = config.DATOS
+    / "seleccion/perfiles_corporativos/ampliacion/universo.csv",
+) -> None:
+    """Candidatos de dominio .ec del grafo público de Common Crawl emparejados por nombre con las
+    empresas sin dominio verificado. Escribe la fuente y el universo del lote (candidatos más
+    pendientes reintentables); la verificación la hace descubrir-dominios-perfiles."""
+    from sqlalchemy import create_engine, text
+
+    from etl.common import register_bronze
+    from etl.fuentes.domain_index import (
+        GRAPH,
+        company_domains,
+        match_candidates,
+        source_rows,
+        stream_ec_domains,
+    )
+
+    bronze = config.CRUDO / f"commoncrawl/dominios_ec_{grafo}.tsv.gz"
+    bronze.parent.mkdir(parents=True, exist_ok=True)
+    if not bronze.is_file():
+        stream_ec_domains(grafo, bronze)
+    register_bronze(config.CRUDO / "MANIFEST.csv", [{
+        "archivo": f"commoncrawl/{bronze.name}", "ruta": bronze, "corte": grafo,
+        "url": GRAPH.format(graph=grafo), "nota": "Common Crawl (términos de uso públicos); "
+        "solo el bloque de dominios .ec del grafo de dominios, leído en flujo"}])  # fmt: skip
+    hosts = company_domains(bronze)
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 5})
+    with engine.connect() as connection:
+        connection.execute(text("SET TRANSACTION READ ONLY"))
+        rows = connection.execute(text("""
+            SELECT g.categoria_referencia, g.expediente::text AS expediente, g.nombre,
+                   g.ruc_referencia, coalesce(f.ventas, 0) AS ventas,
+                   coalesce(p.estado_descubrimiento, 'sin_perfil') AS estado,
+                   coalesce(p.evidencia_descubrimiento, '') AS evidencia,
+                   coalesce((SELECT string_agg(DISTINCT r.datos->>'nombre_comercial', ' | ')
+                             FROM public.registro_empresa_fuente r
+                             WHERE r.fuente = 'sri' AND r.ruc = g.ruc_referencia
+                               AND coalesce(r.datos->>'nombre_comercial', '') <> ''), '')
+                       AS comerciales
+            FROM public.v_gold_empresa g
+            LEFT JOIN public.perfil_empresa p USING (expediente)
+            LEFT JOIN public.v_ficha_empresa f USING (expediente)
+            WHERE g.release_key = (SELECT release_key FROM public.v_gold_release WHERE active)
+        """)).mappings().all()  # fmt: skip
+    engine.dispose()
+    pending = [r for r in rows if r["estado"] != "verificado"]
+    names = [{"ruc_referencia": r["ruc_referencia"], "nombre": name}
+             for r in pending
+             for name in [r["nombre"], *r["comerciales"].split(" | ")][:4] if name]  # fmt: skip
+    matches = match_candidates(names, hosts)
+    sources = source_rows([dict(r) for r in pending], matches, grafo)
+    retry = [r for r in pending if r["estado"] == "pendiente_revision"
+             and r["evidencia"].startswith(("robots_no_disponible", "error"))]  # fmt: skip
+    batch = {r["expediente"]: r for r in [*[r for r in pending if r["ruc_referencia"] in matches],
+                                          *retry]}  # fmt: skip
+    for path, fields, data in (
+        (destino, [*sources[0].keys()] if sources else ["expediente"], sources),
+        (lote, CAMPOS_UNIVERSO, [{k: r[k] for k in CAMPOS_UNIVERSO} for r in batch.values()]),
+    ):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_suffix(".tmp")
+        with temp.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(data)
+        temp.replace(path)
+    typer.echo(json.dumps({
+        "status": "candidatos_commoncrawl", "dominios_ec": len(hosts),
+        "empresas_sin_dominio_verificado": len(pending), "empresas_con_candidato": len(matches),
+        "candidatos": len(sources), "pendientes_reintentables": len(retry),
+        "lote": len(batch), "fuente": str(destino), "universo_lote": str(lote),
+    }, ensure_ascii=False))  # fmt: skip
+
+
+DOCUMENT_STATE = config.DATOS / "ejecuciones/documentos/estado.jsonl"
+
+
+def _capture_manifests() -> list[Path]:
+    base = config.DATOS / "seleccion/perfiles_corporativos"
+    candidates = ("capturas/manifiesto.json", "ampliacion/capturas/manifiesto.json")
+    return [base / m for m in candidates if (base / m).is_file()]
+
+
+def historico_procesar_documentos_web(
+    dias_vigencia: Annotated[int, typer.Option(min=1, max=365)] = 30,
+    maximo_empresas: Annotated[int, typer.Option(min=0)] = 0,
+) -> None:
+    """Procesa los PDF públicos enlazados desde los sitios verificados (MB-25): robots.txt,
+    intervalo por dominio, 25 MB como máximo, extracción en memoria y carga de hechos con URL,
+    SHA-256, página y fragmento en registro_empresa_fuente (fuente documento_web). Reanudable."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from sqlalchemy import create_engine, text
+
+    from etl.fuentes.company_documents import (
+        document_record,
+        document_type,
+        extract_facts,
+        fetch_document,
+        links_from_pages,
+        prioritized,
+    )
+    from etl.fuentes.company_profiles import USER_AGENT, DomainThrottle, read_robots, robots_delay
+    from etl.procesamiento.technology_adoption import evidences
+
+    companies = {}
+    for manifest in _capture_manifests():
+        for entry in json.loads(manifest.read_text(encoding="utf-8")):
+            if entry.get("estado_descubrimiento", "verificado") == "verificado":
+                companies[str(entry["expediente"])] = entry
+    state: dict[str, dict] = {}
+    if DOCUMENT_STATE.is_file():
+        for line in DOCUMENT_STATE.read_text(encoding="utf-8").splitlines():
+            row = json.loads(line)
+            state[row["url"]] = row
+    now = time.time()
+
+    def fresh(url):
+        row = state.get(url)
+        if not row:
+            return False
+        ttl = dias_vigencia * 86400 if row["estado"] != "error_red" else 86400
+        return now - row["epoch"] < ttl
+
+    work: dict[str, list] = {}
+    for entry in list(companies.values())[: maximo_empresas or None]:
+        site = entry["dominio"]
+        for url, label, kind in prioritized(links_from_pages(entry["paginas"], site)):
+            if not fresh(url):
+                work.setdefault(urlparse(url).hostname, []).append((entry, url, label, kind))
+    throttle = DomainThrottle()
+    records, log = [], []
+
+    def process_host(host):
+        parser = read_robots(host)
+        for entry, url, label, kind in work[host]:
+            row = {"url": url, "expediente": entry["expediente"], "epoch": time.time()}
+            if not parser.can_fetch(USER_AGENT, url):
+                log.append(row | {"estado": "bloqueado_por_robots"})
+                continue
+            throttle.wait(host, robots_delay(parser))
+            try:
+                pdf, _ = fetch_document(url, USER_AGENT)
+                facts = extract_facts(pdf, entry["ruc_referencia"], entry["nombre"])
+            except ValueError as error:
+                log.append(row | {"estado": str(error)[:40]})
+                continue
+            except Exception as error:  # noqa: BLE001  (red, TLS o PDF ilegible)
+                log.append(row | {"estado": "error_red", "motivo": type(error).__name__})
+                continue
+            pages = facts.pop("texto_para_clasificar", [])
+            # El título del enlace manda; la primera página solo clasifica lo que no tiene título.
+            kind = kind if kind != "otro" else document_type(url, label, pages[0] if pages else "")
+            for page_number, page_text in enumerate(pages if kind != "legal" else [], start=1):
+                for item in evidences(page_text, f"{url}#page={page_number}"):
+                    if not any(f["tipo"] == "tecnologia" and f["valor"] == item["categoria"]
+                               for f in facts["hechos"]):  # fmt: skip
+                        facts["hechos"].append({"tipo": "tecnologia", "valor": item["categoria"],
+                                                "nivel": item["nivel"], "pagina": page_number,
+                                                "evidencia": item["evidencia"][:240]})  # fmt: skip
+            record = document_record(entry, url, label, kind, pdf, facts)
+            records.append(record)
+            log.append(row | {"estado": "requiere_ocr" if facts["requiere_ocr"] else "procesado",
+                              "sha256": record["archivo_sha256"], "tipo": kind})  # fmt: skip
+
+    import logging
+
+    logging.getLogger("pypdf").setLevel(logging.ERROR)  # avisos de fuentes sin efecto en el texto
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(process_host, list(work)))
+    unique, seen_pdf = [], set()
+    for record in records:  # el mismo PDF enlazado con dos URL cuenta una vez por empresa
+        if (record["expediente"], record["archivo_sha256"]) not in seen_pdf:
+            seen_pdf.add((record["expediente"], record["archivo_sha256"]))
+            unique.append(record)
+    records = unique
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 5})
+    with engine.begin() as connection:
+        valid = {str(e) for e in connection.execute(text(
+            "SELECT expediente FROM public.empresa_referencia")).scalars()}  # fmt: skip
+        payload = [r | {"datos": json.dumps(r["datos"], ensure_ascii=False)} for r in records
+                   if str(r["expediente"]) in valid]  # fmt: skip
+        if payload:
+            connection.execute(text("""
+                INSERT INTO public.registro_empresa_fuente AS old
+                  (fuente, clave, expediente, ruc, periodo, datos, archivo_origen, archivo_sha256,
+                   transform_version, licencia, cobertura)
+                VALUES (:fuente, :clave, :expediente, :ruc, :periodo, cast(:datos AS jsonb),
+                        :archivo_origen, :archivo_sha256, 1, 'publicado_por_la_empresa',
+                        'documento_publico_enlazado')
+                ON CONFLICT (fuente, clave) DO UPDATE SET datos = excluded.datos,
+                  archivo_sha256 = excluded.archivo_sha256, periodo = excluded.periodo,
+                  actualizado_en = now()
+                WHERE old.archivo_sha256 IS DISTINCT FROM excluded.archivo_sha256
+                   OR old.datos IS DISTINCT FROM excluded.datos"""), payload)  # fmt: skip
+    engine.dispose()
+    DOCUMENT_STATE.parent.mkdir(parents=True, exist_ok=True)
+    with DOCUMENT_STATE.open("a", encoding="utf-8") as stream:
+        for row in log:
+            stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+    by_state = Counter(r["estado"] for r in log)
+    by_type = Counter(r["datos"]["tipo"] for r in records)
+    facts = Counter(f["tipo"] for r in records for f in r["datos"]["hechos"])
+    typer.echo(json.dumps({
+        "status": "documentos_web_procesados", "empresas_con_capturas": len(companies),
+        "dominios_con_documentos": len(work), "documentos_intentados": len(log),
+        "por_estado": dict(by_state), "cargados": len(payload), "por_tipo": dict(by_type),
+        "hechos": dict(facts),
+        "con_identidad_en_documento": sum(bool(r["datos"]["identidad_en_documento"])
+                                          for r in records),
+    }, ensure_ascii=False))  # fmt: skip
+
+
+def historico_extraer_atributos_perfiles() -> None:
+    """Atributos ampliados (redes oficiales, certificaciones, fundación, cobertura y evidencia
+    tecnológica) desde las páginas ya capturadas, sin red, con procedencia por campo. Una empresa
+    sin capturas válidas conserva sus atributos anteriores."""
+    from sqlalchemy import create_engine, text
+
+    from etl.procesamiento.profile_attributes import company_attributes
+
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 5})
+    with engine.connect() as connection:
+        tech = {str(e) for e in connection.execute(text("""
+            SELECT expediente FROM public.v_gold_empresa
+            WHERE release_key = (SELECT release_key FROM public.v_gold_release WHERE active)
+              AND left(ciiu, 3) IN ('J62', 'J63')""")).scalars()}  # fmt: skip
+    entries = {}
+    for manifest in _capture_manifests():
+        for entry in json.loads(manifest.read_text(encoding="utf-8")):
+            entries[str(entry["expediente"])] = entry
+    rows = []
+    for expediente, entry in entries.items():
+        attributes = company_attributes(entry["paginas"], expediente in tech, entry["nombre"])
+        if attributes:
+            attributes["extraido_en"] = datetime.now(UTC).date().isoformat()
+            rows.append({"expediente": int(expediente), "ruc": entry["ruc_referencia"],
+                         "datos": json.dumps(attributes, ensure_ascii=False)})  # fmt: skip
+    with engine.begin() as connection:
+        connection.execute(text("""
+            UPDATE public.perfil_empresa p SET atributos = cast(:datos AS jsonb),
+                   actualizado_en = now()
+            WHERE p.expediente = :expediente AND p.ruc_referencia = :ruc
+              AND p.estado_descubrimiento = 'verificado'
+              AND p.atributos - 'extraido_en' IS DISTINCT FROM cast(:datos AS jsonb) - 'extraido_en'
+        """), rows)  # fmt: skip
+        summary = connection.execute(
+            text("""
+            SELECT count(*) FILTER (WHERE atributos ? 'redes_sociales'),
+                   count(*) FILTER (WHERE atributos ? 'certificaciones'),
+                   count(*) FILTER (WHERE atributos ? 'fundacion'),
+                   count(*) FILTER (WHERE atributos ? 'cobertura_provincias'),
+                   count(*) FILTER (WHERE atributos ? 'tecnologias')
+            FROM public.perfil_empresa WHERE estado_descubrimiento = 'verificado'""")
+        ).one()
+    engine.dispose()
+    typer.echo(json.dumps({
+        "status": "atributos_extraidos", "empresas_con_capturas": len(entries),
+        "con_atributos": len(rows), "redes_sociales": summary[0], "certificaciones": summary[1],
+        "fundacion": summary[2], "cobertura_provincias": summary[3], "tecnologias": summary[4],
+    }, ensure_ascii=False))  # fmt: skip
 
 
 def historico_descubrir_sitios_exportadores(
@@ -1351,6 +1641,9 @@ def register(app: typer.Typer) -> None:
     app.command("descubrir-dominios-perfiles")(historico_descubrir_dominios_perfiles)
     app.command("descubrir-sitios-sercop")(historico_descubrir_sitios_sercop)
     app.command("descubrir-sitios-exportadores")(historico_descubrir_sitios_exportadores)
+    app.command("descubrir-sitios-commoncrawl")(historico_descubrir_sitios_commoncrawl)
+    app.command("procesar-documentos-web")(historico_procesar_documentos_web)
+    app.command("extraer-atributos-perfiles")(historico_extraer_atributos_perfiles)
     app.command("comparar-corridas-perfiles")(historico_comparar_corridas_perfiles)
     app.command("comparar-descubrimiento")(historico_comparar_descubrimiento)
     app.command("auditar-fuentes-empresa")(historico_auditar_fuentes_empresa)

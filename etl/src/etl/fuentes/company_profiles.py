@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import socket
 import ssl
@@ -30,7 +31,9 @@ MAX_CRAWL_DELAY = 10.0
 SLOW_CRAWL_LIMIT = 60.0
 SLOW_SITE_PAGES = 3
 MAX_CANDIDATES = 3
-MAX_CONCURRENT_DOMAINS = 3
+# Dominios distintos en paralelo; cada dominio sigue con una sola solicitud a la vez y su
+# intervalo mínimo. `ETL_PERFILES_CONCURRENCIA` lo ajusta entre 1 y 12.
+MAX_CONCURRENT_DOMAINS = max(1, min(12, int(os.environ.get("ETL_PERFILES_CONCURRENCIA", "3"))))
 MAX_PAGES_PER_DOMAIN = 12
 LINKS_PER_CATEGORY = 2
 MAX_CRAWL_DEPTH = 2
