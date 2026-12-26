@@ -69,6 +69,14 @@ def technology_ecosystem_file() -> Path:
     return data_root() / "plata/historico/ecosistema/tecnologico.json"
 
 
+def forecasting_file() -> Path:
+    return data_root() / "plata/historico/proyecciones/modelos.json"
+
+
+def digital_government_file() -> Path:
+    return data_root() / "plata/historico/gobierno_digital/tramites.json"
+
+
 def digital_registries_file() -> Path:
     return data_root() / "plata/historico/sri/economia_digital/catastros.json"
 

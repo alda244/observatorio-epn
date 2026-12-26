@@ -138,7 +138,7 @@ footer{margin:22px 0;text-align:center}
 <div id="procBody"></div></div>
 </div>
 <div data-view="tic" hidden>
-<p class="chips" aria-label="Contenido de la sección"><a class="chip" href="#homeBody">Hogares y personas</a> <a class="chip" href="#ticBox">Empresas</a> <a class="chip" href="#cityBody">Gobiernos locales</a> <a class="chip" href="#patentBody">Innovación</a> <a class="chip" href="#registryBody">Economía digital</a></p>
+<p class="chips" aria-label="Contenido de la sección"><a class="chip" href="#homeBody">Hogares y personas</a> <a class="chip" href="#ticBox">Empresas</a> <a class="chip" href="#cityBody">Gobiernos locales</a> <a class="chip" href="#patentBody">Innovación</a> <a class="chip" href="#registryBody">Economía digital</a> <a class="chip" href="#forecastBox">Modelos predictivos</a></p>
 <div class="panorama"><h2>Transformación digital: hogares y personas</h2>
 <small><span class="chip">Hogares y personas</span> Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), módulo TIC, INEC, julio de cada año. Estimaciones reproducidas desde los microdatos con la sintaxis oficial del INEC. No describen empresas.</small>
 <div class="toolbar"><select id="homeIndicator" aria-label="Indicador de hogares y personas" style="flex:1;min-width:240px"></select><select id="homeYear" aria-label="Año del mapa"></select></div>
@@ -163,6 +163,10 @@ footer{margin:22px 0;text-align:center}
 <div class="panorama"><h2>Economía digital: catastros del SRI</h2>
 <small><span class="chip">Registros administrativos</span> Plataformas y sociedades que el SRI identifica para retener el IVA. Indican presencia, no ventas ni usuarios.</small>
 <div id="registryBody"></div></div>
+<div class="panorama" id="forecastBox"><h2>Modelos predictivos</h2>
+<small><span class="chip">Exploratorio</span> Cada serie se evalúa con validación temporal (origen móvil, sin usar datos futuros) frente a un modelo base. Solo se recomienda otro modelo si reduce el error a un paso en al menos 5 %, y solo se muestran intervalos cuando hay suficientes errores de validación para estimarlos.</small>
+<div class="toolbar"><select id="forecastSeries" aria-label="Serie a pronosticar" style="flex:1;min-width:260px"></select></div>
+<div id="forecastBody"></div></div>
 </div>
 <div data-view="calidad" hidden>
 <div class="panorama"><h2>Calidad, cobertura y actualización</h2>
@@ -359,7 +363,7 @@ async function ecosystem(){
  const c1=card(grid,'Empresas y ventas de la cohorte')
  lineChart(c1,years,[{name:'Ventas (millones USD)',values:s.map(x=>x.ventas_totales_usd/1e6),color:COLORS[0]}],v=>fmt(v),'Ventas de la cohorte TEC')
  lineChart(c1,years,[{name:'Empresas con ventas',values:s.map(x=>x.empresas_con_ventas),color:COLORS[2]},{name:'Empresas en el REEM, sección J',values:s.map(x=>x.reem_j_empresas),color:COLORS[1]}],fmt,'Empresas de la cohorte y del REEM')
- add(c1,'p','El número de empresas crece también por supervivencia: la cohorte solo incluye las que siguen activas en 2025. El REEM duplica sus unidades de la sección J en 2022 por un cambio de cobertura del propio registro.').className='note'
+ add(c1,'p','El número de empresas crece también por supervivencia: la cohorte solo incluye las que siguen activas en 2025. El REEM duplica sus unidades de la sección J en 2022 porque desde ese año incorpora a las empresas del régimen RIMPE (Metodología REEM 2025 del INEC); sus ventas y empleo apenas cambian.').className='note'
  const c2=card(grid,'Concentración y rentabilidad')
  lineChart(c2,years,[{name:'CR4',values:s.map(x=>x.cr4),color:COLORS[0]},{name:'HHI',values:s.map(x=>x.hhi),color:COLORS[1]}],v=>v==null?'—':v.toLocaleString('es-EC',{maximumFractionDigits:3}),'Concentración de ventas')
  lineChart(c2,years,[{name:'Margen neto (mediana)',values:s.map(x=>x.mediana_margen_neto),color:COLORS[2]},{name:'Crecimiento de ventas (mediana)',values:s.map(x=>x.mediana_crecimiento_ventas),color:COLORS[3]}],pctf,'Medianas de indicadores')
@@ -378,6 +382,20 @@ async function ecosystem(){
  add(box,'h3','Participación en la contratación pública tecnológica')
  table(box,['Año','Procesos tecnológicos','Con empresa de la cohorte','Con empresa tecnológica','Monto a la cohorte','Monto a empresas tecnológicas'],d.contratacion_tecnologica.map(r=>[r.anio,fmt(r.procesos_tecnologicos),fmt(r.procesos_con_empresa_de_la_cohorte),fmt(r.procesos_con_empresa_tec),pctf(r.participacion_monto_cohorte),pctf(r.participacion_monto_tec)]))
  add(box,'p','Población: '+d.poblacion+'. '+d.limites).className='note'
+ specialists(box)
+}
+async function specialists(box){
+ let d;try{const r=await fetch('/v1/contexto/tic/hogares-personas?indicador=hogares_internet');if(!r.ok)throw Error(r.status);d=(await r.json()).especialistas_tic}catch(e){return}
+ if(!d)return
+ const years=Object.keys(d.ediciones).map(Number).sort(),get=(y,k,dom='nacional',c='Total')=>((d.ediciones[y].indicadores[k]||{})[dom]||{})[c]
+ add(box,'h3','Especialistas TIC en el empleo (personas, ENEMDU)')
+ const grid=add(box,'div');grid.className='charts'
+ const c1=card(grid,'Proporción de las personas ocupadas')
+ lineChart(c1,years,[{name:'Núcleo',values:years.map(y=>(get(y,'especialistas_tic')||{}).valor),color:COLORS[0]},{name:'Definición amplia',values:years.map(y=>(get(y,'especialistas_tic_amplio')||{}).valor),color:COLORS[2]}],v=>v==null?'—':(v*100).toLocaleString('es-EC',{maximumFractionDigits:2})+' %','Especialistas TIC')
+ const c2=card(grid,'Mujeres entre los especialistas (núcleo)')
+ lineChart(c2,years,[{name:'Mujeres',values:years.map(y=>(get(y,'mujeres_especialistas_tic')||{}).valor),color:COLORS[3]}],pctf,'Mujeres entre los especialistas TIC')
+ table(box,['Año','Especialistas (núcleo)','IC 95 %','Personas estimadas','CV','Precisión'],years.map(y=>{const x=get(y,'especialistas_tic');return [y,(x.valor*100).toLocaleString('es-EC',{maximumFractionDigits:2})+' %',(x.ic95[0]*100).toLocaleString('es-EC',{maximumFractionDigits:2})+' – '+(x.ic95[1]*100).toLocaleString('es-EC',{maximumFractionDigits:2})+' %',fmt(x.numerador_expandido),x.cv.toLocaleString('es-EC',{maximumFractionDigits:3}),x.precision]}))
+ add(box,'p','Unidad: personas ocupadas, no empresas. '+d.definicion+' '+d.limites).className='note'
 }
 async function procurement(){
  const box=$('procBody'),kp=$('procKpis')
@@ -408,6 +426,34 @@ async function procurement(){
  const v=d.verificacion_atipicos
  add(box,'p','Contratos atípicos (más de 10 veces su adjudicación) en todos los procesos: '+fmt(v.contratos)+'; '+fmt(v.adjudicacion_por_cantidad)+' equivalen a la adjudicación multiplicada por la cantidad del ítem (registro erróneo verificado en el JSON oficial). Sus montos contratados se excluyen. Muestra para validación humana: '+d.muestra_validacion.filas+' procesos, '+d.muestra_validacion.estado+'. '+d.limites).className='note'
  const dl=add(box,'p');for(const [f,l] of [['sercop_tic_anual.csv','Indicadores anuales'],['sercop_tic_por_categoria.csv','Por categoría'],['sercop_tic_procesos.csv','Procesos con evidencia']]){const x=add(dl,'a',l+' (CSV)');x.href='/v1/datos-abiertos/sercop-contratacion-tecnologica/'+f;dl.append(' · ')}
+}
+let forecastData=null
+const MODEL_NAMES={ingenuo:'Ingenuo (último valor)',deriva:'Deriva',lineal:'Tendencia lineal',deriva_amortiguada:'Deriva amortiguada',logit_lineal:'Tendencia logística',ingenuo_estacional:'Ingenuo estacional',estacional_con_crecimiento:'Estacional con crecimiento',holt_winters_log:'Holt-Winters (log)'}
+async function forecasts(){
+ const box=$('forecastBody')
+ try{const r=await fetch('/v1/contexto/proyecciones');if(!r.ok)throw Error(r.status);forecastData=await r.json()}catch(e){add(box,'p','Modelos predictivos no disponibles.');return}
+ for(const [k,s] of Object.entries(forecastData.series))$('forecastSeries').append(new Option(s.indicador+' · '+s.fuente.split(' (')[0],k))
+ $('forecastSeries').onchange=forecastDraw;forecastDraw()
+}
+function forecastDraw(){
+ const box=$('forecastBody'),s=forecastData.series[$('forecastSeries').value]
+ box.replaceChildren()
+ const prop=s.unidad.startsWith('proporción'),money=s.unidad.startsWith('USD'),f=prop?pctf:money?usdf:fmt
+ const obs=s.observado,fc=s.pronostico,labels=[...obs.map(o=>String(o.periodo)),...fc.map(p=>String(p.periodo))]
+ const pad=n=>Array(n).fill(null)
+ const observed=[...obs.map(o=>o.valor),...pad(fc.length)]
+ const point=[...pad(obs.length-1),obs[obs.length-1].valor,...fc.map(p=>p.valor)]
+ const series=[{name:'Observado',values:observed,color:COLORS[0]},{name:'Pronóstico ('+(MODEL_NAMES[s.recomendado]||s.recomendado)+')',values:point,color:COLORS[1],dash:'6 4'}]
+ if(fc.some(p=>p.intervalo_80)){series.push({name:'Intervalo 80 % (inferior)',values:[...pad(obs.length),...fc.map(p=>p.intervalo_80?p.intervalo_80[0]:null)],color:COLORS[2],dash:'2 3'},{name:'Intervalo 80 % (superior)',values:[...pad(obs.length),...fc.map(p=>p.intervalo_80?p.intervalo_80[1]:null)],color:COLORS[2],dash:'2 3'})}
+ const c=card(box,s.indicador+' ('+s.unidad+')');lineChart(c,labels,series,f,'Serie observada y pronóstico',true)
+ add(c,'p','Modelo recomendado: '+(MODEL_NAMES[s.recomendado]||s.recomendado)+'. '+s.motivo_recomendacion+' '+(fc.some(p=>p.intervalo_80)?'Intervalos '+s.intervalos+'.':'Sin intervalo: menos de 8 errores de validación por horizonte.')).className='note'
+ const hs=Object.keys(Object.values(s.modelos)[0])
+ add(box,'h3','Validación temporal por modelo (horizonte de '+hs[0]+(money||s.unidad.includes('mes')?' mes':' año')+')')
+ const mono=v=>v==null?'—':prop?pctf(v):money?usdf(v):fmt(v)
+ table(box,['Modelo','Evaluaciones','MAE','RMSE','MASE',...(money?['MAPE']:[])],Object.entries(s.modelos).map(([n,m])=>{const x=m[hs[0]];return [(n===s.recomendado?'★ ':'')+(MODEL_NAMES[n]||n),x.evaluaciones,mono(x.mae),mono(x.rmse),x.mase==null?'—':x.mase.toLocaleString('es-EC',{maximumFractionDigits:2}),...(money?[pctf(x.mape)]:[])]}))
+ add(box,'p','MASE < 1: el modelo supera al ingenuo (estacional en series mensuales) dentro de la serie. Fuente: '+s.fuente+'. '+forecastData.limites).className='note'
+ const det=add(box,'details');add(det,'summary','Series que no se proyectan ('+Object.keys(forecastData.no_proyectadas).length+')')
+ table(det,['Serie','Motivo'],Object.values(forecastData.no_proyectadas).map(x=>[x.indicador,x.motivo])).classList.add('wraptext')
 }
 let cityData=null
 async function smartCities(){
@@ -882,13 +928,13 @@ function lineChart(parent,years,series,format,label,wide=false){
  const el=(tag,attrs,text,parentNode=svg)=>{const e=document.createElementNS(ns,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;parentNode.append(e);return e}
  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'grid'});el('text',{x:L-6,y:y(v)+4,'text-anchor':'end'},format(v))}
  if(lo<0)el('line',{x1:L,x2:W-R,y1:y(0),y2:y(0),class:'zero'})
- const step=years.length>16?3:years.length>8?2:1
+ const step=Math.max(1,Math.ceil(years.length/(W<500?6:12)))
  years.forEach((yr,i)=>{if((i%step===0&&years.length-1-i>=step)||i===years.length-1)el('text',{x:x(i),y:H-8,'text-anchor':'middle'},yr)})
  for(const s of series){
   let d=''
   s.values.forEach((v,i)=>{if(v!=null)d+=(i>0&&s.values[i-1]!=null?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)})
-  el('path',{d,fill:'none',stroke:s.color,'stroke-width':2.2,'stroke-linejoin':'round'})
-  s.values.forEach((v,i)=>{if(v==null)return;const c=el('circle',{cx:x(i),cy:y(v),r:3.6,fill:s.color,tabindex:0});el('title',{},s.name+' · '+years[i]+': '+format(v),c)})
+  el('path',{d,fill:'none',stroke:s.color,'stroke-width':2.2,'stroke-linejoin':'round',...(s.dash?{'stroke-dasharray':s.dash}:{})})
+  s.values.forEach((v,i)=>{if(v==null)return;const c=el('circle',{cx:x(i),cy:y(v),r:years.length>60?1.6:3.6,fill:s.color,tabindex:0});el('title',{},s.name+' · '+years[i]+': '+format(v),c)})
  }
  parent.append(svg)
  if(series.length>1){const legend=add(parent,'div');legend.className='legend';for(const s of series){const item=add(legend,'span'),swatch=add(item,'b');swatch.style.background=s.color;item.append(s.name)}}
@@ -905,7 +951,7 @@ function route(){
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();patents();digitalRegistries()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();patents();digitalRegistries();forecasts()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))

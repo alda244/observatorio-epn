@@ -54,3 +54,27 @@ def test_scientific_notation_ids_fall_back_to_the_composite_key(tmp_path):
         == (plain["indicadores"][key[0]][key[1]][key[2]]["valor"])
     )
     assert set(plain["indicadores"]["personas_internet"]["provincia"]) == {"Azuay", "Pichincha"}
+
+
+def test_ict_specialists_use_isco_codes_among_employed_people(tmp_path):
+    from etl.fuentes.enemdu_tic import estimate_ict, ict_units
+
+    header = "area;ciudad;p02;fexp;estrato;upm;empleo;p41"
+    people = [
+        "1;170150;1;100;10;A;1;2512",  # desarrollador de software: núcleo
+        "1;170150;2;100;10;A;1;3511",  # técnica de soporte TIC: núcleo
+        "1;170150;1;100;10;B;1;2153",  # ingeniero de telecomunicaciones: solo amplia
+        "2;10150;2;200;20;C;1;6112",  # agricultora
+        "2;10150;1;300;20;D;0;2512",  # no ocupado: fuera del denominador
+    ]
+    path = tmp_path / "enemdu.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("enemdu_persona_tics.csv", "\n".join([header, *people]))
+    assert len(ict_units(path)) == 4
+    result = estimate_ict(path)
+    total = result["indicadores"]["especialistas_tic"]["nacional"]["Total"]
+    assert total["valor"] == pytest.approx(200 / 500) and total["numerador_expandido"] == 200
+    broad = result["indicadores"]["especialistas_tic_amplio"]["nacional"]["Total"]
+    assert broad["valor"] == pytest.approx(300 / 500)
+    women = result["indicadores"]["mujeres_especialistas_tic"]["nacional"]["Total"]
+    assert women["valor"] == pytest.approx(0.5) and result["especialistas_en_muestra"] == 2

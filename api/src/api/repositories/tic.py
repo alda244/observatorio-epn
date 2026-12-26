@@ -9,8 +9,10 @@ from functools import lru_cache
 from pathlib import Path
 
 from api.config import (
+    digital_government_file,
     digital_registries_file,
     digital_skills_file,
+    forecasting_file,
     household_tic_file,
     industrial_property_file,
     smart_cities_file,
@@ -22,7 +24,7 @@ from api.config import (
 )
 
 
-@lru_cache(maxsize=12)  # un artefacto por función de este módulo; con 2 se expulsaban entre sí
+@lru_cache(maxsize=16)  # un artefacto por función de este módulo; con 2 se expulsaban entre sí
 def _load(path: str, stamp: int) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -102,6 +104,20 @@ def technology_ecosystem() -> dict | None:
     if not path.is_file():
         return None
     return _load(str(path), path.stat().st_mtime_ns)
+
+
+def _artifact(path: Path) -> dict | None:
+    return _load(str(path), path.stat().st_mtime_ns) if path.is_file() else None
+
+
+def forecasting() -> dict | None:
+    """Evaluación de modelos de pronóstico por serie (validación temporal e intervalos)."""
+    return _artifact(forecasting_file())
+
+
+def digital_government() -> dict | None:
+    """Trámites registrados en gob.ec por tipo de institución y disponibilidad digital."""
+    return _artifact(digital_government_file())
 
 
 def digital_registries() -> dict | None:

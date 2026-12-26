@@ -5,6 +5,7 @@ contratación pública (SERCOP), MINTEL, catastros digitales del SRI y propiedad
 from __future__ import annotations
 
 import json
+import time
 from collections import Counter, defaultdict
 
 import typer
@@ -49,7 +50,9 @@ def enemdu_tic() -> None:
     Reproduce la sintaxis oficial, valida contra los porcentajes publicados, añade la serie
     histórica publicada 2014–2020 y registra los archivos de Bronce en MANIFEST.csv."""
     from etl.fuentes.enemdu_tic import (
+        ICT_INDICATORS,
         INDICATORS,
+        estimate_ict,
         estimate_year,
         join_method,
         official_history,
@@ -71,10 +74,11 @@ def enemdu_tic() -> None:
     population = official_population(workbook)
     columns = (("Total", "nacional"), ("Urbana", "area"), ("Rural", "area"),
                ("Hombre", "sexo"), ("Mujer", "sexo"))  # fmt: skip
-    editions, validation, population_check = {}, [], []
+    editions, validation, population_check, specialists = {}, [], [], {}
     for year in years:
         data = next((root / str(year)).glob("2_BDD_DATOS_ABIERTOS*.zip"))
         result = estimate_year(data)
+        specialists[str(year)] = estimate_ict(data)
         result["union_vivienda"] = join_method(data)
         editions[str(year)] = result
         for indicator in INDICATORS:
@@ -107,6 +111,16 @@ def enemdu_tic() -> None:
         },
         "poblacion_publicada_distinta": population_check,
         "serie_historica_publicada": official_history(workbook),
+        "especialistas_tic": {
+            "indicadores": ICT_INDICATORS,
+            "definicion": "Ocupación CIUO-08 (p41) de las personas ocupadas: núcleo 133, 251, "
+            "252, 351, 352; amplia, además 2152, 2153, 2166, 2356, 2434, 3114 y 742 (definición "
+            "de especialistas TIC de Eurostat y la OCDE).",
+            "ediciones": specialists,
+            "limites": "Unos 100 especialistas en cada muestra: coeficientes de variación de 16 % "
+            "a 30 %, precisión baja; sin desagregación provincial. Indicador propio desde "
+            "microdatos, no publicado por el INEC.",
+        },
         "limites": (
             "2022–2025 se reproducen desde microdatos. 2014–2020 son valores publicados en la hoja "
             "«3. Series», con un decimal, no reproducidos aquí; no hay edición 2021. La serie de "
@@ -274,162 +288,134 @@ def sercop_technology(
                       "atipicos": atypical}, ensure_ascii=False))  # fmt: skip
 
 
-def technology_ecosystem() -> None:
-    """Ecosistema de empresas tecnológicas de la cohorte (CIIU J61, J62, J63, J582), con
-    denominadores REEM y participación en la contratación tecnológica. Solo lectura del Gold."""
-    from sqlalchemy import create_engine, text
+GOBEC_AGENT = "ObservatorioEPN/1.0 (investigacion academica; contacto en epn.edu.ec)"
 
-    from etl.procesamiento.technology_ecosystem import (
-        SUBSECTORS,
-        atypical_employment,
-        procurement_share,
-        yearly_series,
+
+def register_gobec(
+    forzar: bool = typer.Option(False, help="Repite la instantánea de hoy si ya existe"),
+    pausa: float = typer.Option(2.0, min=1.0, help="Segundos entre páginas"),
+) -> None:
+    """Instantánea fechada de los trámites e instituciones de gob.ec (descarga controlada).
+
+    Recorre la API por páginas con pausa y agente identificado, descarta contactos y HTML
+    largo, y guarda `crudo/gobec/<fecha>/` con su resumen y huellas."""
+    import urllib.request
+    from datetime import date
+
+    from etl.fuentes.gobec_procedures import (
+        fetch_all,
+        minimize_institution,
+        minimize_procedure,
+        write_snapshot,
     )
 
-    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 5})
-    active = "(SELECT release_key FROM public.v_gold_release WHERE active)"
-    with engine.connect() as connection:
-        connection.execute(text("SET TRANSACTION READ ONLY"))
-        release = connection.execute(
-            text("SELECT release_key, release_id FROM public.v_gold_release WHERE active")
-        ).one()
-        companies = (
-            connection.execute(
-                text(f"""
-            SELECT expediente, ciiu, nombre, ruc_referencia, categoria_referencia
-            FROM public.v_gold_empresa WHERE release_key = {active}""")
-            )
-            .mappings()
-            .all()
-        )
-        measures = connection.execute(
-            text(f"""
-            SELECT m.expediente, m.anio, m.concept, m.value_exact::float AS valor
-            FROM public.v_gold_medida_conciliada m
-            JOIN public.v_gold_empresa g USING (release_key, expediente)
-            WHERE m.release_key = {active} AND g.categoria_referencia = 'TEC'
-              AND m.status = 'reported'
-              AND ((m.concept = 'ventas' AND m.scope = 'sales_revenue')
-                   OR m.concept = 'empleados')""")
-        ).all()
-        indicators = connection.execute(
-            text(f"""
-            SELECT i.anio, i.indicator, i.value_exact::float
-            FROM public.v_gold_indicador i
-            JOIN public.v_gold_empresa g USING (release_key, expediente)
-            WHERE i.release_key = {active} AND g.categoria_referencia = 'TEC'
-              AND i.status = 'calculated'
-              AND i.indicator IN ('margen_neto', 'roa_promedio', 'crecimiento_ventas')""")
-        ).all()
-        comparison = connection.execute(
-            text(f"""
-            SELECT g.categoria_referencia, i.indicator,
-                   percentile_cont(0.5) WITHIN GROUP (ORDER BY i.value_exact::numeric)::float
-            FROM public.v_gold_indicador i
-            JOIN public.v_gold_empresa g USING (release_key, expediente)
-            WHERE i.release_key = {active} AND i.status = 'calculated' AND i.anio = 2024
-              AND i.indicator IN ('margen_neto', 'roa_promedio', 'crecimiento_ventas')
-            GROUP BY 1, 2""")
-        ).all()
-        provinces = connection.execute(
-            text("""
-            SELECT coalesce(nullif(provincia, ''), 'SIN PROVINCIA'), count(*),
-                   sum(ventas)::float FROM public.v_ficha_empresa
-            WHERE sector = 'TEC' GROUP BY 1 ORDER BY 2 DESC""")
-        ).all()
-        reem = connection.execute(
-            text(f"""
-            SELECT anio, variable, sum(value_repr::numeric)::float
-            FROM public.v_gold_reem_estadistica
-            WHERE release_key = {active} AND aggregation_level = 'section_province'
-              AND actividad = 'J' AND population = 'national_enterprises'
-            GROUP BY 1, 2""")
-        ).all()
-        hhi = dict(
-            connection.execute(
-                text(f"""
-            SELECT anio, value::float FROM public.v_gold_indicador_categoria
-            WHERE release_key = {active} AND categoria_referencia = 'TEC'
-              AND indicator = 'concentracion_hhi_cohorte' AND panel = 'disponible'""")
-            ).all()
-        )
-    tec = {c["expediente"]: c for c in companies if c["categoria_referencia"] == "TEC"}
-    rows: dict = {}
-    for company, year, concept, value in measures:
-        rows.setdefault((company, year), {"expediente": company, "anio": year})[concept] = value
-    rows_list = list(rows.values())
-    flagged = atypical_employment(rows_list)
-    values: dict = defaultdict(list)
-    for year, indicator, value in indicators:
-        values[(year, indicator)].append(value)
-    series = yearly_series(rows_list, values, flagged)
-    national = defaultdict(dict)
-    for year, variable, value in reem:
-        national[year][variable] = value
-    for entry in series:
-        j = national.get(entry["anio"], {})
-        entry["hhi"] = hhi.get(entry["anio"])
-        entry["reem_j_empresas"] = j.get("numero_unidades")
-        entry["reem_j_ventas_usd"] = j.get("ventas_totales")
-        entry["reem_j_empleo_equivalente"] = j.get("empleo_equiv")
-        entry["cobertura_ventas_reem_j"] = (
-            round(entry["ventas_totales_usd"] / j["ventas_totales"], 4)
-            if j.get("ventas_totales")
-            else None
-        )
-    last = max(e["anio"] for e in series)
-    latest = [r for r in rows_list if r["anio"] == last and r.get("ventas")]
-    subsectors: dict = defaultdict(lambda: [0, 0.0, 0.0])
-    for row in latest:
-        key = SUBSECTORS.get((tec[row["expediente"]]["ciiu"] or "")[:3], "Otro")
-        subsectors[key][0] += 1
-        subsectors[key][1] += row["ventas"]
-        if (row["expediente"], last) not in flagged:
-            subsectors[key][2] += row.get("empleados") or 0
-    ranking = sorted(latest, key=lambda r: -r["ventas"])[:10]
-    cohort_ruc = {c["ruc_referencia"]: c["categoria_referencia"] for c in companies
-                  if c["ruc_referencia"]}  # fmt: skip
-    processes_file = config.PLATA / "historico/sercop/tecnologia/proveedores_privado.json"
-    processes = json.loads(processes_file.read_text()) if processes_file.is_file() else []
+    folder = config.CRUDO / "gobec" / date.today().isoformat()
+    if (folder / "resumen.json").is_file() and not forzar:
+        print(json.dumps({"estado": "instantanea_existente", "carpeta": str(folder)}))
+        return
+
+    def get(url: str) -> bytes:
+        for attempt in range(3):
+            try:
+                request = urllib.request.Request(url, headers={"User-Agent": GOBEC_AGENT})
+                with urllib.request.urlopen(request, timeout=180) as response:  # noqa: S310
+                    return response.read()
+            except OSError:
+                if attempt == 2:
+                    raise
+                time.sleep(10 * (attempt + 1))
+        raise RuntimeError(url)
+
+    procedures, pages = fetch_all("tramites", get, minimize_procedure, delay=pausa)
+    institutions, inst_pages = fetch_all("instituciones", get, minimize_institution, delay=pausa)
+    summary = write_snapshot(folder, procedures, institutions)
+    summary |= {"fecha": folder.name, "paginas": {"tramites": pages, "instituciones": inst_pages},
+                "fuente": "https://www.gob.ec/api/v1/", "licencia": "CC-BY (ficha del catálogo "
+                "nacional tramites-institucionales-registradoes-en-gob-ec)",
+                "minimizacion": "sin campos de contacto ni HTML largo"}  # fmt: skip
+    write_json_atomic(folder / "resumen.json", summary, indent=1)
+    registered = register_bronze(config.CRUDO / "MANIFEST.csv", [
+        {"archivo": f"gobec/{folder.name}/{name}", "ruta": folder / name, "corte": folder.name,
+         "url": "https://www.gob.ec/api/v1/", "nota": "gob.ec API; CC BY; instantánea "
+         "minimizada (sin contactos)"}
+        for name in ("tramites.jsonl.gz", "instituciones.jsonl.gz", "resumen.json")
+    ])  # fmt: skip
+    print(json.dumps(summary | {"registrados": registered}, ensure_ascii=False))
+
+
+def digital_government() -> None:
+    """Indicadores de gobierno digital desde la última instantánea de gob.ec, comparación con
+    la anterior y cruce de GAD municipales con la madurez de ciudades inteligentes (MINTEL)."""
+    import statistics
+
+    from etl.fuentes.gobec_procedures import (
+        indicators,
+        match_cantons,
+        read_snapshot,
+        snapshot_diff,
+    )
+
+    snapshots = sorted(p for p in (config.CRUDO / "gobec").glob("20*") if
+                       (p / "resumen.json").is_file())  # fmt: skip
+    if not snapshots:
+        raise typer.BadParameter("No hay instantáneas; ejecute registrar-gobec")
+    current = snapshots[-1]
+    procedures = read_snapshot(current, "tramites")
+    institutions = read_snapshot(current, "instituciones")
     document = {
-        "fuente": "Gold activo del Observatorio (SCVS) en solo lectura; REEM del INEC; SERCOP",
-        "release_gold": release[1],
-        "poblacion": "Empresas del ranking SCVS 2025 con CIIU J61, J62, J63 o J582 "
-        f"({len(tec)} empresas, todas las de la categoría, sin umbral de ventas)",
-        "serie": series,
-        "subsectores": {"anio": last, "filas": [
-            {"subsector": k, "empresas": v[0], "ventas_usd": round(v[1], 2),
-             "empleo_depurado": round(v[2])} for k, v in sorted(subsectors.items())]},
-        "provincias": [{"provincia": p, "empresas": n, "ventas_usd": round(s or 0, 2)}
-                       for p, n, s in provinces],
-        "ranking_ventas": {"anio": last, "filas": [
-            {"posicion": i + 1, "empresa": tec[r["expediente"]]["nombre"],
-             "expediente": r["expediente"], "ventas_usd": round(r["ventas"], 2),
-             "subsector": SUBSECTORS.get((tec[r["expediente"]]["ciiu"] or "")[:3], "Otro")}
-            for i, r in enumerate(ranking)]},
-        "comparacion_cohorte_2024": [
-            {"categoria": c, "indicador": i, "mediana": round(v, 4) if v is not None else None}
-            for c, i, v in sorted(comparison)],
-        "contratacion_tecnologica": procurement_share(processes, cohort_ruc),
-        "empleo_atipico": {
-            "regla": "≥ 500 empleados y < 500 USD de ventas por empleado, o más de 10 veces la "
-            "mediana de los demás años de la empresa",
-            "empresa_anio_excluidos": len(flagged),
-        },
-        "limites": (
-            "Cohorte de sociedades supervisadas que siguen activas en 2025: el crecimiento "
-            "histórico del número de empresas y de las ventas está sobreestimado por "
-            "supervivencia y no representa al sector. El REEM sección J incluye edición, cine y "
-            "radiodifusión, por lo que la cobertura cohorte/REEM es una cota inferior. Empleo: "
-            "personas declaradas (no equivalentes a tiempo completo), distinto del empleo "
-            "equivalente del REEM. La contratación atribuye el proceso entero si al menos un "
-            "proveedor es de la cohorte."
-        ),
+        "fuente": "gob.ec, API de trámites e instituciones (MINTEL)",
+        "licencia": "CC-BY",
+        "instantanea": current.name,
+        "instantaneas": [p.name for p in snapshots],
+        "unidad": "Trámites registrados por las instituciones en gob.ec",
+        **indicators(procedures, institutions),
+        "cambios_desde_la_instantanea_anterior": snapshot_diff(
+            read_snapshot(snapshots[-2], "tramites"), procedures) if len(snapshots) > 1 else None,
     }  # fmt: skip
-    target = config.PLATA / "historico/ecosistema/tecnologico.json"
+    cities_file = config.PLATA / "historico/mintel/nmcis/agregado.json"
+    if cities_file.is_file():
+        cities = json.loads(cities_file.read_text(encoding="utf-8"))
+        latest = max(cities["ediciones"])
+        names = {r["codigo_canton"]: r["canton"] for r in cities["internet_cantones"]
+                 if r["anio"] == int(latest)}  # fmt: skip
+        matched = match_cantons(institutions, names)
+        per_canton: dict = defaultdict(list)
+        for row in procedures:
+            if row["institucion_id"] in matched:
+                per_canton[matched[row["institucion_id"]]].append(row)
+        rows = [{"codigo_canton": c, "canton": names[c], "tramites": len(v),
+                 "con_enlace_en_linea": round(sum(r["enlace_en_linea"] for r in v) / len(v), 4)}
+                for c, v in sorted(per_canton.items())]  # fmt: skip
+        municipal = sum(1 for i in institutions if i["tipo"] == "Municipal")
+        document["gad_municipales"] = {
+            "instituciones_municipales": municipal,
+            "asociadas_a_un_canton": len(matched),
+            "cantones_con_tramites": len(rows),
+            "mediana_tramites_por_canton": statistics.median(r["tramites"] for r in rows)
+            if rows else None,
+            "cantones": rows,
+            "nota": "Asociación por el nombre del cantón dentro del nombre del GAD; los no "
+            "asociados quedan fuera. Complementa la madurez declarada del MINTEL (edición "
+            f"{latest}); no mide la calidad de los trámites.",
+        }  # fmt: skip
+    document["limites"] = (
+        "Mide lo que cada institución registró en gob.ec, no todos los trámites del Estado. "
+        "«Con enlace en línea» indica que el trámite enlaza a un servicio digital; «completo en "
+        "línea» es la marca de la institución. Sin fecha de creación: la evolución temporal "
+        "requiere comparar instantáneas; «modificado» es la última edición del registro."
+    )
+    target = config.PLATA / "historico/gobierno_digital/tramites.json"
     write_json_atomic(target, document, indent=1)
-    print(json.dumps({"destino": str(target), "empresas": len(tec), "anios": len(series),
-                      "empleo_atipico": len(flagged)}, ensure_ascii=False))  # fmt: skip
+    print(
+        json.dumps(
+            {
+                "destino": str(target),
+                "instantanea": current.name,
+                "tramites": document["nacional"]["tramites"],
+            },
+            ensure_ascii=False,
+        )
+    )
 
 
 def mintel_digital_skills() -> None:
@@ -664,7 +650,8 @@ def register(app: typer.Typer) -> None:
     app.command("enemdu-tic")(enemdu_tic)
     app.command("sercop-nacional")(sercop_national)
     app.command("sercop-tecnologia")(sercop_technology)
-    app.command("ecosistema-tecnologico")(technology_ecosystem)
+    app.command("registrar-gobec")(register_gobec)
+    app.command("gobierno-digital")(digital_government)
     app.command("mintel-enhd")(mintel_digital_skills)
     app.command("mintel-nmcis")(mintel_smart_cities)
     app.command("sri-economia-digital")(sri_digital_economy)

@@ -14,6 +14,7 @@ import typer
 
 from etl import config
 from etl.commands.company_profiles import register as register_profile_commands
+from etl.commands.derived_analytics import register as register_analytics_commands
 from etl.commands.gold import register as register_gold_commands
 from etl.commands.monitoring import register as register_monitoring_commands
 from etl.commands.national_context import register as register_context_commands
@@ -41,6 +42,7 @@ register_sri_sales_commands(historico_app)
 register_profile_commands(historico_app)
 register_open_data_commands(historico_app)
 register_context_commands(historico_app)
+register_analytics_commands(historico_app)
 historico_app.command("enesem")(process_survey)
 
 

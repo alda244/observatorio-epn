@@ -1,0 +1,294 @@
+"""Análisis derivados del Observatorio: ecosistema de empresas tecnológicas y evaluación de
+modelos de pronóstico. Leen Gold (solo lectura) y artefactos de Plata; no publican nada."""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+
+import typer
+
+from etl import config
+from etl.common import write_json_atomic
+
+
+def technology_ecosystem() -> None:
+    """Ecosistema de empresas tecnológicas de la cohorte (CIIU J61, J62, J63, J582), con
+    denominadores REEM y participación en la contratación tecnológica. Solo lectura del Gold."""
+    from sqlalchemy import create_engine, text
+
+    from etl.procesamiento.technology_ecosystem import (
+        SUBSECTORS,
+        atypical_employment,
+        procurement_share,
+        yearly_series,
+    )
+
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 5})
+    active = "(SELECT release_key FROM public.v_gold_release WHERE active)"
+    with engine.connect() as connection:
+        connection.execute(text("SET TRANSACTION READ ONLY"))
+        release = connection.execute(
+            text("SELECT release_key, release_id FROM public.v_gold_release WHERE active")
+        ).one()
+        companies = (
+            connection.execute(
+                text(f"""
+            SELECT expediente, ciiu, nombre, ruc_referencia, categoria_referencia
+            FROM public.v_gold_empresa WHERE release_key = {active}""")
+            )
+            .mappings()
+            .all()
+        )
+        measures = connection.execute(
+            text(f"""
+            SELECT m.expediente, m.anio, m.concept, m.value_exact::float AS valor
+            FROM public.v_gold_medida_conciliada m
+            JOIN public.v_gold_empresa g USING (release_key, expediente)
+            WHERE m.release_key = {active} AND g.categoria_referencia = 'TEC'
+              AND m.status = 'reported'
+              AND ((m.concept = 'ventas' AND m.scope = 'sales_revenue')
+                   OR m.concept = 'empleados')""")
+        ).all()
+        indicators = connection.execute(
+            text(f"""
+            SELECT i.anio, i.indicator, i.value_exact::float
+            FROM public.v_gold_indicador i
+            JOIN public.v_gold_empresa g USING (release_key, expediente)
+            WHERE i.release_key = {active} AND g.categoria_referencia = 'TEC'
+              AND i.status = 'calculated'
+              AND i.indicator IN ('margen_neto', 'roa_promedio', 'crecimiento_ventas')""")
+        ).all()
+        comparison = connection.execute(
+            text(f"""
+            SELECT g.categoria_referencia, i.indicator,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY i.value_exact::numeric)::float
+            FROM public.v_gold_indicador i
+            JOIN public.v_gold_empresa g USING (release_key, expediente)
+            WHERE i.release_key = {active} AND i.status = 'calculated' AND i.anio = 2024
+              AND i.indicator IN ('margen_neto', 'roa_promedio', 'crecimiento_ventas')
+            GROUP BY 1, 2""")
+        ).all()
+        provinces = connection.execute(
+            text("""
+            SELECT coalesce(nullif(provincia, ''), 'SIN PROVINCIA'), count(*),
+                   sum(ventas)::float FROM public.v_ficha_empresa
+            WHERE sector = 'TEC' GROUP BY 1 ORDER BY 2 DESC""")
+        ).all()
+        reem = connection.execute(
+            text(f"""
+            SELECT anio, variable, sum(value_repr::numeric)::float
+            FROM public.v_gold_reem_estadistica
+            WHERE release_key = {active} AND aggregation_level = 'section_province'
+              AND actividad = 'J' AND population = 'national_enterprises'
+            GROUP BY 1, 2""")
+        ).all()
+        hhi = dict(
+            connection.execute(
+                text(f"""
+            SELECT anio, value::float FROM public.v_gold_indicador_categoria
+            WHERE release_key = {active} AND categoria_referencia = 'TEC'
+              AND indicator = 'concentracion_hhi_cohorte' AND panel = 'disponible'""")
+            ).all()
+        )
+    tec = {c["expediente"]: c for c in companies if c["categoria_referencia"] == "TEC"}
+    rows: dict = {}
+    for company, year, concept, value in measures:
+        rows.setdefault((company, year), {"expediente": company, "anio": year})[concept] = value
+    rows_list = list(rows.values())
+    flagged = atypical_employment(rows_list)
+    values: dict = defaultdict(list)
+    for year, indicator, value in indicators:
+        values[(year, indicator)].append(value)
+    series = yearly_series(rows_list, values, flagged)
+    national = defaultdict(dict)
+    for year, variable, value in reem:
+        national[year][variable] = value
+    for entry in series:
+        j = national.get(entry["anio"], {})
+        entry["hhi"] = hhi.get(entry["anio"])
+        entry["reem_j_empresas"] = j.get("numero_unidades")
+        entry["reem_j_ventas_usd"] = j.get("ventas_totales")
+        entry["reem_j_empleo_equivalente"] = j.get("empleo_equiv")
+        entry["cobertura_ventas_reem_j"] = (
+            round(entry["ventas_totales_usd"] / j["ventas_totales"], 4)
+            if j.get("ventas_totales")
+            else None
+        )
+    last = max(e["anio"] for e in series)
+    latest = [r for r in rows_list if r["anio"] == last and r.get("ventas")]
+    subsectors: dict = defaultdict(lambda: [0, 0.0, 0.0])
+    for row in latest:
+        key = SUBSECTORS.get((tec[row["expediente"]]["ciiu"] or "")[:3], "Otro")
+        subsectors[key][0] += 1
+        subsectors[key][1] += row["ventas"]
+        if (row["expediente"], last) not in flagged:
+            subsectors[key][2] += row.get("empleados") or 0
+    ranking = sorted(latest, key=lambda r: -r["ventas"])[:10]
+    cohort_ruc = {c["ruc_referencia"]: c["categoria_referencia"] for c in companies
+                  if c["ruc_referencia"]}  # fmt: skip
+    processes_file = config.PLATA / "historico/sercop/tecnologia/proveedores_privado.json"
+    processes = json.loads(processes_file.read_text()) if processes_file.is_file() else []
+    document = {
+        "fuente": "Gold activo del Observatorio (SCVS) en solo lectura; REEM del INEC; SERCOP",
+        "release_gold": release[1],
+        "poblacion": "Empresas del ranking SCVS 2025 con CIIU J61, J62, J63 o J582 "
+        f"({len(tec)} empresas, todas las de la categoría, sin umbral de ventas)",
+        "serie": series,
+        "subsectores": {"anio": last, "filas": [
+            {"subsector": k, "empresas": v[0], "ventas_usd": round(v[1], 2),
+             "empleo_depurado": round(v[2])} for k, v in sorted(subsectors.items())]},
+        "provincias": [{"provincia": p, "empresas": n, "ventas_usd": round(s or 0, 2)}
+                       for p, n, s in provinces],
+        "ranking_ventas": {"anio": last, "filas": [
+            {"posicion": i + 1, "empresa": tec[r["expediente"]]["nombre"],
+             "expediente": r["expediente"], "ventas_usd": round(r["ventas"], 2),
+             "subsector": SUBSECTORS.get((tec[r["expediente"]]["ciiu"] or "")[:3], "Otro")}
+            for i, r in enumerate(ranking)]},
+        "comparacion_cohorte_2024": [
+            {"categoria": c, "indicador": i, "mediana": round(v, 4) if v is not None else None}
+            for c, i, v in sorted(comparison)],
+        "contratacion_tecnologica": procurement_share(processes, cohort_ruc),
+        "empleo_atipico": {
+            "regla": "≥ 500 empleados y < 500 USD de ventas por empleado, o más de 10 veces la "
+            "mediana de los demás años de la empresa",
+            "empresa_anio_excluidos": len(flagged),
+        },
+        "limites": (
+            "Cohorte de sociedades supervisadas que siguen activas en 2025: el crecimiento "
+            "histórico del número de empresas y de las ventas está sobreestimado por "
+            "supervivencia y no representa al sector. El REEM sección J incluye edición, cine y "
+            "radiodifusión, por lo que la cobertura cohorte/REEM es una cota inferior. Desde "
+            "2022 el REEM incorpora a las empresas del régimen RIMPE (Metodología REEM 2025): "
+            "sus unidades suben 42 % en todas las actividades y su serie de empresas no es "
+            "comparable antes y después de ese año. Empleo: "
+            "personas declaradas (no equivalentes a tiempo completo), distinto del empleo "
+            "equivalente del REEM. La contratación atribuye el proceso entero si al menos un "
+            "proveedor es de la cohorte."
+        ),
+    }  # fmt: skip
+    target = config.PLATA / "historico/ecosistema/tecnologico.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "empresas": len(tec), "anios": len(series),
+                      "empleo_atipico": len(flagged)}, ensure_ascii=False))  # fmt: skip
+
+
+def forecasting_models() -> None:
+    """Evalúa modelos de pronóstico por serie con validación temporal y publica solo los
+    pronósticos defendibles (intervalos empíricos con suficientes errores de validación)."""
+    import polars as pl
+
+    from etl.fuentes.enemdu_tic import INDICATORS
+    from etl.procesamiento.forecasting import evaluate_annual, evaluate_monthly
+    from etl.procesamiento.tic_projection import eligibility
+
+    plata = config.PLATA / "historico"
+    series, excluded = {}, {}
+
+    def load(relative):
+        path = plata / relative
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+    if enesem := load("inec/enesem_tic/serie.json"):
+        for key, meta in enesem["conceptos"].items():
+            rows = [r for r in enesem["registros"] if r["concepto"] == key
+                    and r["dimension"] == "total"]  # fmt: skip
+            values = {r["anio"]: r["valor"] for r in rows}
+            ok, reason = eligibility(values, {r["anio"]: r["esquema"] for r in rows})
+            name = f"enesem_tic.{key}"
+            if not ok:
+                excluded[name] = {"indicador": meta["indicador"], "motivo": reason}
+                continue
+            series[name] = {
+                "indicador": meta["indicador"],
+                "unidad": "proporción de empresas",
+                "fuente": "INEC, ENESEM TIC",
+                **evaluate_annual(values, True),
+            }
+    if enemdu := load("inec/enemdu_tic/serie.json"):
+        for key, (label, unit) in INDICATORS.items():
+            values = {h["anio"]: h["Total"] for h in enemdu["serie_historica_publicada"]
+                      if h["indicador"] == key and "Total" in h}  # fmt: skip
+            values |= {int(y): e["indicadores"][key]["nacional"]["Total"]["valor"]
+                       for y, e in enemdu["ediciones"].items()}  # fmt: skip
+            name = f"enemdu_tic.{key}"
+            if key == "equipamiento_hogar":
+                excluded[name] = {
+                    "indicador": label,
+                    "motivo": "Caída de 40,4 % a 33,1 % entre "
+                    "2022 y 2023 sin explicación documentada: posible ruptura.",
+                }
+                continue
+            series[name] = {
+                "indicador": label,
+                "unidad": f"proporción de {unit}",
+                "fuente": "INEC, ENEMDU TIC (2014–2020 publicados; 2022–2025 "
+                "reproducidos; sin 2021)",
+                **evaluate_annual(values, True),
+            }
+    if patents := load("senadi/patentes/agregado.json"):
+        full = {int(y): v for y, v in patents["anios"].items() if v["completo"]}
+        for key, label in (("solicitudes", "Solicitudes de propiedad industrial"),
+                           ("residentes", "Solicitudes de titulares de Ecuador")):  # fmt: skip
+            series[f"senadi.{key}"] = {
+                "indicador": label,
+                "unidad": "solicitudes por año",
+                "fuente": "SENADI",
+                **evaluate_annual({y: v[key] for y, v in full.items()}, False),
+            }
+    if procurement := load("sercop/tecnologia/indicadores.json"):
+        full = [y for y in procurement["anios"] if y["anio"] < 2026]
+        series["sercop_tic.procesos"] = {
+            "indicador": "Procesos de contratación tecnológica",
+            "unidad": "procesos por año",
+            "fuente": "SERCOP (CPC por ítem)",
+            **evaluate_annual({y["anio"]: y["procesos_tecnologicos"] for y in full}, False),
+        }
+        excluded["sercop_tic.monto"] = {
+            "indicador": "Monto adjudicado tecnológico",
+            "motivo": "Dominado por pocos contratos (los 10 mayores suman 13 % a 41 % del año): "
+            "un pronóstico del total no sería informativo.",
+        }
+    files = sorted((plata / "sri/ventas").glob("20*.parquet"))
+    if files:
+        frame = (pl.concat([pl.read_parquet(f, columns=["anio", "mes", "total_ventas"])
+                            for f in files])
+                 .group_by(["anio", "mes"]).agg(pl.col("total_ventas").sum())
+                 .sort(["anio", "mes"]))  # fmt: skip
+        periods = [f"{a}-{m:02d}" for a, m in zip(frame["anio"], frame["mes"], strict=True)]
+        series["sri.total_ventas_mensual"] = {
+            "indicador": "Ventas totales declaradas en el formulario 104 (nacional)",
+            "unidad": "USD corrientes por mes",
+            "fuente": "SRI, Ventas - Compras",
+            **evaluate_monthly(periods, [float(v) for v in frame["total_ventas"]]),
+        }
+    excluded |= {
+        "mintel.conocimiento_ia": {"indicador": "Conocimiento declarado de IA (MINTEL 2021)",
+                                   "motivo": "Una sola observación de un registro voluntario; "
+                                   "mide conocimiento, no adopción empresarial."},
+        "mintel.ciudades_inteligentes": {"indicador": "Madurez declarada de los GAD",
+                                         "motivo": "Tasa de respuesta de 16 % a 33 % y cambio "
+                                         "de cuestionario en 2023."},
+        "ecosistema.ventas_tec": {"indicador": "Ventas de la cohorte tecnológica",
+                                  "motivo": "Sesgo de supervivencia: la cohorte solo incluye "
+                                  "empresas activas en 2025."},
+    }  # fmt: skip
+    document = {
+        "metodo": "Validación de origen móvil sin fuga; MAE, RMSE, MASE y MAPE (mensual); "
+        "modelo recomendado solo si mejora 5 % el MAE a un paso del modelo base; intervalos "
+        "empíricos al 80 % solo con al menos 8 errores de validación.",
+        "series": series,
+        "no_proyectadas": excluded,
+        "limites": "Pronósticos exploratorios; no son cifras oficiales. Las series anuales "
+        "tienen entre 7 y 11 años: pocos cortes de validación y, en general, sin intervalos.",
+    }
+    target = plata / "proyecciones/modelos.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "series": {k: v["recomendado"] for k, v in
+                      series.items()}, "no_proyectadas": list(excluded)},
+                     ensure_ascii=False))  # fmt: skip
+
+
+def register(app: typer.Typer) -> None:
+    app.command("ecosistema-tecnologico")(technology_ecosystem)
+    app.command("modelos-predictivos")(forecasting_models)

@@ -370,6 +370,34 @@ def technology_ecosystem(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/contexto/proyecciones", operation_id="modelosPredictivos", response_model=None)
+def forecasting(request: Request) -> dict | JSONResponse:
+    """Modelos de pronóstico por serie: validación de origen móvil, MAE, RMSE, MASE (y MAPE en
+    mensuales), modelo recomendado frente al modelo base, pronóstico e intervalos empíricos solo
+    cuando son defendibles; series no proyectadas con su motivo. Exploratorio, no oficial."""
+    from api.repositories.tic import forecasting as read_forecasting
+
+    data = read_forecasting()
+    if data is None:
+        return problem(503, "No disponible", "Los modelos no están evaluados", request.url.path)
+    return data
+
+
+@router.get("/contexto/gobierno-digital", operation_id="gobiernoDigital", response_model=None)
+def digital_government(request: Request) -> dict | JSONResponse:
+    """Trámites registrados en gob.ec (MINTEL, CC BY): por tipo de institución, enlace en
+    línea, trámite completo en línea, costo, requisitos y última modificación; GAD municipales
+    asociados a su cantón. Mide lo registrado en gob.ec, no todos los trámites del Estado."""
+    from api.repositories.tic import digital_government as read_government
+
+    data = read_government()
+    if data is None:
+        return problem(
+            503, "No disponible", "Los trámites de gob.ec no están procesados", request.url.path
+        )
+    return data
+
+
 @router.get("/contexto/ventas-sri", operation_id="ventasSri", response_model=None)
 def sri_sales(
     request: Request,

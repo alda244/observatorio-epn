@@ -118,6 +118,72 @@ def units(path: Path) -> list[dict]:
     return result
 
 
+# Especialistas TIC por ocupación CIUO-08 (p41, cuatro dígitos), según la definición de
+# Eurostat y la OCDE de «ICT specialists in employment». Núcleo: gerentes de servicios TIC (133),
+# desarrolladores y analistas (251), profesionales de bases de datos y redes (252) y técnicos de
+# operaciones TIC y de telecomunicaciones (351, 352). Amplia: añade ingenieros electrónicos y de
+# telecomunicaciones (2152, 2153), diseñadores multimedia (2166), formadores en TI (2356),
+# profesionales de ventas TIC (2434), técnicos en electrónica (3114) e instaladores (742).
+ICT_CORE = ("133", "251", "252", "351", "352")
+ICT_BROAD = ICT_CORE + ("2152", "2153", "2166", "2356", "2434", "3114", "742")
+ICT_INDICATORS = {
+    "especialistas_tic": "Especialistas TIC (núcleo) entre las personas ocupadas",
+    "especialistas_tic_amplio": "Especialistas TIC (definición amplia) entre las personas ocupadas",
+    "mujeres_especialistas_tic": "Mujeres entre los especialistas TIC (núcleo)",
+}
+
+
+def ict_units(path: Path) -> list[dict]:
+    """Personas ocupadas (empleo = 1) con los pares de los indicadores de especialistas TIC."""
+    with zipfile.ZipFile(path) as archive:
+        people = _rows(archive, "persona")
+    result = []
+    for person in people:
+        if _code(person.get("empleo", "")) != 1:
+            continue
+        occupation = (person.get("p41") or "").strip().split(".")[0]
+        core = occupation.startswith(ICT_CORE)
+        woman = _code(person["p02"]) == 2
+        city = _code(person["ciudad"])
+        pairs = {
+            "especialistas_tic": (int(core), 1),
+            "especialistas_tic_amplio": (int(occupation.startswith(ICT_BROAD)), 1),
+        }
+        if core:
+            pairs["mujeres_especialistas_tic"] = (int(woman), 1)
+        result.append({
+            "peso": _num(person["fexp"]) or 0.0,
+            "estrato": person["estrato"].strip(),
+            "upm": person["upm"].strip(),
+            "area": "Urbana" if _code(person["area"]) == 1 else "Rural",
+            "sexo": "Mujer" if woman else "Hombre",
+            "provincia": PROVINCES.get(city // 10000 if city else -1, "Zona no delimitada"),
+            "pares": pairs,
+            "con_ocupacion": bool(occupation),
+        })  # fmt: skip
+    return result
+
+
+def estimate_ict(path: Path) -> dict:
+    rows = ict_units(path)
+    result = {}
+    for indicator in ICT_INDICATORS:
+        by_domain = {}
+        for name in ("nacional", "area", "sexo"):
+            key = DOMAINS[name]
+            categories = sorted({key(u) for u in rows if indicator in u["pares"]})
+            by_domain[name] = {
+                c: ratio(rows, indicator, lambda u, c=c, key=key: key(u) == c) for c in categories
+            }
+        result[indicator] = by_domain
+    return {
+        "ocupados_en_muestra": len(rows),
+        "ocupados_sin_codigo_de_ocupacion": sum(1 for u in rows if not u["con_ocupacion"]),
+        "especialistas_en_muestra": sum(u["pares"]["especialistas_tic"][0] for u in rows),
+        "indicadores": result,
+    }
+
+
 def ratio(rows: list[dict], indicator: str, domain=lambda u: True) -> dict | None:
     """Razón ponderada con error estándar por linealización (estratos y UPM, con reemplazo)."""
     sample = [(u, *u["pares"][indicator]) for u in rows if indicator in u["pares"] and domain(u)]
