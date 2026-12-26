@@ -445,6 +445,21 @@ async function procurement(){
  lineChart(c3,years,Object.entries(flags).map(([k,l],i)=>({name:l,values:a.map(x=>x.subcategorias[k]||0),color:COLORS[i%4]})),fmt,'Subcategorías')
  add(box,'h3','Entidades con mayor monto tecnológico adjudicado · '+d.entidades_principales.anio)
  table(box,['Entidad','Procesos','Adjudicado'],d.entidades_principales.filas.map(r=>[r.entidad,fmt(r.procesos),usdf(r.monto_adjudicado_usd)])).classList.add('wraptext')
+ const m=d.estructura_de_mercado
+ if(m){
+  const my=Object.keys(m.por_anio).map(Number).filter(y=>y<2026),mg=add(box,'div');mg.className='charts'
+  const c4=card(mg,'Competencia y concentración')
+  lineChart(c4,my,[{name:'Procesos con un solo oferente',values:my.map(y=>m.por_anio[y].un_solo_oferente),color:COLORS[1]},{name:'Monto de los 10 mayores proveedores',values:my.map(y=>m.por_anio[y].participacion_10_mayores_proveedores),color:COLORS[0]}],pctf,'Competencia y concentración')
+  add(c4,'p','Un solo oferente: entre los procesos con oferentes informados (el catálogo electrónico no tiene competencia por proceso). HHI de proveedores '+my.map(y=>y+': '+m.por_anio[y].hhi_proveedores.toLocaleString('es-EC')).slice(-3).join(' · ')+'.').className='note'
+  const c5=card(mg,'Monto adjudicado por provincia del comprador (2015–2026)')
+  tileMap(c5,Object.fromEntries(Object.entries(m.por_provincia_del_comprador).map(([k,v])=>[k,Number(v.monto_adjudicado_usd)/1e6])),v=>fmt(v)+' M','Monto por provincia del comprador')
+  const ly=String(Math.max(...my))
+  add(box,'h3','Modalidades de contratación · '+ly)
+  table(box,['Modalidad','Procesos'],Object.entries(m.por_anio[ly].por_modalidad).map(([k,v])=>[k,fmt(v)]))
+  add(box,'h3','Proveedores con mayor monto adjudicado · '+m.proveedores_principales.anio+' (sociedades)')
+  table(box,['Proveedor','Procesos','Adjudicado'],m.proveedores_principales.filas.map(r=>[r.proveedor,fmt(r.procesos),usdf(r.monto_adjudicado_usd)])).classList.add('wraptext')
+  add(box,'p',m.nota).className='note'
+ }
  const sel=add(box,'select');sel.setAttribute('aria-label','Subcategoría de ejemplos');for(const [k,l] of Object.entries(flags))sel.append(new Option(l,k))
  const ex=add(box,'div')
  const drawEx=()=>{ex.replaceChildren();table(ex,['Año','Entidad','Objeto','Categoría (CPC)','Adjudicado'],(d.ejemplos_por_subcategoria[sel.value]||[]).map(r=>[r.anio,r.entidad,r.descripcion,r.categoria,usdf(Number(r.monto_adjudicado))])).classList.add('wraptext')}

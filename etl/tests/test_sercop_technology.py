@@ -90,3 +90,24 @@ def test_validation_sample_leaves_human_labels_empty():
     assert len(sample) == 10 and {r["estrato"] for r in sample} == {"grupo:Hardware"}
     assert all(r["es_tecnologico_humano"] == "" and r["revisor"] == "" for r in sample)
     assert sample == validation_sample(records, per_stratum=10)  # semilla fija
+
+
+def test_market_structure_counts_competition_and_names_only_companies():
+    from etl.fuentes.sercop_technology import market_structure
+
+    base = _release("p1", [_item("452200011", "PC")], "PC", award=900,
+                    suppliers=("EC-RUC-1790000000001", "EC-RUC-1712345678001"))  # fmt: skip
+    base["parties"] = [
+        {"id": "EC-RUC-1790000000001", "name": "EMPRESA S.A.", "roles": ["supplier", "tenderer"]},
+        {"id": "EC-RUC-1712345678001", "name": "PERSONA NATURAL", "roles": ["supplier"]},
+        {"id": "EC-RUC-1760000000001", "name": "MUNICIPIO", "roles": ["buyer"],
+         "address": {"region": "pichincha"}},
+    ]  # fmt: skip
+    record = classify(base) | {"anio": 2024}
+    assert record["oferentes"] == 1 and record["region_comprador"] == "PICHINCHA"
+    assert record["proveedores_sociedades"] == {"1790000000001": "EMPRESA S.A."}
+    result = market_structure([record])
+    year = result["por_anio"][2024]
+    assert year["un_solo_oferente"] == 1.0 and year["hhi_proveedores"] == 0.5
+    names = [r["proveedor"] for r in result["proveedores_principales"]["filas"]]
+    assert names == ["EMPRESA S.A."]  # la persona natural no se nombra

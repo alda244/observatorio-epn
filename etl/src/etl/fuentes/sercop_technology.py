@@ -29,6 +29,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import statistics
 import unicodedata
 import zipfile
 from collections import Counter, defaultdict
@@ -193,8 +194,23 @@ def classify(release: dict) -> dict | None:
         s.get("id") for a in awards for s in a.get("suppliers") or [] if isinstance(s, dict)
         and s.get("id")
     })  # fmt: skip
+    parties = [p for p in release.get("parties") or [] if isinstance(p, dict)]
+    buyer = next((p for p in parties if "buyer" in (p.get("roles") or [])), {})
+    tenderers = tender.get("numberOfTenderers")
+    if tenderers is None:
+        counted = sum(1 for p in parties if "tenderer" in (p.get("roles") or []))
+        tenderers = counted or None
+    names = {}
+    for party in parties:
+        match = re.search(r"(\d{13})", str(party.get("id") or ""))
+        # Solo sociedades (tercer dígito 9 privada o 6 pública); personas naturales sin nombre.
+        if "supplier" in (party.get("roles") or []) and match and match[1][2] in "69":
+            names[match[1]] = " ".join(str(party.get("name") or "").split())
     return {
         "ocid": release.get("ocid"),
+        "region_comprador": ((buyer.get("address") or {}).get("region") or "").strip().upper(),
+        "oferentes": int(tenderers) if tenderers else None,
+        "proveedores_sociedades": names,
         "fecha": str(release.get("date") or "")[:10],
         "entidad": (release.get("buyer") or {}).get("name"),
         "metodo": tender.get("procurementMethodDetails") or tender.get("procurementMethod"),
@@ -319,6 +335,83 @@ def summarize(packages: list[dict]) -> dict:
             }
             for category, values in sorted(by_category.items())
         },  # fmt: skip
+    }
+
+
+def _family(method: str | None) -> str:
+    text = _plain(method)
+    for key, label in (("catalogo", "Catálogo electrónico"), ("subasta", "Subasta inversa"),
+                       ("regimen especial", "Régimen especial"), ("licitacion", "Licitación"),
+                       ("cotizacion", "Cotización"), ("menor cuantia", "Menor cuantía"),
+                       ("contratacion directa", "Contratación directa"),
+                       ("emergencia", "Emergencia"), ("infima", "Ínfima cuantía")):  # fmt: skip
+        if key in text:
+            return label
+    return "Otro o no informado"
+
+
+def _hhi(amounts: dict[str, Decimal]) -> float | None:
+    total = sum(amounts.values(), Decimal(0))
+    return round(float(sum((v / total) ** 2 for v in amounts.values())), 4) if total else None
+
+
+def market_structure(records: list[dict]) -> dict:
+    """Competencia, modalidades, territorio y concentración de proveedores y compradores de los
+    procesos tecnológicos principales (montos adjudicados; los contratos atípicos no cuentan)."""
+    principal = [r for r in records if r["alcance"] == "principal"]
+    years: dict[int, dict] = {}
+    for year in sorted({r["anio"] for r in principal}):
+        group = [r for r in principal if r["anio"] == year]
+        known = [r["oferentes"] for r in group if r["oferentes"]]
+        suppliers: dict[str, Decimal] = defaultdict(Decimal)
+        buyers: dict[str, Decimal] = defaultdict(Decimal)
+        for r in group:
+            amount = Decimal(r["monto_adjudicado"])
+            for s in r["proveedores"] or ["sin_proveedor"]:
+                suppliers[s] += amount / max(1, len(r["proveedores"]))
+            buyers[r["entidad"] or "sin_entidad"] += amount
+        ordered = sorted(suppliers.values(), reverse=True)
+        total = sum(ordered, Decimal(0))
+        years[year] = {
+            "procesos_con_oferentes_conocidos": len(known),
+            "un_solo_oferente": round(sum(1 for k in known if k == 1) / len(known), 4)
+            if known else None,
+            "mediana_oferentes": statistics.median(known) if known else None,
+            "hhi_proveedores": _hhi(suppliers),
+            "participacion_10_mayores_proveedores": round(float(sum(ordered[:10]) / total), 4)
+            if total else None,
+            "hhi_compradores": _hhi(buyers),
+            "por_modalidad": dict(Counter(_family(r["metodo"]) for r in group).most_common()),
+        }  # fmt: skip
+    regions: dict[str, list] = defaultdict(lambda: [0, Decimal(0)])
+    for r in principal:
+        entry = regions[r["region_comprador"] or "SIN PROVINCIA"]
+        entry[0] += 1
+        entry[1] += Decimal(r["monto_adjudicado"])
+    last = max(y for y in years if y < 2026)
+    named: dict[str, list] = defaultdict(lambda: [0, Decimal(0), ""])
+    for r in (r for r in principal if r["anio"] == last):
+        for ruc, name in r["proveedores_sociedades"].items():
+            named[ruc][0] += 1
+            named[ruc][1] += Decimal(r["monto_adjudicado"]) / max(1, len(r["proveedores"]))
+            named[ruc][2] = name
+    return {
+        "por_anio": years,
+        "por_provincia_del_comprador": {
+            k: {"procesos": v[0], "monto_adjudicado_usd": str(v[1])}
+            for k, v in sorted(regions.items())
+        },  # fmt: skip
+        "proveedores_principales": {
+            "anio": last,
+            "filas": [
+                {"proveedor": v[2], "procesos": v[0], "monto_adjudicado_usd": round(float(v[1]), 2)}
+                for v in sorted(named.values(), key=lambda v: -v[1])[:15]
+            ],
+        },  # fmt: skip
+        "nota": "Montos adjudicados; con varios proveedores el monto se reparte en partes iguales. "
+        "Solo se nombran proveedores sociedades; las personas naturales cuentan sin nombre. Los "
+        "oferentes son los informados (numberOfTenderers o partes con rol de oferente); el "
+        "catálogo electrónico no tiene competencia por proceso.",
     }
 
 

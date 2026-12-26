@@ -193,6 +193,7 @@ def sercop_technology(
     from etl.fuentes.sercop_technology import (
         FLAGS,
         TECH_CPC,
+        market_structure,
         process_package,
         summarize,
         validation_sample,
@@ -257,6 +258,7 @@ def sercop_technology(
             ],
         },  # fmt: skip
         "ejemplos_por_subcategoria": examples,
+        "estructura_de_mercado": market_structure(records),
         "verificacion_atipicos": atypical
         | {
             "lectura": "Contrato mayor que 10 veces su adjudicación en todos los procesos JSON; "
