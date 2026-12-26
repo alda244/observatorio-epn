@@ -275,6 +275,15 @@ ROUTES = [
         ],
     },
     {
+        "prefijos": ("sercop/json/",),
+        "dag_id": "observatorio_bce_context",
+        "conf": {"approve_reprocessing": True, "scope": "sercop_technology"},
+        "dependencias": [],
+        "impacto": "Contratación pública tecnológica (CPC por ítem) en la vista TIC y en los "
+        "datos abiertos.",
+        "validaciones": ["muestra estratificada para validación humana", "atípicos verificados"],
+    },
+    {
         "prefijos": ("sri/", "sercop/"),
         "dag_id": "observatorio_scvs_silver",
         "conf": {"approve_reprocessing": True, "registry_only": True},

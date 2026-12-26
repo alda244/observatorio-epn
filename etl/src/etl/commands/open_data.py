@@ -383,7 +383,62 @@ def prepare_open_data(destino: Path | None = None) -> None:
             "procedencia": {"ficha": document["ficha"], "archivo": document["archivo"]},
         }  # fmt: skip
 
+    def technology_procurement():
+        import csv
+
+        folder = config.PLATA / "historico/sercop/tecnologia"
+        document = json.loads((folder / "indicadores.json").read_text(encoding="utf-8"))
+        annual = ["anio", "procesos", "procesos_tecnologicos", "participacion_procesos",
+                  "monto_adjudicado_usd", "monto_contratado_sin_atipicos_usd",
+                  "participacion_10_mayores", "contratos_atipicos", "componentes_tecnologicos",
+                  "candidatos_solo_texto"]  # fmt: skip
+        flags = ["inteligencia_artificial", "analitica_datos", "ciberseguridad", "nube",
+                 "gobierno_digital"]  # fmt: skip
+        annual_rows = [[y[c] for c in annual] + [y["subcategorias"].get(f, 0) for f in flags]
+                       for y in document["anios"]]  # fmt: skip
+        category_rows = [[int(year), category, v["procesos"], v["monto_adjudicado_usd"]]
+                         for category, years in document["por_categoria"].items()
+                         for year, v in years.items()]  # fmt: skip
+        with (folder / "procesos.csv").open(encoding="utf-8") as stream:
+            reader = csv.reader(stream)
+            columns = next(reader)
+            keep = [i for i, c in enumerate(columns) if c != "alcance"]
+            processes = [[row[i] for i in keep] for row in reader if row[columns.index(
+                "alcance")] == "principal"]  # fmt: skip
+        origins = {p["archivo"]: p["anio"] for p in document["paquetes"]}
+        resource = {"licencia": "CC-BY-3.0-EC", "origen_sha256": origins,
+                    "periodo": "2015–2026 (2026 parcial)"}  # fmt: skip
+        return {
+            "recursos": [
+                {"archivo": "sercop_tic_anual.csv", "columnas": annual + flags,
+                 "filas": annual_rows, "filas_fuente": len(annual_rows), **resource},
+                {"archivo": "sercop_tic_por_categoria.csv",
+                 "columnas": ["anio", "categoria", "procesos", "monto_adjudicado_usd"],
+                 "filas": category_rows, "filas_fuente": len(category_rows), **resource},
+                {"archivo": "sercop_tic_procesos.csv", "columnas": [columns[i] for i in keep],
+                 "filas": processes, "filas_fuente": len(processes), **resource},
+            ],
+            "diccionario": [
+                ["categoria, grupo", "Categoría por el CPC de los ítems (TECH_CPC); grupo: "
+                 "hardware, telecomunicaciones, software y servicios de TI, datos"],
+                ["banderas", "Subcategorías por palabras clave: inteligencia_artificial, "
+                 "analitica_datos, ciberseguridad, nube, gobierno_digital (indicativas)"],
+                ["cpc_evidencia", "Códigos CPC tecnológicos de los ítems del proceso"],
+                ["monto_adjudicado", "Valor corregido o monto de la adjudicación (USD)"],
+                ["monto_contratado, contrato_atipico, atipico_por_cantidad",
+                 "Contrato mayor que 10 veces su adjudicación; si equivale a la adjudicación "
+                 "por la cantidad del ítem se marca atipico_por_cantidad"],
+                ["revisar", "Proceso tecnológico cuyo objeto menciona combustible, obra, "
+                 "alimentos o vehículos"],
+            ],
+            "metodologia": document["metodo"]["principal"] + "; " + document["metodo"]["montos"]
+            + ". " + document["limites"],
+            "procedencia": {"paquetes": origins,
+                            "verificacion_atipicos": document["verificacion_atipicos"]},
+        }  # fmt: skip
+
     loaders = {
+        "sercop-contratacion-tecnologica": technology_procurement,
         "senadi-solicitudes-propiedad-industrial": industrial_property,
         "mintel-ciudades-inteligentes": smart_cities,
         "sri-catastros-economia-digital": digital_registries,

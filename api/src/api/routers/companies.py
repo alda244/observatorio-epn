@@ -337,6 +337,39 @@ def industrial_property(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/contexto/contratacion-tecnologica", operation_id="contratacionTecnologica",
+            response_model=None)  # fmt: skip
+def technology_procurement(request: Request) -> dict | JSONResponse:
+    """Contratación pública tecnológica (SERCOP, OCDS con CPC por ítem; CC BY 3.0 Ecuador).
+
+    Procesos con mayoría de ítems tecnológicos por año, grupo y categoría; subcategorías
+    indicativas; montos adjudicados y contratados sin atípicos; evidencia y muestra para
+    validación humana (sin etiquetar). No hay gasto ejecutado publicado."""
+    from api.repositories.tic import technology_procurement as read_procurement
+
+    data = read_procurement()
+    if data is None:
+        return problem(
+            503, "No disponible", "La contratación tecnológica no está procesada", request.url.path
+        )
+    return data
+
+
+@router.get("/empresas/ecosistema-tecnologico", operation_id="ecosistemaTecnologico",
+            response_model=None)  # fmt: skip
+def technology_ecosystem(request: Request) -> dict | JSONResponse:
+    """Empresas tecnológicas de la cohorte (CIIU J61, J62, J63, J582): serie 2012–2025 de
+    empresas, ventas, empleo depurado, concentración y medianas; subsectores, provincias,
+    ranking, comparación con las demás categorías, denominadores REEM y participación en la
+    contratación pública tecnológica. Cohorte del Observatorio, no el sector nacional."""
+    from api.repositories.tic import technology_ecosystem as read_ecosystem
+
+    data = read_ecosystem()
+    if data is None:
+        return problem(503, "No disponible", "El ecosistema no está procesado", request.url.path)
+    return data
+
+
 @router.get("/contexto/ventas-sri", operation_id="ventasSri", response_model=None)
 def sri_sales(
     request: Request,

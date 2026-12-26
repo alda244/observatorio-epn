@@ -5,6 +5,7 @@ contratación pública (SERCOP), MINTEL, catastros digitales del SRI y propiedad
 from __future__ import annotations
 
 import json
+from collections import Counter, defaultdict
 
 import typer
 
@@ -140,6 +141,295 @@ def sercop_national() -> None:
                       "anios": [p["anio"] for p in result["paquetes"]],
                       "procesos": sum(p["procesos"] for p in result["paquetes"])},
                      ensure_ascii=False))  # fmt: skip
+
+
+SERCOP_PORTAL = "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/datos-abiertos"
+
+
+def sercop_technology(
+    trabajadores: int = typer.Option(6, min=1, max=12, help="Procesos en paralelo"),
+) -> None:
+    """Contratación pública tecnológica desde los paquetes OCDS JSON (CPC por ítem).
+
+    Escribe indicadores, procesos con evidencia, la relación privada proceso–proveedor (no se
+    sirve) y una muestra estratificada para validación humana con las etiquetas vacías."""
+    import csv
+    from concurrent.futures import ProcessPoolExecutor
+
+    from etl.fuentes.sercop_technology import (
+        FLAGS,
+        TECH_CPC,
+        process_package,
+        summarize,
+        validation_sample,
+    )
+
+    folder = config.CRUDO / "sercop/json"
+    packages_paths = sorted(folder.glob("releases_20[0-9][0-9].zip"))
+    registered = register_bronze(config.CRUDO / "MANIFEST.csv", [
+        {"archivo": f"sercop/json/{p.name}", "ruta": p, "corte": p.stem[-4:], "url": SERCOP_PORTAL,
+         "nota": "SERCOP OCDS JSON anual; CC BY 3.0 Ecuador; incluye ítems con CPC"}
+        for p in packages_paths
+    ])  # fmt: skip
+    with ProcessPoolExecutor(max_workers=trabajadores) as pool:
+        packages = sorted(pool.map(process_package, packages_paths), key=lambda p: p["anio"])
+    records = [r for p in packages for r in p["registros"]]
+    summary = summarize(packages)
+    principal = [r for r in records if r["alcance"] == "principal"]
+    complete = [p["anio"] for p in packages if p["anio"] < 2026]
+    last = max(complete)
+    entities: dict = {}
+    for record in principal:
+        if record["anio"] == last:
+            entry = entities.setdefault(record["entidad"], [0, 0.0])
+            entry[0] += 1
+            entry[1] += float(record["monto_adjudicado"])
+    examples = {
+        flag: [{k: r[k] for k in ("ocid", "anio", "entidad", "descripcion", "categoria",
+                                  "monto_adjudicado")}
+               for r in sorted((r for r in principal if flag in r["banderas"]),
+                               key=lambda r: (r["anio"], r["ocid"]), reverse=True)[:8]]
+        for flag in FLAGS
+    }  # fmt: skip
+    atypical = {k: sum(p["atipicos"].get(k, 0) for p in packages)
+                for k in ("contratos", "adjudicacion_por_cantidad")}  # fmt: skip
+    target = config.PLATA / "historico/sercop/tecnologia"
+    sample = validation_sample(records)
+    document = {
+        "fuente": "SERCOP, paquetes OCDS JSON anuales (ítems con CPC)",
+        "licencia": "CC BY 3.0 Ecuador",
+        "unidad": "Procesos de contratación; montos en USD corrientes",
+        "metodo": {
+            "cpc_tecnologico": TECH_CPC,
+            "principal": "al menos la mitad de los ítems con CPC tecnológico",
+            "subcategorias": {k: v.pattern for k, v in FLAGS.items()},
+            "montos": "adjudicado = valor corregido o monto de la adjudicación; contratado sin "
+            "contratos atípicos (mayores que 10 veces su adjudicación); sin gasto ejecutado "
+            "porque el SERCOP no publica la ejecución",
+        },
+        "paquetes": [
+            {
+                k: p[k]
+                for k in ("anio", "archivo", "procesos", "procesos_sin_items_en_tender", "atipicos")
+            }
+            for p in packages
+        ],  # fmt: skip
+        **summary,
+        "entidades_principales": {
+            "anio": last,
+            "filas": [
+                {"entidad": k, "procesos": v[0], "monto_adjudicado_usd": round(v[1], 2)}
+                for k, v in sorted(entities.items(), key=lambda kv: -kv[1][1])[:15]
+            ],
+        },  # fmt: skip
+        "ejemplos_por_subcategoria": examples,
+        "verificacion_atipicos": atypical
+        | {
+            "lectura": "Contrato mayor que 10 veces su adjudicación en todos los procesos JSON; "
+            "«adjudicacion_por_cantidad» cuenta los que equivalen a la adjudicación por la "
+            "cantidad de un ítem o la suma de cantidades (±0,1 %), mecanismo observado en el "
+            "JSON oficial: el monto del contrato se registró como total por cantidad."
+        },
+        "muestra_validacion": {
+            "filas": len(sample),
+            "estratos": dict(Counter(r["estrato"] for r in sample)),
+            "estado": "sin etiquetar (requiere revisión humana)",
+        },
+        "limites": (
+            "La categoría proviene del CPC que la entidad asignó a cada ítem; un CPC mal "
+            "elegido produce un error que solo la revisión humana detecta. Las subcategorías "
+            "(IA, analítica, ciberseguridad, nube, gobierno digital) se basan en palabras clave "
+            "y son indicativas. 2026 es parcial. No hay gasto ejecutado publicado."
+        ),
+    }
+    write_json_atomic(target / "indicadores.json", document, indent=1)
+    columns = ["ocid", "anio", "fecha", "entidad", "alcance", "grupo", "categoria", "banderas",
+               "cpc_evidencia", "items", "items_tecnologicos", "monto_adjudicado",
+               "monto_contratado", "contrato_atipico", "atipico_por_cantidad", "revisar",
+               "descripcion"]  # fmt: skip
+    temp = target / "procesos.csv.tmp"
+    with temp.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(columns)
+        for record in records:
+            if record["alcance"]:
+                writer.writerow([" ".join(record[c]) if isinstance(record[c], list)
+                                 else record[c] for c in columns])  # fmt: skip
+    temp.replace(target / "procesos.csv")
+    write_json_atomic(target / "proveedores_privado.json", [
+        {k: r[k] for k in ("ocid", "anio", "grupo", "categoria", "monto_adjudicado",
+                           "contrato_atipico", "proveedores")}
+        for r in principal
+    ], indent=None)  # fmt: skip
+    evidence = config.RAIZ / "docs/componente-b/implementacion/MB-39"
+    with (evidence / "MUESTRA_VALIDACION_CONTRATACION_TIC_20261226.csv").open(
+        "w", encoding="utf-8", newline=""
+    ) as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(sample[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(sample)
+    print(json.dumps({"destino": str(target), "registrados": registered,
+                      "procesos": sum(p["procesos"] for p in packages),
+                      "tecnologicos": len(principal), "muestra": len(sample),
+                      "atipicos": atypical}, ensure_ascii=False))  # fmt: skip
+
+
+def technology_ecosystem() -> None:
+    """Ecosistema de empresas tecnológicas de la cohorte (CIIU J61, J62, J63, J582), con
+    denominadores REEM y participación en la contratación tecnológica. Solo lectura del Gold."""
+    from sqlalchemy import create_engine, text
+
+    from etl.procesamiento.technology_ecosystem import (
+        SUBSECTORS,
+        atypical_employment,
+        procurement_share,
+        yearly_series,
+    )
+
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 5})
+    active = "(SELECT release_key FROM public.v_gold_release WHERE active)"
+    with engine.connect() as connection:
+        connection.execute(text("SET TRANSACTION READ ONLY"))
+        release = connection.execute(
+            text("SELECT release_key, release_id FROM public.v_gold_release WHERE active")
+        ).one()
+        companies = (
+            connection.execute(
+                text(f"""
+            SELECT expediente, ciiu, nombre, ruc_referencia, categoria_referencia
+            FROM public.v_gold_empresa WHERE release_key = {active}""")
+            )
+            .mappings()
+            .all()
+        )
+        measures = connection.execute(
+            text(f"""
+            SELECT m.expediente, m.anio, m.concept, m.value_exact::float AS valor
+            FROM public.v_gold_medida_conciliada m
+            JOIN public.v_gold_empresa g USING (release_key, expediente)
+            WHERE m.release_key = {active} AND g.categoria_referencia = 'TEC'
+              AND m.status = 'reported'
+              AND ((m.concept = 'ventas' AND m.scope = 'sales_revenue')
+                   OR m.concept = 'empleados')""")
+        ).all()
+        indicators = connection.execute(
+            text(f"""
+            SELECT i.anio, i.indicator, i.value_exact::float
+            FROM public.v_gold_indicador i
+            JOIN public.v_gold_empresa g USING (release_key, expediente)
+            WHERE i.release_key = {active} AND g.categoria_referencia = 'TEC'
+              AND i.status = 'calculated'
+              AND i.indicator IN ('margen_neto', 'roa_promedio', 'crecimiento_ventas')""")
+        ).all()
+        comparison = connection.execute(
+            text(f"""
+            SELECT g.categoria_referencia, i.indicator,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY i.value_exact::numeric)::float
+            FROM public.v_gold_indicador i
+            JOIN public.v_gold_empresa g USING (release_key, expediente)
+            WHERE i.release_key = {active} AND i.status = 'calculated' AND i.anio = 2024
+              AND i.indicator IN ('margen_neto', 'roa_promedio', 'crecimiento_ventas')
+            GROUP BY 1, 2""")
+        ).all()
+        provinces = connection.execute(
+            text("""
+            SELECT coalesce(nullif(provincia, ''), 'SIN PROVINCIA'), count(*),
+                   sum(ventas)::float FROM public.v_ficha_empresa
+            WHERE sector = 'TEC' GROUP BY 1 ORDER BY 2 DESC""")
+        ).all()
+        reem = connection.execute(
+            text(f"""
+            SELECT anio, variable, sum(value_repr::numeric)::float
+            FROM public.v_gold_reem_estadistica
+            WHERE release_key = {active} AND aggregation_level = 'section_province'
+              AND actividad = 'J' AND population = 'national_enterprises'
+            GROUP BY 1, 2""")
+        ).all()
+        hhi = dict(
+            connection.execute(
+                text(f"""
+            SELECT anio, value::float FROM public.v_gold_indicador_categoria
+            WHERE release_key = {active} AND categoria_referencia = 'TEC'
+              AND indicator = 'concentracion_hhi_cohorte' AND panel = 'disponible'""")
+            ).all()
+        )
+    tec = {c["expediente"]: c for c in companies if c["categoria_referencia"] == "TEC"}
+    rows: dict = {}
+    for company, year, concept, value in measures:
+        rows.setdefault((company, year), {"expediente": company, "anio": year})[concept] = value
+    rows_list = list(rows.values())
+    flagged = atypical_employment(rows_list)
+    values: dict = defaultdict(list)
+    for year, indicator, value in indicators:
+        values[(year, indicator)].append(value)
+    series = yearly_series(rows_list, values, flagged)
+    national = defaultdict(dict)
+    for year, variable, value in reem:
+        national[year][variable] = value
+    for entry in series:
+        j = national.get(entry["anio"], {})
+        entry["hhi"] = hhi.get(entry["anio"])
+        entry["reem_j_empresas"] = j.get("numero_unidades")
+        entry["reem_j_ventas_usd"] = j.get("ventas_totales")
+        entry["reem_j_empleo_equivalente"] = j.get("empleo_equiv")
+        entry["cobertura_ventas_reem_j"] = (
+            round(entry["ventas_totales_usd"] / j["ventas_totales"], 4)
+            if j.get("ventas_totales")
+            else None
+        )
+    last = max(e["anio"] for e in series)
+    latest = [r for r in rows_list if r["anio"] == last and r.get("ventas")]
+    subsectors: dict = defaultdict(lambda: [0, 0.0, 0.0])
+    for row in latest:
+        key = SUBSECTORS.get((tec[row["expediente"]]["ciiu"] or "")[:3], "Otro")
+        subsectors[key][0] += 1
+        subsectors[key][1] += row["ventas"]
+        if (row["expediente"], last) not in flagged:
+            subsectors[key][2] += row.get("empleados") or 0
+    ranking = sorted(latest, key=lambda r: -r["ventas"])[:10]
+    cohort_ruc = {c["ruc_referencia"]: c["categoria_referencia"] for c in companies
+                  if c["ruc_referencia"]}  # fmt: skip
+    processes_file = config.PLATA / "historico/sercop/tecnologia/proveedores_privado.json"
+    processes = json.loads(processes_file.read_text()) if processes_file.is_file() else []
+    document = {
+        "fuente": "Gold activo del Observatorio (SCVS) en solo lectura; REEM del INEC; SERCOP",
+        "release_gold": release[1],
+        "poblacion": "Empresas del ranking SCVS 2025 con CIIU J61, J62, J63 o J582 "
+        f"({len(tec)} empresas, todas las de la categoría, sin umbral de ventas)",
+        "serie": series,
+        "subsectores": {"anio": last, "filas": [
+            {"subsector": k, "empresas": v[0], "ventas_usd": round(v[1], 2),
+             "empleo_depurado": round(v[2])} for k, v in sorted(subsectors.items())]},
+        "provincias": [{"provincia": p, "empresas": n, "ventas_usd": round(s or 0, 2)}
+                       for p, n, s in provinces],
+        "ranking_ventas": {"anio": last, "filas": [
+            {"posicion": i + 1, "empresa": tec[r["expediente"]]["nombre"],
+             "expediente": r["expediente"], "ventas_usd": round(r["ventas"], 2),
+             "subsector": SUBSECTORS.get((tec[r["expediente"]]["ciiu"] or "")[:3], "Otro")}
+            for i, r in enumerate(ranking)]},
+        "comparacion_cohorte_2024": [
+            {"categoria": c, "indicador": i, "mediana": round(v, 4) if v is not None else None}
+            for c, i, v in sorted(comparison)],
+        "contratacion_tecnologica": procurement_share(processes, cohort_ruc),
+        "empleo_atipico": {
+            "regla": "≥ 500 empleados y < 500 USD de ventas por empleado, o más de 10 veces la "
+            "mediana de los demás años de la empresa",
+            "empresa_anio_excluidos": len(flagged),
+        },
+        "limites": (
+            "Cohorte de sociedades supervisadas que siguen activas en 2025: el crecimiento "
+            "histórico del número de empresas y de las ventas está sobreestimado por "
+            "supervivencia y no representa al sector. El REEM sección J incluye edición, cine y "
+            "radiodifusión, por lo que la cobertura cohorte/REEM es una cota inferior. Empleo: "
+            "personas declaradas (no equivalentes a tiempo completo), distinto del empleo "
+            "equivalente del REEM. La contratación atribuye el proceso entero si al menos un "
+            "proveedor es de la cohorte."
+        ),
+    }  # fmt: skip
+    target = config.PLATA / "historico/ecosistema/tecnologico.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "empresas": len(tec), "anios": len(series),
+                      "empleo_atipico": len(flagged)}, ensure_ascii=False))  # fmt: skip
 
 
 def mintel_digital_skills() -> None:
@@ -373,6 +663,8 @@ def register(app: typer.Typer) -> None:
     app.command("enesem-tic")(enesem_tic)
     app.command("enemdu-tic")(enemdu_tic)
     app.command("sercop-nacional")(sercop_national)
+    app.command("sercop-tecnologia")(sercop_technology)
+    app.command("ecosistema-tecnologico")(technology_ecosystem)
     app.command("mintel-enhd")(mintel_digital_skills)
     app.command("mintel-nmcis")(mintel_smart_cities)
     app.command("sri-economia-digital")(sri_digital_economy)

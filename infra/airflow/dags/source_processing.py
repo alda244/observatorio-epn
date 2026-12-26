@@ -224,6 +224,16 @@ def bce_context():
             return {"status": "skipped_by_scope"}
         return run_etl(["historico", "sercop-nacional"], timeout=1800, parse_json=True)["result"]
 
+    @task(task_id="sercop_technology", pool="etl_heavy", execution_timeout=timedelta(minutes=30))
+    def sercop_technology(_approval_record):
+        """Contratación tecnológica (OCDS JSON, CPC por ítem) y ecosistema de empresas
+        tecnológicas de la cohorte, que usa sus proveedores (lectura del Gold activo)."""
+        if not _in_scope("sercop_technology"):
+            return {"status": "skipped_by_scope"}
+        procurement = run_etl(["historico", "sercop-tecnologia"], timeout=1800, parse_json=True)
+        ecosystem = run_etl(["historico", "ecosistema-tecnologico"], timeout=600, parse_json=True)
+        return {"contratacion": procurement["result"], "ecosistema": ecosystem["result"]}
+
     @task(task_id="digital_skills", pool="etl_io", execution_timeout=timedelta(minutes=10))
     def digital_skills(_approval_record):
         """Registro de habilidades digitales del MINTEL (solo el recurso sin datos personales)."""
@@ -258,6 +268,7 @@ def bce_context():
     process(approval)
     sri_sales(approval)
     sercop_national(approval)
+    sercop_technology(approval)
     digital_skills(approval)
     digital_services(approval)
     innovation(approval)

@@ -24,6 +24,7 @@ EXPECTED = {
         "process",
         "sri_sales",
         "sercop_national",
+        "sercop_technology",
         "digital_skills",
         "digital_services",
         "innovation",

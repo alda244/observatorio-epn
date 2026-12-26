@@ -2,7 +2,7 @@
 <html lang="es-EC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Directorio empresarial · Observatorio EPN</title>
+<title>Observatorio EPN · empresas y transformación digital</title>
 <style>
 :root{--bg:#f3f6f9;--card:#fff;--ink:#0f2a3d;--mute:#5a7183;--line:#e2e9ee;--brand:#0a7a64;--brand-2:#5fc7b1;--brand-ink:#064d3f;--soft:#eaf6f2;--hero1:#0f2e42;--hero2:#14566b;--warn:#a34333;--shadow:0 1px 2px rgba(15,42,61,.06),0 6px 20px rgba(15,42,61,.06)}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1a24;--card:#142634;--ink:#e6eef4;--mute:#9bb0c0;--line:#223646;--brand:#37c4a3;--brand-2:#2b8f7a;--brand-ink:#9be6d2;--soft:#173a38;--hero1:#0a1c28;--hero2:#0f3a4a;--shadow:0 1px 2px rgba(0,0,0,.3)}}
@@ -16,6 +16,7 @@ nav a{color:#fff;margin-left:auto;font-size:14px;opacity:.85;text-decoration:non
 h1{font-size:clamp(28px,4.4vw,44px);letter-spacing:-1.2px;line-height:1.1;margin:6px 0 8px}.lead{max-width:640px;opacity:.85;margin:0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:22px}
 .kpi{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:12px 16px}
+.panorama .kpi{background:var(--soft);border:1px solid var(--line)}.panorama .kpi b{display:block;font-size:20px;color:var(--brand-ink)}.panorama .kpi span{font-size:12px;color:var(--mute)}.panorama .kpis{margin:14px 0 4px}
 .kpi small{color:rgba(255,255,255,.75)}.kpi strong{display:block;font-size:26px;letter-spacing:-.6px;line-height:1.2}
 main{padding-bottom:30px}h2{font-size:20px;line-height:1.25;margin:0 0 4px;overflow-wrap:anywhere}h3{font-size:14px;letter-spacing:.3px;text-transform:uppercase;color:var(--mute);margin:22px 0 8px}h4{margin:14px 0 2px;font-size:14px}
 small,.hint{color:var(--mute);font-size:13px}
@@ -66,12 +67,12 @@ footer{margin:22px 0;text-align:center}
 </style>
 <header class="hero"><div class="wrap">
 <nav><strong>Observatorio EPN</strong><span>Ecuador · Empresas</span><a href="/docs">Documentación API ↗</a></nav>
-<div class="intro"><div class="eyebrow">Cohorte 2025 · Fuente SCVS</div><h1>Directorio empresarial</h1>
-<p class="lead">Perfil financiero, sucursales y presencia web de las empresas del ranking, con la fuente de cada dato.</p>
+<div class="intro"><div class="eyebrow">Empresas · tecnología · transformación digital</div><h1>Observatorio EPN</h1>
+<p class="lead">Empresas del ranking SCVS, ecosistema tecnológico, contratación pública TIC y transformación digital de hogares, municipios y empresas, con la fuente y la licencia de cada dato.</p>
 <div class="kpis" id="kpis" aria-live="polite"></div></div>
 </div></header>
 <div class="viewbar"><div class="wrap" role="navigation" aria-label="Secciones del portal" id="viewbar">
-<a href="#empresas">Empresas</a><a href="#rankings">Rankings</a><a href="#sectores">Sectores</a><a href="#territorio">Territorio</a><a href="#tic">TIC</a><a href="#calidad">Calidad de datos</a><a href="#fuentes">Fuentes y metodología</a>
+<a href="#empresas">Empresas</a><a href="#rankings">Rankings</a><a href="#sectores">Sectores</a><a href="#territorio">Territorio</a><a href="#ecosistema">Ecosistema TIC</a><a href="#tic">Transformación digital</a><a href="#calidad">Calidad de datos</a><a href="#fuentes">Fuentes y metodología</a>
 </div></div>
 <main class="wrap">
 <div data-view="empresas">
@@ -126,7 +127,18 @@ footer{margin:22px 0;text-align:center}
 <div class="toolbar"><select id="salesYear" aria-label="Año"></select><select id="salesProvince" aria-label="Provincia"><option value="">Todo el país</option></select><select id="salesCanton" aria-label="Cantón" disabled><option value="">Todos los cantones</option></select><select id="salesSector" aria-label="Sector"><option value="">Todos los sectores</option></select><button id="salesCsv" type="button">Descargar CSV</button></div>
 <div id="salesBody"></div></div>
 </div>
+<div data-view="ecosistema" hidden>
+<div class="panorama"><h2>Empresas tecnológicas de la cohorte</h2>
+<small><span class="chip">Empresas</span> Sociedades del ranking SCVS 2025 con actividad CIIU J61 (telecomunicaciones), J62 (programación y consultoría), J63 (servicios de información) o J582 (edición de software). Es la cohorte del Observatorio, no el sector nacional: se compara con el REEM del INEC.</small>
+<div class="kpis" id="ecoKpis"></div>
+<div id="ecoBody"></div></div>
+<div class="panorama"><h2>Contratación pública tecnológica</h2>
+<small><span class="chip">Compras públicas</span> Procesos del SERCOP cuya mayoría de ítems tiene un código CPC de hardware, redes y telecomunicaciones, software, servicios de TI o datos. Las subcategorías (IA, analítica, ciberseguridad, nube, gobierno digital) se detectan por palabras clave y son indicativas.</small>
+<div class="kpis" id="procKpis"></div>
+<div id="procBody"></div></div>
+</div>
 <div data-view="tic" hidden>
+<p class="chips" aria-label="Contenido de la sección"><a class="chip" href="#homeBody">Hogares y personas</a> <a class="chip" href="#ticBox">Empresas</a> <a class="chip" href="#cityBody">Gobiernos locales</a> <a class="chip" href="#patentBody">Innovación</a> <a class="chip" href="#registryBody">Economía digital</a></p>
 <div class="panorama"><h2>Transformación digital: hogares y personas</h2>
 <small><span class="chip">Hogares y personas</span> Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), módulo TIC, INEC, julio de cada año. Estimaciones reproducidas desde los microdatos con la sintaxis oficial del INEC. No describen empresas.</small>
 <div class="toolbar"><select id="homeIndicator" aria-label="Indicador de hogares y personas" style="flex:1;min-width:240px"></select><select id="homeYear" aria-label="Año del mapa"></select></div>
@@ -332,6 +344,70 @@ async function digitalSkills(){
  add(box,'p','Población: '+d.poblacion+'. Periodo: '+d.periodo+'.').className='note'
  table(box,['Indicador','Total (n)',...groups.map(g=>g+' ('+d.grupos[g]+')')],Object.entries(d.indicadores).map(([k,label])=>[label,pctf(d.total[k].proporcion)+' ('+d.total[k].respuestas_validas+')',...groups.map(g=>pctf(d.por_tipo[g][k].proporcion))])).classList.add('wraptext')
  add(box,'p','Grupos con menos de '+d.minimo_por_grupo+' respuestas no se muestran por separado ('+Object.entries(d.grupos_suprimidos).map(([g,n])=>g+': '+n).join('; ')+'), pero cuentan en el total. '+d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
+}
+function kpi(box,label,value,note){const k=add(box,'div');k.className='kpi';add(k,'b',value);add(k,'span',label);if(note)k.title=note}
+async function ecosystem(){
+ const box=$('ecoBody'),kp=$('ecoKpis')
+ let d;try{const r=await fetch('/v1/empresas/ecosistema-tecnologico');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Ecosistema tecnológico no disponible.');return}
+ const s=d.serie,last=s[s.length-1],years=s.map(x=>x.anio)
+ kpi(kp,'empresas con ventas ('+last.anio+')',fmt(last.empresas_con_ventas))
+ kpi(kp,'ventas '+last.anio,usdf(last.ventas_totales_usd))
+ kpi(kp,'empleo declarado depurado',fmt(last.empleo_depurado),'Personas declaradas; excluye empleo atípico')
+ kpi(kp,'ventas de las 4 mayores (CR4)',pctf(last.cr4))
+ kpi(kp,'de las ventas de la sección J del REEM',pctf(last.cobertura_ventas_reem_j),'Cota inferior: la sección J incluye edición, cine y radiodifusión')
+ const grid=add(box,'div');grid.className='charts'
+ const c1=card(grid,'Empresas y ventas de la cohorte')
+ lineChart(c1,years,[{name:'Ventas (millones USD)',values:s.map(x=>x.ventas_totales_usd/1e6),color:COLORS[0]}],v=>fmt(v),'Ventas de la cohorte TEC')
+ lineChart(c1,years,[{name:'Empresas con ventas',values:s.map(x=>x.empresas_con_ventas),color:COLORS[2]},{name:'Empresas en el REEM, sección J',values:s.map(x=>x.reem_j_empresas),color:COLORS[1]}],fmt,'Empresas de la cohorte y del REEM')
+ add(c1,'p','El número de empresas crece también por supervivencia: la cohorte solo incluye las que siguen activas en 2025. El REEM duplica sus unidades de la sección J en 2022 por un cambio de cobertura del propio registro.').className='note'
+ const c2=card(grid,'Concentración y rentabilidad')
+ lineChart(c2,years,[{name:'CR4',values:s.map(x=>x.cr4),color:COLORS[0]},{name:'HHI',values:s.map(x=>x.hhi),color:COLORS[1]}],v=>v==null?'—':v.toLocaleString('es-EC',{maximumFractionDigits:3}),'Concentración de ventas')
+ lineChart(c2,years,[{name:'Margen neto (mediana)',values:s.map(x=>x.mediana_margen_neto),color:COLORS[2]},{name:'Crecimiento de ventas (mediana)',values:s.map(x=>x.mediana_crecimiento_ventas),color:COLORS[3]}],pctf,'Medianas de indicadores')
+ const c3=card(grid,'Empleo declarado')
+ lineChart(c3,years,[{name:'Declarado',values:s.map(x=>x.empleo_declarado),color:COLORS[1]},{name:'Depurado',values:s.map(x=>x.empleo_depurado),color:COLORS[0]},{name:'REEM sección J (equivalente)',values:s.map(x=>x.reem_j_empleo_equivalente),color:COLORS[2]}],fmt,'Empleo')
+ add(c3,'p','Depurado: excluye '+d.empleo_atipico.empresa_anio_excluidos+' empresa-año con empleo atípico ('+d.empleo_atipico.regla+'). El REEM mide empleo equivalente registrado, no personas declaradas.').className='note'
+ const c4=card(grid,'Empresas por provincia ('+d.subsectores.anio+')')
+ tileMap(c4,Object.fromEntries(d.provincias.map(p=>[p.provincia,p.empresas])),fmt,'Empresas tecnológicas por provincia')
+ add(box,'h3','Subsectores · '+d.subsectores.anio)
+ table(box,['Subsector','Empresas','Ventas','Empleo depurado'],d.subsectores.filas.map(r=>[r.subsector,fmt(r.empresas),usdf(r.ventas_usd),fmt(r.empleo_depurado)]))
+ add(box,'h3','Mayores empresas por ventas · '+d.ranking_ventas.anio)
+ table(box,['#','Empresa','Subsector','Ventas'],d.ranking_ventas.filas.map(r=>[r.posicion,r.empresa,r.subsector,usdf(r.ventas_usd)]))
+ const names={TEC:'Tecnología',G:'Comercio',C:'Manufactura',M:'Profesionales',K:'Finanzas'},ind={margen_neto:'Margen neto',roa_promedio:'ROA',crecimiento_ventas:'Crecimiento de ventas'}
+ add(box,'h3','Comparación con las demás categorías de la cohorte (medianas 2024)')
+ table(box,['Indicador',...Object.values(names)],Object.entries(ind).map(([k,l])=>[l,...Object.keys(names).map(c=>{const x=d.comparacion_cohorte_2024.find(r=>r.categoria===c&&r.indicador===k);return x?pctf(x.mediana):'—'})]))
+ add(box,'h3','Participación en la contratación pública tecnológica')
+ table(box,['Año','Procesos tecnológicos','Con empresa de la cohorte','Con empresa tecnológica','Monto a la cohorte','Monto a empresas tecnológicas'],d.contratacion_tecnologica.map(r=>[r.anio,fmt(r.procesos_tecnologicos),fmt(r.procesos_con_empresa_de_la_cohorte),fmt(r.procesos_con_empresa_tec),pctf(r.participacion_monto_cohorte),pctf(r.participacion_monto_tec)]))
+ add(box,'p','Población: '+d.poblacion+'. '+d.limites).className='note'
+}
+async function procurement(){
+ const box=$('procBody'),kp=$('procKpis')
+ let d;try{const r=await fetch('/v1/contexto/contratacion-tecnologica');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Contratación tecnológica no disponible.');return}
+ const a=d.anios,full=a.filter(x=>x.anio<2026),last=full[full.length-1],years=a.map(x=>x.anio)
+ kpi(kp,'procesos tecnológicos ('+last.anio+')',fmt(last.procesos_tecnologicos))
+ kpi(kp,'de todos los procesos',pctf(last.participacion_procesos))
+ kpi(kp,'adjudicado '+last.anio,usdf(Number(last.monto_adjudicado_usd)))
+ kpi(kp,'del monto en los 10 mayores',pctf(last.participacion_10_mayores))
+ kpi(kp,'con mención de IA ('+last.anio+')',fmt(last.subcategorias.inteligencia_artificial||0))
+ const grid=add(box,'div');grid.className='charts'
+ const groups=['Hardware','Telecomunicaciones','Software y servicios de TI','Datos']
+ const c1=card(grid,'Procesos por grupo')
+ lineChart(c1,years,groups.map((g,i)=>({name:g,values:a.map(x=>x.por_grupo[g]||0),color:COLORS[i%4]})),fmt,'Procesos tecnológicos por grupo')
+ add(c1,'p','2026 es parcial.').className='note'
+ const c2=card(grid,'Monto adjudicado (millones USD)')
+ lineChart(c2,years,[{name:'Adjudicado',values:a.map(x=>Number(x.monto_adjudicado_usd)/1e6),color:COLORS[0]},{name:'Contratado sin atípicos',values:a.map(x=>Number(x.monto_contratado_sin_atipicos_usd)/1e6),color:COLORS[2]}],v=>fmt(v),'Montos')
+ add(c2,'p','No hay gasto ejecutado: el SERCOP no publica la ejecución de los contratos.').className='note'
+ const flags={inteligencia_artificial:'Inteligencia artificial',analitica_datos:'Analítica y datos',ciberseguridad:'Ciberseguridad',nube:'Nube',gobierno_digital:'Gobierno digital'}
+ const c3=card(grid,'Subcategorías (procesos con mención)')
+ lineChart(c3,years,Object.entries(flags).map(([k,l],i)=>({name:l,values:a.map(x=>x.subcategorias[k]||0),color:COLORS[i%4]})),fmt,'Subcategorías')
+ add(box,'h3','Entidades con mayor monto tecnológico adjudicado · '+d.entidades_principales.anio)
+ table(box,['Entidad','Procesos','Adjudicado'],d.entidades_principales.filas.map(r=>[r.entidad,fmt(r.procesos),usdf(r.monto_adjudicado_usd)])).classList.add('wraptext')
+ const sel=add(box,'select');sel.setAttribute('aria-label','Subcategoría de ejemplos');for(const [k,l] of Object.entries(flags))sel.append(new Option(l,k))
+ const ex=add(box,'div')
+ const drawEx=()=>{ex.replaceChildren();table(ex,['Año','Entidad','Objeto','Categoría (CPC)','Adjudicado'],(d.ejemplos_por_subcategoria[sel.value]||[]).map(r=>[r.anio,r.entidad,r.descripcion,r.categoria,usdf(Number(r.monto_adjudicado))])).classList.add('wraptext')}
+ sel.onchange=drawEx;add(box,'h3','Ejemplos recientes por subcategoría').after(sel);drawEx()
+ const v=d.verificacion_atipicos
+ add(box,'p','Contratos atípicos (más de 10 veces su adjudicación) en todos los procesos: '+fmt(v.contratos)+'; '+fmt(v.adjudicacion_por_cantidad)+' equivalen a la adjudicación multiplicada por la cantidad del ítem (registro erróneo verificado en el JSON oficial). Sus montos contratados se excluyen. Muestra para validación humana: '+d.muestra_validacion.filas+' procesos, '+d.muestra_validacion.estado+'. '+d.limites).className='note'
+ const dl=add(box,'p');for(const [f,l] of [['sercop_tic_anual.csv','Indicadores anuales'],['sercop_tic_por_categoria.csv','Por categoría'],['sercop_tic_procesos.csv','Procesos con evidencia']]){const x=add(dl,'a',l+' (CSV)');x.href='/v1/datos-abiertos/sercop-contratacion-tecnologica/'+f;dl.append(' · ')}
 }
 let cityData=null
 async function smartCities(){
@@ -822,14 +898,14 @@ function card(parent,title){const box=add(parent,'div');box.className='sec';add(
 function source(parent,section){if(section)add(parent,'div','Origen: '+section.comando+(section.fecha?' · '+String(section.fecha).slice(0,16).replace('T',' '):'')).className='src-line'}
 
 // Navegación por vistas (hash) con carga diferida de cada vista
-const VIEWS=['empresas','rankings','sectores','territorio','tic','calidad','fuentes'],loaded={empresas:true}
+const VIEWS=['empresas','rankings','sectores','territorio','ecosistema','tic','calidad','fuentes'],loaded={empresas:true}
 let view='empresas'
 function route(){
  const name=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'empresas'
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();patents();digitalRegistries()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();patents();digitalRegistries()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))

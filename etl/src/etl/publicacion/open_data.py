@@ -197,6 +197,24 @@ DATASETS = [
         ],
     },
     {
+        "id": "sercop-contratacion-tecnologica",
+        "titulo": "Contratación pública tecnológica clasificada por CPC (SERCOP)",
+        "descripcion": "Procesos cuya mayoría de ítems tiene un CPC de hardware, redes y "
+        "telecomunicaciones, software, servicios de TI o datos, con evidencia por proceso, "
+        "subcategorías indicativas (IA, analítica, ciberseguridad, nube, gobierno digital), "
+        "montos adjudicados y contratos atípicos marcados.",
+        "temporal": "2015–2026 (2026 parcial)",
+        "granularidad": "Proceso, año y categoría",
+        "relacion": "Deriva de los paquetes OCDS JSON (con ítems); complementa el agregado "
+        "nacional por método y categoría.",
+        "editor": LICENSES["SERCOP"]["atribucion"],
+        "licencia": "CC-BY-3.0-EC",
+        "evidencia_licencia": [
+            "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/documentos/"
+            "politica-publicacion-SERCOP-OCDS.pdf"
+        ],
+    },
+    {
         "id": "sercop-adjudicaciones-cohorte",
         "titulo": "Adjudicaciones SERCOP de las empresas de la cohorte",
         "descripcion": "Adjudicaciones y montos por año y entidad contratante.",
@@ -235,6 +253,7 @@ OPERATIONS = {
     "sri-ventas-compras-formulario-104": "Formulario 104 del IVA (SRI)",
     "sri-catastros-economia-digital": "Catastros de economía digital (SRI)",
     "sercop-contratacion-nacional": "Contratación pública OCDS (SERCOP)",
+    "sercop-contratacion-tecnologica": "Contratación pública OCDS (SERCOP)",
     "mintel-habilidades-digitales-2021": "Registro de habilidades digitales (MINTEL)",
     "mintel-ciudades-inteligentes": "Madurez de ciudades inteligentes (MINTEL)",
     "senadi-solicitudes-propiedad-industrial": "Solicitudes de propiedad industrial (SENADI)",

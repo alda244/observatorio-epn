@@ -61,6 +61,14 @@ def industrial_property_file() -> Path:
     return data_root() / "plata/historico/senadi/patentes/agregado.json"
 
 
+def technology_procurement_file() -> Path:
+    return data_root() / "plata/historico/sercop/tecnologia/indicadores.json"
+
+
+def technology_ecosystem_file() -> Path:
+    return data_root() / "plata/historico/ecosistema/tecnologico.json"
+
+
 def digital_registries_file() -> Path:
     return data_root() / "plata/historico/sri/economia_digital/catastros.json"
 

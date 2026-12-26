@@ -20,6 +20,8 @@ def client(tmp_path, monkeypatch):
     }
     registries = {"licencia": "CC-BY-4.0", "mercados_en_linea": {"sociedades": 24}}
     patents = {"unidad": "Solicitudes presentadas (no concesiones)", "anios": {"2021": {}}}
+    procurement = {"anios": [{"anio": 2024, "procesos_tecnologicos": 6445}]}
+    ecosystem = {"poblacion": "Empresas del ranking SCVS 2025", "serie": [{"anio": 2025}]}
     household = {
         "unidades": {"hogares_internet": {"unidad": "hogares"}},
         "ediciones": {"2025": {"indicadores": {"hogares_internet": {}, "celular_activado": {}}}},
@@ -27,13 +29,16 @@ def client(tmp_path, monkeypatch):
     }
     files = {}
     for name, content in (("cities", cities), ("registries", registries),
-                          ("household", household), ("patents", patents)):  # fmt: skip
+                          ("household", household), ("patents", patents),
+                          ("procurement", procurement), ("ecosystem", ecosystem)):  # fmt: skip
         files[name] = tmp_path / f"{name}.json"
         files[name].write_text(json.dumps(content), encoding="utf-8")
     monkeypatch.setattr(tic, "smart_cities_file", lambda: files["cities"])
     monkeypatch.setattr(tic, "digital_registries_file", lambda: files["registries"])
     monkeypatch.setattr(tic, "household_tic_file", lambda: files["household"])
     monkeypatch.setattr(tic, "industrial_property_file", lambda: files["patents"])
+    monkeypatch.setattr(tic, "technology_procurement_file", lambda: files["procurement"])
+    monkeypatch.setattr(tic, "technology_ecosystem_file", lambda: files["ecosystem"])
     tic._load.cache_clear()
     return TestClient(app)
 
@@ -59,6 +64,9 @@ def test_digital_registries_and_household_filters(client):
     assert list(body["ediciones"]["2025"]["indicadores"]) == ["hogares_internet"]
     patents = client.get("/v1/contexto/innovacion/patentes").json()
     assert patents["unidad"].endswith("(no concesiones)")
+    procurement = client.get("/v1/contexto/contratacion-tecnologica").json()
+    assert procurement["anios"][0]["procesos_tecnologicos"] == 6445
+    assert client.get("/v1/empresas/ecosistema-tecnologico").json()["serie"] == [{"anio": 2025}]
 
 
 def test_unprocessed_sources_answer_503(client, monkeypatch, tmp_path):

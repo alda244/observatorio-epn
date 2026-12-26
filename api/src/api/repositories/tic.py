@@ -14,13 +14,15 @@ from api.config import (
     household_tic_file,
     industrial_property_file,
     smart_cities_file,
+    technology_ecosystem_file,
+    technology_procurement_file,
     tic_context_file,
     tic_projection_file,
     tic_series_file,
 )
 
 
-@lru_cache(maxsize=8)  # un artefacto por función de este módulo; con 2 se expulsaban entre sí
+@lru_cache(maxsize=12)  # un artefacto por función de este módulo; con 2 se expulsaban entre sí
 def _load(path: str, stamp: int) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -84,6 +86,22 @@ def smart_cities(year: int | None = None) -> dict | None:
         "ediciones": {y: e for y, e in data["ediciones"].items() if y == str(year)},
         "internet_cantones": [r for r in data["internet_cantones"] if r["anio"] == year],
     }
+
+
+def technology_procurement() -> dict | None:
+    """Contratación pública tecnológica (SERCOP, CPC por ítem): indicadores y evidencia."""
+    path = technology_procurement_file()
+    if not path.is_file():
+        return None
+    return _load(str(path), path.stat().st_mtime_ns)
+
+
+def technology_ecosystem() -> dict | None:
+    """Ecosistema de empresas tecnológicas de la cohorte con denominadores REEM."""
+    path = technology_ecosystem_file()
+    if not path.is_file():
+        return None
+    return _load(str(path), path.stat().st_mtime_ns)
 
 
 def digital_registries() -> dict | None:
