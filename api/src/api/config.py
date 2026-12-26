@@ -41,6 +41,10 @@ def tic_series_file() -> Path:
     return data_root() / "plata/historico/inec/enesem_tic/serie.json"
 
 
+def sri_sales_dir() -> Path:
+    return data_root() / "plata/historico/sri/ventas"
+
+
 def tic_projection_file() -> Path:
     return data_root() / "plata/historico/inec/enesem_tic/proyeccion.json"
 

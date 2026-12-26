@@ -54,7 +54,7 @@ article select{font-size:14px;padding:6px 10px}article p{font-size:14px}.scroll{
 .viewbar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
 .viewbar .wrap{display:flex;flex-wrap:wrap;gap:2px}.viewbar a{padding:12px 12px 10px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent}
 .viewbar a:hover{color:var(--brand-ink)}.viewbar a[aria-current=page]{color:var(--brand-ink);border-bottom-color:var(--brand)}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.scroll.flat{border:0;border-radius:0}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.toolbar select{max-width:100%;min-width:0;text-overflow:ellipsis}.scroll.flat{border:0;border-radius:0}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px}.charts>*{min-width:0}.scroll td:not(:first-child){white-space:nowrap}.wraptext td{white-space:normal!important;text-align:left;min-width:110px}.charts .sec h3{margin:0 0 6px}[data-view=rankings] td:nth-child(2){min-width:170px}[data-view=rankings] td button{overflow-wrap:normal}
 @media(max-width:600px){.kpis{grid-template-columns:1fr 1fr}.kpi strong{font-size:17px}.kpi{padding:10px 12px}[data-view=rankings] td:nth-child(3),[data-view=rankings] th:nth-child(3),[data-view=rankings] td:nth-child(4),[data-view=rankings] th:nth-child(4){display:none}}
 svg.chart{width:100%;height:auto;display:block}svg.chart text{font-size:11px;fill:var(--mute)}svg.chart .grid{stroke:var(--line)}svg.chart .zero{stroke:var(--mute);stroke-dasharray:3 3}svg.chart circle:focus{outline:none;stroke:var(--ink);stroke-width:2}
@@ -121,6 +121,10 @@ footer{margin:22px 0;text-align:center}
 <div class="panorama"><h2>Panorama por provincia</h2>
 <small>Empresas de la cohorte, ventas del ejercicio y sitios verificados por provincia del domicilio.</small>
 <div id="provinces"></div></div>
+<div class="panorama" id="salesBox"><h2>Ventas y compras declaradas (SRI, formulario 104)</h2>
+<small>Agregados mensuales por provincia, cantón y sector CIIU que publica el SRI a partir de las declaraciones del IVA. No identifican empresas ni equivalen a los ingresos de los estados financieros de la SCVS.</small>
+<div class="toolbar"><select id="salesYear" aria-label="Año"></select><select id="salesProvince" aria-label="Provincia"><option value="">Todo el país</option></select><select id="salesCanton" aria-label="Cantón" disabled><option value="">Todos los cantones</option></select><select id="salesSector" aria-label="Sector"><option value="">Todos los sectores</option></select><button id="salesCsv" type="button">Descargar CSV</button></div>
+<div id="salesBody"></div></div>
 </div>
 <div data-view="tic" hidden>
 <div class="panorama" id="ticBox"><h2>Adopción de TIC en empresas</h2>
@@ -192,6 +196,64 @@ async function territory(){
   table(box,['Provincia','Empresas','','Ventas (USD)','Con sitio verificado'],rows.map(r=>[r.provincia,fmt(r.empresas),'',compact(r.ventas_totales),fmt(r.con_web_verificada)+' ('+fmt(r.empresas?100*r.con_web_verificada/r.empresas:0)+' %)']))
   box.querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const cell=tr.children[2],bar=add(cell,'div'),fill=add(bar,'i');bar.className='bar';bar.style.minWidth='90px';fill.className='b1';fill.style.width=(100*rows[i-1].empresas/max)+'%'})
  }catch(e){add(box,'p','Resumen territorial no disponible.')}
+}
+// Ventas y compras del formulario 104 (SRI)
+const SALES_KPIS=[['total_ventas','Total de ventas declaradas'],['exportaciones','Exportaciones'],['total_compras','Total de compras'],['importaciones','Importaciones']]
+const MONTHS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
+let salesData=null,salesRequest=0
+const salesQuery=()=>{const q=new URLSearchParams();const y=$('salesYear').value,p=$('salesProvince').value,c=$('salesCanton').value,s=$('salesSector').value;if(y)q.set('anio',y);if(p)q.set('provincia',p);if(c)q.set('canton',c);if(s)q.set('sector',s);const by=c?(s?'':'sector'):p?'canton':'provincia';if(by)q.set('desglose',by);return q}
+const monthSpan=m=>m.length?MONTHS[m[0]-1]+(m.length>1?'–'+MONTHS[m[m.length-1]-1]:''):'—'
+async function salesInit(){
+ try{
+  const r=await fetch('/v1/contexto/ventas-sri?desglose=provincia');if(!r.ok)throw Error(r.status)
+  const d=await r.json()
+  for(const y of Object.keys(d.meses_disponibles).sort().reverse())$('salesYear').append(new Option(y,y))
+  for(const row of [...d.desglose.filas].sort((a,b)=>a.nombre.localeCompare(b.nombre)))$('salesProvince').append(new Option(row.nombre,row.nombre))
+  const sectors=await (await fetch('/v1/contexto/ventas-sri?desglose=sector')).json()
+  for(const row of [...sectors.desglose.filas].sort((a,b)=>a.nombre.localeCompare(b.nombre))){const code=row.nombre.split(' · ')[0];$('salesSector').append(new Option(row.nombre,code==='Sin sector'?'SIN_SECTOR':code))}
+ }catch(e){add($('salesBody'),'p','Serie de ventas del SRI no disponible.');return}
+ $('salesProvince').onchange=async()=>{
+  const c=$('salesCanton');c.replaceChildren(new Option('Todos los cantones',''));c.disabled=!$('salesProvince').value
+  if($('salesProvince').value){const r=await (await fetch('/v1/contexto/ventas-sri?'+new URLSearchParams({provincia:$('salesProvince').value,desglose:'canton',anio:$('salesYear').value}))).json();for(const row of [...r.desglose.filas].sort((a,b)=>a.nombre.localeCompare(b.nombre)))c.append(new Option(row.nombre,row.nombre))}
+  salesDraw()
+ }
+ $('salesYear').onchange=$('salesCanton').onchange=$('salesSector').onchange=salesDraw
+ $('salesCsv').onclick=salesCsv
+ salesDraw()
+}
+async function salesDraw(){
+ const id=++salesRequest,box=$('salesBody')
+ box.replaceChildren();add(box,'p','Consultando…').className='note'
+ let d;try{const r=await fetch('/v1/contexto/ventas-sri?'+salesQuery());if(!r.ok)throw Error((await r.json()).detail||r.status);d=await r.json()}catch(e){box.replaceChildren();add(box,'p','No se pudo consultar: '+e.message);return}
+ if(id!==salesRequest)return
+ salesData=d;box.replaceChildren()
+ const acc=d.acumulado,place=[d.filtro.canton,d.filtro.provincia].filter(Boolean).join(', ')||'Ecuador'
+ add(box,'p',place+(d.filtro.sector?' · sector '+d.filtro.sector:'')+' · '+monthSpan(acc.meses)+' '+acc.anio+' ('+acc.meses.length+' meses) frente a '+monthSpan(acc.meses)+' '+acc.anio_anterior+'.').className='note'
+ if(acc.meses.length<12)add(box,'p','Año parcial: la publicación llega hasta '+MONTHS[acc.meses[acc.meses.length-1]-1]+' de '+acc.anio+'; la comparación usa solo los mismos meses del año anterior.').className='note'
+ if(acc.meses_faltantes_anio_anterior.length)add(box,'p','Faltan meses en '+acc.anio_anterior+': '+acc.meses_faltantes_anio_anterior.map(m=>MONTHS[m-1]).join(', ')+'. La variación no se calcula.').className='note'
+ const kpis=add(box,'div');kpis.className='cards'
+ for(const [key,label] of SALES_KPIS){const m=acc.medidas[key],c=add(kpis,'div');c.className='sec';add(c,'small',label+' (USD)');add(c,'div',m.actual==null?'—':compact(Number(m.actual))).className='big';const v=add(c,'small',m.variacion!=null?((Number(m.variacion)>=0?'+':'')+(Number(m.variacion)*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' % frente a '+acc.anio_anterior):'Variación no calculable: '+m.motivo_no_calculable);if(m.incompleta){const w=add(c,'small','Suma incompleta: la fuente tiene celdas vacías en este periodo');w.style.color='var(--warn)'}c.title=m.actual?fmt(Number(m.actual))+' USD':''}
+ const months=Array.from({length:12},(_,i)=>i+1)
+ const pick=(y,key)=>months.map(m=>{const r=d.serie.find(x=>x.anio===y&&x.mes===m);return r&&r[key]!=null?Number(r[key]):null})
+ const chart=add(add(box,'div'),'div');chart.parentNode.className='charts';chart.className='sec';add(chart,'h3','Total de ventas declaradas por mes (USD)')
+ lineChart(chart,MONTHS,[{name:String(acc.anio),values:pick(acc.anio,'total_ventas'),color:COLORS[0]},{name:String(acc.anio_anterior),values:pick(acc.anio_anterior,'total_ventas'),color:COLORS[1]}],compact,'Ventas declaradas por mes',true)
+ const dz=d.desglose
+ if(dz){add(box,'h3',{provincia:'Por provincia',canton:'Por cantón',sector:'Por sector'}[dz.por]+' · '+monthSpan(dz.meses)+' '+dz.anio)
+  table(box,[{provincia:'Provincia',canton:'Cantón',sector:'Sector'}[dz.por],'Ventas (USD)','Exportaciones (USD)','Compras (USD)','Variación de ventas'],dz.filas.map(r=>[r.nombre,compact(Number(r.total_ventas)),compact(Number(r.exportaciones)),compact(Number(r.total_compras)),r.variacion_total_ventas==null?'—':pctf(Number(r.variacion_total_ventas))]))}
+ if(!dz)add(box,'p','Con cantón y sector elegidos se muestra una sola celda del grano publicado; no hay desglose adicional.').className='note'
+ const allowed=!!dz&&d.redistribucion_csv.includes(acc.anio)
+ $('salesCsv').disabled=!allowed;$('salesCsv').title=allowed?'CSV con atribución (licencia CC BY del catálogo nacional)':'La ficha de '+acc.anio+' en el catálogo nacional no declara licencia: descarga no habilitada'
+ const notes=add(box,'div');notes.className='note'
+ add(notes,'p','Unidad: '+d.unidad+'. Valores declarados en el formulario 104 por mes, provincia y cantón de recaudación y sector CIIU nivel 1. El total declarado incluye las exportaciones; ambos se muestran por separado. '+d.nota_componentes)
+ add(notes,'p','No se reparte entre empresas ni se compara con los ingresos de la SCVS: el SRI no publica el contribuyente ni separa personas naturales de sociedades. Un guion indica una variación no calculable.')
+ const src=add(notes,'p');src.append('Fuente: ');const a=add(src,'a','SRI, Datasets, Ventas - Compras');a.href=d.url;a.target='_blank';a.rel='noreferrer';src.append(' (diccionario '+'del SRI, ediciones DD-04-2021-V01 y DD-17-2025-V01). Serie '+d.periodo_serie.desde+' a '+d.periodo_serie.hasta+'; procesada el '+d.version.procesado+' (huella '+d.version.huella.slice(0,12)+'…). Licencia: '+d.licencia+'. ')
+ const ext=add(notes,'p');ext.append('Referencia externa: ');const b=add(ext,'a','CCQ Analytics, «Ventas locales en el Ecuador»');b.href='https://ccq.ec/ccq-analytics/';b.target='_blank';b.rel='noreferrer';ext.append('. Sus cifras usan una definición de ventas locales que aún no se ha conciliado; las diferencias se documentan en el informe de calidad.')
+}
+function salesCsv(){
+ if(!salesData||!salesData.desglose)return
+ const d=salesData,dz=d.desglose
+ const rows=dz.filas.map(r=>[d.acumulado.anio,monthSpan(dz.meses),d.filtro.provincia||'',d.filtro.canton||'',dz.por==='sector'?'':(d.filtro.sector||''),dz.por,r.nombre,r.total_ventas,r.exportaciones,r.total_compras,r.importaciones,r.total_ventas_anio_anterior,r.variacion_total_ventas,d.atribucion,d.licencia])
+ csv('ventas_sri_'+d.acumulado.anio+'_'+dz.por+'.csv',['anio','meses','provincia','canton','sector','desglose','categoria','total_ventas_usd','exportaciones_usd','total_compras_usd','importaciones_usd','total_ventas_anio_anterior_usd','variacion_total_ventas','atribucion','licencia'],rows)
 }
 async function tic(){
  const chart=$('ticChart'),sel=$('ticIndicator'),dim=$('ticDimension')
@@ -602,7 +664,7 @@ function route(){
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:territory,tic:()=>{tic();ticSeries()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{tic();ticSeries()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))
@@ -778,6 +840,14 @@ async function quality(){
  const c7=card(grid,'Señales en textos corporativos')
  table(c7,['Campo','Con valor','Señales'],Object.entries(sem).map(([k,v])=>[words(k),fmt(v.con_valor),Object.entries(v).filter(([n])=>n!=='con_valor').map(([n,c])=>words(n)+': '+c).join('; ')||'—']))
  source(c7,S.perfiles)
+ if(S.ventas_sri&&S.ventas_sri.datos.anios.length){
+  const v=S.ventas_sri.datos,c10=card(add(box,'div'),'Ventas y compras del formulario 104 (SRI)');c10.parentNode.className='charts'
+  const id=y=>y.identidades['total = gravada + tarifa_0 + exportaciones'],id5=y=>y.identidades['total = gravada + tarifa_0 + variable + tarifa_5 + exportaciones']
+  table(c10,['Año','Diccionario','Filas','Meses ausentes','Sin sector','Celdas vacías','Total = gravada + 0 + exportaciones','Con variable y 5 %','Total − exportaciones (provisional, USD)'],v.anios.map(y=>[y.anio,y.edicion_diccionario,fmt(y.filas),y.meses_ausentes.length?y.meses_ausentes.join(', '):'—',y.sector_vacio.filas?fmt(y.sector_vacio.filas)+' filas · '+compact(Number(y.sector_vacio.total_ventas_usd)):'—',Object.entries(y.celdas_vacias||{}).map(([k,n])=>words(k)+': '+fmt(n)).join('; ')||'—',fmt(id(y).filas_que_cumplen)+' de '+fmt(id(y).filas_evaluables),id5(y)?fmt(id5(y).filas_que_cumplen)+' de '+fmt(id5(y).filas_evaluables):'no publicado',compact(Number(y.definiciones_candidatas_usd.total_ventas_menos_exportaciones))]))
+  add(c10,'p','Definición de ventas locales: '+v.definicion_ventas_locales.estado+' ('+v.definicion_ventas_locales.calculo+'). '+v.definicion_ventas_locales.nota).className='note'
+  for(const c of v.contraste_externo.comparaciones)add(c10,'p','Contraste externo '+c.anio+' ('+c.periodo+'): '+v.contraste_externo.fuente+' '+compact(Number(c.usd))+' USD ('+c.precision+'; '+c.origen+') frente a '+compact(Number(c.observatorio_total_menos_exportaciones_usd))+' USD: diferencia '+compact(Number(c.diferencia_usd))+' USD ('+c.diferencia_pct+' %). '+c.estado+'.').className='note'
+  add(c10,'p','Pendiente: '+v.contraste_externo.pendiente).className='note';source(c10,S.ventas_sri)
+ }
  const c8=card(grid,'INEC REEM')
  table(c8,['Bloque','Filas leídas','Aceptadas','Rechazadas','Claves duplicadas'],Object.entries(S.reem.datos).map(([k,v])=>[k.replace('_','–'),fmt(v.rows_in),fmt(v.rows_accepted),fmt(v.rows_rejected),fmt(v.claves_duplicadas)]))
  source(c8,S.reem)

@@ -198,6 +198,14 @@ def historico_publicar_calidad(
     evaluation = json.loads(evaluation_file.read_text()) if evaluation_file.is_file() else {}
     variants_file = config.DATOS / "plata/variantes_financieras/resumen.json"
     variants = json.loads(variants_file.read_text()) if variants_file.is_file() else {}
+    sales_file = config.DATOS / "plata/historico/sri/ventas/calidad.json"
+    sales = json.loads(sales_file.read_text()) if sales_file.is_file() else {}
+    sales_years = [
+        {k: y[k] for k in ("anio", "edicion_diccionario", "filas", "meses_ausentes",
+                           "sector_vacio", "codigos_no_ciiu", "valores_nd", "celdas_vacias",
+                           "identidades", "definiciones_candidatas_usd") if k in y}
+        for y in sales.get("anios", [])
+    ]  # fmt: skip
     board = {
         "generado_en": datetime.now(UTC).isoformat(),
         "secciones": {
@@ -225,6 +233,15 @@ def historico_publicar_calidad(
                 "fecha": stamp(evaluation_file),
                 "datos": {
                     k: evaluation.get(k) for k in ("calidad_semantica", "errores_de_captura")
+                },
+            },
+            "ventas_sri": {
+                "comando": "etl historico ventas-sri",
+                "fecha": stamp(sales_file),
+                "datos": {
+                    "anios": sales_years,
+                    "definicion_ventas_locales": sales.get("definicion_ventas_locales"),
+                    "contraste_externo": sales.get("contraste_externo"),
                 },
             },
             "variantes": {

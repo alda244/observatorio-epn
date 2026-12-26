@@ -244,6 +244,17 @@ ROUTES = [
         )
     ],
     {
+        "prefijos": ("sri/ventas/",),
+        "dag_id": "observatorio_bce_context",
+        "conf": {"approve_reprocessing": True, "scope": "sri_sales"},
+        "dependencias": [],
+        "impacto": "Serie de ventas y compras del formulario 104 (contexto económico) del API.",
+        "validaciones": [
+            "esquema contra la edición del diccionario y claves únicas (rechazo con diagnóstico)",
+            "filas por año y meses cubiertos en sri/ventas/calidad.json",
+        ],
+    },
+    {
         "prefijos": ("sri/", "sercop/"),
         "dag_id": "observatorio_scvs_silver",
         "conf": {"approve_reprocessing": True, "registry_only": True},

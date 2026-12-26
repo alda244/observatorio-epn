@@ -96,7 +96,11 @@ def test_processing_plan_routes_scopes_and_blocks_structure_changes():
 
     changes = {
         "nuevos": ["inec/enesem/tic_2025/tic.zip", "reguladores/x.csv"],
-        "modificados": ["scvs/rankings/ranking_2025.xlsx", "sri/SRI_RUC_Napo.zip"],
+        "modificados": [
+            "scvs/rankings/ranking_2025.xlsx",
+            "sri/SRI_RUC_Napo.zip",
+            "sri/ventas/2026/sri_ventas_2026.csv",
+        ],
     }
     plan = processing_plan(
         changes,
@@ -115,3 +119,6 @@ def test_processing_plan_routes_scopes_and_blocks_structure_changes():
     assert registry["conf_sugerida"]["registry_only"] is True
     assert registry["estado"] == "requiere_revision_de_estructura"
     assert by_dag[(None, None)]["archivos"] == ["reguladores/x.csv"]
+    sales = by_dag[("observatorio_bce_context", "sri_sales")]
+    assert sales["archivos"] == ["sri/ventas/2026/sri_ventas_2026.csv"]
+    assert "validate_only" not in sales["conf_sugerida"]

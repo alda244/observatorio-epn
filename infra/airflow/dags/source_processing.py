@@ -19,6 +19,8 @@ SCVS_PARAMS = {
     "scope": Param("all", enum=["all", "financial_statements", "rankings", "attributes"]),
 }
 INEC_PARAMS = {**APPROVAL_PARAMS, "scope": Param("all", enum=["all", "reem", "tabulations"])}
+# Contexto económico nacional: cuentas del BCE y ventas del formulario 104 del SRI.
+ECONOMIC_PARAMS = {**APPROVAL_PARAMS, "scope": Param("all", enum=["all", "bce", "sri_sales"])}
 
 
 def _approval(context):
@@ -171,9 +173,9 @@ inec_context()
     start_date=pendulum.datetime(2026, 1, 1, tz="UTC"),
     catchup=False,
     max_active_runs=1,
-    params=APPROVAL_PARAMS,
+    params=ECONOMIC_PARAMS,
     default_args={"retries": 0, "execution_timeout": timedelta(hours=4)},
-    tags=["manual", "bce", "silver"],
+    tags=["manual", "bce", "sri", "silver"],
 )
 def bce_context():
     @task(task_id="authorize_reprocessing")
@@ -184,11 +186,21 @@ def bce_context():
 
     @task(pool="etl_heavy", execution_timeout=timedelta(hours=4))
     def process(_approval_record):
+        if not _in_scope("bce"):
+            return {"status": "skipped_by_scope"}
         return run_etl(["historico", "bce"], timeout=4 * 3600)
+
+    @task(task_id="sri_sales", pool="etl_io", execution_timeout=timedelta(minutes=30))
+    def sri_sales(_approval_record):
+        """Ventas y compras del formulario 104 ya registradas en Bronce (no descarga)."""
+        if not _in_scope("sri_sales"):
+            return {"status": "skipped_by_scope"}
+        return run_etl(["historico", "ventas-sri"], timeout=1800, parse_json=True)["result"]
 
     approval = authorize()
     validation_branch(approval, ["validar-existentes", "bce"])
     process(approval)
+    sri_sales(approval)
 
 
 bce_context()

@@ -215,6 +215,36 @@ def tic_projection(
     return data
 
 
+@router.get("/contexto/ventas-sri", operation_id="ventasSri", response_model=None)
+def sri_sales(
+    request: Request,
+    year: Annotated[int | None, Query(alias="anio", ge=2000, le=2100)] = None,
+    province: Annotated[str | None, Query(alias="provincia", max_length=40)] = None,
+    canton: Annotated[str | None, Query(max_length=40)] = None,
+    sector: Annotated[str | None, Query(pattern=r"^([A-Z0-9]{1,2}|SIN_SECTOR)$")] = None,
+    breakdown: Annotated[
+        str | None, Query(alias="desglose", pattern=r"^(provincia|canton|sector)$")
+    ] = None,
+) -> dict | JSONResponse:
+    """Ventas y compras declaradas en el formulario 104 del SRI por mes y territorio.
+
+    Agregados por provincia, cantón y sector CIIU nivel 1 (no describen empresas). Incluye la
+    serie mensual del filtro, el acumulado del año frente a los mismos meses del año anterior y,
+    opcionalmente, un desglose. Importes en USD corrientes como texto decimal exacto."""
+    from api.repositories.sri_sales import FilterError
+    from api.repositories.sri_sales import sales as read_sales
+
+    try:
+        data = read_sales(year, province, canton, sector, breakdown)
+    except FilterError as error:
+        return problem(400, "Parámetro inválido", str(error), request.url.path)
+    if data is None:
+        return problem(
+            503, "No disponible", "La serie de ventas no está procesada", request.url.path
+        )
+    return data
+
+
 @router.get("/calidad", operation_id="calidadDatos", response_model=None)
 def data_quality(request: Request) -> dict | JSONResponse:
     """Cobertura, faltantes, duplicados, rechazos, alertas financieras, perfiles y frescura."""
