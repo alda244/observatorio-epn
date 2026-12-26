@@ -95,11 +95,16 @@ def test_processing_plan_routes_scopes_and_blocks_structure_changes():
     from etl.procesamiento.source_watch import processing_plan
 
     changes = {
-        "nuevos": ["inec/enesem/tic_2025/tic.zip", "reguladores/x.csv"],
+        "nuevos": [
+            "inec/enesem/tic_2025/tic.zip",
+            "reguladores/x.csv",
+            "mintel/nmcis/mintel-kpi-nmcis-2026-da.csv",
+        ],
         "modificados": [
             "scvs/rankings/ranking_2025.xlsx",
             "sri/SRI_RUC_Napo.zip",
             "sri/ventas/2026/sri_ventas_2026.csv",
+            "sri/SRI_MERCADOSENLINEA.csv",
         ],
     }
     plan = processing_plan(
@@ -122,3 +127,7 @@ def test_processing_plan_routes_scopes_and_blocks_structure_changes():
     sales = by_dag[("observatorio_bce_context", "sri_sales")]
     assert sales["archivos"] == ["sri/ventas/2026/sri_ventas_2026.csv"]
     assert "validate_only" not in sales["conf_sugerida"]
+    digital = by_dag[("observatorio_bce_context", "digital_services")]
+    assert digital["archivos"] == ["mintel/nmcis/mintel-kpi-nmcis-2026-da.csv",
+                                   "sri/SRI_MERCADOSENLINEA.csv"]  # fmt: skip
+    assert registry["archivos"] == ["sri/SRI_RUC_Napo.zip"]  # el catastro no va al registro RUC

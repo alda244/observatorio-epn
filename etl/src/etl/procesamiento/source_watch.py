@@ -255,6 +255,26 @@ ROUTES = [
         ],
     },
     {
+        "prefijos": (
+            "mintel/nmcis/",
+            "sri/SRI_Prestadores",
+            "sri/SRI_PRESTADORES",
+            "sri/SRI_MERCADOS",
+            "sri/SRI_Mercados",
+            "sri/SRI_AGREGADORES",
+            "sri/SRI_Agregadores",
+        ),
+        "dag_id": "observatorio_bce_context",
+        "conf": {"approve_reprocessing": True, "scope": "digital_services"},
+        "dependencias": [],
+        "impacto": "Ciudades inteligentes (MINTEL) y catastros de economía digital (SRI) en la "
+        "vista TIC y en los datos abiertos.",
+        "validaciones": [
+            "columnas asignadas con el diccionario de la misma edición (NMCIS)",
+            "sin RUC de personas naturales en los catastros del SRI",
+        ],
+    },
+    {
         "prefijos": ("sri/", "sercop/"),
         "dag_id": "observatorio_scvs_silver",
         "conf": {"approve_reprocessing": True, "registry_only": True},

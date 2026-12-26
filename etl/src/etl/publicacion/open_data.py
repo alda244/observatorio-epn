@@ -147,6 +147,40 @@ DATASETS = [
         ],
     },
     {
+        "id": "mintel-ciudades-inteligentes",
+        "titulo": "Madurez de ciudades inteligentes y sostenibles de los GAD municipales (MINTEL)",
+        "descripcion": "Respuestas sí/no de los 221 GAD municipales a la encuesta UIT-T Y.4904 por "
+        "pregunta, nivel, dimensión y provincia (2020, 2022–2025), con las respuestas faltantes "
+        "contadas aparte, y porcentaje cantonal de hogares con internet declarado (2022–2025).",
+        "temporal": "2020 y 2022–2025",
+        "granularidad": "Pregunta, provincia y cantón",
+        "relacion": "Gobiernos locales; distinto de ENEMDU TIC (hogares), ENESEM TIC (empresas) "
+        "y del registro de habilidades digitales del mismo ministerio.",
+        "editor": "Ministerio de Telecomunicaciones y de la Sociedad de la Información (MINTEL)",
+        "licencia": "CC-BY-4.0",
+        "evidencia_licencia": [
+            "https://www.datosabiertos.gob.ec/dataset/"
+            "nivel-de-madurez-ciudades-inteligentes-y-sostenibles"
+        ],
+    },
+    {
+        "id": "sri-catastros-economia-digital",
+        "titulo": "Servicios digitales, mercados en línea y agregadores de pago (catastros SRI)",
+        "descripcion": "Composición del catastro de prestadores de servicios digitales del "
+        "exterior por categoría y sociedades calificadas como mercados en línea o agregadores de "
+        "pago por año de inicio. Registros de retención del IVA: no miden ventas.",
+        "temporal": "Corte de diciembre de 2026 (calificaciones desde 2022)",
+        "granularidad": "Categoría y año de inicio",
+        "relacion": "Registros administrativos del SRI; distinto del formulario 104 (ventas).",
+        "editor": LICENSES["SRI"]["atribucion"],
+        "licencia": "CC-BY-4.0",
+        "evidencia_licencia": [
+            "https://www.datosabiertos.gob.ec/dataset/sri_prestadores_servicios_digitales",
+            "https://www.datosabiertos.gob.ec/dataset/catastro-mercados-en-linea",
+            "https://www.datosabiertos.gob.ec/dataset/catastro-agregadores-de-pago",
+        ],
+    },
+    {
         "id": "sercop-adjudicaciones-cohorte",
         "titulo": "Adjudicaciones SERCOP de las empresas de la cohorte",
         "descripcion": "Adjudicaciones y montos por año y entidad contratante.",

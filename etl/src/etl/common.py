@@ -114,3 +114,32 @@ def guardar_json(ruta: Path, datos: dict) -> None:
     Path(ruta).write_text(
         json.dumps(datos, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
     )
+
+
+def write_json_atomic(target: Path, data: Any, indent: int | None = 1) -> None:
+    """Escribe JSON en un temporal y lo renombra: un lector nunca ve un archivo a medias."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=indent) + "\n", encoding="utf-8")
+    temp.replace(target)
+
+
+def register_bronze(manifest: Path, entries: list[dict], downloaded_by: str = "Muzo") -> int:
+    """Añade a MANIFEST.csv los archivos de Bronce que aún no figuran; repetirlo no duplica.
+
+    Cada entrada trae `archivo` (relativo a crudo), `ruta`, `url`, `corte` y `nota`."""
+    import csv
+    from datetime import date
+
+    with manifest.open(encoding="utf-8") as stream:
+        known = {row["archivo"] for row in csv.DictReader(stream)}
+    rows = [
+        [e["archivo"], e["url"], date.today().isoformat(), e["corte"],
+         sha256_archivo(e["ruta"]), downloaded_by, e["nota"]]
+        for e in entries
+        if e["archivo"] not in known and Path(e["ruta"]).is_file()
+    ]  # fmt: skip
+    if rows:
+        with manifest.open("a", encoding="utf-8", newline="") as stream:
+            csv.writer(stream).writerows(rows)
+    return len(rows)

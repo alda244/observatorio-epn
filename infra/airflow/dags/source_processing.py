@@ -19,10 +19,14 @@ SCVS_PARAMS = {
     "scope": Param("all", enum=["all", "financial_statements", "rankings", "attributes"]),
 }
 INEC_PARAMS = {**APPROVAL_PARAMS, "scope": Param("all", enum=["all", "reem", "tabulations"])}
-# Contexto económico nacional: cuentas del BCE y ventas del formulario 104 del SRI.
+# Contexto económico y digital nacional: BCE, formulario 104 y catastros del SRI, SERCOP
+# nacional y fuentes MINTEL (habilidades digitales y ciudades inteligentes).
 ECONOMIC_PARAMS = {
     **APPROVAL_PARAMS,
-    "scope": Param("all", enum=["all", "bce", "sri_sales", "sercop_national", "digital_skills"]),
+    "scope": Param(
+        "all",
+        enum=["all", "bce", "sri_sales", "sercop_national", "digital_skills", "digital_services"],
+    ),
 }
 
 
@@ -219,12 +223,28 @@ def bce_context():
             return {"status": "skipped_by_scope"}
         return run_etl(["historico", "mintel-enhd"], timeout=600, parse_json=True)["result"]
 
+    @task(task_id="digital_services", pool="etl_io", execution_timeout=timedelta(minutes=10))
+    def digital_services(_approval_record):
+        """Ciudades inteligentes (MINTEL, GAD municipales) y catastros de economía digital
+        del SRI, ya registrados en Bronce (no descarga)."""
+        if not _in_scope("digital_services"):
+            return {"status": "skipped_by_scope"}
+        return {
+            "ciudades_inteligentes": run_etl(
+                ["historico", "mintel-nmcis"], timeout=600, parse_json=True
+            )["result"],
+            "economia_digital": run_etl(
+                ["historico", "sri-economia-digital"], timeout=600, parse_json=True
+            )["result"],
+        }
+
     approval = authorize()
     validation_branch(approval, ["validar-existentes", "bce"])
     process(approval)
     sri_sales(approval)
     sercop_national(approval)
     digital_skills(approval)
+    digital_services(approval)
 
 
 bce_context()

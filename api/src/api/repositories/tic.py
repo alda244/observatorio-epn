@@ -9,15 +9,17 @@ from functools import lru_cache
 from pathlib import Path
 
 from api.config import (
+    digital_registries_file,
     digital_skills_file,
     household_tic_file,
+    smart_cities_file,
     tic_context_file,
     tic_projection_file,
     tic_series_file,
 )
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=8)  # un artefacto por función de este módulo; con 2 se expulsaban entre sí
 def _load(path: str, stamp: int) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -64,6 +66,28 @@ def tic_projection(concept: str | None = None) -> dict | None:
 def digital_skills() -> dict | None:
     """Registro de habilidades digitales del MINTEL (2021): proporciones descriptivas."""
     path = digital_skills_file()
+    if not path.is_file():
+        return None
+    return _load(str(path), path.stat().st_mtime_ns)
+
+
+def smart_cities(year: int | None = None) -> dict | None:
+    """Madurez de ciudades inteligentes (MINTEL): GAD municipales, no empresas ni hogares."""
+    path = smart_cities_file()
+    if not path.is_file():
+        return None
+    data = _load(str(path), path.stat().st_mtime_ns)
+    if year is None:
+        return data
+    return data | {
+        "ediciones": {y: e for y, e in data["ediciones"].items() if y == str(year)},
+        "internet_cantones": [r for r in data["internet_cantones"] if r["anio"] == year],
+    }
+
+
+def digital_registries() -> dict | None:
+    """Catastros del SRI de economía digital: conteos de registros, no ventas."""
+    path = digital_registries_file()
     if not path.is_file():
         return None
     return _load(str(path), path.stat().st_mtime_ns)

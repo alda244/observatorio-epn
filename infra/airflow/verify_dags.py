@@ -25,6 +25,7 @@ EXPECTED = {
         "sri_sales",
         "sercop_national",
         "digital_skills",
+        "digital_services",
     },
     "observatorio_cohort_recovery": {
         "authorize_selection",

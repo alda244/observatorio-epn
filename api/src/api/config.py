@@ -53,6 +53,14 @@ def digital_skills_file() -> Path:
     return data_root() / "plata/historico/mintel/enhd/2021.json"
 
 
+def smart_cities_file() -> Path:
+    return data_root() / "plata/historico/mintel/nmcis/agregado.json"
+
+
+def digital_registries_file() -> Path:
+    return data_root() / "plata/historico/sri/economia_digital/catastros.json"
+
+
 def sri_sales_dir() -> Path:
     return data_root() / "plata/historico/sri/ventas"
 

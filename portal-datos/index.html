@@ -141,6 +141,13 @@ footer{margin:22px 0;text-align:center}
 <div id="ticSeries"></div>
 <h3>Habilidades digitales declaradas (MINTEL, 2021) <span class="chip">Registro voluntario</span></h3>
 <div id="skillsBox"></div></div>
+<div class="panorama"><h2>Gobiernos locales: madurez de ciudades inteligentes</h2>
+<small><span class="chip">Gobiernos locales (GAD municipales)</span> Medición del Nivel de Madurez en Ciudades Inteligentes y Sostenibles, MINTEL, con el modelo UIT-T Y.4904. Cada municipio declara sus respuestas; no describe empresas ni hogares.</small>
+<div class="toolbar"><select id="cityYear" aria-label="Año de la medición"></select><select id="cityView" aria-label="Indicador del mapa"><option value="si">Respuestas afirmativas</option><option value="internet">Hogares con internet (mediana cantonal)</option></select></div>
+<div id="cityBody"></div></div>
+<div class="panorama"><h2>Economía digital: catastros del SRI</h2>
+<small><span class="chip">Registros administrativos</span> Plataformas y sociedades que el SRI identifica para retener el IVA. Indican presencia, no ventas ni usuarios.</small>
+<div id="registryBody"></div></div>
 </div>
 <div data-view="calidad" hidden>
 <div class="panorama"><h2>Calidad, cobertura y actualización</h2>
@@ -323,6 +330,76 @@ async function digitalSkills(){
  table(box,['Indicador','Total (n)',...groups.map(g=>g+' ('+d.grupos[g]+')')],Object.entries(d.indicadores).map(([k,label])=>[label,pctf(d.total[k].proporcion)+' ('+d.total[k].respuestas_validas+')',...groups.map(g=>pctf(d.por_tipo[g][k].proporcion))])).classList.add('wraptext')
  add(box,'p','Grupos con menos de '+d.minimo_por_grupo+' respuestas no se muestran por separado ('+Object.entries(d.grupos_suprimidos).map(([g,n])=>g+': '+n).join('; ')+'), pero cuentan en el total. '+d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
 }
+let cityData=null
+async function smartCities(){
+ const box=$('cityBody')
+ try{const r=await fetch('/v1/contexto/tic/ciudades-inteligentes');if(!r.ok)throw Error(r.status);cityData=await r.json()}catch(e){add(box,'p','Medición de ciudades inteligentes no disponible.');return}
+ for(const y of Object.keys(cityData.ediciones).sort().reverse())$('cityYear').append(new Option(y,y))
+ $('cityYear').onchange=$('cityView').onchange=cityDraw;cityDraw()
+}
+function cityDraw(){
+ const box=$('cityBody'),d=cityData,y=$('cityYear').value,e=d.ediciones[y],internet=$('cityView').value==='internet'
+ box.replaceChildren()
+ const years=Object.keys(d.ediciones).map(Number).sort()
+ add(box,'p',e.gad_con_respuesta+' de '+e.gad_publicados+' municipios respondieron al menos una de las '+e.preguntas+' preguntas en '+y+' (tasa de respuesta '+pctf(e.tasa_respuesta)+'). Las proporciones describen a quienes responden, no a todos los cantones.').className='note'
+ const grid=add(box,'div');grid.className='charts'
+ const c1=card(grid,internet?'Hogares con internet: mediana cantonal · '+y:'Respuestas «sí» por provincia · '+y)
+ if(internet){
+  const hi=e.internet_hogares
+  if(hi.excluido){add(c1,'p','No se muestra para '+y+': '+hi.excluido+'.').className='note'}
+  else{tileMap(c1,hi.mediana_por_provincia,pctf,'Mediana cantonal de hogares con internet');add(c1,'p','Indicador UIT-T Y.4903 declarado por cada GAD; el diccionario no documenta su fuente. No sustituye a la ENEMDU del panel de hogares.').className='note'}
+ }else{
+  const few=new Set(Object.entries(e.por_provincia).filter(([,v])=>v.gad_con_respuesta<3).map(([p])=>p))
+  tileMap(c1,Object.fromEntries(Object.entries(e.por_provincia).map(([p,v])=>[p,v.proporcion_si])),pctf,'Proporción de respuestas afirmativas por provincia',few)
+  const none=Object.entries(e.por_provincia).filter(([,v])=>!v.gad_con_respuesta).map(([p])=>p)
+  add(c1,'p','Aquí «precisión baja» significa que respondieron menos de 3 municipios: el valor es inestable.'+(none.length?' Sin respuestas: '+none.join(', ')+'.':'')).className='note'
+ }
+ const c2=card(grid,'Evolución por nivel de madurez')
+ lineChart(c2,years,[1,2,3,4,5].map((n,i)=>({name:'Nivel '+n,values:years.map(yr=>{const l=d.ediciones[yr].por_nivel[n];return l?l.proporcion_si:null}),color:COLORS[i%4]})),pctf,'Proporción de «sí» por nivel')
+ add(c2,'p','El cuestionario pasa de 39 a 46 preguntas en 2023; no hay medición 2021.').className='note'
+ add(box,'h3','Por dimensión · '+y)
+ for(const [name,v] of Object.entries(e.por_dimension).sort((a,b)=>(b[1].proporcion_si||0)-(a[1].proporcion_si||0))){
+  const line=add(box,'div');line.style.margin='8px 0'
+  add(line,'strong',name+' · '+pctf(v.proporcion_si)+' ('+fmt(v.si)+' sí de '+fmt(v.si+v.no)+')')
+  const bar=add(line,'div'),fill=add(bar,'i');bar.className='bar';fill.className='b1';fill.style.width=Math.min(100,(v.proporcion_si||0)*100)+'%'
+ }
+ const det=add(box,'details');add(det,'summary','Preguntas de '+y+' ('+e.por_pregunta.length+')')
+ table(det,['Código','Nivel','Dimensión','Pregunta','Sí','No','Sin respuesta'],e.por_pregunta.map(q=>[q.codigo,q.nivel,q.dimension,q.pregunta,q.gad_si,q.gad_no,q.gad_sin_respuesta])).classList.add('wraptext')
+ const cantons=d.internet_cantones.filter(r=>r.anio===Number(y))
+ if(cantons.length){
+  const det2=add(box,'details');add(det2,'summary','Hogares con internet por cantón · '+y+' ('+cantons.length+')')
+  const q=add(det2,'input');q.type='search';q.placeholder='Filtrar por cantón o provincia';q.setAttribute('aria-label','Filtrar cantones')
+  const holder=add(det2,'div')
+  const render=()=>{holder.replaceChildren();const s=q.value.trim().toLowerCase();table(holder,['Cantón','Provincia','Hogares con internet'],cantons.filter(r=>!s||(r.canton+' '+r.provincia).toLowerCase().includes(s)).sort((a,b)=>b.hogares_internet-a.hogares_internet).map(r=>[r.canton,r.provincia,pctf(r.hogares_internet)]))}
+  q.oninput=render;render()
+ }
+ const cmp=d.contraste_enemdu.find(c=>c.anio===Number(y))
+ add(box,'p',(cmp?'Contraste con la ENEMDU '+y+': correlación entre provincias '+cmp.correlacion.toLocaleString('es-EC')+'; la mediana cantonal queda '+Math.abs(cmp.diferencia_media*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' puntos por debajo. ':'')+d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
+ const dl=add(box,'p');for(const [f,label] of [['nmcis_preguntas.csv','Preguntas'],['nmcis_provincias.csv','Provincias'],['nmcis_internet_cantones.csv','Internet por cantón']]){const a=add(dl,'a',label+' (CSV)');a.href='/v1/datos-abiertos/mintel-ciudades-inteligentes/'+f;dl.append(' · ')}
+}
+async function digitalRegistries(){
+ const box=$('registryBody')
+ let d;try{const r=await fetch('/v1/contexto/economia-digital');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Catastros del SRI no disponibles.');return}
+ const p=d.prestadores_servicios_digitales,m=d.mercados_en_linea,a=d.agregadores_de_pago
+ const grid=add(box,'div');grid.className='charts'
+ const c1=card(grid,'Prestadores de servicios digitales del exterior: '+fmt(p.prestadores_distintos))
+ const cats=[...p.por_categoria].sort((x,y)=>y.prestadores-x.prestadores)
+ for(const c of cats){
+  const line=add(c1,'div');line.style.margin='6px 0'
+  add(line,'strong',c.categoria+' · '+fmt(c.prestadores))
+  const bar=add(line,'div'),fill=add(bar,'i');bar.className='bar';fill.className='b2';fill.style.width=(100*c.prestadores/cats[0].prestadores)+'%'
+ }
+ add(c1,'p',fmt(p.entradas)+' entradas del catastro agrupadas en '+fmt(p.prestadores_distintos)+' nombres; '+p.registrados_en_sri+' registrados en el SRI y '+p.domiciliados_o_establecimiento_permanente+' domiciliados o con establecimiento permanente. Categorías: clasificación propia por palabras clave, no oficial.').className='note'
+ const c2=card(grid,'Sociedades calificadas por año de inicio')
+ const years=[...new Set([...Object.keys(m.por_anio_de_inicio),...Object.keys(a.por_anio_de_inicio)])].sort()
+ const cum=o=>{let s=0;return years.map(y=>s+=(o.por_anio_de_inicio[y]||0))}
+ lineChart(c2,years.map(Number),[{name:'Mercados en línea',values:cum(m),color:COLORS[0]},{name:'Agregadores de pago',values:cum(a),color:COLORS[1]}],fmt,'Sociedades calificadas acumuladas')
+ add(c2,'p','Acumulado de calificaciones: '+m.sociedades+' mercados en línea y '+a.sociedades+' agregadores de pago.').className='note'
+ const det=add(box,'details');add(det,'summary','Sociedades calificadas ('+(m.sociedades+a.sociedades)+')')
+ table(det,['Tipo','Razón social','Desde'],[...m.registro.map(r=>['Mercado en línea',r.razon_social,r.desde]),...a.registro.map(r=>['Agregador de pago',r.razon_social,r.desde])]).classList.add('wraptext')
+ add(box,'p',d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
+ const dl=add(box,'p');for(const [f,label] of [['sri_prestadores_digitales_por_categoria.csv','Prestadores por categoría'],['sri_calificaciones_economia_digital.csv','Calificaciones por año']]){const l=add(dl,'a',label+' (CSV)');l.href='/v1/datos-abiertos/sri-catastros-economia-digital/'+f;dl.append(' · ')}
+}
 async function tic(){
  const chart=$('ticChart'),sel=$('ticIndicator'),dim=$('ticDimension')
  let data
@@ -361,8 +438,8 @@ async function ticSeries(){
   const totals=rows.filter(r=>r.dimension==='total').sort((a,b)=>a.anio-b.anio)
   const plot=add(box,'div');plot.id='ticPlot';plot.style.cssText='display:flex;align-items:end;gap:6px;height:150px;border-bottom:1px solid var(--line);margin-top:12px'
   for(const r of totals){
-   const col=add(plot,'div');col.style.cssText='flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%'
-   add(col,'small',(r.valor*100).toLocaleString('es-EC',{maximumFractionDigits:1})).style.cssText='white-space:nowrap;font-size:11px'
+   const col=add(plot,'div');col.style.cssText='flex:1;min-width:0;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%'
+   add(col,'small',(r.valor*100).toLocaleString('es-EC',{maximumFractionDigits:0})).style.cssText='white-space:nowrap;font-size:10px'
    const bar=add(col,'div');bar.style.cssText='width:100%;border-radius:4px 4px 0 0;background:'+(r.esquema==='nuevo'?'var(--hero2)':'var(--brand)')+';height:'+Math.max(2,r.valor*100)+'%'
    bar.title=r.anio+': '+(r.valor*100).toFixed(1)+' % ('+fmt(r.empresas_expandidas)+' empresas expandidas)'
   }
@@ -370,14 +447,14 @@ async function ticSeries(){
   const best=proj&&proj.proyectable?proj.metodos[proj.metodo_recomendado]:null
   const estimates=best?best.estimaciones:[]
   for(const e of estimates){
-   const col=add(plot,'div');col.style.cssText='flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%'
-   add(col,'small',(e.valor*100).toLocaleString('es-EC',{maximumFractionDigits:1})+'*').style.cssText='white-space:nowrap;font-size:11px;font-style:italic'
+   const col=add(plot,'div');col.style.cssText='flex:1;min-width:0;display:flex;flex-direction:column;justify-content:end;align-items:center;height:100%'
+   add(col,'small',(e.valor*100).toLocaleString('es-EC',{maximumFractionDigits:0})+'*').style.cssText='white-space:nowrap;font-size:10px;font-style:italic'
    const bar=add(col,'div');bar.style.cssText='width:100%;border-radius:4px 4px 0 0;border:2px dashed var(--brand);background:repeating-linear-gradient(45deg,transparent 0 4px,var(--soft) 4px 8px);box-sizing:border-box;height:'+Math.max(2,e.valor*100)+'%'
    bar.title=e.anio+' (estimado, '+proj.metodo_recomendado+'): '+(e.valor*100).toFixed(1)+' %'
   }
   const axis=add(box,'div');axis.style.cssText='display:flex;gap:6px'
-  for(const r of totals){const y=add(axis,'small',String(r.anio));y.style.cssText='flex:1;text-align:center'}
-  for(const e of estimates){const y=add(axis,'small',e.anio+'*');y.style.cssText='flex:1;text-align:center;font-style:italic'}
+  for(const r of totals){const y=add(axis,'small',String(r.anio));y.style.cssText='flex:1;min-width:0;text-align:center;font-size:11px'}
+  for(const e of estimates){const y=add(axis,'small',e.anio+'*');y.style.cssText='flex:1;min-width:0;text-align:center;font-style:italic;font-size:11px'}
   if(proj){
    const info=add(box,'div');info.className='sec';info.style.margin='12px 0'
    add(info,'strong','Ámbito: '+proj.ambito_tecnologico)
@@ -732,7 +809,7 @@ function route(){
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{households();tic();ticSeries();digitalSkills()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();digitalRegistries()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))

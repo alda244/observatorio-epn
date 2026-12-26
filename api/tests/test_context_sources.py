@@ -1,0 +1,66 @@
+import json
+
+import pytest
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from api.main import app
+    from api.repositories import tic
+
+    cities = {
+        "unidad": "Gobierno autónomo descentralizado municipal (cantón)",
+        "ediciones": {"2024": {"gad_publicados": 221}, "2025": {"gad_publicados": 221}},
+        "internet_cantones": [
+            {"anio": 2024, "codigo_canton": "0101", "hogares_internet": 0.83},
+            {"anio": 2025, "codigo_canton": "0101", "hogares_internet": 0.85},
+        ],
+    }
+    registries = {"licencia": "CC-BY-4.0", "mercados_en_linea": {"sociedades": 24}}
+    household = {
+        "unidades": {"hogares_internet": {"unidad": "hogares"}},
+        "ediciones": {"2025": {"indicadores": {"hogares_internet": {}, "celular_activado": {}}}},
+        "serie_historica_publicada": [{"indicador": "hogares_internet", "anio": 2019}],
+    }
+    files = {}
+    for name, content in (("cities", cities), ("registries", registries),
+                          ("household", household)):  # fmt: skip
+        files[name] = tmp_path / f"{name}.json"
+        files[name].write_text(json.dumps(content), encoding="utf-8")
+    monkeypatch.setattr(tic, "smart_cities_file", lambda: files["cities"])
+    monkeypatch.setattr(tic, "digital_registries_file", lambda: files["registries"])
+    monkeypatch.setattr(tic, "household_tic_file", lambda: files["household"])
+    tic._load.cache_clear()
+    return TestClient(app)
+
+
+def test_smart_cities_filters_editions_and_cantons_by_year(client):
+    body = client.get("/v1/contexto/tic/ciudades-inteligentes").json()
+    assert set(body["ediciones"]) == {"2024", "2025"} and len(body["internet_cantones"]) == 2
+    year = client.get("/v1/contexto/tic/ciudades-inteligentes", params={"anio": 2025}).json()
+    assert list(year["ediciones"]) == ["2025"]
+    assert [r["anio"] for r in year["internet_cantones"]] == [2025]
+    missing = client.get("/v1/contexto/tic/ciudades-inteligentes", params={"anio": 2021})
+    assert missing.status_code == 404
+    assert client.get("/v1/contexto/tic/ciudades-inteligentes?anio=2019").status_code == 400
+
+
+def test_digital_registries_and_household_filters(client):
+    assert client.get("/v1/contexto/economia-digital").json()["mercados_en_linea"] == {
+        "sociedades": 24
+    }
+    body = client.get(
+        "/v1/contexto/tic/hogares-personas", params={"indicador": "hogares_internet"}
+    ).json()
+    assert list(body["ediciones"]["2025"]["indicadores"]) == ["hogares_internet"]
+
+
+def test_unprocessed_sources_answer_503(client, monkeypatch, tmp_path):
+    from api.repositories import tic
+
+    monkeypatch.setattr(tic, "smart_cities_file", lambda: tmp_path / "ausente.json")
+    monkeypatch.setattr(tic, "digital_registries_file", lambda: tmp_path / "ausente.json")
+    assert client.get("/v1/contexto/tic/ciudades-inteligentes").status_code == 503
+    assert client.get("/v1/contexto/economia-digital").status_code == 503

@@ -287,6 +287,41 @@ def digital_skills(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/contexto/tic/ciudades-inteligentes", operation_id="ciudadesInteligentes",
+            response_model=None)  # fmt: skip
+def smart_cities(
+    request: Request,
+    year: Annotated[int | None, Query(alias="anio", ge=2020, le=2100)] = None,
+) -> dict | JSONResponse:
+    """Madurez de ciudades inteligentes y sostenibles (MINTEL, UIT-T Y.4904; CC BY 4.0).
+
+    Respuestas declaradas por los 221 GAD municipales: proporción de «sí» por pregunta, nivel,
+    dimensión y provincia, con las faltantes aparte, y porcentaje cantonal de hogares con
+    internet (2022–2025). Describe gobiernos locales, no empresas ni hogares."""
+    from api.repositories.tic import smart_cities as read_smart_cities
+
+    data = read_smart_cities(year)
+    if data is None:
+        return problem(
+            503, "No disponible", "La medición MINTEL no está procesada", request.url.path
+        )
+    if year is not None and not data["ediciones"]:
+        return problem(404, "Sin edición", f"No hay medición para {year}", request.url.path)
+    return data
+
+
+@router.get("/contexto/economia-digital", operation_id="economiaDigital", response_model=None)
+def digital_registries(request: Request) -> dict | JSONResponse:
+    """Catastros del SRI: prestadores de servicios digitales del exterior, mercados en línea y
+    agregadores de pago (CC BY 4.0). Son registros de retención del IVA: no miden ventas."""
+    from api.repositories.tic import digital_registries as read_registries
+
+    data = read_registries()
+    if data is None:
+        return problem(503, "No disponible", "Los catastros no están procesados", request.url.path)
+    return data
+
+
 @router.get("/contexto/ventas-sri", operation_id="ventasSri", response_model=None)
 def sri_sales(
     request: Request,
