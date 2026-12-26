@@ -87,6 +87,54 @@ DATASETS = [
         **_inec(),
     },
     {
+        "id": "sri-ventas-compras-formulario-104",
+        "titulo": "Ventas y compras declaradas en el formulario 104 del IVA (SRI)",
+        "descripcion": "Total declarado, exportaciones, ventas por tarifa, compras e importaciones "
+        "por mes, provincia, cantón y sector CIIU nivel 1, tal como los publica el SRI. Un recurso "
+        "por año con licencia verificada en su ficha del catálogo nacional; 2021 se excluye porque "
+        "su ficha no declara licencia.",
+        "temporal": "2017–2026 (sin 2021; 2026 hasta septiembre)",
+        "granularidad": "Mes, provincia, cantón y sector (agregado; sin contribuyentes)",
+        "relacion": "Serie única del SRI; los años son recursos de la misma ficha, no conjuntos.",
+        "editor": LICENSES["SRI"]["atribucion"],
+        "licencia": "CC-BY",
+        "evidencia_licencia": [
+            "https://www.datosabiertos.gob.ec/dataset/ventas_compras-2024",
+            "https://www.sri.gob.ec/datasets",
+        ],
+    },
+    {
+        "id": "sercop-contratacion-nacional",
+        "titulo": "Contratación pública nacional por año, método y categoría (SERCOP)",
+        "descripcion": "Procesos, adjudicaciones, contratos, montos en USD y proveedores distintos "
+        "de todos los procesos de cada paquete OCDS anual, con la última versión de cada proceso "
+        "y contratos atípicos separados.",
+        "temporal": "2015–2026",
+        "granularidad": "Año, método de contratación y categoría",
+        "relacion": "Nacional e independiente de la cohorte SCVS.",
+        "editor": LICENSES["SERCOP"]["atribucion"],
+        "licencia": "CC-BY-3.0-EC",
+        "evidencia_licencia": [
+            "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/documentos/"
+            "politica-publicacion-SERCOP-OCDS.pdf"
+        ],
+    },
+    {
+        "id": "mintel-habilidades-digitales-2021",
+        "titulo": "Registro Nacional de Habilidades Digitales 2021: proporciones por tipo (MINTEL)",
+        "descripcion": "Proporción de respuestas afirmativas en ocho preguntas por tipo de "
+        "encuestado de un registro voluntario sin ponderadores (n = 1.291); grupos de menos de 20 "
+        "respuestas suprimidos; sin datos personales.",
+        "temporal": "agosto–octubre de 2021",
+        "granularidad": "Tipo de encuestado",
+        "relacion": "Distinto de ENESEM TIC: otra institución, población y cuestionario.",
+        "editor": "Ministerio de Telecomunicaciones y de la Sociedad de la Información (MINTEL)",
+        "licencia": "CC-BY-4.0",
+        "evidencia_licencia": [
+            "https://www.datosabiertos.gob.ec/dataset/encuesta-nacional-habilidades-digitales"
+        ],
+    },
+    {
         "id": "sercop-adjudicaciones-cohorte",
         "titulo": "Adjudicaciones SERCOP de las empresas de la cohorte",
         "descripcion": "Adjudicaciones y montos por año y entidad contratante.",
@@ -183,6 +231,50 @@ def metadata(meta: dict, columns: list[str], rows: list[list], csv_text: str) ->
     }
 
 
+def _prepare_resources(meta: dict, loaded: dict, folder: Path) -> dict:
+    """Ficha con varios recursos (por ejemplo, un CSV por año) y su diccionario."""
+    folder.mkdir(parents=True, exist_ok=True)
+    distributions, problems = [], []
+    for resource in loaded["recursos"]:
+        text = to_csv(resource["columnas"], resource["filas"])
+        issues = validate(meta | {"filas_fuente": resource["filas_fuente"]},
+                          resource["columnas"], resource["filas"], text)  # fmt: skip
+        problems += [f"{resource['archivo']}: {i}" for i in issues]
+        (folder / resource["archivo"]).write_text(text, encoding="utf-8")
+        distributions.append({
+            "archivo": resource["archivo"], "formato": "CSV",
+            "tipo_medio": "text/csv; charset=utf-8",
+            "bytes": len(text.encode("utf-8")), "sha256": _sha(text),
+            "filas": len(resource["filas"]), "periodo": resource["periodo"],
+            "licencia": resource["licencia"], "corte": resource.get("corte"),
+            "origen_sha256": resource.get("origen_sha256"), "url_descarga": None,
+        })  # fmt: skip
+    dictionary = to_csv(["campo", "definicion"], loaded["diccionario"])
+    (folder / "diccionario.csv").write_text(dictionary, encoding="utf-8")
+    described = {
+        "identificador": meta["id"], "titulo": meta["titulo"], "descripcion": meta["descripcion"],
+        "editor": meta["editor"], "licencia": meta["licencia"],
+        "licencia_url": LICENSE_URLS.get(meta["licencia"]),
+        "evidencia_licencia": meta["evidencia_licencia"],
+        "atribucion": f"Fuente: {meta['editor']}. Procesado por el Observatorio EPN.",
+        "cobertura_temporal": meta["temporal"], "cobertura_espacial": "Ecuador",
+        "granularidad": meta["granularidad"], "metodologia": loaded.get("metodologia"),
+        "procedencia": loaded.get("procedencia"), "exclusiones": loaded.get("exclusiones"),
+        "preparado_en": date.today().isoformat(), "diccionario": "diccionario.csv",
+        "distribuciones": distributions,
+        "estado": {"elegible": True, "preparado": not problems, "publicado": False},
+        "relacion_con_otros_conjuntos": meta.get("relacion"),
+    }  # fmt: skip
+    (folder / "metadatos.json").write_text(
+        json.dumps(described, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    return {
+        "elegible": True, "preparado": not problems, "publicado": False,
+        "filas": sum(d["filas"] for d in distributions),
+        "recursos": [d["archivo"] for d in distributions], "problemas": problems,
+    }  # fmt: skip
+
+
 def prepare(loaders: dict[str, Callable[[], tuple[list[str], list[list], dict]]], target: Path):
     """Genera CSV, metadatos y validación de los conjuntos elegibles con cargador."""
     target.mkdir(parents=True, exist_ok=True)
@@ -202,7 +294,12 @@ def prepare(loaders: dict[str, Callable[[], tuple[list[str], list[list], dict]]]
             }
             catalog.append(entry)
             continue
-        columns, rows, source = loaders[meta["id"]]()
+        loaded = loaders[meta["id"]]()
+        if isinstance(loaded, dict):
+            entry |= _prepare_resources(meta, loaded, target / meta["id"])
+            catalog.append(entry)
+            continue
+        columns, rows, source = loaded
         full = meta | source
         text = to_csv(columns, rows)
         problems = validate(full, columns, rows, text)

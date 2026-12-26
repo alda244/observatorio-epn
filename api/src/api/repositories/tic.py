@@ -8,7 +8,12 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from api.config import tic_context_file, tic_projection_file, tic_series_file
+from api.config import (
+    digital_skills_file,
+    tic_context_file,
+    tic_projection_file,
+    tic_series_file,
+)
 
 
 @lru_cache(maxsize=2)
@@ -53,3 +58,11 @@ def tic_projection(concept: str | None = None) -> dict | None:
     data = _load(str(path), path.stat().st_mtime_ns)
     concepts = {k: v for k, v in data["conceptos"].items() if concept is None or k == concept}
     return {k: v for k, v in data.items() if k != "conceptos"} | {"conceptos": concepts}
+
+
+def digital_skills() -> dict | None:
+    """Registro de habilidades digitales del MINTEL (2021): proporciones descriptivas."""
+    path = digital_skills_file()
+    if not path.is_file():
+        return None
+    return _load(str(path), path.stat().st_mtime_ns)

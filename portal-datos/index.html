@@ -134,7 +134,9 @@ footer{margin:22px 0;text-align:center}
 <div id="ticChart"></div>
 <h3>Evolución 2016–2024 y proyección exploratoria</h3>
 <div class="toolbar"><select id="ticConcept" aria-label="Indicador TIC armonizado" style="flex:1;min-width:240px"></select><button id="ticCsv" type="button">Descargar CSV</button></div>
-<div id="ticSeries"></div></div>
+<div id="ticSeries"></div>
+<h3>Habilidades digitales declaradas (MINTEL, 2021)</h3>
+<div id="skillsBox"></div></div>
 </div>
 <div data-view="calidad" hidden>
 <div class="panorama"><h2>Calidad, cobertura y actualización</h2>
@@ -252,8 +254,18 @@ async function salesDraw(){
 function salesCsv(){
  if(!salesData||!salesData.desglose)return
  const d=salesData,dz=d.desglose
- const rows=dz.filas.map(r=>[d.acumulado.anio,monthSpan(dz.meses),d.filtro.provincia||'',d.filtro.canton||'',dz.por==='sector'?'':(d.filtro.sector||''),dz.por,r.nombre,r.total_ventas,r.exportaciones,r.total_compras,r.importaciones,r.total_ventas_anio_anterior,r.variacion_total_ventas,d.atribucion,d.licencia])
+ // Un año sin licencia verificada (2021) no sale tampoco como «año anterior» ni en la variación.
+ const prevOk=d.redistribucion_csv.includes(d.acumulado.anio_anterior)
+ const rows=dz.filas.map(r=>[d.acumulado.anio,monthSpan(dz.meses),d.filtro.provincia||'',d.filtro.canton||'',dz.por==='sector'?'':(d.filtro.sector||''),dz.por,r.nombre,r.total_ventas,r.exportaciones,r.total_compras,r.importaciones,prevOk?r.total_ventas_anio_anterior:'',prevOk?r.variacion_total_ventas:'',d.atribucion,d.licencia])
  csv('ventas_sri_'+d.acumulado.anio+'_'+dz.por+'.csv',['anio','meses','provincia','canton','sector','desglose','categoria','total_ventas_usd','exportaciones_usd','total_compras_usd','importaciones_usd','total_ventas_anio_anterior_usd','variacion_total_ventas','atribucion','licencia'],rows)
+}
+async function digitalSkills(){
+ const box=$('skillsBox')
+ let d;try{const r=await fetch('/v1/contexto/tic/habilidades-digitales');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Registro de habilidades digitales no disponible.');return}
+ const groups=Object.keys(d.por_tipo)
+ add(box,'p','Población: '+d.poblacion+'. Periodo: '+d.periodo+'.').className='note'
+ table(box,['Indicador','Total (n)',...groups.map(g=>g+' ('+d.grupos[g]+')')],Object.entries(d.indicadores).map(([k,label])=>[label,pctf(d.total[k].proporcion)+' ('+d.total[k].respuestas_validas+')',...groups.map(g=>pctf(d.por_tipo[g][k].proporcion))])).classList.add('wraptext')
+ add(box,'p','Grupos con menos de '+d.minimo_por_grupo+' respuestas no se muestran por separado ('+Object.entries(d.grupos_suprimidos).map(([g,n])=>g+': '+n).join('; ')+'), pero cuentan en el total. '+d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
 }
 async function tic(){
  const chart=$('ticChart'),sel=$('ticIndicator'),dim=$('ticDimension')
@@ -664,7 +676,7 @@ function route(){
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{tic();ticSeries()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{tic();ticSeries();digitalSkills()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))
@@ -845,8 +857,11 @@ async function quality(){
   const id=y=>y.identidades['total = gravada + tarifa_0 + exportaciones'],id5=y=>y.identidades['total = gravada + tarifa_0 + variable + tarifa_5 + exportaciones']
   table(c10,['Año','Diccionario','Filas','Meses ausentes','Sin sector','Celdas vacías','Total = gravada + 0 + exportaciones','Con variable y 5 %','Total − exportaciones (provisional, USD)'],v.anios.map(y=>[y.anio,y.edicion_diccionario,fmt(y.filas),y.meses_ausentes.length?y.meses_ausentes.join(', '):'—',y.sector_vacio.filas?fmt(y.sector_vacio.filas)+' filas · '+compact(Number(y.sector_vacio.total_ventas_usd)):'—',Object.entries(y.celdas_vacias||{}).map(([k,n])=>words(k)+': '+fmt(n)).join('; ')||'—',fmt(id(y).filas_que_cumplen)+' de '+fmt(id(y).filas_evaluables),id5(y)?fmt(id5(y).filas_que_cumplen)+' de '+fmt(id5(y).filas_evaluables):'no publicado',compact(Number(y.definiciones_candidatas_usd.total_ventas_menos_exportaciones))]))
   add(c10,'p','Definición de ventas locales: '+v.definicion_ventas_locales.estado+' ('+v.definicion_ventas_locales.calculo+'). '+v.definicion_ventas_locales.nota).className='note'
-  for(const c of v.contraste_externo.comparaciones)add(c10,'p','Contraste externo '+c.anio+' ('+c.periodo+'): '+v.contraste_externo.fuente+' '+compact(Number(c.usd))+' USD ('+c.precision+'; '+c.origen+') frente a '+compact(Number(c.observatorio_total_menos_exportaciones_usd))+' USD: diferencia '+compact(Number(c.diferencia_usd))+' USD ('+c.diferencia_pct+' %). '+c.estado+'.').className='note'
-  add(c10,'p','Pendiente: '+v.contraste_externo.pendiente).className='note';source(c10,S.ventas_sri)
+  const ce=v.contraste_externo,MES=['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
+  add(c10,'h3','Contraste con la Cámara de Comercio de Quito (millones de USD redondeados)')
+  table(c10,['Periodo','Referencia','CCQ','Total − exportaciones','Diferencia','Gravadas 12/15 % y 0 %','Diferencia'],ce.comparaciones.map(c=>{const a=c.definiciones.total_menos_exportaciones,b=c.definiciones.tarifas_12_15_y_0;return ['ene–'+MES[c.hasta_mes]+' '+c.anio,c.fuente+' ('+c.corte+')',fmt(c.millones),compact(Number(a.observatorio_usd)),Number(a.diferencia_pct).toLocaleString('es-EC',{maximumFractionDigits:2})+' %',compact(Number(b.observatorio_usd)),Number(b.diferencia_pct).toLocaleString('es-EC',{maximumFractionDigits:2})+' %']})).classList.add('wraptext')
+  add(c10,'p','Definición declarada por la CCQ: '+ce.definicion_declarada_por_la_ccq+' '+ce.lectura+' '+ce.regla).className='note'
+  source(c10,S.ventas_sri)
  }
  const c8=card(grid,'INEC REEM')
  table(c8,['Bloque','Filas leídas','Aceptadas','Rechazadas','Claves duplicadas'],Object.entries(S.reem.datos).map(([k,v])=>[k.replace('_','–'),fmt(v.rows_in),fmt(v.rows_accepted),fmt(v.rows_rejected),fmt(v.claves_duplicadas)]))
@@ -879,11 +894,22 @@ const METHOD=[['Indicadores oficiales','Fórmulas aprobadas master-v3-approved d
  ['Serie TIC armonizada','13 preguntas equivalentes entre los cuestionarios 2016–2021 y 2022–2024, unidas por concepto. Proporciones expandidas con el factor de la encuesta sobre el total de empresas, validadas contra el cuadro oficial 1-A de cada edición.'],
  ['Identidad de los sitios web','Un sitio se acepta solo si su contenido muestra el RUC, la razón social o el nombre comercial registrado. Se respeta robots.txt y no se adivinan rutas.'],
  ['Procedencia','Cada registro guarda archivo de origen, huella SHA-256, versión de transformación y licencia. La ficha de cada empresa lista sus fuentes y cortes.'],
+ ['Ventas declaradas del SRI (formulario 104)','Total declarado, exportaciones y ventas por tarifa tal como las publica el SRI por mes, provincia, cantón y sector. Son agregados: no identifican empresas, no separan personas naturales de sociedades y no equivalen a los ingresos de la SCVS. La guía del formulario del IVA define los casilleros (tarifa 5 % desde abril de 2024), pero el SRI no documenta qué casillero produce cada columna, por eso no se publica una cifra de «ventas locales» verificada. En 2024 el total incluye unos 2.242 millones sin columna de tarifa; en 2025 la tarifa 5 % y la variable están dentro de la gravada y en 2026 aparte. La ficha de 2021 no declara licencia: no se descarga.'],
  ['Exportación','Los CSV contienen solo datos que el API público ya publica: rankings, series sectoriales, evolución por empresa y estadísticas TIC. No incluyen datos de contacto ni información del canal privado.']]
 function sourcesView(){
  const box=$('sourcesBody')
  add(box,'h3','Fuentes oficiales')
  table(box,['Fuente','Años','Granularidad','Licencia','Uso en el portal'],SOURCES).classList.add('wraptext')
+ const open=add(box,'div')
+ fetch('/v1/datos-abiertos').then(r=>r.ok?r.json():null).then(c=>{
+  if(!c)return
+  add(open,'h3','Conjuntos de datos abiertos')
+  add(open,'p','Preparados en este servidor con licencia abierta comprobada en la fuente: '+c.preparados+'. Con descarga local: '+c.conjuntos.filter(x=>x.preparado).length+'. Publicados con URL externa verificada: '+c.publicados+'. La cohorte SCVS no se usa en ninguno; los conjuntos condicionados no se descargan.').className='note'
+  const wrap=table(open,['Conjunto','Licencia','Periodo','Filas','Descarga'],c.conjuntos.map(x=>[x.titulo,x.licencia,x.metadatos?x.metadatos.cobertura_temporal:'—',x.filas==null?'—':fmt(x.filas),'']));wrap.classList.add('wraptext')
+  wrap.querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const x=c.conjuntos[i-1],cell=tr.lastChild;if(!x.preparado){cell.textContent='No disponible: '+(x.motivo||'').slice(0,90);return}
+   const files=x.metadatos.distribuciones?x.metadatos.distribuciones.map(d=>d.archivo):[x.metadatos.distribucion.archivo]
+   for(const f of [...files,...(x.metadatos.diccionario?[x.metadatos.diccionario]:[]),'metadatos.json']){const a=add(cell,'a',f.replace(/\.(csv|json)$/,''));a.href='/v1/datos-abiertos/'+x.identificador+'/'+f;a.style.marginRight='8px';a.style.display='inline-block'}})
+ })
  add(box,'h3','Metodología')
  const grid=add(box,'div');grid.className='charts'
  for(const [title,text] of METHOD){const c=card(grid,title);add(c,'p',text)}

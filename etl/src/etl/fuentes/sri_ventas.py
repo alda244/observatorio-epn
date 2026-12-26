@@ -287,6 +287,13 @@ def year_profile(data: YearData) -> dict:
         ),
         "identidades": identities(rows),
         "definiciones_candidatas_usd": candidate_definitions(totals),
+        "diagnostico_residuos": {
+            "gravada_mas_cero": residual_diagnosis(
+                rows, ("ventas_netas_tarifa_gravada", "ventas_netas_tarifa_0")
+            ),
+            "todas_las_tarifas": residual_diagnosis(rows, TARIFF_FIELDS)
+            if data.year >= 2025 else None,
+        },
     }  # fmt: skip
 
 
@@ -365,3 +372,127 @@ def fingerprint(index: dict, keys: bytes, values: bytes) -> str:
     digest.update(keys)
     digest.update(values)
     return digest.hexdigest()
+
+
+TARIFF_FIELDS = (
+    "ventas_netas_tarifa_gravada", "ventas_netas_tarifa_0",
+    "ventas_netas_tarifa_variable", "ventas_netas_tarifa_5",
+)  # fmt: skip
+
+
+def monthly_controls(rows: list[dict]) -> dict[tuple[int, int], dict]:
+    """Controles por mes con la misma definición que el piloto de referencia (`mensual.csv`).
+
+    Las tarifas no publicadas en una edición no suman; una celda vacía no se rellena (la fila
+    cuenta como no evaluable en las diferencias)."""
+    result: dict[tuple[int, int], dict] = {}
+    for row in rows:
+        month = result.setdefault((row["anio"], row["mes"]), {
+            "filas": 0, "sin_sector": 0, "total_usd": 0, "exportaciones_usd": 0,
+            "total_menos_exportaciones_usd": 0, "gravada_mas_cero_usd": 0,
+            "suma_campos_tarifa_usd": 0, "difieren_par_mas_1_centavo": 0,
+            "difieren_todas_mas_1_centavo": 0, "filas_no_evaluables": 0,
+        })  # fmt: skip
+        month["filas"] += 1
+        month["sin_sector"] += row["sector"] == ""
+        total, exports = row["total_ventas"], row["exportaciones"]
+        pair = (row["ventas_netas_tarifa_gravada"], row["ventas_netas_tarifa_0"])
+        tariffs = [row[f] for f in TARIFF_FIELDS if row[f] is not None]
+        if total is None or exports is None or None in pair:
+            month["filas_no_evaluables"] += 1
+            continue
+        net = total - exports
+        month["total_usd"] += total
+        month["exportaciones_usd"] += exports
+        month["total_menos_exportaciones_usd"] += net
+        month["gravada_mas_cero_usd"] += sum(pair)
+        month["suma_campos_tarifa_usd"] += sum(tariffs)
+        month["difieren_par_mas_1_centavo"] += abs(net - sum(pair)) > 100
+        month["difieren_todas_mas_1_centavo"] += abs(net - sum(tariffs)) > 100
+    return result
+
+
+def _pct(part: int, whole: int) -> str | None:
+    return f"{Decimal(part) / Decimal(whole) * 100:.4f}" if whole else None
+
+
+def _stats(values: list[int]) -> dict:
+    signed = sum(values)
+    return {
+        "suma_con_signo_usd": str(to_decimal(signed)),
+        "suma_absoluta_usd": str(to_decimal(sum(abs(v) for v in values))),
+        "filas_positivas": sum(1 for v in values if v > 100),
+        "filas_negativas": sum(1 for v in values if v < -100),
+        "filas_dentro_de_1_centavo": sum(1 for v in values if abs(v) <= 100),
+        "magnitud_maxima_usd": str(to_decimal(max((abs(v) for v in values), default=0))),
+    }
+
+
+def residual_diagnosis(rows: list[dict], parts: tuple[str, ...], top: int = 8) -> dict | None:
+    """Residuo por fila `total − exportaciones − Σ partes` desglosado por mes, sección,
+    provincia y cantón. Describe dónde se concentra; no atribuye causas."""
+    if any(all(r[p] is None for r in rows) for p in parts):
+        return None
+    usable = [r for r in rows if None not in (r["total_ventas"], r["exportaciones"],
+                                              *(r[p] for p in parts))]  # fmt: skip
+    residual = [
+        (r, r["total_ventas"] - r["exportaciones"] - sum(r[p] for p in parts)) for r in usable
+    ]
+    total = sum(r["total_ventas"] for r in usable)
+    net = sum(r["total_ventas"] - r["exportaciones"] for r in usable)
+    signed = sum(v for _, v in residual)
+
+    def by(key, limit=None):
+        groups: dict = {}
+        for row, value in residual:
+            groups.setdefault(key(row), []).append(value)
+        ordered = sorted(groups.items(), key=lambda kv: -abs(sum(kv[1])))
+        return [
+            {"clave": k, **_stats(v),
+             "participacion_en_neto_anual": None if not signed else
+             f"{Decimal(sum(v)) / Decimal(signed):.4f}"}
+            for k, v in (ordered[:limit] if limit else ordered)
+        ]  # fmt: skip
+
+    exceptions = [(r, v) for r, v in residual if abs(v) > 100]
+    listed = [
+        {"mes": r["mes"], "provincia": r["provincia"], "canton": r["canton"],
+         "sector": r["sector"], "residuo_usd": str(to_decimal(v))}
+        for r, v in sorted(exceptions, key=lambda rv: -abs(rv[1]))[:25]
+    ]  # fmt: skip
+    return {
+        "partes": list(parts),
+        "filas_evaluables": len(usable),
+        "filas_con_vacios": len(rows) - len(usable),
+        **_stats([v for _, v in residual]),
+        "porcentaje_sobre_total_ventas": _pct(signed, total),
+        "porcentaje_sobre_total_menos_exportaciones": _pct(signed, net),
+        "por_mes": by(lambda r: r["mes"]),
+        "por_seccion": by(lambda r: r["sector"]),
+        "por_provincia": by(lambda r: r["provincia"], top),
+        "por_canton": by(lambda r: f"{r['provincia']} / {r['canton']}", top),
+        "excepciones_mayor_a_1_centavo": len(exceptions),
+        "excepciones_listadas": listed,
+    }  # fmt: skip
+
+
+def definition_totals(rows: list[dict], year: int, until_month: int, **filters) -> dict[str, int]:
+    """Cuatro lecturas de ventas internas para enero..`until_month`, con filtros opcionales
+    (`canton`, `sector`, `provincia`). `tarifas_12_15_y_0` sigue la definición publicada por la
+    CCQ (gravadas 12 %/15 % y 0 %, sin exportaciones): en 2025 la tarifa variable y la de 5 %
+    vienen dentro de la gravada y se restan; en 2026 se publican aparte; en 2024 no existen."""
+    totals = dict.fromkeys(
+        ("total_menos_exportaciones", "gravada_mas_cero", "tarifas_12_15_y_0", "todas_las_tarifas"),
+        0,
+    )
+    for row in rows:
+        if row["mes"] > until_month or any(row[k] != v for k, v in filters.items()):
+            continue
+        value = {k: row[k] or 0 for k in (*TARIFF_FIELDS, "total_ventas", "exportaciones")}
+        pair = value["ventas_netas_tarifa_gravada"] + value["ventas_netas_tarifa_0"]
+        special = value["ventas_netas_tarifa_variable"] + value["ventas_netas_tarifa_5"]
+        totals["total_menos_exportaciones"] += value["total_ventas"] - value["exportaciones"]
+        totals["gravada_mas_cero"] += pair
+        totals["tarifas_12_15_y_0"] += pair - (special if year == 2025 else 0)
+        totals["todas_las_tarifas"] += pair + special
+    return totals

@@ -41,6 +41,14 @@ def tic_series_file() -> Path:
     return data_root() / "plata/historico/inec/enesem_tic/serie.json"
 
 
+def open_data_dir() -> Path:
+    return data_root() / "publicacion/abiertos"
+
+
+def digital_skills_file() -> Path:
+    return data_root() / "plata/historico/mintel/enhd/2021.json"
+
+
 def sri_sales_dir() -> Path:
     return data_root() / "plata/historico/sri/ventas"
 

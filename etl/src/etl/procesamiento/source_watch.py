@@ -259,7 +259,10 @@ ROUTES = [
         "dag_id": "observatorio_scvs_silver",
         "conf": {"approve_reprocessing": True, "registry_only": True},
         "valida_sin_escribir": True,
-        "dependencias": ["observatorio_company_profiles (opcional: nuevos dominios SERCOP)"],
+        "dependencias": [
+            "observatorio_company_profiles (opcional: nuevos dominios SERCOP)",
+            "observatorio_bce_context con scope=sercop_national (agregado nacional SERCOP)",
+        ],
         "impacto": "Registros SRI y SERCOP vinculados por RUC en registro_empresa_fuente; "
         "fichas y contratación pública del API.",
         "validaciones": [
@@ -298,6 +301,14 @@ ROUTES = [
             "enesem-tic: validación contra el cuadro oficial 1-A de cada edición",
         ],
         "valida_sin_escribir": True,
+    },
+    {
+        "prefijos": ("mintel/",),
+        "dag_id": "observatorio_bce_context",
+        "conf": {"approve_reprocessing": True, "scope": "digital_skills"},
+        "dependencias": [],
+        "impacto": "Registro de habilidades digitales del MINTEL en la vista TIC.",
+        "validaciones": ["sin columnas personales en el recurso procesado", "grupos ≥ 20"],
     },
     {
         "prefijos": ("bce/",),

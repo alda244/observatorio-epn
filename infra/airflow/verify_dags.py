@@ -19,7 +19,13 @@ EXPECTED = {
         "validate_silver",
     },
     "observatorio_inec_context": {"authorize_reprocessing", "reem", "tabulations"},
-    "observatorio_bce_context": {"authorize_reprocessing", "process", "sri_sales"},
+    "observatorio_bce_context": {
+        "authorize_reprocessing",
+        "process",
+        "sri_sales",
+        "sercop_national",
+        "digital_skills",
+    },
     "observatorio_cohort_recovery": {
         "authorize_selection",
         "select_cohort",

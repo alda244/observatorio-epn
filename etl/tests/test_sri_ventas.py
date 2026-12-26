@@ -167,3 +167,82 @@ def test_invalid_file_keeps_last_valid_output_and_writes_diagnostic(tmp_path, mo
     assert (silver / "serie_medidas.bin").read_bytes() == before
     diagnostic = json.loads((silver / "diagnostico.json").read_text())
     assert diagnostic["anio"] == 2024 and "Importe inválido" in diagnostic["error"]
+
+
+def test_real_2024_residual_and_2025_2026_identity_controls():
+    """Opt-in (`SRI_SALES_REAL=1`): controles del piloto de referencia sobre Bronce."""
+    import os
+
+    if os.getenv("SRI_SALES_REAL") != "1":
+        pytest.skip("Opt-in: requiere los CSV oficiales en Bronce")
+    from etl import config
+    from etl.fuentes.sri_ventas import TARIFF_FIELDS, read_dictionary, residual_diagnosis
+
+    bronze = config.CRUDO / "sri/ventas"
+    dictionary = read_dictionary(bronze / "SRI_Diccionario_Ventas.xlsx")
+
+    def rows(year):
+        return read_year(bronze / str(year) / f"sri_ventas_{year}.csv", year, dictionary).rows
+
+    pair = ("ventas_netas_tarifa_gravada", "ventas_netas_tarifa_0")
+    d2024 = residual_diagnosis(rows(2024), pair)
+    months = {m["clave"]: Decimal(m["suma_con_signo_usd"]) for m in d2024["por_mes"]}
+    assert Decimal(d2024["suma_con_signo_usd"]) == Decimal("2242170822.38")
+    assert sum(months[m] for m in range(4, 13)) == Decimal("2226872392.62")
+    assert months[1] == Decimal("-39031.56") and months[3] == Decimal("14996867.61")
+    assert months[4] == Decimal("202647789.06")
+    sections = {s["clave"]: Decimal(s["suma_con_signo_usd"]) for s in d2024["por_seccion"]}
+    share = (sections["C"] + sections["G"]) / Decimal(d2024["suma_con_signo_usd"]) * 100
+    assert share.quantize(Decimal("0.01")) == Decimal("74.29")
+    r2025, r2026 = rows(2025), rows(2026)
+    assert residual_diagnosis(r2025, pair)["excepciones_mayor_a_1_centavo"] == 3
+    assert residual_diagnosis(r2025, TARIFF_FIELDS)["excepciones_mayor_a_1_centavo"] == 10295
+    assert residual_diagnosis(r2026, pair)["excepciones_mayor_a_1_centavo"] == 8173
+    assert residual_diagnosis(r2026, TARIFF_FIELDS)["excepciones_mayor_a_1_centavo"] == 5
+
+
+def test_definition_totals_follow_each_edition_without_double_counting(tmp_path):
+    from etl.fuentes.sri_ventas import definition_totals
+
+    row = {"anio": 2025, "mes": 1, "provincia": "P", "canton": "Q", "sector": "C",
+           "total_ventas": 130, "exportaciones": 10, "ventas_netas_tarifa_gravada": 100,
+           "ventas_netas_tarifa_0": 20, "ventas_netas_tarifa_variable": 2,
+           "ventas_netas_tarifa_5": 8}  # fmt: skip
+    later = row | {"mes": 10}
+    in_2025 = definition_totals([row, later], 2025, 9)
+    assert in_2025 == {"total_menos_exportaciones": 120, "gravada_mas_cero": 120,
+                       "tarifas_12_15_y_0": 110, "todas_las_tarifas": 130}  # fmt: skip
+    in_2026 = definition_totals([row | {"anio": 2026}], 2026, 9)
+    assert in_2026["tarifas_12_15_y_0"] == 120  # 2026 publica 5 % y variable aparte
+    assert definition_totals([row], 2025, 9, canton="OTRO")["gravada_mas_cero"] == 0
+    old = row | {"anio": 2024, "ventas_netas_tarifa_variable": None, "ventas_netas_tarifa_5": None}
+    assert definition_totals([old], 2024, 9)["todas_las_tarifas"] == 120
+
+
+def test_a_different_publication_is_kept_as_revision_without_replacing(tmp_path, monkeypatch):
+    import csv
+
+    import typer
+
+    from etl import config
+    from etl.commands import sri_sales
+
+    crudo = tmp_path / "crudo"
+    crudo.mkdir()
+    (crudo / "MANIFEST.csv").write_text(
+        "archivo,url_origen,fecha_descarga,fecha_corte,sha256,descargado_por,nota\n"
+    )
+    monkeypatch.setattr(config, "CRUDO", crudo)
+    origin = tmp_path / "origen"
+    origin.mkdir()
+    (origin / "sri_ventas_2026.csv").write_text("v1")
+    sri_sales.historico_registrar_ventas_sri(origen=origin, diccionario=None, revision=False)
+    (origin / "sri_ventas_2026.csv").write_text("v2")
+    with pytest.raises(typer.BadParameter, match="--revision"):
+        sri_sales.historico_registrar_ventas_sri(origen=origin, diccionario=None, revision=False)
+    sri_sales.historico_registrar_ventas_sri(origen=origin, diccionario=None, revision=True)
+    assert (crudo / "sri/ventas/2026/sri_ventas_2026.csv").read_text() == "v1"  # vigente intacta
+    revisions = list((crudo / "sri/ventas/2026/revisiones").iterdir())
+    assert len(revisions) == 1 and revisions[0].read_text() == "v2"
+    rows = list(csv.DictReader((crudo / "MANIFEST.csv").open(encoding="utf-8")))
+    assert len(rows) == 2 and rows[1]["nota"].startswith("REVISIÓN")

@@ -182,7 +182,103 @@ def prepare_open_data(destino: Path | None = None) -> None:
         source = {"procedencia": origin, "filas_fuente": len(rows)}
         return columns, rows, source
 
+    def sri_sales():
+        import polars as pl
+
+        from etl.commands.sri_sales import CATALOG_LICENSES
+        from etl.fuentes.sri_ventas import MEASURES
+
+        folder = config.PLATA / "historico/sri/ventas"
+        index = json.loads((folder / "serie.json").read_text(encoding="utf-8"))
+        columns = ["anio", "mes", "provincia", "canton", "sector", *MEASURES]
+        resources = []
+        for year in sorted(int(y) for y in index["archivos"]):
+            if not CATALOG_LICENSES.get(year):
+                continue  # 2021: la ficha no declara licencia
+            frame = pl.read_parquet(folder / f"{year}.parquet", columns=columns)
+            rows = [["" if v is None else str(v) for v in r] for r in frame.iter_rows()]
+            resources.append({
+                "archivo": f"sri_ventas_{year}.csv", "columnas": columns, "filas": rows,
+                "filas_fuente": frame.height, "periodo": str(year),
+                "corte": f"{year}-{max(r[1] for r in frame.iter_rows()):02d}",
+                "licencia": "CC-BY (ficha " + f"ventas_compras-{year})",
+                "origen_sha256": index["archivos"][str(year)],
+            })  # fmt: skip
+        dictionary = [
+            ["anio, mes", "Año y mes fiscal de la declaración (SRI)"],
+            ["provincia, canton", "Lugar de recaudación del tributo (SRI); ND sin documentar"],
+            ["sector", "Sección CIIU 4.0 nivel 1; vacío = sin sector; 9, V, W, X sin documentar"],
+            ["total_ventas", "TOTAL_VENTAS del SRI: «todas las operaciones gravadas»"],
+            ["exportaciones", "EXPORTACIONES: bienes y servicios"],
+            ["ventas_netas_tarifa_gravada", "Tarifa distinta de cero (TARIFA_12 hasta 2024); "
+             "en 2025 incluye tarifa variable y 5 %, en 2026 no"],
+            ["ventas_netas_tarifa_0", "Tarifa 0 %"],
+            ["ventas_netas_tarifa_variable, ventas_netas_tarifa_5",
+             "Desde 2025; vacío antes (no publicado)"],
+            ["compras_* , importaciones, total_compras", "Compras declaradas e importaciones"],
+        ]  # fmt: skip
+        return {
+            "recursos": resources, "diccionario": dictionary,
+            "metodologia": "Lectura validada contra el diccionario DD-04-2021-V01 o "
+            "DD-17-2025-V01; importes exactos en USD con punto decimal; vacíos sin rellenar. "
+            "No se publica una cifra de ventas locales: su definición no está documentada.",
+            "procedencia": {"pagina": "https://www.sri.gob.ec/datasets", "huella": index["huella"]},
+            "exclusiones": "2021: la ficha ventas_compras-2021 no declara licencia.",
+        }  # fmt: skip
+
+    def sercop_national():
+        document = json.loads(
+            (config.PLATA / "historico/sercop/nacional/agregado.json").read_text(encoding="utf-8")
+        )
+        columns = list(document["paquetes"][0]["filas"][0])
+        rows = [[r[c] for c in columns] for p in document["paquetes"] for r in p["filas"]]
+        hashes = {p["archivo"]: p["sha256"] for p in document["paquetes"]}
+        return {
+            "recursos": [{"archivo": "sercop_contratacion_nacional.csv", "columnas": columns,
+                          "filas": rows, "filas_fuente": len(rows), "periodo": "2015–2026",
+                          "licencia": "CC-BY-3.0-EC",
+                          "origen_sha256": hashes}],
+            "diccionario": [
+                ["procesos", "Procesos (ocid) del paquete anual, última versión"],
+                ["adjudicaciones, monto_adjudicado_usd", "Adjudicaciones; valor corregido en USD"],
+                ["adjudicaciones_multiproveedor", "Adjudicaciones con más de un proveedor"],
+                ["proveedores", "Proveedores distintos (RUC OCDS) en la fila"],
+                ["contratos, monto_contratado_usd", "Contratos y monto publicado en USD"],
+                ["contratos_atipicos, monto_contratado_atipico_usd",
+                 document["regla_atipicos"]],
+            ],
+            "metodologia": "Paquetes OCDS tabulares del SERCOP; versión más reciente por proceso; "
+            "montos solo en USD; año del paquete.",
+            "procedencia": {p["archivo"]: p["publicado_sercop"] for p in document["paquetes"]},
+        }  # fmt: skip
+
+    def mintel_skills():
+        document = json.loads(
+            (config.PLATA / "historico/mintel/enhd/2021.json").read_text(encoding="utf-8")
+        )
+        columns = ["tipo_encuestado", "indicador", "respuestas_validas", "si", "proporcion"]
+        rows = [
+            ["Total", k, v["respuestas_validas"], v["si"], v["proporcion"]]
+            for k, v in document["total"].items()
+        ]
+        rows += [
+            [group, k, v["respuestas_validas"], v["si"], v["proporcion"]]
+            for group, values in document["por_tipo"].items()
+            for k, v in values.items()
+        ]
+        return {
+            "recursos": [{"archivo": "mintel_habilidades_digitales_2021.csv", "columnas": columns,
+                          "filas": rows, "filas_fuente": len(rows), "periodo": "2021",
+                          "licencia": "CC-BY-4.0", "origen_sha256": document["sha256"]}],
+            "diccionario": [[k, v] for k, v in document["indicadores"].items()],
+            "metodologia": document["poblacion"] + ". " + document["limites"],
+            "procedencia": {"ficha": document["ficha"], "archivo": document["archivo"]},
+        }  # fmt: skip
+
     loaders = {
+        "sri-ventas-compras-formulario-104": sri_sales,
+        "sercop-contratacion-nacional": sercop_national,
+        "mintel-habilidades-digitales-2021": mintel_skills,
         "inec-reem-estadisticas": gold(
             "v_gold_reem_estadistica",
             [
@@ -252,6 +348,85 @@ def prepare_open_data(destino: Path | None = None) -> None:
     finally:
         engine.dispose()
     print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
+@historico_app.command("sercop-nacional")
+def sercop_national() -> None:
+    """Agregado nacional de contratación pública (OCDS del SERCOP), sin usar la cohorte SCVS."""
+    from etl.fuentes.sercop_nacional import ATYPICAL_RATIO, package_aggregate
+
+    packages = sorted((config.CRUDO / "sercop").glob("releases_20[0-9][0-9].zip"))
+    result = {
+        "fuente": "Servicio Nacional de Contratación Pública (SERCOP), datos abiertos OCDS",
+        "licencia": "CC BY 3.0 Ecuador (metadatos de cada paquete y política de publicación)",
+        "unidad": "USD corrientes; conteos de procesos, adjudicaciones y contratos",
+        "regla_atipicos": f"contrato con monto mayor que {ATYPICAL_RATIO} veces su adjudicación",
+        "paquetes": [package_aggregate(path) for path in packages],
+    }
+    target = config.PLATA / "historico/sercop/nacional/agregado.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    temp.replace(target)
+    print(json.dumps({"destino": str(target),
+                      "anios": [p["anio"] for p in result["paquetes"]],
+                      "procesos": sum(p["procesos"] for p in result["paquetes"])},
+                     ensure_ascii=False))  # fmt: skip
+
+
+@historico_app.command("mintel-enhd")
+def mintel_digital_skills() -> None:
+    """Registro Nacional de Habilidades Digitales (MINTEL, 2021): agregados descriptivos.
+
+    Registra en MANIFEST.csv los recursos de Bronce y procesa solo el CSV de 2021, que no
+    contiene datos personales; el recurso «2023» repite la recolección con datos personales."""
+    import csv
+    from datetime import date
+
+    from etl.common import sha256_archivo
+    from etl.fuentes.mintel_enhd import aggregate
+
+    folder = config.CRUDO / "mintel/enhd"
+    base = ("https://www.datosabiertos.gob.ec/dataset/1e3fe7d9-a680-46ae-b4c8-9ee202856b19/"
+            "resource/")  # fmt: skip
+    resources = {
+        "mintel_enhd_2021-dd.csv": "f0da69cb-5c10-4b03-9aba-5ea3333557c0",
+        "mintel_enhd_2021-md.csv": "ae0c39fe-4ebc-4083-913c-1d78a7beb640",
+        "mintel_enhd_2021-da.csv": "e7efa68f-1e57-4fd6-93a5-cf793c38a813",
+        "mintel_enhd_2023-da.xlsx": "2f939540-33c4-49eb-b7bc-5893fc1b9968",
+        "mintel_enhd_2023-dd.xlsx": "dcb88c79-64f6-4658-a5b4-82441ef4cc7f",
+        "mintel_enhd_2023-md.xlsx": "eb776e2d-b922-4bad-817c-a84aaf635943",
+    }
+    manifest = config.CRUDO / "MANIFEST.csv"
+    with manifest.open(encoding="utf-8") as stream:
+        known = {r["archivo"] for r in csv.DictReader(stream)}
+    new_rows = []
+    for name, resource in resources.items():
+        path = folder / name
+        relative = f"mintel/enhd/{name}"
+        if not path.is_file() or relative in known:
+            continue
+        note = "MINTEL ENHD; licencia CC-BY-4.0 (catálogo y metadatos); "
+        note += (
+            "contiene datos personales (cédula, nombre, correo, teléfono): no se procesa ni "
+            "redistribuye"
+            if name == "mintel_enhd_2023-da.xlsx"
+            else "sin datos personales"
+        )
+        new_rows.append([relative, f"{base}{resource}/download/{name}", date.today().isoformat(),
+                         "2021-10-14", sha256_archivo(path), "Muzo", note])  # fmt: skip
+    if new_rows:
+        with manifest.open("a", encoding="utf-8", newline="") as stream:
+            csv.writer(stream).writerows(new_rows)
+    result = aggregate(folder / "mintel_enhd_2021-da.csv")
+    target = config.PLATA / "historico/mintel/enhd/2021.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp.replace(target)
+    print(json.dumps({"registrados": len(new_rows), "destino": str(target),
+                      "respuestas": result["respuestas"], "grupos": result["grupos"]},
+                     ensure_ascii=False))  # fmt: skip
 
 
 @historico_app.command("proyectar-tic")

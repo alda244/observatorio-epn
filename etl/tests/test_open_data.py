@@ -18,7 +18,7 @@ def test_validation_rejects_closed_columns_mismatch_and_conditional_products():
         INEC | {"licencia": "no_declarada"}, columns, rows, text
     )
     assert "csv_no_coincide_con_la_fuente" in validate(INEC, columns, rows + [[2025, 1]], text)
-    sercop = next(d for d in DATASETS if d["id"].startswith("sercop"))
+    sercop = next(d for d in DATASETS if d["id"] == "sercop-adjudicaciones-cohorte")
     assert "condicionado" in validate(sercop, columns, rows, text)
 
 
@@ -35,3 +35,28 @@ def test_prepare_writes_only_eligible_products_and_never_marks_them_published(tm
     assert meta["licencia_url"].startswith("https://creativecommons.org/")
     assert meta["distribucion"]["url_descarga"] is None and meta["distribucion"]["filas"] == 2
     assert summary["publicados"] == 0
+
+
+def test_multi_resource_record_keeps_license_per_year_and_excludes_2021(tmp_path):
+    import json
+
+    from etl.commands.sri_sales import CATALOG_LICENSES
+
+    assert CATALOG_LICENSES[2021] is None and CATALOG_LICENSES[2022] == "cc-by"
+    sri = next(d for d in DATASETS if d["id"] == "sri-ventas-compras-formulario-104")
+    years = [y for y in (2020, 2021, 2022) if CATALOG_LICENSES.get(y)]
+
+    def loader():
+        return {
+            "recursos": [{"archivo": f"sri_ventas_{y}.csv", "columnas": ["anio"], "filas": [[y]],
+                          "filas_fuente": 1, "periodo": str(y), "licencia": "CC-BY"}
+                         for y in years],
+            "diccionario": [["anio", "Año"]],
+        }  # fmt: skip
+
+    summary = prepare({sri["id"]: loader}, tmp_path)
+    entry = next(c for c in summary["conjuntos"] if c["identificador"] == sri["id"])
+    assert entry["recursos"] == ["sri_ventas_2020.csv", "sri_ventas_2022.csv"]
+    meta = json.loads((tmp_path / sri["id"] / "metadatos.json").read_text())
+    assert [d["licencia"] for d in meta["distribuciones"]] == ["CC-BY", "CC-BY"]
+    assert not (tmp_path / sri["id"] / "sri_ventas_2021.csv").exists()

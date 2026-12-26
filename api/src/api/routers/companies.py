@@ -215,6 +215,58 @@ def tic_projection(
     return data
 
 
+@router.get("/datos-abiertos", operation_id="catalogoDatosAbiertos", response_model=None)
+def open_data_catalog(request: Request) -> dict | JSONResponse:
+    """Conjuntos con licencia abierta preparados en local: elegibles, preparados y publicados.
+
+    «Publicado» exige una URL externa verificada; hoy ninguno lo está. Las descargas locales
+    solo incluyen recursos con licencia comprobada (por ejemplo, el SRI excluye 2021)."""
+    from api.repositories.open_data import catalog
+
+    data = catalog()
+    if data is None:
+        return problem(503, "No disponible", "El catálogo no está preparado", request.url.path)
+    return data
+
+
+@router.get("/datos-abiertos/{conjunto}/{archivo}", operation_id="descargaDatoAbierto",
+            response_model=None)  # fmt: skip
+def open_data_file(
+    request: Request,
+    conjunto: Annotated[str, Path(pattern=r"^[a-z0-9-]{3,60}$")],
+    archivo: Annotated[str, Path(pattern=r"^[a-z0-9_.-]{3,80}$")],
+):
+    """Descarga local de un recurso autorizado del catálogo (CSV, diccionario o metadatos)."""
+    from fastapi.responses import FileResponse
+
+    from api.repositories.open_data import resource
+
+    path = resource(conjunto, archivo)
+    if path is None:
+        return problem(
+            404, "No encontrado", "Recurso no autorizado o inexistente", request.url.path
+        )
+    media = "application/json" if path.suffix == ".json" else "text/csv; charset=utf-8"
+    return FileResponse(path, media_type=media, filename=path.name)
+
+
+@router.get("/contexto/tic/habilidades-digitales", operation_id="habilidadesDigitales",
+            response_model=None)  # fmt: skip
+def digital_skills(request: Request) -> dict | JSONResponse:
+    """Registro Nacional de Habilidades Digitales (MINTEL, ago–oct 2021; CC BY 4.0).
+
+    Proporciones de respuestas «sí» por tipo de encuestado en un registro voluntario sin
+    ponderadores (n = 1.291): no representa a empresas ni hogares del país."""
+    from api.repositories.tic import digital_skills as read_skills
+
+    data = read_skills()
+    if data is None:
+        return problem(
+            503, "No disponible", "El registro MINTEL no está procesado", request.url.path
+        )
+    return data
+
+
 @router.get("/contexto/ventas-sri", operation_id="ventasSri", response_model=None)
 def sri_sales(
     request: Request,
