@@ -22,6 +22,8 @@ def client(tmp_path, monkeypatch):
     patents = {"unidad": "Solicitudes presentadas (no concesiones)", "anios": {"2021": {}}}
     procurement = {"anios": [{"anio": 2024, "procesos_tecnologicos": 6445}]}
     ecosystem = {"poblacion": "Empresas del ranking SCVS 2025", "serie": [{"anio": 2025}]}
+    forecasting = {"series": {"sri.total_ventas_mensual": {"recomendado": "holt_winters_log"}}}
+    government = {"instantanea": "2026-12-26", "nacional": {"tramites": 9397}}
     household = {
         "unidades": {"hogares_internet": {"unidad": "hogares"}},
         "ediciones": {"2025": {"indicadores": {"hogares_internet": {}, "celular_activado": {}}}},
@@ -30,7 +32,8 @@ def client(tmp_path, monkeypatch):
     files = {}
     for name, content in (("cities", cities), ("registries", registries),
                           ("household", household), ("patents", patents),
-                          ("procurement", procurement), ("ecosystem", ecosystem)):  # fmt: skip
+                          ("procurement", procurement), ("ecosystem", ecosystem),
+                          ("forecasting", forecasting), ("government", government)):  # fmt: skip
         files[name] = tmp_path / f"{name}.json"
         files[name].write_text(json.dumps(content), encoding="utf-8")
     monkeypatch.setattr(tic, "smart_cities_file", lambda: files["cities"])
@@ -39,6 +42,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(tic, "industrial_property_file", lambda: files["patents"])
     monkeypatch.setattr(tic, "technology_procurement_file", lambda: files["procurement"])
     monkeypatch.setattr(tic, "technology_ecosystem_file", lambda: files["ecosystem"])
+    monkeypatch.setattr(tic, "forecasting_file", lambda: files["forecasting"])
+    monkeypatch.setattr(tic, "digital_government_file", lambda: files["government"])
     tic._load.cache_clear()
     return TestClient(app)
 
@@ -67,6 +72,9 @@ def test_digital_registries_and_household_filters(client):
     procurement = client.get("/v1/contexto/contratacion-tecnologica").json()
     assert procurement["anios"][0]["procesos_tecnologicos"] == 6445
     assert client.get("/v1/empresas/ecosistema-tecnologico").json()["serie"] == [{"anio": 2025}]
+    models = client.get("/v1/contexto/proyecciones").json()["series"]
+    assert models["sri.total_ventas_mensual"]["recomendado"] == "holt_winters_log"
+    assert client.get("/v1/contexto/gobierno-digital").json()["nacional"]["tramites"] == 9397
 
 
 def test_unprocessed_sources_answer_503(client, monkeypatch, tmp_path):

@@ -172,15 +172,26 @@ def indicators(procedures: list[dict], institutions: list[dict]) -> dict:
 
 
 def match_cantons(institutions: list[dict], cantons: dict[str, str]) -> dict[str, str]:
-    """Asocia GAD municipales con códigos de cantón por el nombre del cantón contenido en el
-    nombre de la institución (el más largo gana). `cantons` es código → nombre."""
+    """Asocia instituciones municipales con códigos de cantón (`cantons`: código → nombre).
+
+    1. El nombre del cantón aparece completo dentro del nombre de la institución (el más largo
+       gana: «San Jacinto de Yaguachi» antes que «Jacinto»).
+    2. Si no, el texto tras «cantón» o «municipal de(l)» está contenido en un único nombre de
+       cantón («Pangui» → «El Pangui», «Chimbo» → «San José de Chimbo»)."""
     names = sorted(((_plain(n), c) for c, n in cantons.items()), key=lambda x: -len(x[0]))
     matched = {}
     for institution in institutions:
         if institution["tipo"] != "Municipal":
             continue
-        text = " " + _plain(institution["institucion"]) + " "
-        hit = next((code for name, code in names if f" {name} " in text), None)
+        text = _plain(institution["institucion"])
+        hit = next((code for name, code in names if f" {name} " in f" {text} "), None)
+        if hit is None:
+            tail = re.search(
+                r"(?:canton|municipal del canton|municipal de|municipal del) (.+)$", text
+            )
+            if tail and len(tail[1]) >= 4:
+                options = {code for name, code in names if tail[1] in name}
+                hit = options.pop() if len(options) == 1 else None
         if hit:
             matched[institution["institucion_id"]] = hit
     return matched

@@ -374,8 +374,8 @@ def digital_government() -> None:
     if cities_file.is_file():
         cities = json.loads(cities_file.read_text(encoding="utf-8"))
         latest = max(cities["ediciones"])
-        names = {r["codigo_canton"]: r["canton"] for r in cities["internet_cantones"]
-                 if r["anio"] == int(latest)}  # fmt: skip
+        names = {r["codigo_canton"]: r["canton"] for r in sorted(
+            cities["internet_cantones"], key=lambda r: r["anio"])}  # fmt: skip
         matched = match_cantons(institutions, names)
         per_canton: dict = defaultdict(list)
         for row in procedures:

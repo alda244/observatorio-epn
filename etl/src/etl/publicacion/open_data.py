@@ -215,6 +215,22 @@ DATASETS = [
         ],
     },
     {
+        "id": "gobec-tramites-digitales",
+        "titulo": "Trámites del Estado en gob.ec: disponibilidad digital por institución",
+        "descripcion": "Trámites registrados en gob.ec por tipo de institución y por cantón "
+        "(GAD municipales asociados por nombre): enlace a servicio en línea, trámite completo "
+        "en línea, costo, requisitos y última modificación. Instantáneas fechadas; sin datos de "
+        "contacto.",
+        "temporal": "Instantánea del 26-12-2026 (las siguientes se comparan entre sí)",
+        "granularidad": "Tipo de institución, institución y cantón",
+        "relacion": "Oferta de trámites del Estado; complementa la madurez declarada de los GAD.",
+        "editor": "Ministerio de Telecomunicaciones y de la Sociedad de la Información (MINTEL)",
+        "licencia": "CC-BY",
+        "evidencia_licencia": [
+            "https://www.datosabiertos.gob.ec/dataset/tramites-institucionales-registradoes-en-gob-ec"
+        ],
+    },
+    {
         "id": "sercop-adjudicaciones-cohorte",
         "titulo": "Adjudicaciones SERCOP de las empresas de la cohorte",
         "descripcion": "Adjudicaciones y montos por año y entidad contratante.",
@@ -257,6 +273,7 @@ OPERATIONS = {
     "mintel-habilidades-digitales-2021": "Registro de habilidades digitales (MINTEL)",
     "mintel-ciudades-inteligentes": "Madurez de ciudades inteligentes (MINTEL)",
     "senadi-solicitudes-propiedad-industrial": "Solicitudes de propiedad industrial (SENADI)",
+    "gobec-tramites-digitales": "Registro de trámites de gob.ec (MINTEL)",
     "sercop-adjudicaciones-cohorte": "Contratación pública OCDS (SERCOP)",
     "sri-establecimientos-cohorte": "Catastro RUC (SRI)",
 }

@@ -138,7 +138,7 @@ footer{margin:22px 0;text-align:center}
 <div id="procBody"></div></div>
 </div>
 <div data-view="tic" hidden>
-<nav class="chips" aria-label="Contenido de la sección"><button class="chip" type="button" data-target="homeBody">Hogares y personas</button> <button class="chip" type="button" data-target="ticBox">Empresas</button> <button class="chip" type="button" data-target="cityBody">Gobiernos locales</button> <button class="chip" type="button" data-target="patentBody">Innovación</button> <button class="chip" type="button" data-target="registryBody">Economía digital</button> <button class="chip" type="button" data-target="forecastBox">Modelos predictivos</button></nav>
+<nav class="chips" aria-label="Contenido de la sección"><button class="chip" type="button" data-target="homeBody">Hogares y personas</button> <button class="chip" type="button" data-target="ticBox">Empresas</button> <button class="chip" type="button" data-target="cityBody">Gobiernos locales</button> <button class="chip" type="button" data-target="govBody">Gobierno digital</button> <button class="chip" type="button" data-target="patentBody">Innovación</button> <button class="chip" type="button" data-target="registryBody">Economía digital</button> <button class="chip" type="button" data-target="forecastBox">Modelos predictivos</button></nav>
 <div class="panorama"><h2>Transformación digital: hogares y personas</h2>
 <small><span class="chip">Hogares y personas</span> Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), módulo TIC, INEC, julio de cada año. Estimaciones reproducidas desde los microdatos con la sintaxis oficial del INEC. No describen empresas.</small>
 <div class="toolbar"><select id="homeIndicator" aria-label="Indicador de hogares y personas" style="flex:1;min-width:240px"></select><select id="homeYear" aria-label="Año del mapa"></select></div>
@@ -157,6 +157,10 @@ footer{margin:22px 0;text-align:center}
 <small><span class="chip">Gobiernos locales (GAD municipales)</span> Medición del Nivel de Madurez en Ciudades Inteligentes y Sostenibles, MINTEL, con el modelo UIT-T Y.4904. Cada municipio declara sus respuestas; no describe empresas ni hogares.</small>
 <div class="toolbar"><select id="cityYear" aria-label="Año de la medición"></select><select id="cityView" aria-label="Indicador del mapa"><option value="si">Respuestas afirmativas</option><option value="internet">Hogares con internet (mediana cantonal)</option></select></div>
 <div id="cityBody"></div></div>
+<div class="panorama"><h2>Gobierno digital: trámites en gob.ec</h2>
+<small><span class="chip">Instituciones públicas</span> Trámites que cada institución registró en la plataforma gob.ec (MINTEL). Indica oferta digital declarada, no uso ni calidad del servicio.</small>
+<div class="kpis" id="govKpis"></div>
+<div id="govBody"></div></div>
 <div class="panorama"><h2>Innovación: solicitudes de propiedad industrial</h2>
 <small><span class="chip">Registros administrativos</span> Patentes, modelos de utilidad y diseños industriales solicitados al SENADI. Cuenta solicitudes, no concesiones.</small>
 <div id="patentBody"></div></div>
@@ -501,6 +505,26 @@ function cityDraw(){
  const cmp=d.contraste_enemdu.find(c=>c.anio===Number(y))
  add(box,'p',(cmp?'Contraste con la ENEMDU '+y+': correlación entre provincias '+cmp.correlacion.toLocaleString('es-EC')+'; la mediana cantonal queda '+Math.abs(cmp.diferencia_media*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' puntos por debajo. ':'')+d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
  const dl=add(box,'p');for(const [f,label] of [['nmcis_preguntas.csv','Preguntas'],['nmcis_provincias.csv','Provincias'],['nmcis_internet_cantones.csv','Internet por cantón']]){const a=add(dl,'a',label+' (CSV)');a.href='/v1/datos-abiertos/mintel-ciudades-inteligentes/'+f;dl.append(' · ')}
+}
+async function government(){
+ const box=$('govBody'),kp=$('govKpis')
+ let d;try{const r=await fetch('/v1/contexto/gobierno-digital');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Trámites de gob.ec no disponibles.');return}
+ const n=d.nacional
+ kpi(kp,'trámites registrados',fmt(n.tramites))
+ kpi(kp,'con enlace a un servicio en línea',pctf(n.con_enlace_en_linea))
+ kpi(kp,'completos en línea (marca de la institución)',pctf(n.completos_en_linea))
+ kpi(kp,'con costo',pctf(n.con_costo))
+ kpi(kp,'instituciones con trámites',fmt(d.instituciones.con_tramites)+' de '+fmt(d.instituciones.registradas))
+ const rows=Object.entries(d.por_tipo_institucion).filter(([,v])=>v.tramites>=30).sort((a,b)=>b[1].tramites-a[1].tramites)
+ add(box,'h3','Por tipo de institución')
+ for(const [k,v] of rows){const line=add(box,'div');line.style.margin='8px 0';add(line,'strong',k+' · '+fmt(v.tramites)+' trámites · '+pctf(v.con_enlace_en_linea)+' con enlace en línea');const bar=add(line,'div'),fill=add(bar,'i');bar.className='bar';fill.className='b1';fill.style.width=(v.con_enlace_en_linea*100)+'%'}
+ table(box,['Tipo','Trámites','Con enlace en línea','Completos en línea','Con costo','Requisitos (mediana)'],rows.map(([k,v])=>[k,fmt(v.tramites),pctf(v.con_enlace_en_linea),pctf(v.completos_en_linea),pctf(v.con_costo),fmt(v.mediana_requisitos)]))
+ const det=add(box,'details');add(det,'summary','Instituciones con más trámites')
+ table(det,['Institución','Tipo','Trámites','Con enlace en línea'],d.instituciones_con_mas_tramites.map(r=>[r.institucion,r.tipo||'—',fmt(r.tramites),pctf(r.con_enlace_en_linea)])).classList.add('wraptext')
+ const g=d.gad_municipales
+ if(g){const det2=add(box,'details');add(det2,'summary','GAD municipales por cantón ('+g.cantones_con_tramites+' cantones)');table(det2,['Cantón','Trámites','Con enlace en línea'],g.cantones.sort((a,b)=>b.tramites-a.tramites).map(r=>[r.canton,fmt(r.tramites),pctf(r.con_enlace_en_linea)]));add(det2,'p',g.asociadas_a_un_canton+' de '+g.instituciones_municipales+' instituciones municipales asociadas a su cantón. '+g.nota).className='note'}
+ add(box,'p','Instantánea del '+d.instantanea+'. '+d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
+ const dl=add(box,'p');for(const [f,l] of [['gobec_por_tipo_institucion.csv','Por tipo de institución'],['gobec_por_canton.csv','Por cantón']]){const x=add(dl,'a',l+' (CSV)');x.href='/v1/datos-abiertos/gobec-tramites-digitales/'+f;dl.append(' · ')}
 }
 async function patents(){
  const box=$('patentBody')
@@ -951,7 +975,7 @@ function route(){
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();patents();digitalRegistries();forecasts()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();forecasts()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))

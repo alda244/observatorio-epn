@@ -244,8 +244,8 @@ def bce_context():
 
     @task(task_id="digital_services", pool="etl_io", execution_timeout=timedelta(minutes=10))
     def digital_services(_approval_record):
-        """Ciudades inteligentes (MINTEL, GAD municipales) y catastros de economía digital
-        del SRI, ya registrados en Bronce (no descarga)."""
+        """Ciudades inteligentes (MINTEL), catastros de economía digital del SRI y trámites de
+        gob.ec de la última instantánea registrada (no descarga; `registrar-gobec` es manual)."""
         if not _in_scope("digital_services"):
             return {"status": "skipped_by_scope"}
         return {
@@ -254,6 +254,9 @@ def bce_context():
             )["result"],
             "economia_digital": run_etl(
                 ["historico", "sri-economia-digital"], timeout=600, parse_json=True
+            )["result"],
+            "gobierno_digital": run_etl(
+                ["historico", "gobierno-digital"], timeout=600, parse_json=True
             )["result"],
         }
 

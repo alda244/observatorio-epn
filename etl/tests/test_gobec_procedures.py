@@ -80,3 +80,11 @@ def test_indicators_by_institution_type_and_canton_matching():
     assert result["instituciones"]["publicadas"] == 1
     cantons = {"0920": "San Jacinto De Yaguachi", "0901": "Guayaquil", "0921": "Jacinto"}
     assert match_cantons(institutions, cantons) == {"212": "0920"}  # el nombre más largo gana
+    tails = [
+        minimize_institution({"institucion_id": "3", "tipo": "Municipal",
+                              "institucion": "GAD Municipal del Cantón Pangui"}),
+        minimize_institution({"institucion_id": "4", "tipo": "Municipal",
+                              "institucion": "GAD Municipal del Cantón Olmedo"}),
+    ]  # fmt: skip
+    names = {"1906": "El Pangui", "1109": "Olmedo - Loja", "1311": "Olmedo - Manabi"}
+    assert match_cantons(tails, names) == {"3": "1906"}  # Olmedo es ambiguo: no se asocia

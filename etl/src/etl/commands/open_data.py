@@ -437,7 +437,42 @@ def prepare_open_data(destino: Path | None = None) -> None:
                             "verificacion_atipicos": document["verificacion_atipicos"]},
         }  # fmt: skip
 
+    def digital_procedures():
+        document = json.loads(
+            (config.PLATA / "historico/gobierno_digital/tramites.json").read_text(encoding="utf-8")
+        )
+        measures = ["tramites", "con_enlace_en_linea", "completos_en_linea", "con_costo",
+                    "mediana_requisitos", "atencion_24_horas"]  # fmt: skip
+        types = [[document["instantanea"], k, *[v[m] for m in measures]]
+                 for k, v in document["por_tipo_institucion"].items()]  # fmt: skip
+        cantons = document.get("gad_municipales", {}).get("cantones", [])
+        canton_columns = ["codigo_canton", "canton", "tramites", "con_enlace_en_linea"]
+        resource = {"licencia": "CC-BY", "origen_sha256": document["instantanea"],
+                    "periodo": document["instantanea"]}  # fmt: skip
+        return {
+            "recursos": [
+                {"archivo": "gobec_por_tipo_institucion.csv",
+                 "columnas": ["instantanea", "tipo_institucion", *measures], "filas": types,
+                 "filas_fuente": len(types), **resource},
+                {"archivo": "gobec_por_canton.csv", "columnas": ["instantanea", *canton_columns],
+                 "filas": [[document["instantanea"], *[r[c] for c in canton_columns]]
+                           for r in cantons], "filas_fuente": len(cantons), **resource},
+            ],
+            "diccionario": [
+                ["con_enlace_en_linea", "Proporción de trámites con enlace a un servicio digital"],
+                ["completos_en_linea", "Proporción marcada como completa en línea por la "
+                 "institución"],
+                ["con_costo", "Proporción de trámites con costo"],
+                ["mediana_requisitos", "Mediana de requisitos obligatorios listados"],
+                ["codigo_canton", "Código DPA del cantón del GAD (asociación por nombre)"],
+            ],
+            "metodologia": document["limites"],
+            "procedencia": {"fuente": "https://www.gob.ec/api/v1/",
+                            "instantaneas": document["instantaneas"]},
+        }  # fmt: skip
+
     loaders = {
+        "gobec-tramites-digitales": digital_procedures,
         "sercop-contratacion-tecnologica": technology_procurement,
         "senadi-solicitudes-propiedad-industrial": industrial_property,
         "mintel-ciudades-inteligentes": smart_cities,

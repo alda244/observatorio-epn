@@ -257,6 +257,7 @@ ROUTES = [
     {
         "prefijos": (
             "mintel/nmcis/",
+            "gobec/",
             "sri/SRI_Prestadores",
             "sri/SRI_PRESTADORES",
             "sri/SRI_MERCADOS",
