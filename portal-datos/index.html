@@ -42,7 +42,7 @@ td button{border:0;background:transparent;padding:0;text-align:left;font-size:14
 .line button{padding:6px 12px}
 article{padding:26px 28px;margin-top:22px}
 .head{display:flex;gap:14px;align-items:center}.head .av{width:54px;height:54px;border-radius:14px;font-size:19px}.head img{width:54px;height:54px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--line);padding:4px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--brand-ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}button.chip{border:0;cursor:pointer;font:inherit;font-size:12px}.chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--brand-ink)}
 .tabs{display:flex;gap:2px;flex-wrap:wrap;margin:16px 0 8px;border-bottom:1px solid var(--line)}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:8px 12px;color:var(--mute)}
 .tabs button[aria-selected=true]{border-bottom-color:var(--brand);color:var(--brand-ink)}
@@ -138,7 +138,7 @@ footer{margin:22px 0;text-align:center}
 <div id="procBody"></div></div>
 </div>
 <div data-view="tic" hidden>
-<p class="chips" aria-label="Contenido de la sección"><a class="chip" href="#homeBody">Hogares y personas</a> <a class="chip" href="#ticBox">Empresas</a> <a class="chip" href="#cityBody">Gobiernos locales</a> <a class="chip" href="#patentBody">Innovación</a> <a class="chip" href="#registryBody">Economía digital</a> <a class="chip" href="#forecastBox">Modelos predictivos</a></p>
+<nav class="chips" aria-label="Contenido de la sección"><button class="chip" type="button" data-target="homeBody">Hogares y personas</button> <button class="chip" type="button" data-target="ticBox">Empresas</button> <button class="chip" type="button" data-target="cityBody">Gobiernos locales</button> <button class="chip" type="button" data-target="patentBody">Innovación</button> <button class="chip" type="button" data-target="registryBody">Economía digital</button> <button class="chip" type="button" data-target="forecastBox">Modelos predictivos</button></nav>
 <div class="panorama"><h2>Transformación digital: hogares y personas</h2>
 <small><span class="chip">Hogares y personas</span> Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), módulo TIC, INEC, julio de cada año. Estimaciones reproducidas desde los microdatos con la sintaxis oficial del INEC. No describen empresas.</small>
 <div class="toolbar"><select id="homeIndicator" aria-label="Indicador de hogares y personas" style="flex:1;min-width:240px"></select><select id="homeYear" aria-label="Año del mapa"></select></div>
@@ -955,6 +955,7 @@ function route(){
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-target]');if(b)document.getElementById(b.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'})})
 
 // Rankings dinámicos
 const RANK_KIND={ventas:'usd',activo:'usd',pasivo:'usd',patrimonio:'usd',utilidad_neta:'usd',empleados:'n'}
@@ -1143,6 +1144,12 @@ async function quality(){
   table(cx,['Fuente','Unidad','Cobertura','Validación','Alertas'],S.fuentes_contexto.datos.map(r=>[r.fuente,r.unidad,r.cobertura,r.validacion,r.alertas])).classList.add('wraptext')
   add(cx,'p','Las alertas describen la fuente tal como se publica; las explicaciones marcadas como hipótesis no están comprobadas y los valores originales se conservan.').className='note'
   source(cx,S.fuentes_contexto)
+ }
+ if(S.controles_independientes&&S.controles_independientes.datos.length){
+  const ci=card(add(box,'div'),'Controles cruzados entre fuentes');ci.parentNode.className='charts'
+  table(ci,['Control','Año','Valor A','Valor B','Diferencia relativa'],S.controles_independientes.datos.map(r=>[r.control,r.anio,r.control.startsWith('Ventas')?usdf(r.valor_a):fmt(r.valor_a),r.control.startsWith('Ventas')?usdf(r.valor_b):fmt(r.valor_b),(r.diferencia_relativa*100).toLocaleString('es-EC',{maximumFractionDigits:2})+' %'])).classList.add('wraptext')
+  add(ci,'p',S.controles_independientes.lectura).className='note'
+  source(ci,S.controles_independientes)
  }
  const c8=card(grid,'INEC REEM')
  table(c8,['Bloque','Filas leídas','Aceptadas','Rechazadas','Claves duplicadas'],Object.entries(S.reem.datos).map(([k,v])=>[k.replace('_','–'),fmt(v.rows_in),fmt(v.rows_accepted),fmt(v.rows_rejected),fmt(v.claves_duplicadas)]))

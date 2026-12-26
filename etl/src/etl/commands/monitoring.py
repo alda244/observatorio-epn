@@ -249,6 +249,14 @@ def historico_publicar_calidad(
                 "sri-economia-digital | senadi-patentes | sercop-nacional",
                 "datos": context_quality(config.DATOS / "plata/historico"),
             },
+            "controles_independientes": {
+                "comando": "etl historico publicar-calidad (SERCOP CSV y JSON; REEM y SRI)",
+                "datos": independent_controls(config.DATOS / "plata/historico"),
+                "lectura": "SERCOP: el CSV y el JSON deben coincidir en años cerrados. REEM/SRI: "
+                "el REEM usa ventas de los formularios 101 y 102 de empresas; el formulario 104 "
+                "incluye a todos los declarantes del IVA, por lo que se espera una proporción "
+                "estable menor que 1, no igualdad.",
+            },
             "variantes": {
                 "comando": "etl historico calcular-variantes-financieras",
                 "fecha": stamp(variants_file),
@@ -345,6 +353,59 @@ def historico_conciliar_cobertura(
     if destino:
         destino.write_text(text_report + "\n", encoding="utf-8")
     typer.echo(text_report)
+
+
+def independent_controls(plata: Path) -> list[dict]:
+    """Controles cruzados entre fuentes independientes, una fila por control y año."""
+    rows = []
+
+    def load(relative: str) -> dict | None:
+        path = plata / relative
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+    csv_packages, json_packages = (
+        load("sercop/nacional/agregado.json"),
+        load("sercop/tecnologia/indicadores.json"),
+    )
+    if csv_packages and json_packages:
+        tabular = {p["anio"]: p["procesos"] for p in csv_packages["paquetes"]}
+        for package in json_packages["paquetes"]:
+            year = package["anio"]
+            if year in tabular:
+                rows.append({
+                    "control": "SERCOP: procesos del CSV tabular frente al JSON con ítems",
+                    "anio": year, "valor_a": tabular[year], "valor_b": package["procesos"],
+                    "diferencia_relativa": round((package["procesos"] - tabular[year])
+                                                 / tabular[year], 6),
+                })  # fmt: skip
+    sales_files = sorted((plata / "sri/ventas").glob("20*.parquet"))
+    if sales_files:
+        import polars as pl
+        from sqlalchemy import create_engine, text
+
+        sri = dict(
+            pl.concat([pl.read_parquet(f, columns=["anio", "total_ventas"]) for f in sales_files])
+            .group_by("anio").agg(pl.col("total_ventas").sum()).iter_rows()
+        )  # fmt: skip
+        try:
+            engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+            with engine.connect() as connection:
+                reem = dict(connection.execute(text("""
+                    SELECT anio, sum(value_repr::numeric) FROM public.v_gold_reem_estadistica
+                    WHERE release_key = (SELECT release_key FROM public.v_gold_release
+                                         WHERE active)
+                      AND aggregation_level = 'national' AND population = 'national_enterprises'
+                      AND variable = 'ventas_totales' GROUP BY 1""")).all())  # fmt: skip
+            engine.dispose()
+        except Exception:  # noqa: BLE001 (el tablero se publica aunque la base no responda)
+            reem = {}
+        for year in sorted(set(sri) & set(reem)):
+            rows.append({
+                "control": "Ventas del REEM (INEC) frente al total del formulario 104 (SRI)",
+                "anio": year, "valor_a": float(reem[year]), "valor_b": float(sri[year]),
+                "diferencia_relativa": round(float(reem[year]) / float(sri[year]) - 1, 4),
+            })  # fmt: skip
+    return rows
 
 
 def context_quality(plata: Path) -> list[dict]:

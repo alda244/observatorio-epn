@@ -29,11 +29,14 @@ def _load(path: str, stamp: int) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def _artifact(path: Path) -> dict | None:
+    return _load(str(path), path.stat().st_mtime_ns) if path.is_file() else None
+
+
 def tic_context(table: str | None = None, dimension: str | None = None) -> dict | None:
-    path = tic_context_file()
-    if not path.is_file():
+    data = _artifact(tic_context_file())
+    if data is None:
         return None
-    data = _load(str(path), path.stat().st_mtime_ns)
     records = [
         r
         for r in data["registros"]
@@ -45,10 +48,9 @@ def tic_context(table: str | None = None, dimension: str | None = None) -> dict 
 
 def tic_series(concept: str | None = None, dimension: str | None = None) -> dict | None:
     """Serie armonizada 2016–2024 (conceptos equivalentes entre cuestionarios)."""
-    path = tic_series_file()
-    if not path.is_file():
+    data = _artifact(tic_series_file())
+    if data is None:
         return None
-    data = _load(str(path), path.stat().st_mtime_ns)
     records = [
         r
         for r in data["registros"]
@@ -60,28 +62,23 @@ def tic_series(concept: str | None = None, dimension: str | None = None) -> dict
 
 def tic_projection(concept: str | None = None) -> dict | None:
     """Proyección exploratoria del total nacional: observados, estimaciones, método y error."""
-    path = tic_projection_file()
-    if not path.is_file():
+    data = _artifact(tic_projection_file())
+    if data is None:
         return None
-    data = _load(str(path), path.stat().st_mtime_ns)
     concepts = {k: v for k, v in data["conceptos"].items() if concept is None or k == concept}
     return {k: v for k, v in data.items() if k != "conceptos"} | {"conceptos": concepts}
 
 
 def digital_skills() -> dict | None:
     """Registro de habilidades digitales del MINTEL (2021): proporciones descriptivas."""
-    path = digital_skills_file()
-    if not path.is_file():
-        return None
-    return _load(str(path), path.stat().st_mtime_ns)
+    return _artifact(digital_skills_file())
 
 
 def smart_cities(year: int | None = None) -> dict | None:
     """Madurez de ciudades inteligentes (MINTEL): GAD municipales, no empresas ni hogares."""
-    path = smart_cities_file()
-    if not path.is_file():
+    data = _artifact(smart_cities_file())
+    if data is None:
         return None
-    data = _load(str(path), path.stat().st_mtime_ns)
     if year is None:
         return data
     return data | {
@@ -92,22 +89,12 @@ def smart_cities(year: int | None = None) -> dict | None:
 
 def technology_procurement() -> dict | None:
     """Contratación pública tecnológica (SERCOP, CPC por ítem): indicadores y evidencia."""
-    path = technology_procurement_file()
-    if not path.is_file():
-        return None
-    return _load(str(path), path.stat().st_mtime_ns)
+    return _artifact(technology_procurement_file())
 
 
 def technology_ecosystem() -> dict | None:
     """Ecosistema de empresas tecnológicas de la cohorte con denominadores REEM."""
-    path = technology_ecosystem_file()
-    if not path.is_file():
-        return None
-    return _load(str(path), path.stat().st_mtime_ns)
-
-
-def _artifact(path: Path) -> dict | None:
-    return _load(str(path), path.stat().st_mtime_ns) if path.is_file() else None
+    return _artifact(technology_ecosystem_file())
 
 
 def forecasting() -> dict | None:
@@ -122,26 +109,19 @@ def digital_government() -> dict | None:
 
 def digital_registries() -> dict | None:
     """Catastros del SRI de economía digital: conteos de registros, no ventas."""
-    path = digital_registries_file()
-    if not path.is_file():
-        return None
-    return _load(str(path), path.stat().st_mtime_ns)
+    return _artifact(digital_registries_file())
 
 
 def industrial_property() -> dict | None:
     """Solicitudes de propiedad industrial (SENADI): conteos anuales, no concesiones."""
-    path = industrial_property_file()
-    if not path.is_file():
-        return None
-    return _load(str(path), path.stat().st_mtime_ns)
+    return _artifact(industrial_property_file())
 
 
 def household_tic(indicator: str | None = None, year: int | None = None) -> dict | None:
     """ENEMDU TIC (hogares y personas): estimaciones con error estándar, validación y serie."""
-    path = household_tic_file()
-    if not path.is_file():
+    data = _artifact(household_tic_file())
+    if data is None:
         return None
-    data = _load(str(path), path.stat().st_mtime_ns)
     editions = {
         y: {**{k: v for k, v in e.items() if k != "indicadores"},
             "indicadores": {k: v for k, v in e["indicadores"].items()
