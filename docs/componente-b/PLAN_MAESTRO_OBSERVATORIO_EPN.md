@@ -3003,7 +3003,7 @@ Resumen de la cuarta parte del 26-12. Los estados están en §34; aquí solo se 
 Los estados de las historias están en §34: no cambian de categoría, pero se amplió la evidencia de MB-04, MB-10, MB-39, MB-45, MB-46, MB-47, MB-49 y MB-50. Evidencia:
 - **Contratación pública tecnológica.** Clasificación por CPC de ítem sobre 2,83 M de procesos; atípicos verificados; gasto ejecutado no publicado; muestra de 358 procesos sin etiquetar (`implementacion/MB-45/ANALITICA_TECNOLOGICA_20261226.md` §1 y `MB-39`).
 - **Ecosistema de empresas tecnológicas.** Cohorte TEC con sesgo de supervivencia declarado, denominadores REEM (ruptura RIMPE de 2022 documentada con la metodología del INEC) y empleo atípico depurado (§2).
-- **Especialistas TIC.** Desde la ocupación ENEMDU, con error estándar; indicador que el INEC no publica (§3).
+- **Especialistas TIC.** Desde la ocupación ENEMDU, con error estándar; sin publicación oficial equivalente encontrada (§3).
 - **Modelos predictivos.** 18 series con validación temporal; 9 no proyectadas con motivo (§4).
 - **Gobierno digital.** Instantánea de gob.ec con 9.397 trámites, asociación de 213 de 223 GAD a su cantón (`MB-50/FUENTES_TRANSFORMACION_DIGITAL_20261226.md` §10).
 - **Fuentes fuera del catálogo.** No hay datos abiertos oficiales de IA, ciberseguridad ni titulados TIC (§10 del mismo documento).

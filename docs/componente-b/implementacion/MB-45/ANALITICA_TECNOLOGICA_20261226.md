@@ -30,13 +30,13 @@ En 2026 un solo servicio del Ministerio de Salud (240,3 M USD) explica el 40 % d
 - **Contratado:** se excluyen los contratos atípicos.
 - **Gasto ejecutado:** no existe, porque ningún proceso publica `contracts.implementation`.
 
-**Atípicos verificados con evidencia primaria.**
+**Atípicos: coincidencia numérica en el JSON oficial.**
 - En el JSON oficial, 783 contratos superan 10 veces su adjudicación.
 - **645 (82 %) equivalen exactamente a la adjudicación multiplicada por la cantidad del ítem.** Ejemplos de 2024:
   - 100.737 USD × 350.000 = 35.257.950.000 USD;
   - 325.941,26 USD × 132.000 = 43.024 M USD (diésel);
   - 219.041,10 USD × 146.027,4 = 31.986 M USD.
-- El mecanismo es un registro erróneo del valor del contrato como total multiplicado por la cantidad. Sustituye a la hipótesis de la «razón entera» (`MB-39`).
+- La igualdad numérica es consistente con haber registrado el valor del contrato como total multiplicado por la cantidad, pero **no demuestra el error**: confirmarlo exige el contrato firmado (documentos del proceso en el portal del SERCOP) o la respuesta del SERCOP (borrador §6). Hasta entonces sus montos contratados se excluyen como atípicos.
 
 ## 2. Ecosistema de empresas tecnológicas (cohorte)
 
@@ -65,7 +65,7 @@ En 2026 un solo servicio del Ministerio de Salud (240,3 M USD) explica el 40 % d
 
 ## 3. Especialistas TIC en el empleo (personas, ENEMDU)
 
-Indicador propio desde microdatos, que el INEC no publica: ocupación CIUO-08 (p41) de las personas ocupadas, según la definición de especialistas TIC de Eurostat y la OCDE.
+Indicador propio desde microdatos (no se encontró una publicación del INEC con este indicador): ocupación CIUO-08 (p41) de las personas ocupadas, según la definición de especialistas TIC de Eurostat y la OCDE.
 
 | Año | Núcleo (133, 251, 252, 351, 352) | IC 95 % | Personas | Amplia | Mujeres entre especialistas |
 |---|---:|---|---:|---:|---:|

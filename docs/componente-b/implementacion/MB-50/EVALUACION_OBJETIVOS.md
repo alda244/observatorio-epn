@@ -185,9 +185,9 @@ El total de historias cerradas o de pruebas aprobadas no equivale al cierre de l
 **Qué aporta valor científico y qué es accesorio:**
 - **Aporte metodológico verificable:**
   1. reproducción de tabulados oficiales desde microdatos con error estándar (ENESEM y ENEMDU);
-  2. especialistas TIC desde la ocupación, que el INEC no publica;
+  2. especialistas TIC desde la ocupación (no se encontró una publicación oficial equivalente);
   3. clasificación de la contratación pública tecnológica por CPC de ítem con muestra de validación;
-  4. hallazgo, con evidencia primaria, del registro erróneo de contratos del SERCOP (645 de 783 equivalen a la adjudicación por la cantidad);
+  4. identificación de una regularidad numérica en los contratos atípicos del SERCOP (645 de 783 son iguales a la adjudicación por la cantidad), pendiente de confirmación documental;
   5. evaluación de pronósticos con validación temporal frente a modelos base;
   6. trazabilidad de Bronce a portal con huellas.
 - **Accesorio:** los catastros del SRI (presencia, no volumen), la madurez declarada de los GAD (baja respuesta) y las solicitudes al SENADI (sin datos posteriores a 2021).
@@ -212,3 +212,15 @@ El total de historias cerradas o de pruebas aprobadas no equivale al cierre de l
 6. Tiene catálogo DCAT y verificación por huella.
 
 Ninguna de las plataformas revisadas ofrece estos puntos de forma conjunta según su documentación pública. La comparación se limita a lo que esas plataformas documentan públicamente; no se evaluaron funciones privadas o de pago.
+
+
+## 9. Revisión crítica de afirmaciones (26-12-2026, tercera revisión)
+
+| Afirmación anterior | Problema | Formulación corregida |
+|---|---|---|
+| «645 de 783 contratos atípicos: registro erróneo verificado» | Una igualdad numérica no demuestra un error de origen | Igualdad numérica consistente con un error de registro; requiere el contrato firmado o la respuesta del SERCOP. Los montos se siguen excluyendo como atípicos |
+| «No existen datos abiertos oficiales de IA, ciberseguridad ni titulados TIC» | Una búsqueda infructuosa no prueba la inexistencia | No se encontraron en las búsquedas del 26-12-2026 (catálogo nacional, buscadores, sitios institucionales); pueden existir por solicitud o fuera de esos canales |
+| «Indicador que el INEC no publica» (especialistas TIC) | No se revisó todo lo publicado por el INEC | No se encontró una publicación oficial equivalente |
+| «El REEM sube 42 % porque incorpora el RIMPE» | La metodología documenta la incorporación; la proporción exacta que explica no está cuantificada | El salto coincide con la incorporación del RIMPE que documenta la Metodología REEM 2025 |
+| «Ninguna encuesta pregunta por IA» | Se verificó para la ENESEM TIC y, ahora, en los diccionarios de la ENEMDU TIC 2022–2025 (ninguna variable menciona IA) | Se mantiene, acotado a esas ediciones |
+| «Las mujeres especialistas TIC ganan 8 % más» (agrupado) | La diferencia no es significativa (z = 1,19) | Sin diferencia significativa; la brecha por año no es publicable |

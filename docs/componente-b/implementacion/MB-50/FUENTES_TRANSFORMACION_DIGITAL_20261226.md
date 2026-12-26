@@ -135,7 +135,7 @@ Fuente: `plata/historico/mintel/enhd/2021.json`, calculado desde el CSV de 2021 
 | INEC, «tics» (ENESEM TIC 2019) | Edición ya incluida en la serie ENESEM TIC 2016–2024 | Sin acción |
 | SENADI, ficha de junio de 2022 | Mismo archivo que la ficha CC BY, sin licencia declarada | Se usa solo la ficha con licencia |
 | SENESCYT, becas y docentes | CC No Comercial y sin relación directa con TIC | No se integra |
-| Inteligencia artificial, ciencia de datos, ciberseguridad, profesionales TIC, conectividad por cantón (ARCOTEL abierto) | Las búsquedas del catálogo nacional no devuelven conjuntos oficiales | Se documenta la ausencia. ACTI (SENESCYT/INEC) tampoco aparece |
+| Inteligencia artificial, ciencia de datos, ciberseguridad, profesionales TIC, conectividad por cantón (ARCOTEL abierto) | Las búsquedas del catálogo nacional del 26-12-2026 no devuelven conjuntos oficiales | Se documenta que no se encontraron (no prueba que no existan). ACTI (SENESCYT/INEC) tampoco aparece |
 
 ## 9. Reproducción
 

@@ -261,8 +261,9 @@ def sercop_technology(
         | {
             "lectura": "Contrato mayor que 10 veces su adjudicación en todos los procesos JSON; "
             "«adjudicacion_por_cantidad» cuenta los que equivalen a la adjudicación por la "
-            "cantidad de un ítem o la suma de cantidades (±0,1 %), mecanismo observado en el "
-            "JSON oficial: el monto del contrato se registró como total por cantidad."
+            "cantidad de un ítem o la suma de cantidades (±0,1 %). La igualdad numérica es "
+            "consistente con registrar el total multiplicado por la cantidad, pero no demuestra el "
+            "error: confirmarlo exige el contrato firmado o la respuesta del SERCOP."
         },
         "muestra_validacion": {
             "filas": len(sample),
