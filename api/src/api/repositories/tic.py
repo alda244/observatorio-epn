@@ -11,6 +11,7 @@ from pathlib import Path
 from api.config import (
     ai_observatory_file,
     digital_government_file,
+    digital_indices_file,
     digital_registries_file,
     digital_skills_file,
     forecasting_file,
@@ -101,6 +102,11 @@ def technology_ecosystem() -> dict | None:
 def ai_observatory() -> dict | None:
     """Observatorio de IA: conocimiento, investigación, inversión pública y adopción."""
     return _artifact(ai_observatory_file())
+
+
+def digital_indices() -> dict | None:
+    """Índices compuestos exploratorios de madurez digital por población comparable."""
+    return _artifact(digital_indices_file())
 
 
 def forecasting() -> dict | None:

@@ -385,6 +385,19 @@ def ai_observatory(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/contexto/indices-digitales", operation_id="indicesDigitales", response_model=None)
+def digital_indices(request: Request) -> dict | JSONResponse:
+    """Índices compuestos exploratorios (manual OCDE/JRC): empresas por sector (ENESEM TIC) y
+    hogares y personas por provincia (ENEMDU TIC), con tres esquemas de ponderación y banda de
+    rango por sensibilidad. No hay índice nacional: no se combinan poblaciones distintas."""
+    from api.repositories.tic import digital_indices as read_indices
+
+    data = read_indices()
+    if data is None:
+        return problem(503, "No disponible", "Los índices no están calculados", request.url.path)
+    return data
+
+
 @router.get("/contexto/proyecciones", operation_id="modelosPredictivos", response_model=None)
 def forecasting(request: Request) -> dict | JSONResponse:
     """Modelos de pronóstico por serie: validación de origen móvil, MAE, RMSE, MASE (y MAPE en

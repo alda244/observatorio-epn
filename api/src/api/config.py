@@ -81,6 +81,10 @@ def ai_observatory_file() -> Path:
     return data_root() / "plata/historico/ia/observatorio.json"
 
 
+def digital_indices_file() -> Path:
+    return data_root() / "plata/historico/indices/madurez_digital.json"
+
+
 def digital_registries_file() -> Path:
     return data_root() / "plata/historico/sri/economia_digital/catastros.json"
 

@@ -144,7 +144,7 @@ footer{margin:22px 0;text-align:center}
 <div id="aiBody"></div></div>
 </div>
 <div data-view="tic" hidden>
-<nav class="chips" aria-label="Contenido de la sección"><button class="chip" type="button" data-target="homeBody">Hogares y personas</button> <button class="chip" type="button" data-target="ticBox">Empresas</button> <button class="chip" type="button" data-target="cityBody">Gobiernos locales</button> <button class="chip" type="button" data-target="govBody">Gobierno digital</button> <button class="chip" type="button" data-target="patentBody">Innovación</button> <button class="chip" type="button" data-target="registryBody">Economía digital</button> <button class="chip" type="button" data-target="forecastBox">Modelos predictivos</button></nav>
+<nav class="chips" aria-label="Contenido de la sección"><button class="chip" type="button" data-target="homeBody">Hogares y personas</button> <button class="chip" type="button" data-target="ticBox">Empresas</button> <button class="chip" type="button" data-target="cityBody">Gobiernos locales</button> <button class="chip" type="button" data-target="govBody">Gobierno digital</button> <button class="chip" type="button" data-target="patentBody">Innovación</button> <button class="chip" type="button" data-target="registryBody">Economía digital</button> <button class="chip" type="button" data-target="indexBox">Índices compuestos</button> <button class="chip" type="button" data-target="forecastBox">Modelos predictivos</button></nav>
 <div class="panorama"><h2>Transformación digital: hogares y personas</h2>
 <small><span class="chip">Hogares y personas</span> Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), módulo TIC, INEC, julio de cada año. Estimaciones reproducidas desde los microdatos con la sintaxis oficial del INEC. No describen empresas.</small>
 <div class="toolbar"><select id="homeIndicator" aria-label="Indicador de hogares y personas" style="flex:1;min-width:240px"></select><select id="homeYear" aria-label="Año del mapa"></select></div>
@@ -173,6 +173,9 @@ footer{margin:22px 0;text-align:center}
 <div class="panorama"><h2>Economía digital: catastros del SRI</h2>
 <small><span class="chip">Registros administrativos</span> Plataformas y sociedades que el SRI identifica para retener el IVA. Indican presencia, no ventas ni usuarios.</small>
 <div id="registryBody"></div></div>
+<div class="panorama" id="indexBox"><h2>Índices compuestos de madurez digital</h2>
+<small><span class="chip">Exploratorio</span> Solo dentro de poblaciones comparables: hogares y personas por provincia, y empresas por sector. Método del manual OCDE/JRC con tres ponderaciones y una banda de rango que muestra cuánto cambia la posición si cambian los pesos. No existe un índice nacional que mezcle empresas, hogares y municipios.</small>
+<div id="indexBody"></div></div>
 <div class="panorama" id="forecastBox"><h2>Modelos predictivos</h2>
 <small><span class="chip">Exploratorio</span> Cada serie se evalúa con validación temporal (origen móvil, sin usar datos futuros) frente a un modelo base. Solo se recomienda otro modelo si reduce el error a un paso en al menos 5 %, y solo se muestran intervalos cuando hay suficientes errores de validación para estimarlos.</small>
 <div class="toolbar"><select id="forecastSeries" aria-label="Serie a pronosticar" style="flex:1;min-width:260px"></select></div>
@@ -502,6 +505,21 @@ async function aiObservatory(){
  add(box,'p',D.adopcion.nota).className='note'
  add(box,'p','Investigación: '+res.nota+' Conocimiento: '+know.nota+' '+d.limites).className='note'
  const dl=add(box,'p');for(const [f,l] of [['openalex_ia_anual.csv','Investigación anual'],['openalex_ia_instituciones.csv','Instituciones']]){const x=add(dl,'a',l+' (CSV)');x.href='/v1/datos-abiertos/openalex-investigacion-ia/'+f;dl.append(' · ')}
+}
+async function indices(){
+ const box=$('indexBody')
+ let d;try{const r=await fetch('/v1/contexto/indices-digitales');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Índices no disponibles.');return}
+ const h=d.indices.hogares_personas_por_provincia,e=d.indices.empresas_por_sector
+ const grid=add(box,'div');grid.className='charts'
+ const c1=card(grid,'Hogares y personas por provincia ('+h.fuente.split(', ').pop()+')')
+ tileMap(c1,Object.fromEntries(h.unidades.map(u=>[u.unidad,u.puntaje])),v=>v.toLocaleString('es-EC',{maximumFractionDigits:2}),'Índice de inclusión digital por provincia',new Set(Object.keys(h.provincias_con_indicadores_de_precision_baja)))
+ add(c1,'p','Puntaje 0–1 con pesos iguales por dimensión (acceso, uso, habilidades). Borde discontinuo: provincia con algún indicador de precisión baja.').className='note'
+ const c2=card(grid,'Empresas por sector (ENESEM 2024)')
+ table(c2,['Rango','Sector','Puntaje','Banda de rango (90 %)'],e.unidades.map(u=>[u.rango,u.unidad,u.puntaje.toLocaleString('es-EC',{maximumFractionDigits:2}),u.banda_de_rango_90.join('–')]))
+ add(c2,'p',e.nota).className='note'
+ const det=add(box,'details');add(det,'summary','Provincias: rango por esquema y banda de sensibilidad')
+ table(det,['Rango','Provincia','Puntaje','Pesos por indicador','Componente principal','Banda (90 %)'],h.unidades.map(u=>[u.rango,u.unidad,u.puntaje.toLocaleString('es-EC',{maximumFractionDigits:3}),u.rangos_por_esquema.pesos_iguales_por_indicador,u.rangos_por_esquema.primer_componente_principal||'—',u.banda_de_rango_90.join('–')]))
+ add(box,'p','Correlación de rangos entre esquemas (provincias): '+Object.entries(h.correlacion_de_rangos).map(([k,v])=>k.replaceAll('_',' ')+' '+v.toLocaleString('es-EC')).join('; ')+'. '+h.nota+' '+d.metodo+' '+d.no_construido).className='note'
 }
 let forecastData=null
 const MODEL_NAMES={ingenuo:'Ingenuo (último valor)',deriva:'Deriva',lineal:'Tendencia lineal',deriva_amortiguada:'Deriva amortiguada',logit_lineal:'Tendencia logística',ingenuo_estacional:'Ingenuo estacional',estacional_con_crecimiento:'Estacional con crecimiento',holt_winters_log:'Holt-Winters (log)'}
@@ -1047,7 +1065,7 @@ function route(){
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},ia:aiObservatory,tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();forecasts()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},ia:aiObservatory,tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();indices();forecasts()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))

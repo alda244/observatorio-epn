@@ -435,9 +435,83 @@ def score_procurement(
     print(json.dumps(result, ensure_ascii=False, indent=1))
 
 
+ENTERPRISE_INDICATORS = {
+    "Empresas que disponían de acceso por Banda Ancha Fija (%)": "Conectividad",
+    "Empresas que disponían de acceso a internet (%)": "Conectividad",
+    "Utilizar servicios en la nube (%)": "Uso avanzado",
+    "Interactuar con las entidades gubernamentales (%)": "Uso avanzado",
+    "Efectuar transacciones bancarias (%)": "Uso avanzado",
+    "Empresas con una red de área local (LAN) (%)": "Integración de procesos",
+    "Gestión de cadena de suministro, logística, control de inventarios (%)":
+        "Integración de procesos",
+    "Gestión de relaciones con los clientes (%)": "Integración de procesos",
+    "Empresas que vendieron bienes o servicios por internet (%)": "Comercio electrónico",
+    "Empresas que compraron bienes o servicios por internet (%)": "Comercio electrónico",
+}  # fmt: skip
+HOUSEHOLD_INDICATORS = {
+    "hogares_internet": "Acceso", "equipamiento_hogar": "Acceso",
+    "personas_internet": "Uso", "telefono_inteligente": "Uso", "celular_activado": "Uso",
+    "analfabetismo_digital": "Habilidades",
+}  # fmt: skip
+
+
+def digital_maturity_indices() -> None:
+    """Índices compuestos exploratorios por población comparable: empresas por sector
+    (ENESEM TIC 2024) y hogares y personas por provincia (ENEMDU TIC), con sensibilidad."""
+    from etl.procesamiento.composite_index import build
+
+    plata = config.PLATA / "historico/inec"
+    result = {}
+    enesem = json.loads((plata / "enesem_tic/2024.json").read_text(encoding="utf-8"))
+    sectors: dict = defaultdict(dict)
+    for r in enesem["registros"]:
+        if r["dimension"] == "sector" and r["unidad"] == "proporcion" and r["indicador"] in (
+            ENTERPRISE_INDICATORS) and r["categoria"] != "Total Nacional":  # fmt: skip
+            sectors[r["categoria"]][r["indicador"]] = r["valor"]
+    result["empresas_por_sector"] = {
+        "fuente": "INEC, ENESEM 2024, módulo TIC (empresas medianas y grandes)",
+        **build(sectors, ENTERPRISE_INDICATORS),
+        "nota": "Cinco sectores: el índice ordena sectores, no empresas, y con tan pocas unidades "
+        "la normalización mín–máx amplifica diferencias pequeñas.",
+    }
+    enemdu = json.loads((plata / "enemdu_tic/serie.json").read_text(encoding="utf-8"))
+    year = max(enemdu["ediciones"])
+    edition = enemdu["ediciones"][year]["indicadores"]
+    provinces: dict = defaultdict(dict)
+    low_precision: dict = defaultdict(list)
+    for indicator in HOUSEHOLD_INDICATORS:
+        for province, estimate in edition[indicator]["provincia"].items():
+            if estimate and province != "Zona no delimitada":
+                provinces[province][indicator] = estimate["valor"]
+                if estimate["precision"] == "baja":
+                    low_precision[province].append(indicator)
+    result["hogares_personas_por_provincia"] = {
+        "fuente": f"INEC, ENEMDU TIC {year} (hogares y personas)",
+        **build(provinces, HOUSEHOLD_INDICATORS, frozenset({"analfabetismo_digital"})),
+        "provincias_con_indicadores_de_precision_baja": dict(low_precision),
+        "nota": "Estimaciones muestrales: una diferencia pequeña de puntaje entre provincias "
+        "puede no ser significativa; la banda de rango refleja solo la ponderación, no el "
+        "error muestral.",
+    }
+    document = {
+        "metodo": "Manual OCDE/JRC de indicadores compuestos (2008): mín–máx, agregación "
+        "aritmética, pesos iguales por indicador y por dimensión (estilo DESI) y primer "
+        "componente principal; 1.000 ponderaciones aleatorias de dimensiones para la banda de "
+        "rango (percentiles 5–95). Sin imputación.",
+        "indices": result,
+        "no_construido": "Un índice nacional único: combinaría empresas, hogares y municipios con "
+        "poblaciones, unidades y años distintos; no hay un marco común que lo sustente.",
+    }
+    target = config.PLATA / "historico/indices/madurez_digital.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "indices": {k: len(v["unidades"])
+                      for k, v in result.items()}}, ensure_ascii=False))  # fmt: skip
+
+
 def register(app: typer.Typer) -> None:
     app.command("ecosistema-tecnologico")(technology_ecosystem)
     app.command("modelos-predictivos")(forecasting_models)
     app.command("observatorio-ia")(ai_observatory)
     app.command("herramienta-validacion")(validation_tool)
+    app.command("indices-digitales")(digital_maturity_indices)
     app.command("evaluar-contratacion")(score_procurement)

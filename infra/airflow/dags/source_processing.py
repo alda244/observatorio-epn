@@ -268,7 +268,9 @@ def bce_context():
             return {"status": "skipped_by_scope"}
         patents = run_etl(["historico", "senadi-patentes"], timeout=600, parse_json=True)
         ai = run_etl(["historico", "observatorio-ia"], timeout=600, parse_json=True)
-        return {"patentes": patents["result"], "observatorio_ia": ai["result"]}
+        indices = run_etl(["historico", "indices-digitales"], timeout=600, parse_json=True)
+        return {"patentes": patents["result"], "observatorio_ia": ai["result"],
+                "indices": indices["result"]}  # fmt: skip
 
     approval = authorize()
     validation_branch(approval, ["validar-existentes", "bce"])
