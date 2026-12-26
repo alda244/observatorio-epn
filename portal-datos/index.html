@@ -145,6 +145,9 @@ footer{margin:22px 0;text-align:center}
 <small><span class="chip">Gobiernos locales (GAD municipales)</span> Medición del Nivel de Madurez en Ciudades Inteligentes y Sostenibles, MINTEL, con el modelo UIT-T Y.4904. Cada municipio declara sus respuestas; no describe empresas ni hogares.</small>
 <div class="toolbar"><select id="cityYear" aria-label="Año de la medición"></select><select id="cityView" aria-label="Indicador del mapa"><option value="si">Respuestas afirmativas</option><option value="internet">Hogares con internet (mediana cantonal)</option></select></div>
 <div id="cityBody"></div></div>
+<div class="panorama"><h2>Innovación: solicitudes de propiedad industrial</h2>
+<small><span class="chip">Registros administrativos</span> Patentes, modelos de utilidad y diseños industriales solicitados al SENADI. Cuenta solicitudes, no concesiones.</small>
+<div id="patentBody"></div></div>
 <div class="panorama"><h2>Economía digital: catastros del SRI</h2>
 <small><span class="chip">Registros administrativos</span> Plataformas y sociedades que el SRI identifica para retener el IVA. Indican presencia, no ventas ni usuarios.</small>
 <div id="registryBody"></div></div>
@@ -376,6 +379,23 @@ function cityDraw(){
  const cmp=d.contraste_enemdu.find(c=>c.anio===Number(y))
  add(box,'p',(cmp?'Contraste con la ENEMDU '+y+': correlación entre provincias '+cmp.correlacion.toLocaleString('es-EC')+'; la mediana cantonal queda '+Math.abs(cmp.diferencia_media*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' puntos por debajo. ':'')+d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
  const dl=add(box,'p');for(const [f,label] of [['nmcis_preguntas.csv','Preguntas'],['nmcis_provincias.csv','Provincias'],['nmcis_internet_cantones.csv','Internet por cantón']]){const a=add(dl,'a',label+' (CSV)');a.href='/v1/datos-abiertos/mintel-ciudades-inteligentes/'+f;dl.append(' · ')}
+}
+async function patents(){
+ const box=$('patentBody')
+ let d;try{const r=await fetch('/v1/contexto/innovacion/patentes');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Solicitudes del SENADI no disponibles.');return}
+ const years=Object.keys(d.anios).map(Number),a=d.anios
+ const grid=add(box,'div');grid.className='charts'
+ const c1=card(grid,'Solicitudes por residencia del titular')
+ lineChart(c1,years,[{name:'Titulares del exterior',values:years.map(y=>a[y].no_residentes),color:COLORS[2]},{name:'Titulares de Ecuador',values:years.map(y=>a[y].residentes),color:COLORS[0]}],fmt,'Solicitudes por año')
+ add(c1,'p','2021: enero a septiembre.').className='note'
+ const mods=[...new Set(years.flatMap(y=>Object.keys(a[y].residentes_por_modalidad)))]
+ const c2=card(grid,'Solicitudes de titulares de Ecuador por modalidad')
+ lineChart(c2,years,mods.filter(m=>years.some(y=>(a[y].residentes_por_modalidad[m]||0)>5)).map((m,i)=>({name:m,values:years.map(y=>a[y].residentes_por_modalidad[m]||0),color:COLORS[i%4]})),fmt,'Solicitudes de residentes por modalidad')
+ const last=String(years.filter(y=>a[y].completo).pop())
+ add(box,'h3','Sectores tecnológicos · '+last)
+ table(box,['Sector','Solicitudes'],Object.entries(a[last].por_sector).map(([s,n])=>[s,fmt(n)]))
+ add(box,'p',d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
+ const dl=add(box,'p');for(const [f,label] of [['senadi_solicitudes_por_modalidad.csv','Por modalidad y residencia'],['senadi_solicitudes_por_sector.csv','Por sector']]){const l=add(dl,'a',label+' (CSV)');l.href='/v1/datos-abiertos/senadi-solicitudes-propiedad-industrial/'+f;dl.append(' · ')}
 }
 async function digitalRegistries(){
  const box=$('registryBody')
@@ -809,7 +829,7 @@ function route(){
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();digitalRegistries()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();patents();digitalRegistries()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))

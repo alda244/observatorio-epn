@@ -181,6 +181,22 @@ DATASETS = [
         ],
     },
     {
+        "id": "senadi-solicitudes-propiedad-industrial",
+        "titulo": "Solicitudes de patentes, modelos de utilidad y diseños industriales (SENADI)",
+        "descripcion": "Solicitudes de propiedad industrial presentadas por año, residencia del "
+        "titular (Ecuador o exterior), modalidad y sector tecnológico normalizado. Cuenta "
+        "solicitudes, no concesiones.",
+        "temporal": "2011–2021 (2021 hasta septiembre)",
+        "granularidad": "Año, residencia, modalidad y sector",
+        "relacion": "Innovación; registro administrativo distinto de las encuestas TIC.",
+        "editor": "Servicio Nacional de Derechos Intelectuales (SENADI)",
+        "licencia": "CC-BY-4.0",
+        "evidencia_licencia": [
+            "https://www.datosabiertos.gob.ec/dataset/"
+            "numero-de-solicitudes-de-patentes-de-invencion"
+        ],
+    },
+    {
         "id": "sercop-adjudicaciones-cohorte",
         "titulo": "Adjudicaciones SERCOP de las empresas de la cohorte",
         "descripcion": "Adjudicaciones y montos por año y entidad contratante.",
@@ -205,6 +221,122 @@ DATASETS = [
         "cohorte SCVS. Requiere decisión.",
     },
 ]
+
+
+# Operación estadística o registro de origen de cada producto: el criterio estricto cuenta una
+# vez cada operación (el módulo TIC es parte de la ENESEM; REEM aporta dos productos).
+OPERATIONS = {
+    "inec-reem-estadisticas": "REEM (INEC)",
+    "inec-reem-tabulados": "REEM (INEC)",
+    "inec-enesem-tomo1-2024": "ENESEM (INEC)",
+    "inec-enesem-tic-cuadros-2024": "ENESEM (INEC)",
+    "inec-enesem-tic-serie-2016-2024": "ENESEM (INEC)",
+    "inec-enemdu-tic-hogares-personas": "ENEMDU (INEC)",
+    "sri-ventas-compras-formulario-104": "Formulario 104 del IVA (SRI)",
+    "sri-catastros-economia-digital": "Catastros de economía digital (SRI)",
+    "sercop-contratacion-nacional": "Contratación pública OCDS (SERCOP)",
+    "mintel-habilidades-digitales-2021": "Registro de habilidades digitales (MINTEL)",
+    "mintel-ciudades-inteligentes": "Madurez de ciudades inteligentes (MINTEL)",
+    "senadi-solicitudes-propiedad-industrial": "Solicitudes de propiedad industrial (SENADI)",
+    "sercop-adjudicaciones-cohorte": "Contratación pública OCDS (SERCOP)",
+    "sri-establecimientos-cohorte": "Catastro RUC (SRI)",
+}
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]", "0.0.0.0")
+
+
+def counts(catalog: list[dict]) -> dict:
+    """Cumplimiento del mínimo de seis conjuntos según cada criterio de conteo."""
+    ready = [c for c in catalog if c["elegible"] and c["preparado"]]
+    editors = {m["id"]: m["editor"] for m in DATASETS}
+    operations = sorted({OPERATIONS[c["identificador"]] for c in ready})
+    institutions = sorted({editors[c["identificador"]] for c in ready})
+    return {
+        "productos": len(ready),
+        "recursos": sum(len(c.get("recursos") or ["datos.csv"]) for c in ready),
+        "operaciones": len(operations),
+        "instituciones": len(institutions),
+        "detalle_operaciones": operations,
+        "detalle_instituciones": institutions,
+        "minimo_requerido": 6,
+        "nota": "Los recursos no cuentan como conjuntos; el criterio (productos u operaciones) lo "
+        "decide el estudiante con el tutor.",
+    }
+
+
+def verify_publication(target: Path, base_url: str, get: Callable[[str], tuple[int, bytes]]):
+    """Comprueba en `base_url` cada recurso preparado: respuesta 200 y SHA-256 igual al de los
+    metadatos. Solo cuenta como publicación una URL que no sea local."""
+    from urllib.parse import urlparse
+
+    summary = json.loads((target / "catalogo.json").read_text(encoding="utf-8"))
+    host = urlparse(base_url).hostname or ""
+    external = urlparse(base_url).scheme == "https" and host not in LOCAL_HOSTS
+    results = []
+    for entry in summary["conjuntos"]:
+        if not (entry["elegible"] and entry["preparado"]):
+            continue
+        dataset = entry["identificador"]
+        meta = json.loads((target / dataset / "metadatos.json").read_text(encoding="utf-8"))
+        files = [(d["archivo"], d["sha256"]) for d in meta.get("distribuciones", [])]
+        if meta.get("distribucion"):
+            files.append((meta["distribucion"]["archivo"], meta["distribucion"]["sha256"]))
+        failures = []
+        for name, digest in files:
+            status, body = get(f"{base_url.rstrip('/')}/{dataset}/{name}")
+            if status != 200:
+                failures.append({"archivo": name, "problema": f"HTTP {status}"})
+            elif hashlib.sha256(body).hexdigest() != digest:
+                failures.append({"archivo": name, "problema": "SHA-256 distinto"})
+        results.append({"conjunto": dataset, "operacion": OPERATIONS[dataset],
+                        "recursos": len(files), "fallos": failures,
+                        "verificado": not failures})  # fmt: skip
+    verified = [r for r in results if r["verificado"]]
+    operations = {r["operacion"] for r in verified}
+    return {
+        "base_url": base_url,
+        "url_externa_https": external,
+        "conjuntos_verificados": len(verified),
+        "operaciones_verificadas": len(operations),
+        "publicados_verificables": len(verified) if external else 0,
+        "cumple_minimo_de_seis": external and len(verified) >= 6,
+        "conjuntos": results,
+    }
+
+
+def dcat_catalog(target: Path, base_url: str) -> dict:
+    """Catálogo DCAT (JSON-LD) de los conjuntos preparados con URLs absolutas en `base_url`,
+    apto para que un catálogo nacional lo coseche una vez desplegado."""
+    summary = json.loads((target / "catalogo.json").read_text(encoding="utf-8"))
+    datasets = []
+    for entry in summary["conjuntos"]:
+        if not (entry["elegible"] and entry["preparado"]):
+            continue
+        meta = json.loads((target / entry["identificador"] / "metadatos.json").read_text("utf-8"))
+        parts = meta.get("distribuciones") or [meta["distribucion"]]
+        url = f"{base_url.rstrip('/')}/{entry['identificador']}"
+        datasets.append({
+            "@type": "dcat:Dataset", "dct:identifier": meta["identificador"],
+            "dct:title": meta["titulo"], "dct:description": meta["descripcion"],
+            "dct:publisher": {"@type": "foaf:Organization", "foaf:name": meta["editor"]},
+            "dct:license": meta["licencia_url"], "dct:temporal": meta["cobertura_temporal"],
+            "dct:spatial": meta["cobertura_espacial"], "dcat:keyword": [OPERATIONS[entry[
+                "identificador"]]],
+            "dcat:distribution": [{
+                "@type": "dcat:Distribution", "dct:title": d["archivo"],
+                "dcat:downloadURL": f"{url}/{d['archivo']}", "dcat:mediaType": "text/csv",
+                "dcat:byteSize": d["bytes"], "spdx:checksum": {
+                    "spdx:algorithm": "spdx:checksumAlgorithm_sha256",
+                    "spdx:checksumValue": d["sha256"]},
+                "dct:license": LICENSE_URLS.get(d.get("licencia", meta["licencia"]),
+                                                meta["licencia_url"]),
+            } for d in parts],
+        })  # fmt: skip
+    return {
+        "@context": {"dcat": "http://www.w3.org/ns/dcat#", "dct": "http://purl.org/dc/terms/",
+                     "foaf": "http://xmlns.com/foaf/0.1/", "spdx": "http://spdx.org/rdf/terms#"},
+        "@type": "dcat:Catalog", "dct:title": "Observatorio EPN: datos abiertos",
+        "dct:issued": summary["preparado_en"], "dcat:dataset": datasets,
+    }  # fmt: skip
 
 
 def _sha(text: str) -> str:
@@ -372,6 +504,7 @@ def prepare(loaders: dict[str, Callable[[], tuple[list[str], list[list], dict]]]
         "elegibles": sum(1 for c in catalog if c["elegible"]),
         "preparados": sum(1 for c in catalog if c["preparado"]),
         "publicados": 0,
+        "conteo": counts(catalog),
     }
     (target / "catalogo.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

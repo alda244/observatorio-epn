@@ -20,12 +20,20 @@ SCVS_PARAMS = {
 }
 INEC_PARAMS = {**APPROVAL_PARAMS, "scope": Param("all", enum=["all", "reem", "tabulations"])}
 # Contexto económico y digital nacional: BCE, formulario 104 y catastros del SRI, SERCOP
-# nacional y fuentes MINTEL (habilidades digitales y ciudades inteligentes).
+# nacional, fuentes MINTEL (habilidades digitales y ciudades inteligentes) y SENADI.
 ECONOMIC_PARAMS = {
     **APPROVAL_PARAMS,
     "scope": Param(
         "all",
-        enum=["all", "bce", "sri_sales", "sercop_national", "digital_skills", "digital_services"],
+        enum=[
+            "all",
+            "bce",
+            "sri_sales",
+            "sercop_national",
+            "digital_skills",
+            "digital_services",
+            "innovation",
+        ],
     ),
 }
 
@@ -238,6 +246,13 @@ def bce_context():
             )["result"],
         }
 
+    @task(task_id="innovation", pool="etl_io", execution_timeout=timedelta(minutes=10))
+    def innovation(_approval_record):
+        """Solicitudes de propiedad industrial del SENADI ya registradas en Bronce."""
+        if not _in_scope("innovation"):
+            return {"status": "skipped_by_scope"}
+        return run_etl(["historico", "senadi-patentes"], timeout=600, parse_json=True)["result"]
+
     approval = authorize()
     validation_branch(approval, ["validar-existentes", "bce"])
     process(approval)
@@ -245,6 +260,7 @@ def bce_context():
     sercop_national(approval)
     digital_skills(approval)
     digital_services(approval)
+    innovation(approval)
 
 
 bce_context()

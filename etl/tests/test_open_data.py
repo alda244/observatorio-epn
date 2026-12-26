@@ -1,6 +1,14 @@
 import json
 
-from etl.publicacion.open_data import DATASETS, prepare, to_csv, validate
+from etl.publicacion.open_data import (
+    DATASETS,
+    OPERATIONS,
+    dcat_catalog,
+    prepare,
+    to_csv,
+    validate,
+    verify_publication,
+)
 
 INEC = next(d for d in DATASETS if d["id"] == "inec-enesem-tic-cuadros-2024")
 
@@ -60,3 +68,49 @@ def test_multi_resource_record_keeps_license_per_year_and_excludes_2021(tmp_path
     meta = json.loads((tmp_path / sri["id"] / "metadatos.json").read_text())
     assert [d["licencia"] for d in meta["distribuciones"]] == ["CC-BY", "CC-BY"]
     assert not (tmp_path / sri["id"] / "sri_ventas_2021.csv").exists()
+
+
+def _two_products(tmp_path):
+    def loader():
+        return ["anio", "valor"], [[2024, 0.5]], {"filas_fuente": 1}
+
+    serie = "inec-enesem-tic-serie-2016-2024"
+    return prepare({INEC["id"]: loader, serie: loader}, tmp_path)
+
+
+def test_every_product_has_an_operation_and_counts_follow_each_criterion(tmp_path):
+    assert {d["id"] for d in DATASETS} == set(OPERATIONS)
+    count = _two_products(tmp_path)["conteo"]
+    # Dos productos de la misma operación (ENESEM) y una sola institución.
+    assert (count["productos"], count["operaciones"], count["instituciones"]) == (2, 1, 1)
+    assert count["recursos"] == 2 and count["minimo_requerido"] == 6
+
+
+def test_publication_counts_only_external_https_with_matching_hashes(tmp_path):
+    _two_products(tmp_path)
+    files = {}
+    for dataset in (INEC["id"], "inec-enesem-tic-serie-2016-2024"):
+        files[f"/{dataset}/datos.csv"] = (tmp_path / dataset / "datos.csv").read_bytes()
+
+    def get(url):
+        path = "/" + url.split("/abiertos/", 1)[1]
+        return (200, files[path]) if path in files else (404, b"")
+
+    local = verify_publication(tmp_path, "http://127.0.0.1:8001/abiertos", get)
+    assert local["conjuntos_verificados"] == 2 and local["publicados_verificables"] == 0
+    remote = verify_publication(tmp_path, "https://datos.epn.edu.ec/abiertos", get)
+    assert remote["publicados_verificables"] == 2 and remote["cumple_minimo_de_seis"] is False
+    files[f"/{INEC['id']}/datos.csv"] = b"alterado"
+    tampered = verify_publication(tmp_path, "https://datos.epn.edu.ec/abiertos", get)
+    assert tampered["conjuntos_verificados"] == 1
+    assert tampered["conjuntos"][0]["fallos"] == [{"archivo": "datos.csv",
+                                                   "problema": "SHA-256 distinto"}]  # fmt: skip
+
+
+def test_dcat_catalog_uses_absolute_download_urls_and_checksums(tmp_path):
+    _two_products(tmp_path)
+    catalog = dcat_catalog(tmp_path, "https://datos.epn.edu.ec/abiertos/")
+    first = catalog["dcat:dataset"][0]["dcat:distribution"][0]
+    assert first["dcat:downloadURL"] == f"https://datos.epn.edu.ec/abiertos/{INEC['id']}/datos.csv"
+    assert len(first["spdx:checksum"]["spdx:checksumValue"]) == 64
+    assert first["dct:license"].startswith("https://creativecommons.org/")

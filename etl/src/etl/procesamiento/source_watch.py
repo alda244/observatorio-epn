@@ -331,6 +331,14 @@ ROUTES = [
         "validaciones": ["sin columnas personales en el recurso procesado", "grupos ≥ 20"],
     },
     {
+        "prefijos": ("senadi/",),
+        "dag_id": "observatorio_bce_context",
+        "conf": {"approve_reprocessing": True, "scope": "innovation"},
+        "dependencias": [],
+        "impacto": "Solicitudes de propiedad industrial en la vista TIC y en los datos abiertos.",
+        "validaciones": ["una fila por solicitud; meses cubiertos por año"],
+    },
+    {
         "prefijos": ("bce/",),
         "dag_id": "observatorio_bce_context",
         "conf": {"approve_reprocessing": True},

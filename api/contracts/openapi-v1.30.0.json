@@ -917,6 +917,26 @@
         }
       }
     },
+    "/v1/contexto/innovacion/patentes": {
+      "get": {
+        "tags": [
+          "datos-abiertos"
+        ],
+        "summary": "Industrial Property",
+        "description": "Solicitudes de propiedad industrial presentadas al SENADI, 2011–2021 (CC BY 4.0), por\naño, residencia del titular, modalidad y sector. Cuenta solicitudes, no concesiones.",
+        "operationId": "solicitudesPropiedadIndustrial",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/contexto/ventas-sri": {
       "get": {
         "tags": [

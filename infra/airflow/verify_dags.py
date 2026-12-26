@@ -26,6 +26,7 @@ EXPECTED = {
         "sercop_national",
         "digital_skills",
         "digital_services",
+        "innovation",
     },
     "observatorio_cohort_recovery": {
         "authorize_selection",

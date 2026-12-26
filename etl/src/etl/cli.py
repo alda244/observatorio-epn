@@ -69,6 +69,37 @@ def publish_catalog(
                       **summary, "acciones": log[:40]}, ensure_ascii=False, indent=2))  # fmt: skip
 
 
+@historico_app.command("verificar-publicacion")
+def verify_open_data_publication(
+    base_url: Annotated[str, typer.Option(help="URL base donde se sirven los conjuntos")],
+    dcat: Annotated[bool, typer.Option(help="Escribe catalogo.dcat.jsonld con esa URL")] = False,
+) -> None:
+    """Descarga cada recurso preparado desde `base_url` y compara su SHA-256 con los metadatos.
+
+    Solo una URL HTTPS no local cuenta como publicación; con una URL local verifica el servicio
+    sin declarar cumplimiento. Solo lectura sobre el servidor."""
+    import urllib.error
+    import urllib.request
+
+    from etl.publicacion.open_data import dcat_catalog, verify_publication
+
+    target = config.DATOS / "publicacion/abiertos"
+
+    def get(url: str) -> tuple[int, bytes]:
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 (URL del usuario)
+                return response.status, response.read()
+        except urllib.error.HTTPError as error:
+            return error.code, b""
+        except urllib.error.URLError:
+            return 0, b""
+
+    result = verify_publication(target, base_url, get)
+    if dcat:
+        write_json_atomic(target / "catalogo.dcat.jsonld", dcat_catalog(target, base_url), 1)
+    print(json.dumps(result, ensure_ascii=False, indent=1))
+
+
 @historico_app.command("validar-catalogo")
 def validate_catalog() -> None:
     """Valida los paquetes CKAN preparados contra el contrato de metadatos (solo lectura)."""
@@ -376,7 +407,40 @@ def prepare_open_data(destino: Path | None = None) -> None:
             "procedencia": {"reglas": document["clasificacion"]["reglas"]},
         }  # fmt: skip
 
+    def industrial_property():
+        document = json.loads(
+            (config.PLATA / "historico/senadi/patentes/agregado.json").read_text(encoding="utf-8")
+        )
+        columns = ["anio", "residencia", "modalidad", "solicitudes", "anio_completo"]
+        sectors = ["anio", "sector", "solicitudes"]
+        rows, by_sector = [], []
+        for year, data in document["anios"].items():
+            for modality, total in data["por_modalidad"].items():
+                residents = data["residentes_por_modalidad"].get(modality, 0)
+                rows.append([int(year), "Ecuador", modality, residents, data["completo"]])
+                rows.append([int(year), "Exterior", modality, total - residents, data["completo"]])
+            by_sector += [[int(year), name, n] for name, n in data["por_sector"].items()]
+        resource = {"licencia": "CC-BY-4.0", "origen_sha256": document["sha256"],
+                    "periodo": "2011–2021 (2021 hasta septiembre)"}  # fmt: skip
+        return {
+            "recursos": [
+                {"archivo": "senadi_solicitudes_por_modalidad.csv", "columnas": columns,
+                 "filas": rows, "filas_fuente": len(rows), **resource},
+                {"archivo": "senadi_solicitudes_por_sector.csv", "columnas": sectors,
+                 "filas": by_sector, "filas_fuente": len(by_sector), **resource},
+            ],
+            "diccionario": [
+                ["residencia", "País de origen del titular: Ecuador o exterior"],
+                ["modalidad", "Tipo de solicitud de propiedad industrial"],
+                ["sector", "Sector tecnológico normalizado (variantes de escritura unificadas)"],
+                ["anio_completo", "Falso en 2021 (enero a septiembre)"],
+            ],
+            "metodologia": document["unidad"] + ". " + document["limites"],
+            "procedencia": {"ficha": document["ficha"], "archivo": document["archivo"]},
+        }  # fmt: skip
+
     loaders = {
+        "senadi-solicitudes-propiedad-industrial": industrial_property,
         "mintel-ciudades-inteligentes": smart_cities,
         "sri-catastros-economia-digital": digital_registries,
         "inec-enemdu-tic-hogares-personas": household_tic,
@@ -756,6 +820,35 @@ def sri_digital_economy() -> None:
                       "mercados_en_linea": document["mercados_en_linea"]["sociedades"],
                       "agregadores_de_pago": document["agregadores_de_pago"]["sociedades"]},
                      ensure_ascii=False))  # fmt: skip
+
+
+SENADI_RESOURCES = (  # datos, diccionario y metadatos; el nombre dice «2020enero» pero llega a 2021
+    "senadi_reportesolicitudesingresadaspt_2020enero.xlsx",
+    "senadi_reportesolicitudesingresadaspt_dd_2020enero.xls",
+    "senadi_reportesolicitudesingresadaspt_pm_2020enero.xls",
+)
+
+
+@historico_app.command("senadi-patentes")
+def senadi_patents() -> None:
+    """Solicitudes de propiedad industrial presentadas al SENADI (2011–2021): conteos por año,
+    residencia del titular, modalidad y sector tecnológico."""
+    from etl.fuentes.senadi_patents import aggregate
+
+    folder = config.CRUDO / "senadi/patentes"
+    page = "https://www.datosabiertos.gob.ec/dataset/numero-de-solicitudes-de-patentes-de-invencion"
+    registered = register_bronze(config.CRUDO / "MANIFEST.csv", [
+        {"archivo": f"senadi/patentes/{name}", "ruta": folder / name, "corte": "2021-09-30",
+         "url": page, "nota": "SENADI; CC-BY-4.0 (ficha PM); una fila por solicitud, sin "
+         "solicitantes ni datos personales; URL = ficha del catálogo"}
+        for name in SENADI_RESOURCES
+    ])  # fmt: skip
+    document = aggregate(folder / SENADI_RESOURCES[0])
+    target = config.PLATA / "historico/senadi/patentes/agregado.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "registrados": registered,
+                      "solicitudes": document["solicitudes"],
+                      "anios": list(document["anios"])}, ensure_ascii=False))  # fmt: skip
 
 
 @historico_app.command("proyectar-tic")

@@ -57,6 +57,10 @@ def smart_cities_file() -> Path:
     return data_root() / "plata/historico/mintel/nmcis/agregado.json"
 
 
+def industrial_property_file() -> Path:
+    return data_root() / "plata/historico/senadi/patentes/agregado.json"
+
+
 def digital_registries_file() -> Path:
     return data_root() / "plata/historico/sri/economia_digital/catastros.json"
 

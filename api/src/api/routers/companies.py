@@ -322,6 +322,21 @@ def digital_registries(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/contexto/innovacion/patentes", operation_id="solicitudesPropiedadIndustrial",
+            response_model=None)  # fmt: skip
+def industrial_property(request: Request) -> dict | JSONResponse:
+    """Solicitudes de propiedad industrial presentadas al SENADI, 2011–2021 (CC BY 4.0), por
+    año, residencia del titular, modalidad y sector. Cuenta solicitudes, no concesiones."""
+    from api.repositories.tic import industrial_property as read_property
+
+    data = read_property()
+    if data is None:
+        return problem(
+            503, "No disponible", "Las solicitudes no están procesadas", request.url.path
+        )
+    return data
+
+
 @router.get("/contexto/ventas-sri", operation_id="ventasSri", response_model=None)
 def sri_sales(
     request: Request,

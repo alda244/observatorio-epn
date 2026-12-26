@@ -12,6 +12,7 @@ from api.config import (
     digital_registries_file,
     digital_skills_file,
     household_tic_file,
+    industrial_property_file,
     smart_cities_file,
     tic_context_file,
     tic_projection_file,
@@ -88,6 +89,14 @@ def smart_cities(year: int | None = None) -> dict | None:
 def digital_registries() -> dict | None:
     """Catastros del SRI de economía digital: conteos de registros, no ventas."""
     path = digital_registries_file()
+    if not path.is_file():
+        return None
+    return _load(str(path), path.stat().st_mtime_ns)
+
+
+def industrial_property() -> dict | None:
+    """Solicitudes de propiedad industrial (SENADI): conteos anuales, no concesiones."""
+    path = industrial_property_file()
     if not path.is_file():
         return None
     return _load(str(path), path.stat().st_mtime_ns)

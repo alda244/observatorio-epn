@@ -19,6 +19,7 @@ def client(tmp_path, monkeypatch):
         ],
     }
     registries = {"licencia": "CC-BY-4.0", "mercados_en_linea": {"sociedades": 24}}
+    patents = {"unidad": "Solicitudes presentadas (no concesiones)", "anios": {"2021": {}}}
     household = {
         "unidades": {"hogares_internet": {"unidad": "hogares"}},
         "ediciones": {"2025": {"indicadores": {"hogares_internet": {}, "celular_activado": {}}}},
@@ -26,12 +27,13 @@ def client(tmp_path, monkeypatch):
     }
     files = {}
     for name, content in (("cities", cities), ("registries", registries),
-                          ("household", household)):  # fmt: skip
+                          ("household", household), ("patents", patents)):  # fmt: skip
         files[name] = tmp_path / f"{name}.json"
         files[name].write_text(json.dumps(content), encoding="utf-8")
     monkeypatch.setattr(tic, "smart_cities_file", lambda: files["cities"])
     monkeypatch.setattr(tic, "digital_registries_file", lambda: files["registries"])
     monkeypatch.setattr(tic, "household_tic_file", lambda: files["household"])
+    monkeypatch.setattr(tic, "industrial_property_file", lambda: files["patents"])
     tic._load.cache_clear()
     return TestClient(app)
 
@@ -55,6 +57,8 @@ def test_digital_registries_and_household_filters(client):
         "/v1/contexto/tic/hogares-personas", params={"indicador": "hogares_internet"}
     ).json()
     assert list(body["ediciones"]["2025"]["indicadores"]) == ["hogares_internet"]
+    patents = client.get("/v1/contexto/innovacion/patentes").json()
+    assert patents["unidad"].endswith("(no concesiones)")
 
 
 def test_unprocessed_sources_answer_503(client, monkeypatch, tmp_path):
