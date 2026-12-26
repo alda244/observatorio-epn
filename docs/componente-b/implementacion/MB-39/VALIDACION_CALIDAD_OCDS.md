@@ -60,3 +60,20 @@ Las filas antiguas del plan maestro que solo tienen una clave OCID/adjudicación
 **Uso recomendado:**
 - Monto adjudicado: medida principal.
 - Monto contratado: solo restando las columnas de atípicos.
+
+
+## Actualización del 26-12-2026 (tarde): mecanismo de los atípicos verificado y contratación tecnológica
+
+**Mecanismo verificado en el JSON oficial.** Los paquetes OCDS JSON incluyen los ítems de cada proceso. Con ellos, la hipótesis de la «razón entera» queda verificada en la mayoría de los casos:
+- **645 de 783 contratos atípicos (82 %)** equivalen exactamente a la adjudicación multiplicada por la cantidad de un ítem o por la suma de cantidades (±0,1 %).
+- Ejemplos de 2024:
+  - `RE-CEP-GMCM-2024-003-2689`: 100.737 USD × 350.000 unidades = 35.257.950.000 USD;
+  - `RE-CEP-HGMACH-2024-01-2763`: 325.941,26 USD × 132.000 galones de diésel;
+  - `RE-CEP-HBO-2024-012-40576`: 219.041,10 USD × 146.027,4.
+- El SERCOP registró como valor del contrato el total multiplicado por la cantidad.
+- Los 138 restantes siguen sin explicación.
+- Ningún proceso publica ejecución (`contracts.implementation`), así que no hay gasto ejecutado.
+
+**Conciliación CSV–JSON.** Coinciden proceso a proceso en 2015–2024. En 2025 (+87) y 2026 (+1.133) difieren por el corte de descarga.
+
+**Contratación pública tecnológica.** Hay una clasificación reproducible por CPC de ítem, con evidencia por proceso y una muestra de 358 procesos para validación humana, sin etiquetar (`MUESTRA_VALIDACION_CONTRATACION_TIC_20261226.csv`). Resultados en `MB-45/ANALITICA_TECNOLOGICA_20261226.md` §1.

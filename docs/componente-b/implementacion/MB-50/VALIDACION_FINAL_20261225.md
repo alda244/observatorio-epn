@@ -114,3 +114,21 @@ Después, abrir `http://127.0.0.1:8001/portal#tic`.
 4. **API.** `/v1/contexto/tic/hogares-personas?indicador=hogares_internet&anio=2025` devuelve 0,713425 nacional.
 5. **Portal.** Vista TIC, panel de hogares y personas: 71,3 %, con mapa provincial.
 6. **Descarga.** `/v1/datos-abiertos/inec-enemdu-tic-hogares-personas/enemdu_tic_2022_2025.csv`, verificada por SHA-256.
+
+
+## Actualización del 26-12-2026 (noche): analítica tecnológica, opt-in y preparación para producción
+
+| Capa | Comprobación | Resultado |
+|---|---|---|
+| Pruebas | `pytest` (etl y api) | **580 aprobadas**, 28 omitidas por diseño |
+| Pruebas opt-in seguras | `SRI_SALES_REAL`, `CONSUMER_LIVE`, `LEAST_PRIVILEGE_PROBE`, `PROFILE_SQL_TESTS`, `GOLD_PROJECTION_SQL_TESTS`, `PUBLIC_LAYOUT_TESTS`, `AIRFLOW_LAYOUT_SQL_TESTS`, `GOLD_POSTGRES_TESTS` (solo la sonda de cancelación) y `TEST_DATABASE_URL` | **599 aprobadas**, 2 omitidas y 1 deseleccionada (detalle abajo) |
+| Sin superusuario | `SUPERUSER_PROBE=1 test_superuser_independence.py` | 2 aprobadas; la propuesta se valida en transacción revertida (MB-49 §9) |
+| Airflow | `dags test`: `sercop_technology` (contratación más ecosistema, 69 s) y `digital_services` (con gob.ec) | Éxito; huellas sin cambios. Antes se corrigieron dos defectos que la prueba reveló: el scope ausente del enum y la escritura en `docs/` |
+| Airflow, estructura | `verify_dags.py` y `infra/airflow/tests` | Verificado; 6 aprobadas, con la nueva prueba de scopes |
+| Despliegue | `check_deployment.py` (24 comprobaciones, con todos los endpoints públicos de la 1.32) | 23 de 24; falta HTTPS, propio del servidor |
+| Portal | Chrome, 8 vistas en escritorio y a 390 px; auditoría automática de accesibilidad | Sin desplazamiento horizontal, sin errores de carga, sin controles sin nombre ni ids duplicados; se corrigió el índice interno, que cambiaba de vista |
+| Gold y operación | Base de datos | Gold activo `cff67994…` sin cambios; 51 sintéticos; 0 DAG programados activos |
+
+**Pruebas opt-in que no se ejecutaron:**
+- `test_activation_reuse_and_stale_generation_in_same_database` llama a la activación del puntero Gold dentro de una transacción. Aunque se revierte, toca el Gold activo que la restricción protege.
+- `test_model_transition_sql` (2 casos) necesita una base anterior a la migración 0022 y corre en la CI.

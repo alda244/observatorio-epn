@@ -1,4 +1,4 @@
-# Matriz de trazabilidad del Componente B: objetivos, productos, historias y evidencia (25-12-2026; actualizada el 26-12-2026)
+# Matriz de trazabilidad del Componente B: objetivos, productos, historias y evidencia (25-12-2026; actualizada el 26-12-2026, segunda revisión)
 
 Sustituye la evaluación aislada de 12 objetivos operativos (versión anterior de este archivo, en el historial de git). Esos objetivos se conservan en la sección 4 y se vinculan a los objetivos específicos.
 
@@ -54,7 +54,7 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 | Criterio | Procesos reproducibles, idempotentes, con control de calidad y trazabilidad |
 | Evidencia en código | `etl/src/etl` (fuentes, procesamiento, publicación); `vigilar-fuentes` con estructura y propuesta; `publicar-calidad` (8 secciones, incluida `fuentes_contexto`); `conciliar-cobertura`; DAGs con `scope`. Desde el 26-12: ENEMDU TIC 2022–2025 reproducida desde microdatos, ciudades inteligentes (MINTEL), catastros de economía digital (SRI) y solicitudes de propiedad industrial (SENADI), todas con Bronce en MANIFEST y escritura atómica (`MB-50/FUENTES_TRANSFORMACION_DIGITAL_20261226.md`) |
 | Prueba ejecutada | Suite ETL; lote INEC por Airflow (artefactos idénticos byte a byte); idempotencia de perfiles; detección del cambio de cuestionario TIC; ENEMDU validada contra el tabulado oficial (120 comparaciones, diferencia máxima 5·10⁻⁷); `dags test` de `digital_services`, `innovation` y `tabulations` con huellas sin cambios |
-| Resultado | Cumplido, con reservas operativas |
+| Resultado | Cumplido, con reservas operativas. 26-12 (tarde): la contratación tecnológica clasifica 2,83 M de procesos OCDS por CPC de ítem, con evidencia por proceso, control de falsos positivos y muestra para validación humana (sin etiquetar); dos defectos detectados por las pruebas de Airflow corregidos con prueba de regresión |
 | Falta | Activar la vigilancia diaria; MB-34 (comparabilidad REEM 2006–2015) |
 | Responsable | Usuario (activación); B (MB-34) |
 
@@ -66,7 +66,7 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 | Criterio | Portal accesible que publica conjuntos en formatos abiertos con licencia visible |
 | Evidencia en código | `portal-datos/index.html` (7 vistas; la vista TIC separa empresas, hogares y personas, gobiernos locales, registros administrativos e innovación, con mapas esquemáticos, series, filtros, procedencia y descargas); `preparar-datos-abiertos` (12 conjuntos con CSV, diccionario y metadatos); `verificar-publicacion` |
 | Prueba ejecutada | `test_portal` (2); verificación manual en Chrome, en escritorio y a 390 px |
-| Resultado | Implementado en local. Publicación real: **0 conjuntos**; no hay despliegue en servidores EPN. Los 12 conjuntos y sus 24 recursos se descargan y verifican por SHA-256 desde el API local |
+| Resultado | Implementado en local. Publicación real: **0 conjuntos**; no hay despliegue en servidores EPN. 13 conjuntos y 27 recursos preparados; 8 vistas (nueva «Ecosistema TIC») comprobadas en escritorio y a 390 px sin errores de accesibilidad automáticos |
 | Falta | Despliegue EPN; decidir el criterio de conteo de conjuntos; sesiones de usabilidad |
 | Responsable | Usuario y EPN; usuarios reales |
 
@@ -78,7 +78,7 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 | Criterio | API con contrato OpenAPI versionado, validación, límites y separación entre lo público y lo privado |
 | Evidencia en código | `api/`; `api/contracts/openapi-v1.30.0.json` (aditivo sobre 1.26: ventas SRI, datos abiertos, hogares y personas, ciudades inteligentes, economía digital, propiedad industrial); `/docs`; `least_privilege_proposal.sql` |
 | Prueba ejecutada | 77 pruebas del API (26-12); `test_contract`; prueba opt-in de mínimo privilegio (14 endpoints, conexión única, rollback verificado); contrato consumido por A (sin red y en vivo, P21–P24); `check_deployment.py` 14 de 15 |
-| Resultado | Cumplido en local |
+| Resultado | Cumplido en local. 26-12 (tarde): API 1.32; la propuesta para operar sin superusuario se validó en transacción revertida; comprobación de despliegue 23 de 24 (falta HTTPS, propio del servidor) |
 | Falta | Aplicar mínimo privilegio con credenciales nuevas; rotar secretos; desplegar |
 | Responsable | Usuario |
 
@@ -91,7 +91,7 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 | Evidencia en código | `api/repositories/analytics.py`; `etl/procesamiento/tic_projection.py`; `/v1/contexto/tic/proyeccion`; vista TIC |
 | Prueba ejecutada | `test_tic_projection.py` (7: cortes, años faltantes, serie constante, ruptura, saturación, datos insuficientes, determinismo); recorrido por el DAG INEC idéntico al local |
 | Resultado | Implementado y **exploratorio**: 9 de 13 series proyectables, 5 evaluaciones a un año y 4 a dos. No existe serie oficial de IA ni de ciencia de datos; el registro MINTEL 2021 aporta conocimiento declarado de IA: 193 «sí» de 1.283 respuestas válidas (15,04 %; 1.291 respuestas, sin ponderadores), una sola observación. Tendencias nuevas sin proyección: hogares y personas (ENEMDU 2014–2025 con 2021 ausente), madurez declarada de los GAD (2020, 2022–2025) y solicitudes de propiedad industrial (2011–2021) |
-| Falta | Asignar historia; decidir si basta el alcance exploratorio |
+| Falta | Asignar historia; decidir si basta el alcance exploratorio. 26-12 (tarde): evaluación con validación temporal, MAE, RMSE, MASE y MAPE de 18 series frente a modelos base; intervalos empíricos solo donde son defendibles (serie mensual del SRI); 9 series no proyectadas con motivo |
 | Responsable | Usuario y tutor |
 
 ### OE7. Validar el componente con pruebas y elaborar su documentación técnica y de uso
@@ -166,3 +166,49 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 - rotación de secretos.
 
 El total de historias cerradas o de pruebas aprobadas no equivale al cierre de la tesis.
+
+
+## 7. Reevaluación del 26-12-2026 (tarde)
+
+| Objetivo | Estado | Evidencia nueva | Qué falta de verdad |
+|---|---|---|---|
+| OE1 Estándares y alternativas | Análisis hecho; decisión pendiente | Catálogo DCAT verificable (`verificar-publicacion --dcat`) | ADR0009 (A y B) |
+| OE2 Modelo, catálogo e indicadores | Cumplido | Indicadores nuevos con definición explícita: especialistas TIC (CIUO-08), contratación TIC (CPC), ecosistema con denominadores REEM | Licencia SCVS para abrir el modelo financiero |
+| OE3 ETL y calidad | Cumplido con reservas | 2,83 M procesos con ítems; controles cruzados SERCOP CSV/JSON y REEM/SRI; empleo atípico; causa documentada del salto del REEM (RIMPE) | Activar la vigilancia; validar la muestra de 358 procesos |
+| OE4 Portal y formatos abiertos | Implementado en local | 8 vistas; 13 conjuntos | Despliegue EPN; sesiones de usabilidad |
+| OE5 API documentada | Cumplido en local | 1.32; mínimo privilegio y operación sin superusuario validados en transacción | Aplicar las propuestas con credenciales nuevas; HTTPS |
+| OE6 Tendencias y proyección | Implementado y exploratorio | 18 series evaluadas con validación temporal; series no proyectadas con su motivo | Decidir el alcance con el tutor |
+| OE7 Validación y documentación | Validación técnica hecha | 599 pruebas con las opt-in seguras; Airflow, dbt, rendimiento, 390 px | Validación humana (identidad, usabilidad, muestra de contratación) y CI remota |
+
+**Productos de la propuesta (Larco, p. 3).** Sin cambios de fondo: todo está implementado y ejecutado en local. **No hay conjuntos publicados ni despliegue en la EPN.** La integración con A sigue sin probarse en vivo.
+
+**Qué aporta valor científico y qué es accesorio:**
+- **Aporte metodológico verificable:**
+  1. reproducción de tabulados oficiales desde microdatos con error estándar (ENESEM y ENEMDU);
+  2. especialistas TIC desde la ocupación, que el INEC no publica;
+  3. clasificación de la contratación pública tecnológica por CPC de ítem con muestra de validación;
+  4. hallazgo, con evidencia primaria, del registro erróneo de contratos del SERCOP (645 de 783 equivalen a la adjudicación por la cantidad);
+  5. evaluación de pronósticos con validación temporal frente a modelos base;
+  6. trazabilidad de Bronce a portal con huellas.
+- **Accesorio:** los catastros del SRI (presencia, no volumen), la madurez declarada de los GAD (baja respuesta) y las solicitudes al SENADI (sin datos posteriores a 2021).
+
+## 8. Contraste con plataformas ecuatorianas (verificado el 26-12-2026)
+
+| Plataforma | Qué ofrece (según su fuente) | Qué no ofrece | Evidencia |
+|---|---|---|---|
+| Ranking de la SCVS (Portal de Información) | Ingresos, activos y patrimonio por compañía; 149.165 compañías con estados financieros 2025 (corte preliminar) | Indicadores de transformación digital, contratación, hogares; series armonizadas con procedencia | Prensa sobre el ranking 2025 (El Comercio, Vistazo) |
+| CCQ Analytics (Cámara de Comercio de Quito) | Visor de ventas locales por cantón y sector; boletín mensual (contraste en `MB-37` §11–12) | Metodología publicada completa; separación empresa/persona reproducible con datos abiertos; descarga abierta | Visor consultado el 25-12; boletín de septiembre de 2025 |
+| INEC, Ecuador en cifras | Tabulados oficiales (REEM, ENESEM TIC, ENEMDU TIC) y microdatos | Integración entre operaciones, contratación pública, empleo TIC desde la ocupación, API | Páginas oficiales de cada operación |
+| SERCOP, datos abiertos OCDS | Paquetes por año y búsqueda de procesos | Clasificación tecnológica, control de montos atípicos | Portal de datos abiertos del SERCOP |
+| PNUD, Evaluación del Panorama de IA (AILA, 2025) | Diagnóstico cualitativo de la preparación del gobierno para la IA, entregado a MINTEL | Series de datos ni indicadores de adopción empresarial | Página del PNUD Ecuador e informe en PDF |
+| MINTEL | Agenda de Transformación Digital 2022–2025 con un pilar de monitoreo | No se encontró un tablero público de indicadores | Búsqueda del 26-12; documento de la agenda |
+
+**Diferenciadores que pueden defenderse con evidencia:**
+1. Une 9 operaciones y registros de 5 instituciones con licencia y procedencia por dato.
+2. Clasifica por CPC la contratación pública tecnológica, con verificación de los montos atípicos.
+3. Estima especialistas TIC desde microdatos, con error estándar.
+4. Hace visibles los problemas de calidad de las fuentes, incluidos errores de publicación del INEC, SERCOP y MINTEL.
+5. Publica pronósticos validados que declaran cuándo no superan al modelo base.
+6. Tiene catálogo DCAT y verificación por huella.
+
+Ninguna de las plataformas revisadas ofrece estos puntos de forma conjunta según su documentación pública. La comparación se limita a lo que esas plataformas documentan públicamente; no se evaluaron funciones privadas o de pago.

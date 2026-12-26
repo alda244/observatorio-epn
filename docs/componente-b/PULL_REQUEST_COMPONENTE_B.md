@@ -55,6 +55,19 @@ Lleva el Componente B desde la ficha básica hasta una plataforma consultable pa
 - **Privacidad**: prueba de que los datos personales del recurso MINTEL «2023» no llegan a superficies públicas.
 - **Arquitectura**: comandos de contexto y de datos abiertos en `commands/`; `cli.py` baja de 1.109 a 296 líneas; resúmenes de cohorte guardados 60 s; sección `fuentes_contexto` del tablero de calidad.
 
+### Analítica tecnológica y preparación para producción (26-12-2026, tarde)
+
+- **Contratación pública tecnológica:** 2,83 M de procesos OCDS JSON clasificados por CPC de ítem, con evidencia por proceso, control de falsos positivos y una muestra de 358 procesos para validación humana. Se verificó que 645 de 783 contratos atípicos equivalen a la adjudicación por la cantidad del ítem.
+- **Ecosistema de empresas tecnológicas:** serie 2012–2025, empleo depurado, concentración, denominadores REEM y participación en la contratación TIC.
+- **Especialistas TIC:** estimados desde la ocupación ENEMDU, con error estándar.
+- **Modelos predictivos:** validación temporal de 18 series frente a modelos base; intervalos solo donde son defendibles.
+- **Gobierno digital:** instantánea de gob.ec con 9.397 trámites.
+- **Controles cruzados entre fuentes:** SERCOP CSV/JSON y REEM/SRI.
+- **Sin superusuario:** propuesta validada en transacción revertida.
+- **Despliegue:** la comprobación de humo cubre la API 1.32.
+- **Portal:** vista «Ecosistema TIC», paneles nuevos e índice interno corregido.
+- **Catálogo:** 14 productos.
+
 ## Migraciones (todas aditivas)
 
 | Revisión | Cambio |
@@ -69,11 +82,11 @@ Siguen siendo 33 tablas de B y 60 de Airflow, y `rol_asistente` no cambia.
 
 ## Contrato del API
 
-API 1.13 → **1.30**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints nuevos o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. Los contratos compartidos de `contracts/` no se modifican.
+API 1.13 → **1.32**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints nuevos o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. Los contratos compartidos de `contracts/` no se modifican.
 
 ## Pruebas
 
-- Suite local: **564 aprobadas**, 27 omitidas por diseño (opt-in), el 26-12-2026. Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
+- Suite local: **580 aprobadas**, 28 omitidas por diseño; con las opt-in seguras, **599 aprobadas** (26-12-2026). Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
 - Opt-in ejecutados en local con rollback o `pg_temp`: perfiles, disposición pública, esquema, proyección Gold, cancelación Gold y disposición de Airflow. Quedan omitidas la sonda de activación Gold y la transición de modelo, que necesita una base anterior a 0022 y se ejecuta en el trabajo `integracion` de la CI.
 - dbt: 3 pruebas Gold aprobadas en solo lectura. `verify_dags.py`: aprobado.
 - Rendimiento con 8 lectores: 187,7 solicitudes/s, p95 96 ms, p99 117 ms, 0 errores (`MB-47/RENDIMIENTO_20261226.json`; antes 176,5 solicitudes/s y p99 157 ms).

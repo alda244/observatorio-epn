@@ -152,3 +152,31 @@ uv run --no-sync pytest etl/tests/test_enemdu_tic.py etl/tests/test_mintel_nmcis
 ```
 
 Por Airflow (aprobación explícita): `observatorio_bce_context` con `scope=digital_services` o `scope=innovation`, y `observatorio_inec_context` con `scope=tabulations`.
+
+## 10. Actualización del 26-12-2026 (tarde): fuentes fuera del catálogo y gobierno digital
+
+**Trámites de gob.ec (MINTEL, CC BY), integrados.**
+- **Descarga.** Instantánea controlada de la API pública (`registrar-gobec`): 9.397 trámites y 557 instituciones en 40 páginas, con 28 minutos de descarga y pausa de 2 s. `robots.txt` no restringe `/api/`.
+- **Minimización.** Se descartan los contactos y el HTML largo, del que solo se conservan los conteos de requisitos y pasos.
+- **Comparación.** Cada instantánea fechada se compara con la anterior (altas, bajas, modificaciones). La API no publica fecha de creación.
+
+**Resultado.**
+- 46,2 % de los trámites enlazan a un servicio en línea y 16,1 % se marcan como completos en línea.
+- Por tipo de institución: Ejecutiva 73,6 %, Municipal 25,8 % y Provincial 13,1 % con enlace.
+- 213 de 223 instituciones municipales quedan asociadas a su cantón (115 cantones con trámites).
+- Comando `gobierno-digital`; endpoint `/v1/contexto/gobierno-digital`; conjunto `gobec-tramites-digitales`.
+
+**Especialistas TIC en el empleo (INEC, ENEMDU), integrados.** Ocupación CIUO-08 de las personas ocupadas, en la definición de Eurostat y la OCDE: 0,79 % del empleo en 2025 (65.248 personas, IC 95 % de 0,48 a 1,09 %) y 14,9 % de mujeres. La precisión es baja (`MB-45/ANALITICA_TECNOLOGICA_20261226.md` §3).
+
+**Contratación pública tecnológica (SERCOP, OCDS JSON), integrada.** Incluye las subcategorías de IA, analítica, ciberseguridad y nube (`MB-45` §1).
+
+**Búsqueda fuera del catálogo nacional (26-12-2026).**
+
+| Institución o tema | Resultado | Decisión |
+|---|---|---|
+| SENESCYT: matrícula, titulados y oferta académica por campo TIC | La oferta académica de IES está en el catálogo con licencia CC No Comercial. Los visualizadores del SIAU no documentan descarga abierta. Hay un trámite de solicitud de información estadística | No se integra: licencia no abierta. Solicitarla es una decisión del estudiante |
+| CACES, universidades | No se encontraron conjuntos abiertos de investigación o carreras TIC con licencia | Sin acción |
+| EcuCERT y ARCOTEL (ciberseguridad) | Sin informe estadístico anual ni datos descargables; solo boletines y cifras citadas en prensa | Se documenta la ausencia |
+| Inteligencia artificial | PNUD, Evaluación del Panorama de IA (AILA, mayo de 2025): diagnóstico cualitativo de la preparación del gobierno, sin serie de datos. El ILIA 2025 (índice regional de terceros) no es una fuente oficial ecuatoriana | Referencias de contexto; no hay dato oficial integrable. Los indicadores de IA del observatorio son la contratación con mención de IA (SERCOP) y el conocimiento declarado (MINTEL 2021) |
+| INEC, ACTI | No figura en el catálogo ni en las páginas revisadas | Sin acción |
+| Investigación científica | INIAP, INABIO y otros institutos publican sus propias publicaciones (CC BY), sin relación con TIC ni un registro nacional | No se integra |

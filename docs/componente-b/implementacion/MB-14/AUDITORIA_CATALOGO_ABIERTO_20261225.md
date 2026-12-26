@@ -156,3 +156,12 @@ Comandos: `etl historico sercop-nacional`, `mintel-enhd` y `preparar-datos-abier
 Contra `http://127.0.0.1:8001/v1/datos-abiertos` se verificaron 12 conjuntos y 24 recursos (0 fallos), con `publicados_verificables = 0` porque la URL es local.
 
 **Requisito de la propuesta.** El contenido está listo bajo cualquiera de los dos primeros criterios. Sigue **sin cumplirse** porque exige publicación: falta el despliegue en servidores EPN, y CKAN depende de ADR0009. Tras desplegar basta un comando para acreditarlo (`verificar-publicacion --base-url https://…`).
+
+
+## 9. Actualización del 26-12-2026 (tarde)
+
+Se suman dos productos:
+- `sercop-contratacion-tecnologica`: 3 recursos, entre ellos 55.004 procesos con evidencia CPC (CC BY 3.0 Ecuador). Es la misma operación OCDS que el agregado nacional, así que no suma operaciones.
+- `gobec-tramites-digitales`: 2 recursos, con una operación nueva, el registro de trámites de gob.ec (MINTEL, CC BY).
+
+**Conteo actual:** 14 productos, 29 recursos, 10 operaciones o registros y 5 instituciones. Publicados: 0, porque sigue faltando el despliegue en la EPN.

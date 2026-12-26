@@ -451,6 +451,22 @@ uv run --no-sync etl historico publicar-calidad       # incluye la sección fuen
 
 Los comandos leen solo Bronce ya registrado (no descargan), escriben Plata de forma atómica y son idempotentes. `verificar-publicacion` descarga cada recurso y compara su SHA-256. Solo una URL HTTPS no local cuenta como publicación; con `--dcat` escribe `catalogo.dcat.jsonld` para esa URL.
 
+### Contratación tecnológica, ecosistema, modelos y gobierno digital
+
+```bash
+uv run --no-sync etl historico sercop-tecnologia      # OCDS JSON con ítems; ~1 min con 6 procesos
+uv run --no-sync etl historico ecosistema-tecnologico # lectura del Gold activo; usa sercop-tecnologia
+uv run --no-sync etl historico modelos-predictivos    # validación temporal de 18 series
+uv run --no-sync etl historico registrar-gobec        # descarga controlada de gob.ec (~30 min, manual)
+uv run --no-sync etl historico gobierno-digital       # procesa la última instantánea
+# Airflow: observatorio_bce_context con scope sercop_technology o digital_services
+# Si Airflow no toma una edición del DAG: docker compose exec airflow airflow dags reserialize -B dags-folder
+```
+
+`registrar-gobec` no repite la instantánea del día salvo con `--forzar`, y descarta contactos y HTML largo. La muestra de validación de la contratación queda en `plata/historico/sercop/tecnologia/muestra_validacion.csv` con las etiquetas vacías.
+
+Para operar sin superusuario: `infra/postgres/superuser_independence_proposal.sql`, validada con `SUPERUSER_PROBE=1 uv run --no-sync pytest etl/tests/test_superuser_independence.py`. Se aplica solo con autorización y credenciales nuevas.
+
 El recurso «2023» de habilidades digitales del MINTEL contiene datos personales y no se procesa. `etl/tests/test_personal_data_exposure.py` comprueba que sus valores no aparecen en ninguna superficie pública.
 
 `registrar-ventas-sri --revision` guarda una nueva publicación del SRI en `revisiones/` sin reemplazar la vigente.
