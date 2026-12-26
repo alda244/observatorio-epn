@@ -408,6 +408,56 @@ def independent_controls(plata: Path) -> list[dict]:
     return rows
 
 
+def watch_remote_sources() -> None:
+    """Detecta ediciones nuevas en las fuentes externas (solo metadatos, sin descargar) y
+    clasifica cada fuente por modo de actualización. Escribe ejecuciones/vigilancia/remota.json."""
+    import csv
+    import urllib.error
+    import urllib.request
+    from datetime import date, datetime
+
+    from etl.procesamiento.remote_watch import SOURCES, check
+
+    agent = {"User-Agent": "ObservatorioEPN/1.0 (investigacion academica)"}
+
+    def get_json(url: str) -> dict:
+        for attempt in range(3):
+            try:
+                request = urllib.request.Request(url, headers=agent)
+                with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+                    return json.loads(response.read())
+            except urllib.error.HTTPError as error:
+                if error.code == 404:
+                    return {"success": False}
+                if attempt == 2:
+                    raise
+            except OSError:
+                if attempt == 2:
+                    raise
+        return {}
+
+    def head(url: str) -> int:
+        request = urllib.request.Request(url, method="HEAD", headers=agent)
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+                return response.status
+        except urllib.error.HTTPError as error:
+            return error.code
+
+    with (config.CRUDO / "MANIFEST.csv").open(encoding="utf-8") as stream:
+        manifest = list(csv.DictReader(stream))
+    results = check(SOURCES, {r["url_origen"] for r in manifest}, {r["archivo"] for r in manifest},
+                    get_json, head, date.today().year + 1)  # fmt: skip
+    report = {"generado_en": datetime.now().isoformat(timespec="seconds"), "fuentes": results,
+              "ediciones_nuevas": [r["fuente"] for r in results if r.get("edicion_nueva")],
+              "errores": [r["fuente"] for r in results if r.get("error")]}  # fmt: skip
+    target = config.DATOS / "ejecuciones/vigilancia/remota.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    typer.echo(json.dumps({"destino": str(target), "ediciones_nuevas": report["ediciones_nuevas"],
+                           "errores": report["errores"]}, ensure_ascii=False))  # fmt: skip
+
+
 def context_quality(plata: Path) -> list[dict]:
     """Validaciones y alertas de las fuentes de contexto, una fila por fuente disponible."""
     from decimal import Decimal
@@ -488,6 +538,7 @@ def context_quality(plata: Path) -> list[dict]:
 
 
 def register(app: typer.Typer) -> None:
+    app.command("vigilar-fuentes-remotas")(watch_remote_sources)
     app.command("vigilar-fuentes")(historico_vigilar_fuentes)
     app.command("publicar-calidad")(historico_publicar_calidad)
     app.command("conciliar-cobertura")(historico_conciliar_cobertura)

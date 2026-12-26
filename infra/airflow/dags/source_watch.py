@@ -34,7 +34,13 @@ def source_watch():
         """Regenera el tablero de calidad (solo lectura) aunque la vigilancia tenga alertas."""
         return run_etl(["historico", "publicar-calidad"], timeout=1800, parse_json=True)
 
+    @task(pool="etl_io", trigger_rule="all_done")
+    def remote():
+        """Ediciones nuevas en fuentes externas (solo metadatos); no descarga ni reprocesa."""
+        return run_etl(["historico", "vigilar-fuentes-remotas"], timeout=900, parse_json=True)
+
     watch() >> quality()
+    watch() >> remote()
 
 
 source_watch()
