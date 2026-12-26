@@ -376,7 +376,7 @@ async function ecosystem(){
  const c1=card(grid,'Empresas y ventas de la cohorte')
  lineChart(c1,years,[{name:'Ventas (millones USD)',values:s.map(x=>x.ventas_totales_usd/1e6),color:COLORS[0]}],v=>fmt(v),'Ventas de la cohorte TEC')
  lineChart(c1,years,[{name:'Empresas con ventas',values:s.map(x=>x.empresas_con_ventas),color:COLORS[2]},{name:'Empresas en el REEM, sección J',values:s.map(x=>x.reem_j_empresas),color:COLORS[1]}],fmt,'Empresas de la cohorte y del REEM')
- add(c1,'p','El número de empresas crece también por supervivencia: la cohorte solo incluye las que siguen activas en 2025. El REEM duplica sus unidades de la sección J en 2022 porque desde ese año incorpora a las empresas del régimen RIMPE (Metodología REEM 2025 del INEC); sus ventas y empleo apenas cambian.').className='note'
+ add(c1,'p','El número de empresas crece también por supervivencia: la cohorte solo incluye las que siguen activas en 2025. El REEM duplica sus unidades de la sección J en 2022, el año en que incorpora a las empresas del régimen RIMPE a su población objetivo; el INEC declara la serie comparable desde 2012, pero ese salto del número de empresas refleja el cambio de población. Sus ventas y empleo apenas cambian.').className='note'
  const c2=card(grid,'Concentración y rentabilidad')
  lineChart(c2,years,[{name:'CR4',values:s.map(x=>x.cr4),color:COLORS[0]},{name:'HHI',values:s.map(x=>x.hhi),color:COLORS[1]}],v=>v==null?'—':v.toLocaleString('es-EC',{maximumFractionDigits:3}),'Concentración de ventas')
  lineChart(c2,years,[{name:'Margen neto (mediana)',values:s.map(x=>x.mediana_margen_neto),color:COLORS[2]},{name:'Crecimiento de ventas (mediana)',values:s.map(x=>x.mediana_crecimiento_ventas),color:COLORS[3]}],pctf,'Medianas de indicadores')
@@ -634,6 +634,28 @@ async function patents(){
  table(box,['Sector','Solicitudes'],Object.entries(a[last].por_sector).map(([s,n])=>[s,fmt(n)]))
  add(box,'p',d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
  const dl=add(box,'p');for(const [f,label] of [['senadi_solicitudes_por_modalidad.csv','Por modalidad y residencia'],['senadi_solicitudes_por_sector.csv','Por sector']]){const l=add(dl,'a',label+' (CSV)');l.href='/v1/datos-abiertos/senadi-solicitudes-propiedad-industrial/'+f;dl.append(' · ')}
+ innovationSurvey(box)
+}
+async function innovationSurvey(parent){
+ const box=add(parent,'section');box.style.marginTop='18px'
+ add(box,'h3','Ciencia, tecnología e innovación en las empresas · encuesta ACTI 2012–2014')
+ let d;try{const r=await fetch('/v1/contexto/innovacion/actividades');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Encuesta ACTI no disponible.');return}
+ const t=d.tablas,first=k=>(t[k]||[])[0]||{filas:[]},row=(k,i,name)=>((t[k]||[])[i]||{filas:[]}).filas.find(r=>r.categoria.startsWith(name))
+ const innovators=first('innovadoras_producto_o_proceso').filas[0],acti=first('gasto_acti_pib').filas.find(r=>r.categoria.startsWith('TOTAL')),soft=first('actividades_de_innovacion').filas.find(r=>r.categoria==='SOFTWARE'),hard=first('actividades_de_innovacion').filas.find(r=>r.categoria==='HARDWARE'),support=first('apoyo_publico').filas[0]
+ const kpis=add(box,'div');kpis.className='cards'
+ for(const [label,value,hint] of [['Empresas innovadoras de producto o proceso',pctf(innovators?.valores[0]),'2012–2014, empresas con 10 o más personas ocupadas'],['Innovaron adquiriendo software',pctf(soft?.valores[0]),'Hardware: '+pctf(hard?.valores[0])],['Gasto en ACTI sobre el PIB, 2014',pctf(acti?.valores[2]),'I+D: '+pctf((first('gasto_acti_pib').filas.find(r=>r.categoria.startsWith('INVESTIGACI'))||{valores:[]}).valores[2])],['Con apoyo público no reembolsable',pctf(support?.valores[0]),'De las empresas con actividades o innovaciones de producto o proceso']]){const c=add(kpis,'div');c.className='sec';add(c,'small',label);add(c,'div',value).className='big';add(c,'small',hint)}
+ const acts=first('actividades_de_innovacion').filas.slice().sort((a,b)=>b.valores[0]-a.valores[0])
+ add(box,'h4','Actividades de innovación de producto o proceso (porcentaje de empresas)')
+ const sentence=t=>(t.charAt(0)+t.slice(1).toLowerCase()).replace(/i\+d/gi,'I+D')
+ table(box,['Actividad','Empresas'],acts.map(r=>[sentence(r.categoria),pctf(r.valores[0])]))
+ const types=first('tipo_de_innovacion').filas
+ add(box,'h4','Tipo de innovación')
+ table(box,['Tipo','Empresas'],types.map(r=>[sentence(r.categoria),pctf(r.valores[0])]))
+ const ul=add(box,'ul');ul.className='src'
+ add(ul,'li',d.poblacion_innovacion)
+ for(const x of d.limites)add(ul,'li',x)
+ add(box,'p','Fuente: '+d.fuente+' (licencia '+d.licencia+'). ').className='note'
+ const l=add(box,'a','Tabulados en formato largo (CSV)');l.href='/v1/datos-abiertos/inec-acti-innovacion-2012-2014/acti_2012_2014_tabulados.csv'
 }
 async function digitalRegistries(){
  const box=$('registryBody')

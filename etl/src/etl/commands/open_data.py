@@ -506,7 +506,37 @@ def prepare_open_data(destino: Path | None = None) -> None:
             "procedencia": {"consultas": document["consultas"]},
         }  # fmt: skip
 
+    def acti_innovation():
+        document = json.loads(
+            (config.PLATA / "historico/inec/acti/2012_2014.json").read_text(encoding="utf-8")
+        )
+        columns = ["tabla", "titulo", "dimension", "categoria", "columna", "valor"]
+        rows = []
+        for key, tables in document["tablas"].items():
+            for table in tables:
+                heads = table["encabezado"] or []
+                for row in table["filas"]:
+                    for i, value in enumerate(row["valores"]):
+                        column = heads[i + 1] if i + 1 < len(heads) else str(i)
+                        rows.append([key, table["titulo"], heads[0] if heads else "",
+                                     row["categoria"], column, value])  # fmt: skip
+        return {
+            "recursos": [
+                {"archivo": "acti_2012_2014_tabulados.csv", "columnas": columns, "filas": rows,
+                 "filas_fuente": len(rows), "licencia": "CC-BY-4.0", "periodo": "2012–2014"},
+            ],
+            "diccionario": [
+                ["tabla", "Clave del tabulado (gasto_acti, actividades_de_innovacion, etc.)"],
+                ["dimension", "Encabezado de la primera columna (sector, tamaño, actividad)"],
+                ["columna", "Año, actividad o «%» según el tabulado"],
+                ["valor", "Valor oficial; los porcentajes se expresan como proporción"],
+            ],
+            "metodologia": document["poblacion_innovacion"] + " " + " ".join(document["limites"]),
+            "procedencia": {"url": document["url"]},
+        }  # fmt: skip
+
     loaders = {
+        "inec-acti-innovacion-2012-2014": acti_innovation,
         "openalex-investigacion-ia": openalex_research,
         "gobec-tramites-digitales": digital_procedures,
         "sercop-contratacion-tecnologica": technology_procurement,

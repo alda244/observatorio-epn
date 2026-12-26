@@ -198,6 +198,23 @@ DATASETS = [
         ],
     },
     {
+        "id": "inec-acti-innovacion-2012-2014",
+        "titulo": "Ciencia, tecnología e innovación en Ecuador 2012–2014 (INEC–SENESCYT)",
+        "descripcion": "Gasto nacional en actividades de ciencia, tecnología e innovación y su "
+        "relación con el PIB; gasto empresarial en I+D; empresas que realizaron actividades de "
+        "innovación (incluida la adquisición de software y hardware), tipos de innovación y "
+        "apoyo público, tal como los tabulados oficiales.",
+        "temporal": "2012–2014 (única ronda con tabulados abiertos)",
+        "granularidad": "Año o período, sector económico y tamaño de empresa",
+        "relacion": "Innovación empresarial; línea base anterior a la ENESEM TIC y a SENADI.",
+        "editor": LICENSES["INEC"]["atribucion"],
+        "licencia": "CC-BY-4.0",
+        "evidencia_licencia": [
+            "https://www.ecuadorencifras.gob.ec/"
+            "encuesta-nacional-de-actividades-de-ciencia-tecnologia-e-innovacion-acti/"
+        ],
+    },
+    {
         "id": "sercop-contratacion-tecnologica",
         "titulo": "Contratación pública tecnológica clasificada por CPC (SERCOP)",
         "descripcion": "Procesos cuya mayoría de ítems tiene un CPC de hardware, redes y "
@@ -288,6 +305,8 @@ OPERATIONS = {
     "mintel-habilidades-digitales-2021": "Registro de habilidades digitales (MINTEL)",
     "mintel-ciudades-inteligentes": "Madurez de ciudades inteligentes (MINTEL)",
     "senadi-solicitudes-propiedad-industrial": "Solicitudes de propiedad industrial (SENADI)",
+    "inec-acti-innovacion-2012-2014": "Encuesta de Actividades de Ciencia, Tecnología e "
+    "Innovación (INEC–SENESCYT)",
     "gobec-tramites-digitales": "Registro de trámites de gob.ec (MINTEL)",
     "openalex-investigacion-ia": "Índice de producción científica (OpenAlex)",
     "sercop-adjudicaciones-cohorte": "Contratación pública OCDS (SERCOP)",

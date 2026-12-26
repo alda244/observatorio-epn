@@ -337,6 +337,21 @@ def industrial_property(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/contexto/innovacion/actividades", operation_id="actividadesInnovacion",
+            response_model=None)  # fmt: skip
+def innovation_survey(request: Request) -> dict | JSONResponse:
+    """Encuesta ACTI 2012–2014 (INEC–SENESCYT): gasto nacional en ciencia, tecnología e
+    innovación, gasto empresarial en I+D, actividades y tipos de innovación de las empresas
+    con 10 o más personas ocupadas y apoyo público, tal como los tabulados oficiales."""
+    from api.repositories.tic import innovation_survey as read_survey
+
+    data = read_survey()
+    if data is None:
+        return problem(503, "No disponible", "La encuesta ACTI no está procesada",
+                       request.url.path)  # fmt: skip
+    return data
+
+
 @router.get("/contexto/contratacion-tecnologica", operation_id="contratacionTecnologica",
             response_model=None)  # fmt: skip
 def technology_procurement(request: Request) -> dict | JSONResponse:

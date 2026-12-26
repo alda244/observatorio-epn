@@ -26,6 +26,7 @@ def client(tmp_path, monkeypatch):
     government = {"instantanea": "2026-12-26", "nacional": {"tramites": 9397}}
     ai = {"dimensiones": {"adopcion": {"disponible": False}}}
     business = {"permanencia": {"salidas_observables_desde": 2018}}
+    acti = {"periodo": "2012–2014", "tablas": {"gasto_acti": []}}
     household = {
         "unidades": {"hogares_internet": {"unidad": "hogares"}},
         "ediciones": {"2025": {"indicadores": {"hogares_internet": {}, "celular_activado": {}}}},
@@ -36,7 +37,8 @@ def client(tmp_path, monkeypatch):
                           ("household", household), ("patents", patents),
                           ("procurement", procurement), ("ecosystem", ecosystem),
                           ("forecasting", forecasting), ("government", government),
-                          ("ai", ai), ("business", business)):  # fmt: skip
+                          ("ai", ai), ("business", business),
+                          ("acti", acti)):  # fmt: skip
         files[name] = tmp_path / f"{name}.json"
         files[name].write_text(json.dumps(content), encoding="utf-8")
     monkeypatch.setattr(tic, "smart_cities_file", lambda: files["cities"])
@@ -49,6 +51,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(tic, "digital_government_file", lambda: files["government"])
     monkeypatch.setattr(tic, "ai_observatory_file", lambda: files["ai"])
     monkeypatch.setattr(tic, "business_intelligence_file", lambda: files["business"])
+    monkeypatch.setattr(tic, "innovation_survey_file", lambda: files["acti"])
     tic._load.cache_clear()
     return TestClient(app)
 
@@ -84,6 +87,8 @@ def test_digital_registries_and_household_filters(client):
     assert ai["dimensiones"]["adopcion"]["disponible"] is False
     business = client.get("/v1/empresas/inteligencia-empresarial").json()
     assert business["permanencia"]["salidas_observables_desde"] == 2018
+    acti = client.get("/v1/contexto/innovacion/actividades").json()
+    assert acti["periodo"] == "2012–2014"
 
 
 def test_unprocessed_sources_answer_503(client, monkeypatch, tmp_path):

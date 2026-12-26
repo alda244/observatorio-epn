@@ -18,6 +18,7 @@ from api.config import (
     forecasting_file,
     household_tic_file,
     industrial_property_file,
+    innovation_survey_file,
     smart_cities_file,
     technology_ecosystem_file,
     technology_procurement_file,
@@ -98,6 +99,11 @@ def technology_procurement() -> dict | None:
 def technology_ecosystem() -> dict | None:
     """Ecosistema de empresas tecnológicas de la cohorte con denominadores REEM."""
     return _artifact(technology_ecosystem_file())
+
+
+def innovation_survey() -> dict | None:
+    """Encuesta ACTI 2012–2014: gasto en ciencia, tecnología e innovación y en las empresas."""
+    return _artifact(innovation_survey_file())
 
 
 def business_intelligence() -> dict | None:

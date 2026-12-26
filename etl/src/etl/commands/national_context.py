@@ -727,6 +727,57 @@ def senadi_patents() -> None:
                       "anios": list(document["anios"])}, ensure_ascii=False))  # fmt: skip
 
 
+ACTI_PAGE = (
+    "https://www.ecuadorencifras.gob.ec/"
+    "encuesta-nacional-de-actividades-de-ciencia-tecnologia-e-innovacion-acti/"
+)
+ACTI_FILES = (
+    "tabulados_acti_2015_csv.zip",
+    "tabulados_innovacion_2015_csv.zip",
+    "tabulados_ciencia_tecnologia_2015_csv.zip",
+    "metodologia_innovacion_2015.pdf",
+)
+
+
+def acti_innovation() -> None:
+    """Encuesta ACTI 2012–2014 (INEC–SENESCYT): gasto nacional en ciencia, tecnología e
+    innovación y actividades de innovación de las empresas, tal como los tabulados oficiales."""
+    from etl.fuentes.acti import __doc__ as method
+    from etl.fuentes.acti import read
+
+    folder = config.CRUDO / "inec/acti/2012_2014"
+    registered = register_bronze(config.CRUDO / "MANIFEST.csv", [
+        {"archivo": f"inec/acti/2012_2014/{name}", "ruta": folder / name, "corte": "2015-12-31",
+         "url": ACTI_PAGE, "nota": "INEC-SENESCYT; CC-BY-4.0 (INEC); tabulados oficiales "
+         "publicados en 2015 (archivos de 2016); fuera del catálogo nacional; URL = página"}
+        for name in ACTI_FILES
+    ])  # fmt: skip
+    document = {
+        "fuente": "INEC y SENESCYT, Encuesta Nacional de Actividades de Ciencia, Tecnología e "
+        "Innovación (ACTI) 2012–2014, tabulados oficiales",
+        "licencia": "CC-BY-4.0",
+        "url": ACTI_PAGE,
+        "metodo": method.strip(),
+        "poblacion_innovacion": "Empresas con 10 o más personas ocupadas en 14 secciones CIIU "
+        "(minas, manufactura, comercio y servicios): marco de 16.826 empresas del DIEE 2014, "
+        "muestra de 7.055 y 6.275 efectivas (88,9 %); resultados expandidos. Manual de Oslo "
+        "2006.",
+        "periodo": "2012–2014 (única ronda con tabulados abiertos)",
+        "tablas": read(folder),
+        "limites": [
+            "Una sola ronda, hace más de diez años: es una línea base, no una tendencia.",
+            "En las tablas por sector y tamaño cada celda es un porcentaje del total de empresas "
+            "investigadas (las filas suman el total), no una tasa dentro del sector.",
+            "Las empresas con menos de 10 personas ocupadas no están en la población.",
+        ],
+    }
+    target = config.PLATA / "historico/inec/acti/2012_2014.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "registrados": registered,
+                      "tablas": sum(len(t) for t in document["tablas"].values())},
+                     ensure_ascii=False))  # fmt: skip
+
+
 def project_tic() -> None:
     """Proyección exploratoria de la serie TIC armonizada (ingenuo frente a lineal)."""
     print(json.dumps(_project_tic(), ensure_ascii=False, indent=2))
@@ -744,4 +795,5 @@ def register(app: typer.Typer) -> None:
     app.command("mintel-nmcis")(mintel_smart_cities)
     app.command("sri-economia-digital")(sri_digital_economy)
     app.command("senadi-patentes")(senadi_patents)
+    app.command("acti-innovacion")(acti_innovation)
     app.command("proyectar-tic")(project_tic)
