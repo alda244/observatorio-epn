@@ -1016,6 +1016,12 @@ async function quality(){
   add(c10,'p','Definición declarada por la CCQ: '+ce.definicion_declarada_por_la_ccq+' '+ce.lectura+' '+ce.regla).className='note'
   source(c10,S.ventas_sri)
  }
+ if(S.fuentes_contexto&&S.fuentes_contexto.datos.length){
+  const cx=card(add(box,'div'),'Fuentes de contexto: validaciones y alertas');cx.parentNode.className='charts'
+  table(cx,['Fuente','Unidad','Cobertura','Validación','Alertas'],S.fuentes_contexto.datos.map(r=>[r.fuente,r.unidad,r.cobertura,r.validacion,r.alertas])).classList.add('wraptext')
+  add(cx,'p','Las alertas describen la fuente tal como se publica; las explicaciones marcadas como hipótesis no están comprobadas y los valores originales se conservan.').className='note'
+  source(cx,S.fuentes_contexto)
+ }
  const c8=card(grid,'INEC REEM')
  table(c8,['Bloque','Filas leídas','Aceptadas','Rechazadas','Claves duplicadas'],Object.entries(S.reem.datos).map(([k,v])=>[k.replace('_','–'),fmt(v.rows_in),fmt(v.rows_accepted),fmt(v.rows_rejected),fmt(v.claves_duplicadas)]))
  source(c8,S.reem)

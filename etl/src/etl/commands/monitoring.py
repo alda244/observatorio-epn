@@ -244,6 +244,11 @@ def historico_publicar_calidad(
                     "contraste_externo": sales.get("contraste_externo"),
                 },
             },
+            "fuentes_contexto": {
+                "comando": "etl historico enemdu-tic | mintel-nmcis | mintel-enhd | "
+                "sri-economia-digital | senadi-patentes | sercop-nacional",
+                "datos": context_quality(config.DATOS / "plata/historico"),
+            },
             "variantes": {
                 "comando": "etl historico calcular-variantes-financieras",
                 "fecha": stamp(variants_file),
@@ -340,6 +345,85 @@ def historico_conciliar_cobertura(
     if destino:
         destino.write_text(text_report + "\n", encoding="utf-8")
     typer.echo(text_report)
+
+
+def context_quality(plata: Path) -> list[dict]:
+    """Validaciones y alertas de las fuentes de contexto, una fila por fuente disponible."""
+    from decimal import Decimal
+
+    def load(relative: str) -> dict | None:
+        path = plata / relative
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+    pct = lambda v: f"{v * 100:.1f} %".replace(".", ",")  # noqa: E731
+    rows = []
+    if enemdu := load("inec/enemdu_tic/serie.json"):
+        check = enemdu["validacion_porcentajes_oficiales"]
+        rows.append({
+            "fuente": "ENEMDU TIC (INEC)", "unidad": "Hogares y personas",
+            "cobertura": ", ".join(enemdu["ediciones"]),
+            "validacion": f"{check['comparaciones']} comparaciones con el tabulado oficial; "
+            f"diferencia máxima {check['diferencia_maxima']:.1e}",
+            "alertas": f"{len(enemdu['poblacion_publicada_distinta'])} celdas de población "
+            "publicada distintas de los microdatos (2025 repite 2024)",
+        })  # fmt: skip
+    if cities := load("mintel/nmcis/agregado.json"):
+        editions = cities["ediciones"]
+        rates = [e["tasa_respuesta"] for e in editions.values()]
+        excluded = [y for y, e in editions.items() if e["internet_hogares"].get("excluido")]
+        correlations = [f"{c['correlacion']}".replace(".", ",") for c in cities["contraste_enemdu"]]
+        rows.append({
+            "fuente": "Ciudades inteligentes (MINTEL)", "unidad": "GAD municipales",
+            "cobertura": ", ".join(editions),
+            "validacion": "Columnas asignadas con el diccionario de cada edición; respuestas "
+            f"faltantes aparte (tasa de respuesta {pct(min(rates))} a {pct(max(rates))})",
+            "alertas": f"Internet cantonal excluido en {', '.join(excluded)}; correlación con "
+            "la ENEMDU provincial "
+            + "; ".join(correlations),
+        })  # fmt: skip
+    if skills := load("mintel/enhd/2021.json"):
+        rows.append({
+            "fuente": "Habilidades digitales (MINTEL)", "unidad": "Registro voluntario",
+            "cobertura": skills["periodo"],
+            "validacion": f"{skills['respuestas']} respuestas; sin columnas personales",
+            "alertas": f"Grupos suprimidos (< {skills['minimo_por_grupo']}): "
+            + ", ".join(f"{k} ({v})" for k, v in skills["grupos_suprimidos"].items()),
+        })  # fmt: skip
+    if registries := load("sri/economia_digital/catastros.json"):
+        providers = registries["prestadores_servicios_digitales"]
+        shared = registries["mercados_en_linea"]["ruc_repetidos_con_otra_razon_social"]
+        rows.append({
+            "fuente": "Catastros de economía digital (SRI)", "unidad": "Prestadores y sociedades",
+            "cobertura": "corte de diciembre de 2026",
+            "validacion": f"{providers['entradas']} entradas → "
+            f"{providers['prestadores_distintos']} prestadores; sin RUC de personas naturales",
+            "alertas": f"{len(shared)} RUC con dos razones sociales en mercados en línea",
+        })  # fmt: skip
+    if patents := load("senadi/patentes/agregado.json"):
+        partial = [y for y, v in patents["anios"].items() if not v["completo"]]
+        rows.append({
+            "fuente": "Propiedad industrial (SENADI)", "unidad": "Solicitudes",
+            "cobertura": f"{min(patents['anios'])}–{max(patents['anios'])}",
+            "validacion": f"{patents['solicitudes']} solicitudes; "
+            f"{patents['fechas_fuera_de_su_hoja']} fechas fuera de su hoja anual",
+            "alertas": f"Años incompletos: {', '.join(partial) or 'ninguno'}; sector ausente en "
+            "2017–2018",
+        })  # fmt: skip
+    if sercop := load("sercop/nacional/agregado.json"):
+        diagnosis = [p["diagnostico_atipicos"] for p in sercop["paquetes"]]
+        amount = sum(Decimal(d["monto_usd"]) for d in diagnosis)
+        billions = f"{amount / 10**9:,.0f}".replace(",", ".")
+        rows.append({
+            "fuente": "Contratación pública nacional (SERCOP)", "unidad": "Procesos y contratos",
+            "cobertura": f"{sercop['paquetes'][0]['anio']}–{sercop['paquetes'][-1]['anio']}",
+            "validacion": "Última versión por proceso; montos en USD",
+            "alertas": f"{sum(d['contratos'] for d in diagnosis)} contratos atípicos "
+            f"({billions} mil millones USD publicados); "
+            f"{sum(d['razon_entera'] for d in diagnosis)} con razón entera y "
+            f"{sum(d['razon_cercana_a_potencia_de_diez'] for d in diagnosis)} cercana a una "
+            "potencia de diez (hipótesis no comprobadas)",
+        })  # fmt: skip
+    return rows
 
 
 def register(app: typer.Typer) -> None:
