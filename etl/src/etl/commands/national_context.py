@@ -52,12 +52,16 @@ def enemdu_tic() -> None:
     from etl.fuentes.enemdu_tic import (
         ICT_INDICATORS,
         INDICATORS,
+        PUBLICATION,
+        TALENT_INDICATORS,
         estimate_ict,
+        estimate_talent,
         estimate_year,
         join_method,
         official_history,
         official_percentages,
         official_population,
+        pooled_talent_units,
     )
 
     root = config.CRUDO / "inec/enemdu_tic"
@@ -75,10 +79,13 @@ def enemdu_tic() -> None:
     columns = (("Total", "nacional"), ("Urbana", "area"), ("Rural", "area"),
                ("Hombre", "sexo"), ("Mujer", "sexo"))  # fmt: skip
     editions, validation, population_check, specialists = {}, [], [], {}
+    talent, talent_paths = {}, {}
     for year in years:
         data = next((root / str(year)).glob("2_BDD_DATOS_ABIERTOS*.zip"))
         result = estimate_year(data)
         specialists[str(year)] = estimate_ict(data)
+        talent[str(year)] = estimate_talent(data)
+        talent_paths[year] = data
         result["union_vivienda"] = join_method(data)
         editions[str(year)] = result
         for indicator in INDICATORS:
@@ -111,6 +118,18 @@ def enemdu_tic() -> None:
         },
         "poblacion_publicada_distinta": population_check,
         "serie_historica_publicada": official_history(workbook),
+        "talento_tic": {
+            "indicadores": {k: v[0] for k, v in TALENT_INDICATORS.items()},
+            "ediciones": talent,
+            "agrupado_2022_2025": estimate_talent(rows=pooled_talent_units(talent_paths)),
+            "criterio_publicacion": PUBLICATION
+            | {"regla": "no publicable si n < 30 o CV > 30 %; referencial si CV > 15 %"},
+            "limites": "Especialistas TIC del núcleo frente al resto de las personas ocupadas. El "
+            "agrupado 2022–2025 subestima el error estándar porque el panel rotativo repite "
+            "hogares. Códigos de instrucción, sector e ingreso según la clasificación estándar de "
+            "la ENEMDU; el ingreso excluye «no informa» (999999) y negativos. Asociaciones "
+            "descriptivas, no efectos causales de la ocupación.",
+        },
         "especialistas_tic": {
             "indicadores": ICT_INDICATORS,
             "definicion": "Ocupación CIUO-08 (p41) de las personas ocupadas: núcleo 133, 251, "

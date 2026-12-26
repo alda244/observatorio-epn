@@ -395,8 +395,10 @@ async function ecosystem(){
  specialists(box)
 }
 async function specialists(box){
- let d;try{const r=await fetch('/v1/contexto/tic/hogares-personas?indicador=hogares_internet');if(!r.ok)throw Error(r.status);d=(await r.json()).especialistas_tic}catch(e){return}
+ let full;try{const r=await fetch('/v1/contexto/tic/hogares-personas?indicador=hogares_internet');if(!r.ok)throw Error(r.status);full=await r.json()}catch(e){return}
+ const d=full.especialistas_tic
  if(!d)return
+ talent(box,full.talento_tic)
  const years=Object.keys(d.ediciones).map(Number).sort(),get=(y,k,dom='nacional',c='Total')=>((d.ediciones[y].indicadores[k]||{})[dom]||{})[c]
  add(box,'h3','Especialistas TIC en el empleo (personas, ENEMDU)')
  const grid=add(box,'div');grid.className='charts'
@@ -406,6 +408,20 @@ async function specialists(box){
  lineChart(c2,years,[{name:'Mujeres',values:years.map(y=>(get(y,'mujeres_especialistas_tic')||{}).valor),color:COLORS[3]}],pctf,'Mujeres entre los especialistas TIC')
  table(box,['Año','Especialistas (núcleo)','IC 95 %','Personas estimadas','CV','Precisión'],years.map(y=>{const x=get(y,'especialistas_tic');return [y,(x.valor*100).toLocaleString('es-EC',{maximumFractionDigits:2})+' %',(x.ic95[0]*100).toLocaleString('es-EC',{maximumFractionDigits:2})+' – '+(x.ic95[1]*100).toLocaleString('es-EC',{maximumFractionDigits:2})+' %',fmt(x.numerador_expandido),x.cv.toLocaleString('es-EC',{maximumFractionDigits:3}),x.precision]}))
  add(box,'p','Unidad: personas ocupadas, no empresas. '+d.definicion+' '+d.limites).className='note'
+}
+function talent(box,d){
+ if(!d)return
+ const lab={adecuada:'',referencial:' (referencial)',no_publicable:'no publicable'}
+ const cell=x=>!x?'—':x.publicacion==='no_publicable'?'no publicable':(x.valor>2?usdf(x.valor):pctf(x.valor))+lab[x.publicacion]
+ const last=Object.keys(d.ediciones).sort().pop(),e=d.ediciones[last],pool=d.agrupado_2022_2025
+ add(box,'h3','Talento TIC: especialistas frente al resto de las personas ocupadas')
+ const rows=[]
+ for(const [k,label] of Object.entries(d.indicadores)){rows.push([label,cell(e.indicadores[k]['Especialistas TIC']),cell(e.indicadores[k]['Resto de ocupados']),cell(pool.indicadores[k]['Especialistas TIC']),cell(pool.indicadores[k]['Resto de ocupados'])])}
+ rows.push(['Mediana del ingreso laboral (USD, sin error estándar)',usdf(e.mediana_ingreso_laboral['Especialistas TIC']),usdf(e.mediana_ingreso_laboral['Resto de ocupados']),usdf(pool.mediana_ingreso_laboral['Especialistas TIC']),usdf(pool.mediana_ingreso_laboral['Resto de ocupados'])])
+ const gap=(g,x)=>!x?'—':x.publicacion==='no_publicable'?'no publicable':pctf(x.brecha_mujeres_frente_a_hombres)+(x.diferencia_significativa_95?'':' (no significativa)')
+ rows.push(['Brecha de ingreso de mujeres frente a hombres',gap('e',e.brecha_salarial_genero['Especialistas TIC']),gap('e',e.brecha_salarial_genero['Resto de ocupados']),gap('p',pool.brecha_salarial_genero['Especialistas TIC']),gap('p',pool.brecha_salarial_genero['Resto de ocupados'])])
+ table(box,['Indicador','Especialistas TIC '+last,'Resto '+last,'Especialistas 2022–2025','Resto 2022–2025'],rows).classList.add('wraptext')
+ add(box,'p','Criterio de publicación: '+d.criterio_publicacion.regla+'. '+d.limites).className='note'
 }
 async function procurement(){
  const box=$('procBody'),kp=$('procKpis')

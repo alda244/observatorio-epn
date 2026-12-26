@@ -184,7 +184,135 @@ def estimate_ict(path: Path) -> dict:
     }
 
 
-def ratio(rows: list[dict], indicator: str, domain=lambda u: True) -> dict | None:
+# Talento TIC: personas ocupadas comparadas por grupo (especialistas TIC del núcleo frente al
+# resto). Códigos según la clasificación estándar de la ENEMDU: p10a 8 = superior no
+# universitaria, 9 = universitaria, 10 = posgrado; secemp 2 = sector informal; ingrl 999999 =
+# no informa y valores negativos se excluyen del ingreso.
+TALENT_INDICATORS = {
+    "ingreso_laboral_medio": ("Ingreso laboral mensual medio (USD)", False),
+    "educacion_superior": ("Con educación superior", True),
+    "sector_informal": ("En el sector informal", True),
+    "menores_de_35": ("Menores de 35 años", True),
+    "mujeres": ("Mujeres", True),
+}
+PUBLICATION = {"n_minimo": 30, "cv_adecuado": 0.15, "cv_maximo": 0.30}
+
+
+def publication(estimate: dict | None) -> str:
+    """Criterio de publicación por precisión: n mínimo y coeficiente de variación."""
+    if not estimate or estimate["n_muestra"] < PUBLICATION["n_minimo"] or estimate["cv"] is None:
+        return "no_publicable"
+    if estimate["cv"] > PUBLICATION["cv_maximo"]:
+        return "no_publicable"
+    return "referencial" if estimate["cv"] > PUBLICATION["cv_adecuado"] else "adecuada"
+
+
+def talent_units(path: Path) -> list[dict]:
+    with zipfile.ZipFile(path) as archive:
+        people = _rows(archive, "persona")
+    result = []
+    for person in people:
+        if _code(person.get("empleo", "")) != 1:
+            continue
+        occupation = (person.get("p41") or "").strip().split(".")[0]
+        income = _num(person.get("ingrl", ""))
+        age = _code(person["p03"])
+        woman = _code(person["p02"]) == 2
+        pairs = {
+            "educacion_superior": (int((_code(person.get("p10a", "")) or 0) in (8, 9, 10)), 1),
+            "sector_informal": (int(_code(person.get("secemp", "")) == 2), 1),
+            "menores_de_35": (int(age is not None and age < 35), 1),
+            "mujeres": (int(woman), 1),
+        }
+        if income is not None and 0 <= income < 999999:
+            pairs["ingreso_laboral_medio"] = (income, 1)
+        result.append({
+            "peso": _num(person["fexp"]) or 0.0,
+            "estrato": person["estrato"].strip(),
+            "upm": person["upm"].strip(),
+            "grupo": "Especialistas TIC" if occupation.startswith(ICT_CORE)
+            else "Resto de ocupados",
+            "sexo": "Mujer" if woman else "Hombre",
+            "pares": pairs,
+        })  # fmt: skip
+    return result
+
+
+def weighted_median(pairs: list[tuple[float, float]]) -> float | None:
+    """Mediana ponderada (valor, peso): robusta ante ingresos extremos; sin error estándar."""
+    pairs = sorted(p for p in pairs if p[1] > 0)
+    if not pairs:
+        return None
+    half, total = sum(w for _, w in pairs) / 2, 0.0
+    for value, weight in pairs:
+        total += weight
+        if total >= half:
+            return value
+    return pairs[-1][0]
+
+
+def pooled_talent_units(paths: dict[int, Path]) -> list[dict]:
+    """Une ediciones con estratos y UPM propios de cada año. La ENEMDU es un panel rotativo:
+    hay hogares repetidos entre años, así que el error estándar agrupado está subestimado."""
+    rows = []
+    for year, path in paths.items():
+        for unit in talent_units(path):
+            rows.append(unit | {"estrato": f"{year}-{unit['estrato']}",
+                                "upm": f"{year}-{unit['upm']}"})  # fmt: skip
+    return rows
+
+
+def estimate_talent(path: Path | None = None, rows: list[dict] | None = None) -> dict:
+    """Indicadores por grupo y, para el ingreso, por grupo y sexo, con criterio de publicación."""
+    rows = rows if rows is not None else talent_units(path)
+    result = {}
+    for indicator, (_, bounded) in TALENT_INDICATORS.items():
+        cells = {}
+        for group in ("Especialistas TIC", "Resto de ocupados"):
+            estimate = ratio(rows, indicator, lambda u, g=group: u["grupo"] == g, bounded)
+            cells[group] = estimate and estimate | {"publicacion": publication(estimate)}
+            if indicator == "ingreso_laboral_medio":
+                for sex in ("Hombre", "Mujer"):
+                    by_sex = ratio(rows, indicator, lambda u, g=group, s=sex: u["grupo"] == g
+                                   and u["sexo"] == s, bounded)  # fmt: skip
+                    cells[f"{group} · {sex}"] = by_sex and by_sex | {
+                        "publicacion": publication(by_sex)
+                    }
+        result[indicator] = cells
+    income = result["ingreso_laboral_medio"]
+    gaps = {}
+    for group in ("Especialistas TIC", "Resto de ocupados"):
+        men, women = income.get(f"{group} · Hombre"), income.get(f"{group} · Mujer")
+        if men and women and men["valor"]:
+            z = (women["valor"] - men["valor"]) / math.sqrt(
+                women["error_estandar"] ** 2 + men["error_estandar"] ** 2
+            )
+            gaps[group] = {
+                "brecha_mujeres_frente_a_hombres": round(women["valor"] / men["valor"] - 1, 4),
+                # Prueba z aproximada (muestras tratadas como independientes): sin diferencia
+                # significativa al 95 % si |z| < 1,96.
+                "z": round(z, 2),
+                "diferencia_significativa_95": abs(z) >= 1.96,
+                "publicacion": "no_publicable" if "no_publicable" in (
+                    men["publicacion"], women["publicacion"]) else "referencial" if "referencial"
+                in (men["publicacion"], women["publicacion"]) else "adecuada",
+            }  # fmt: skip
+    return {
+        "indicadores": result,
+        "brecha_salarial_genero": gaps,
+        "mediana_ingreso_laboral": {
+            (group if sex is None else f"{group} · {sex}"): weighted_median([
+                (u["pares"]["ingreso_laboral_medio"][0], u["peso"]) for u in rows
+                if u["grupo"] == group and (sex is None or u["sexo"] == sex)
+                and "ingreso_laboral_medio" in u["pares"]])
+            for group in ("Especialistas TIC", "Resto de ocupados")
+            for sex in (None, "Hombre", "Mujer")
+        },  # fmt: skip
+        "especialistas_en_muestra": sum(1 for u in rows if u["grupo"] == "Especialistas TIC"),
+    }
+
+
+def ratio(rows: list[dict], indicator: str, domain=lambda u: True, bounded=True) -> dict | None:
     """Razón ponderada con error estándar por linealización (estratos y UPM, con reemplazo)."""
     sample = [(u, *u["pares"][indicator]) for u in rows if indicator in u["pares"] and domain(u)]
     if not sample:
@@ -208,8 +336,8 @@ def ratio(rows: list[dict], indicator: str, domain=lambda u: True) -> dict | Non
         "error_estandar": round(se, 6),
         "cv": round(se / estimate, 4) if estimate else None,
         "ic95": [
-            round(max(0.0, estimate - 1.96 * se), 6),
-            round(min(1.0, estimate + 1.96 * se), 6),
+            round(max(0.0, estimate - 1.96 * se) if bounded else estimate - 1.96 * se, 6),
+            round(min(1.0, estimate + 1.96 * se) if bounded else estimate + 1.96 * se, 6),
         ],
         "n_muestra": len(sample),
         "numerador_expandido": round(numerator),

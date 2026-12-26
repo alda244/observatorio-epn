@@ -78,3 +78,25 @@ def test_ict_specialists_use_isco_codes_among_employed_people(tmp_path):
     assert broad["valor"] == pytest.approx(300 / 500)
     women = result["indicadores"]["mujeres_especialistas_tic"]["nacional"]["Total"]
     assert women["valor"] == pytest.approx(0.5) and result["especialistas_en_muestra"] == 2
+
+
+def test_talent_indicators_apply_publication_rule_and_weighted_median(tmp_path):
+    from etl.fuentes.enemdu_tic import estimate_talent, publication, weighted_median
+
+    header = "area;ciudad;p02;p03;fexp;estrato;upm;empleo;p41;p10a;secemp;ingrl"
+    people = [f"1;170150;{1 + i % 2};{25 + i};10;1{i % 4};U{i};1;2512;9;1;{1000 + i}"
+              for i in range(40)]  # fmt: skip
+    people += [f"1;170150;2;40;10;1{i % 4};V{i};1;5223;6;2;400" for i in range(40)]
+    people += ["1;170150;1;50;10;10;W;1;5223;6;2;999999"]  # ingreso no informado: excluido
+    path = tmp_path / "enemdu.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("enemdu_persona_tics.csv", "\n".join([header, *people]))
+    result = estimate_talent(path)
+    income = result["indicadores"]["ingreso_laboral_medio"]
+    assert income["Especialistas TIC"]["valor"] == pytest.approx(1019.5)
+    assert income["Resto de ocupados"]["n_muestra"] == 40  # 999999 fuera
+    assert result["indicadores"]["educacion_superior"]["Especialistas TIC"]["valor"] == 1.0
+    assert result["indicadores"]["sector_informal"]["Resto de ocupados"]["valor"] == 1.0
+    assert publication({"n_muestra": 20, "cv": 0.05}) == "no_publicable"
+    assert publication({"n_muestra": 50, "cv": 0.2}) == "referencial"
+    assert weighted_median([(10, 1), (20, 1), (1000, 1)]) == 20
