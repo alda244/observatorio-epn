@@ -19,6 +19,7 @@ from api.config import (
     household_tic_file,
     industrial_property_file,
     innovation_survey_file,
+    key_findings_file,
     smart_cities_file,
     technology_ecosystem_file,
     technology_procurement_file,
@@ -99,6 +100,11 @@ def technology_procurement() -> dict | None:
 def technology_ecosystem() -> dict | None:
     """Ecosistema de empresas tecnológicas de la cohorte con denominadores REEM."""
     return _artifact(technology_ecosystem_file())
+
+
+def key_findings() -> dict | None:
+    """Hallazgos verificados, cada uno con su cifra, advertencia, fuente y vista del portal."""
+    return _artifact(key_findings_file())
 
 
 def innovation_survey() -> dict | None:

@@ -338,6 +338,19 @@ def industrial_property(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/hallazgos", operation_id="hallazgosVerificados", response_model=None)
+def key_findings(request: Request) -> dict | JSONResponse:
+    """Hallazgos verificados para comunicar: cada cifra se calcula del artefacto que la produce
+    (`etl historico hallazgos`) y llega con su advertencia, su fuente y la vista del portal."""
+    from api.repositories.tic import key_findings as read_findings
+
+    data = read_findings()
+    if data is None:
+        return problem(503, "No disponible", "Los hallazgos no están calculados",
+                       request.url.path)  # fmt: skip
+    return data
+
+
 @router.get("/contexto/innovacion/actividades", operation_id="actividadesInnovacion",
             response_model=None)  # fmt: skip
 def innovation_survey(request: Request) -> dict | JSONResponse:

@@ -701,6 +701,158 @@ def business_intelligence() -> None:
     print(json.dumps(summary | {"anio_final": last}, ensure_ascii=False))
 
 
+def _pct(value: float, digits: int = 1) -> str:
+    return f"{100 * value:.{digits}f}".replace(".", ",") + " %"
+
+
+def _usd(value: float) -> str:
+    return f"{value:,.0f}".replace(",", ".") + " USD"
+
+
+def key_findings() -> None:
+    """Hallazgos verificados para comunicar: cada cifra se lee del artefacto que la produce, con
+    su advertencia, fuente y vista del portal. Si falta un artefacto, el hallazgo se omite."""
+    from datetime import date
+
+    plata = config.PLATA / "historico"
+
+    def load(relative):
+        path = plata / relative
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+    def business():
+        d = load("empresas/inteligencia.json")
+        gap = d["brecha_de_seleccion"]["G"][-1]
+        growth = next(r for r in d["crecimiento"]["TEC"] if r["desde"] == 2018)
+        curve = next(r for r in d["permanencia"]["curva_desde_la_entrada"]["G"] if r["edad"] == 5)
+        net = next(r for r in d["calidad_utilidad_neta"]["por_anio"] if r["anio"] == 2014)
+        lower = gap["cohorte"]["proporcion_con_perdidas"] < gap["todas"]["proporcion_con_perdidas"]
+        return [
+            {"id": "sesgo_de_seleccion", "tema": "Empresas",
+             "cifra": f"{_pct(gap['cohorte']['proporcion_con_perdidas'])} frente a "
+                      f"{_pct(gap['todas']['proporcion_con_perdidas'])}",
+             "texto": f"En {gap['anio']}, la proporción de empresas de comercio con pérdidas es "
+                      f"{'menor' if lower else 'mayor'} en la cohorte que entre todas las "
+                      "sociedades del sector en el ranking SCVS.",
+             "advertencia": "La cohorte reúne a las mayores sociedades que siguen activas en 2025: "
+                            "sus indicadores describen a sobrevivientes, no al sector.",
+             "fuente": "SCVS, rankings completos y Gold del Observatorio", "vista": "sectores"},
+            {"id": "efecto_de_composicion", "tema": "Empresas",
+             "cifra": f"{_pct(growth['tcac_agregada_balanceado'])} frente a "
+                      f"{_pct(growth['tcac_agregada_no_balanceado'])}",
+             "texto": f"Variación anual de las ventas de las {growth['empresas_balanceado']} "
+                      f"empresas tecnológicas presentes todos los años entre 2018 y "
+                      f"{growth['hasta']}, frente a la del agregado, que suma a las que entran "
+                      "después: la diferencia es efecto de composición.",
+             "advertencia": "Dólares corrientes; no es una relación causal.",
+             "fuente": "Gold del Observatorio (SCVS)", "vista": "sectores"},
+            {"id": "permanencia", "tema": "Empresas", "cifra": _pct(curve["presentes"]),
+             "texto": "De las sociedades de comercio que entran al ranking SCVS desde 2018, esta "
+                      "proporción sigue presentando estados financieros cinco años después.",
+             "advertencia": "Salir del ranking no equivale a cerrar; antes de 2018 la fuente casi "
+                            "no registra salidas.",
+             "fuente": "SCVS, rankings completos 2012–2025", "vista": "sectores"},
+            {"id": "calidad_utilidad_neta", "tema": "Calidad de datos",
+             "cifra": _pct(net["proporcion_cero"]),
+             "texto": "Proporción de empresas de la cohorte con utilidad neta publicada como 0 en "
+                      "2014: el margen neto oficial de ese año no describe la rentabilidad.",
+             "advertencia": "El Gold no se modifica; la ficha marca cada ejercicio afectado.",
+             "fuente": "SCVS, resumen financiero", "vista": "calidad"},
+        ]  # fmt: skip
+
+    def talent():
+        d = load("inec/enemdu_tic/serie.json")["talento_tic"]
+        year = max(d["ediciones"])
+        income = d["ediciones"][year]["indicadores"]["ingreso_laboral_medio"]
+        tic, rest = income["Especialistas TIC"], income["Resto de ocupados"]
+        return [{"id": "talento_tic", "tema": "Talento",
+                 "cifra": f"{tic['valor']:,.0f} frente a {rest['valor']:,.0f} USD"
+                          .replace(",", "."),
+                 "texto": f"Ingreso laboral medio mensual de los especialistas TIC y del resto de "
+                          f"ocupados en {year} (IC 95 % de los especialistas: "
+                          f"{tic['ic95'][0]:,.0f}–{tic['ic95'][1]:,.0f} USD).".replace(",", "."),
+                 "advertencia": f"Estimación muestral (n = {tic['n_muestra']}); la brecha por sexo "
+                                "de ese año no es publicable por tamaño de muestra.",
+                 "fuente": "INEC, ENEMDU (microdatos)", "vista": "tic"}]  # fmt: skip
+
+    def ai():
+        d = load("ia/observatorio.json")["dimensiones"]
+        last = d["investigacion"]["serie"][-1]
+        solutions = [r for r in d["inversion_publica"]["serie"] if r["tipo"] == "solucion_ia"]
+        amount = sum(float(r["monto_adjudicado_usd"] or 0) for r in solutions)
+        return [
+            {"id": "ia_investigacion", "tema": "Inteligencia artificial",
+             "cifra": f"{last['ia_estricta']} trabajos",
+             "texto": f"Producción científica de IA con autoría ecuatoriana en {last['anio']} "
+                      f"({str(round(last['ia_estricta_por_mil'], 1)).replace('.', ',')} por cada "
+                      "mil trabajos), estable en la última década en términos relativos.",
+             "advertencia": "Clasificación automática de OpenAlex; las cifras cambian al "
+                            "reindexar.",
+             "fuente": "OpenAlex (CC0)", "vista": "ia"},
+            {"id": "ia_inversion", "tema": "Inteligencia artificial",
+             "cifra": f"{sum(r['procesos'] for r in solutions)} procesos",
+             "texto": "Contrataciones públicas cuyo objeto es una solución de IA desde 2015, con "
+                      f"{_usd(amount)} adjudicados en total.",
+             "advertencia": "Regla sobre el objeto del contrato; no hay medición oficial de "
+                            "adopción de IA en empresas.",
+             "fuente": "SERCOP, OCDS", "vista": "ia"},
+        ]  # fmt: skip
+
+    def procurement():
+        d = load("sercop/tecnologia/indicadores.json")["estructura_de_mercado"]["por_anio"]
+        complete = [y for y in d if int(y) < date.today().year]  # el año en curso es parcial
+        year = max(y for y in complete if d[y].get("procesos_con_oferentes_conocidos"))
+        row = d[year]
+        return [{"id": "competencia", "tema": "Contratación pública",
+                 "cifra": _pct(row["un_solo_oferente"]),
+                 "texto": f"Procesos de contratación tecnológica de {year} con un solo oferente; "
+                          f"los 10 mayores proveedores concentran "
+                          f"{_pct(row['participacion_10_mayores_proveedores'])} del monto.",
+                 "advertencia": f"Solo procesos con oferentes conocidos "
+                                f"({row['procesos_con_oferentes_conocidos']}).",
+                 "fuente": "SERCOP, OCDS", "vista": "ecosistema"}]  # fmt: skip
+
+    def innovation():
+        t = load("inec/acti/2012_2014.json")["tablas"]
+        innovators = t["innovadoras_producto_o_proceso"][0]["filas"][0]["valores"][0]
+        software = next(r["valores"][0] for r in t["actividades_de_innovacion"][0]["filas"]
+                        if r["categoria"] == "SOFTWARE")  # fmt: skip
+        return [{"id": "innovacion", "tema": "Innovación", "cifra": _pct(innovators),
+                 "texto": "Empresas con 10 o más personas ocupadas que innovaron en producto o "
+                          f"proceso en 2012–2014; {_pct(software)} lo hizo adquiriendo software.",
+                 "advertencia": "Única ronda con tabulados abiertos: línea base, no tendencia.",
+                 "fuente": "INEC–SENESCYT, encuesta ACTI", "vista": "tic"}]  # fmt: skip
+
+    def government():
+        d = load("gobierno_digital/tramites.json")
+        n = d["nacional"]
+        return [{"id": "gobierno_digital", "tema": "Gobierno digital",
+                 "cifra": _pct(n["completos_en_linea"]),
+                 "texto": f"De {format(n['tramites'], ',').replace(',', '.')} trámites "
+                          "publicados en gob.ec, proporción que se completa en línea.",
+                 "advertencia": f"Una sola instantánea ({d['instantanea']}): sin evolución "
+                                "temporal.",
+                 "fuente": "MINTEL, gob.ec", "vista": "tic"}]  # fmt: skip
+
+    findings, omitted = [], []
+    for builder in (business, talent, ai, procurement, innovation, government):
+        try:
+            findings += builder()
+        except (TypeError, KeyError, StopIteration, IndexError, ValueError) as error:
+            omitted.append({"grupo": builder.__name__, "motivo": type(error).__name__})
+    document = {
+        "fecha": date.today().isoformat(),
+        "nota": "Cada cifra se calcula del artefacto que la produce al ejecutar este comando; las "
+        "advertencias acompañan a la cifra y no deben omitirse al citarla.",
+        "hallazgos": findings,
+        "omitidos": omitted,
+    }
+    target = plata / "hallazgos.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "hallazgos": len(findings), "omitidos": omitted},
+                     ensure_ascii=False))  # fmt: skip
+
+
 def register(app: typer.Typer) -> None:
     app.command("ecosistema-tecnologico")(technology_ecosystem)
     app.command("modelos-predictivos")(forecasting_models)
@@ -709,3 +861,4 @@ def register(app: typer.Typer) -> None:
     app.command("indices-digitales")(digital_maturity_indices)
     app.command("evaluar-contratacion")(score_procurement)
     app.command("inteligencia-empresarial")(business_intelligence)
+    app.command("hallazgos")(key_findings)

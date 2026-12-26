@@ -274,8 +274,10 @@ def bce_context():
         survey = run_etl(["historico", "acti-innovacion"], timeout=600, parse_json=True)
         ai = run_etl(["historico", "observatorio-ia"], timeout=600, parse_json=True)
         indices = run_etl(["historico", "indices-digitales"], timeout=600, parse_json=True)
+        findings = run_etl(["historico", "hallazgos"], timeout=300, parse_json=True)
         return {"patentes": patents["result"], "acti": survey["result"],
-                "observatorio_ia": ai["result"], "indices": indices["result"]}  # fmt: skip
+                "observatorio_ia": ai["result"], "indices": indices["result"],
+                "hallazgos": findings["result"]}  # fmt: skip
 
     approval = authorize()
     validation_branch(approval, ["validar-existentes", "bce"])

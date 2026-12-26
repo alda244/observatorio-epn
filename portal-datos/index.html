@@ -66,7 +66,7 @@ footer{margin:22px 0;text-align:center}
 @media(max-width:900px){.cols{grid-template-columns:1fr}article{padding:18px}.wrap{padding:0 14px}nav a{display:none}td,th{padding:10px}#directory td:last-child,#directory th:last-child{display:none}.viewbar a{padding:10px 8px 8px;font-size:13px}.charts{grid-template-columns:1fr}form>*{flex:1}}
 .skip{position:absolute;left:-9999px;top:8px;z-index:20;background:var(--card);color:var(--brand-ink);padding:8px 14px;border-radius:8px;font-weight:600}.skip:focus{left:12px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-:is(#sectors,#provinces,#homeBody,#skillsBox,#ecoBody,#procBody,#aiBody,#indexBody,#forecastBody,#cityBody,#govBody,#patentBody,#registryBody,#ticChart,#ticSeries,#qualityBody):empty::before{content:'Consultando…';color:var(--mute);font-size:14px}
+:is(#findings,#sectors,#provinces,#homeBody,#skillsBox,#ecoBody,#procBody,#aiBody,#indexBody,#forecastBody,#cityBody,#govBody,#patentBody,#registryBody,#ticChart,#ticSeries,#qualityBody):empty::before{content:'Consultando…';color:var(--mute);font-size:14px}
 @media(max-width:600px){.viewbar .wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.viewbar .wrap::-webkit-scrollbar{display:none}.viewbar a{white-space:nowrap;flex:0 0 auto}}
 </style>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -81,6 +81,9 @@ footer{margin:22px 0;text-align:center}
 </div></div>
 <main class="wrap" id="contenido" tabindex="-1">
 <div data-view="empresas">
+<section class="panorama" aria-labelledby="findingsTitle"><h2 id="findingsTitle">Hallazgos verificados</h2>
+<small>Cada cifra se calcula de los datos publicados y lleva su advertencia; al citarla, cite también la advertencia y la fuente.</small>
+<div class="cards" id="findings"></div><p><button type="button" id="bulletin" hidden>Descargar boletín (Markdown)</button></p></section>
 <div class="panorama"><h2 id="sectorTitle">Panorama por sector</h2>
 <small>Sitio oficial verificado por contenido. Que una empresa no figure no implica que carezca de sitio.</small>
 <div class="cards" id="sectors"></div>
@@ -244,6 +247,27 @@ async function sectors(){
  }catch(e){failed(box,'Resumen sectorial no disponible.',sectors)}
 }
 sectors()
+const VIEW_NAMES={empresas:'Empresas',sectores:'Sectores',ecosistema:'Ecosistema TIC',ia:'Inteligencia artificial',tic:'Transformación digital',calidad:'Calidad de datos'}
+async function findings(){
+ const box=$('findings')
+ let d;try{const r=await fetch('/v1/hallazgos');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Hallazgos no disponibles.',findings);return}
+ for(const h of d.hallazgos){
+  const c=add(box,'article');c.className='sec'
+  add(c,'small',h.tema).className='chip'
+  add(c,'div',h.cifra).className='big'
+  add(c,'p',h.texto)
+  add(c,'small','⚠ '+h.advertencia).className='note'
+  const foot=add(c,'small','Fuente: '+h.fuente+' · ');const a=add(foot,'a','Ver en '+(VIEW_NAMES[h.vista]||h.vista));a.href='#'+h.vista
+ }
+ const b=$('bulletin');b.hidden=false
+ b.onclick=()=>{
+  const lines=['# Boletín del Observatorio EPN · '+d.fecha,'',d.nota,'']
+  for(const h of d.hallazgos)lines.push('## '+h.tema+': '+h.cifra,'',h.texto,'','> Advertencia: '+h.advertencia,'','Fuente: '+h.fuente+'. Más detalle: '+location.origin+location.pathname+'#'+h.vista,'')
+  const blob=new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a')
+  link.href=url;link.download='boletin_observatorio_'+d.fecha+'.md';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ }
+}
+findings()
 async function territory(){
  const box=$('provinces')
  try{

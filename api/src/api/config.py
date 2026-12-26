@@ -85,6 +85,10 @@ def digital_indices_file() -> Path:
     return data_root() / "plata/historico/indices/madurez_digital.json"
 
 
+def key_findings_file() -> Path:
+    return data_root() / "plata/historico/hallazgos.json"
+
+
 def innovation_survey_file() -> Path:
     return data_root() / "plata/historico/inec/acti/2012_2014.json"
 
