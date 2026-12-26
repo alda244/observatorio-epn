@@ -41,3 +41,20 @@ def test_monthly_evaluation_prefers_models_that_capture_trend_and_season():
     assert first["periodo"] == "2025-01" and first["intervalo_80"] is not None
     assert first["intervalo_80"][0] <= first["valor"] <= first["intervalo_80"][1]
     assert len(holt_winters_forecast(values, 12)) == 12
+
+
+def test_residual_diagnostics_detect_autocorrelation_and_need_ten_residuals():
+    from etl.procesamiento.forecasting import _chi2_sf, residual_diagnostics
+
+    assert abs(_chi2_sf(3.841, 1) - 0.05) < 0.001 and abs(_chi2_sf(5.991, 2) - 0.05) < 0.001
+    import random
+
+    rng = random.Random(7)
+    noise = [rng.gauss(0, 1) for _ in range(40)]
+    white = residual_diagnostics([{"observado": e, "estimado": 0.0} for e in noise])
+    assert white["ljung_box"]["p"] > 0.05
+    trend = residual_diagnostics([{"observado": i, "estimado": 0.0} for i in range(20)])
+    assert (
+        trend["ljung_box"]["p"] < 0.05 and "autocorrelación en los residuos" in trend["conclusion"]
+    )
+    assert residual_diagnostics([{"observado": 1, "estimado": 0}] * 5)["residuos"] == 5

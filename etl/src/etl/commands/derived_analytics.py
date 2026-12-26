@@ -264,6 +264,34 @@ def forecasting_models() -> None:
             "fuente": "SRI, Ventas - Compras",
             **evaluate_monthly(periods, [float(v) for v in frame["total_ventas"]]),
         }
+        purchases = (pl.concat([pl.read_parquet(f, columns=["anio", "mes", "total_compras"])
+                                for f in files])
+                     .group_by(["anio", "mes"]).agg(pl.col("total_compras").sum())
+                     .sort(["anio", "mes"]))  # fmt: skip
+        series["sri.total_compras_mensual"] = {
+            "indicador": "Compras totales declaradas en el formulario 104 (nacional)",
+            "unidad": "USD corrientes por mes",
+            "fuente": "SRI, Ventas - Compras",
+            **evaluate_monthly(periods, [float(v) for v in purchases["total_compras"]]),
+        }
+    try:
+        from sqlalchemy import create_engine, text
+
+        engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+        with engine.connect() as connection:
+            gdp = dict(connection.execute(text(
+                "SELECT anio, millones_usd::float FROM public.v_bce_pib_anual "
+                "WHERE millones_usd IS NOT NULL")).all())  # fmt: skip
+        engine.dispose()
+    except Exception:  # noqa: BLE001 (sin base, la serie se omite)
+        gdp = {}
+    if len(gdp) >= 8:
+        series["bce.pib_nominal"] = {
+            "indicador": "PIB nominal anual",
+            "unidad": "millones de USD por año",
+            "fuente": "BCE (derechos reservados; contexto, no redistribuible)",
+            **evaluate_annual(gdp, False),
+        }
     excluded |= {
         "mintel.conocimiento_ia": {"indicador": "Conocimiento declarado de IA (MINTEL 2021)",
                                    "motivo": "Una sola observación de un registro voluntario; "

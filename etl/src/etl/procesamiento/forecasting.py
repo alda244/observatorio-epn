@@ -108,6 +108,51 @@ def _recommend(metrics: dict[str, dict], base: str) -> tuple[str, str]:
     return base, "Ningún modelo mejora al menos 5 % el MAE a un paso del modelo base."
 
 
+def _chi2_sf(x: float, k: int) -> float:
+    """P(χ²_k > x) por la serie de la función gamma incompleta inferior (sin dependencias)."""
+    if x <= 0:
+        return 1.0
+    a, z = k / 2, x / 2
+    term = total = 1 / a
+    n = 1
+    while term > total * 1e-12 and n < 500:
+        term *= z / (a + n)
+        total += term
+        n += 1
+    lower = math.exp(-z + a * math.log(z) - math.lgamma(a)) * total
+    return max(0.0, min(1.0, 1 - lower))
+
+
+def residual_diagnostics(errors: list[dict]) -> dict:
+    """Sesgo, autocorrelación de residuos (Ljung-Box) y estabilidad del error en el tiempo para
+    los errores a un paso del modelo recomendado. Con menos de 10 residuos no se concluye."""
+    residuals = [e["observado"] - e["estimado"] for e in errors]
+    n = len(residuals)
+    if n < 10:
+        return {"residuos": n, "conclusion": "insuficientes residuos para diagnosticar"}
+    mean = statistics.fmean(residuals)
+    centered = [r - mean for r in residuals]
+    denominator = sum(c * c for c in centered) or 1.0
+    lags = max(1, min(10, n // 5))
+    acf = [sum(centered[i] * centered[i - k] for i in range(k, n)) / denominator
+           for k in range(1, lags + 1)]  # fmt: skip
+    q = n * (n + 2) * sum(r * r / (n - k) for k, r in enumerate(acf, start=1))
+    p_value = _chi2_sf(q, lags)
+    half = n // 2
+    first, second = (statistics.fmean(abs(r) for r in residuals[:half]),
+                     statistics.fmean(abs(r) for r in residuals[half:]))  # fmt: skip
+    scale = statistics.fmean(abs(r) for r in residuals) or 1.0
+    return {
+        "residuos": n,
+        "sesgo_relativo": round(mean / scale, 3),
+        "autocorrelacion_lag1": round(acf[0], 3),
+        "ljung_box": {"rezagos": lags, "q": round(q, 2), "p": round(p_value, 4)},
+        "estabilidad_mae_segunda_mitad_sobre_primera": round(second / first, 3) if first else None,
+        "conclusion": "residuos sin autocorrelación significativa (p ≥ 0,05)" if p_value >= 0.05
+        else "autocorrelación en los residuos: el modelo deja estructura sin capturar",
+    }  # fmt: skip
+
+
 def evaluate_annual(series: dict[int, float], proportion: bool, horizons=(1, 2)) -> dict:
     """Validación de origen móvil, métricas, recomendación y pronóstico con intervalos."""
     years = sorted(series)
@@ -143,6 +188,7 @@ def evaluate_annual(series: dict[int, float], proportion: bool, horizons=(1, 2))
         "modelos": metrics,
         "recomendado": best,
         "motivo_recomendacion": reason,
+        "diagnostico_residuos": residual_diagnostics(errors[best][1]),
         "pronostico": forecast,
         "intervalos": "empíricos al 80 % con al menos "
         f"{MIN_ERRORS} errores de validación; sin intervalo si hay menos",
@@ -238,6 +284,7 @@ def evaluate_monthly(
         "modelos": metrics,
         "recomendado": best,
         "motivo_recomendacion": reason,
+        "diagnostico_residuos": residual_diagnostics(errors[best][1]),
         "pronostico": forecast,
         "intervalos": "empíricos al 80 % (cocientes observado/estimado de la validación en el "
         "horizonte evaluado más cercano)",

@@ -545,6 +545,8 @@ function forecastDraw(){
  add(box,'h3','Validación temporal por modelo (horizonte de '+hs[0]+(money||s.unidad.includes('mes')?' mes':' año')+')')
  const mono=v=>v==null?'—':prop?pctf(v):money?usdf(v):fmt(v)
  table(box,['Modelo','Evaluaciones','MAE','RMSE','MASE',...(money?['MAPE']:[])],Object.entries(s.modelos).map(([n,m])=>{const x=m[hs[0]];return [(n===s.recomendado?'★ ':'')+(MODEL_NAMES[n]||n),x.evaluaciones,mono(x.mae),mono(x.rmse),x.mase==null?'—':x.mase.toLocaleString('es-EC',{maximumFractionDigits:2}),...(money?[pctf(x.mape)]:[])]}))
+ const dr=s.diagnostico_residuos||{}
+ add(box,'p','Diagnóstico de residuos a un paso ('+(dr.residuos||0)+'): '+(dr.ljung_box?'Ljung-Box Q = '+dr.ljung_box.q.toLocaleString('es-EC')+' con '+dr.ljung_box.rezagos+' rezagos, p = '+dr.ljung_box.p.toLocaleString('es-EC')+'; sesgo relativo '+dr.sesgo_relativo.toLocaleString('es-EC')+'; error de la segunda mitad sobre la primera '+dr.estabilidad_mae_segunda_mitad_sobre_primera.toLocaleString('es-EC')+'. ':'')+dr.conclusion+'.').className='note'
  add(box,'p','MASE < 1: el modelo supera al ingenuo (estacional en series mensuales) dentro de la serie. Fuente: '+s.fuente+'. '+forecastData.limites).className='note'
  const det=add(box,'details');add(det,'summary','Series que no se proyectan ('+Object.keys(forecastData.no_proyectadas).length+')')
  table(det,['Serie','Motivo'],Object.values(forecastData.no_proyectadas).map(x=>[x.indicador,x.motivo])).classList.add('wraptext')
