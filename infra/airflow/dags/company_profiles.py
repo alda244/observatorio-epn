@@ -47,7 +47,8 @@ def _sources(base: str) -> list[str]:
     """Fuentes de dominio declaradas para el descubrimiento de la corrida."""
     from pathlib import Path
 
-    names = ("sitios_exportadores.csv", "sitios_sercop.csv")
+    # Primero los candidatos por nombre (Common Crawl): las fuentes declaradas prevalecen.
+    names = ("sitios_commoncrawl.csv", "sitios_exportadores.csv", "sitios_sercop.csv")
     sources = [f"{base}/{name}" for name in names if Path(base, name).is_file()]
     sources.append("/workspace/etl/seed/dominios.csv")
     if base != BASE:
@@ -148,7 +149,19 @@ def company_profiles():
             timeout=1800,
             parse_json=True,
         )
-        return {"sercop": sercop, "exportadores": exporters}
+        commoncrawl = run_etl(
+            [
+                "historico",
+                "descubrir-sitios-commoncrawl",
+                "--destino",
+                f"{base}/sitios_commoncrawl.csv",
+                "--lote",
+                f"{base}/ampliacion/universo.csv",
+            ],
+            timeout=1800,
+            parse_json=True,
+        )
+        return {"sercop": sercop, "exportadores": exporters, "commoncrawl": commoncrawl}
 
     @task(pool="etl_io", execution_timeout=timedelta(hours=4))
     def discover_domains(_collect):
@@ -256,9 +269,23 @@ def company_profiles():
         )
         return {"load": loaded, "quality": quality}
 
+    @task(pool="etl_io", execution_timeout=timedelta(hours=2))
+    def enrich(_load):
+        """Atributos (sin red), PDF públicos del sitio verificado (con red, robots.txt y 25 MB
+        como máximo) y presencia tecnológica agregada."""
+        attributes = run_etl(["historico", "extraer-atributos-perfiles"], timeout=1800,
+                             parse_json=True)  # fmt: skip
+        if _reuse_captures():
+            documents = {"status": "omitido_sin_red"}
+        else:
+            documents = run_etl(["historico", "procesar-documentos-web"], timeout=2 * 3600,
+                                parse_json=True, env=_web_env())  # fmt: skip
+        presence = run_etl(["historico", "presencia-tecnologica"], timeout=600, parse_json=True)
+        return {"atributos": attributes, "documentos": documents, "presencia": presence}
+
     approval = authorize_pilot()
     discovered = discover_domains(collect_declared_sites(select_universe(approval)))
-    load(extract(revalidate_identity(capture(discovered))))
+    enrich(load(extract(revalidate_identity(capture(discovered)))))
 
 
 company_profiles()

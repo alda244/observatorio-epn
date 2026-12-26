@@ -107,12 +107,12 @@ def technology_ecosystem() -> dict | None:
 def foreign_trade() -> dict | None:
     """Importaciones aduaneras del SENAE agregadas, con bienes TIC por categoría y origen."""
     data = _artifact(foreign_trade_file())
-    return (
-        None
-        if data is None
-        else {k: v for k, v in data.items() if k != "tic_por_mes"}
-        | {"tic_por_mes": data.get("tic_por_mes", [])}
-    )
+    if data is None:
+        return None
+    courier = _artifact(foreign_trade_file().with_name("importaciones_simplificado.json"))
+    keys = ("fuente", "anual", "tic_por_anio_y_categoria", "recibos", "limites")
+    simplified = None if courier is None else {k: courier[k] for k in keys if k in courier}
+    return data | {"regimen_simplificado": simplified}
 
 
 def technology_presence() -> dict | None:

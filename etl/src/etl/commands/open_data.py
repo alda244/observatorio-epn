@@ -541,6 +541,9 @@ def prepare_open_data(destino: Path | None = None) -> None:
         )
         resource = {"licencia": "CC-BY-4.0", "periodo": "2013–2026"}
         annual = ["anio", "meses", "lineas", "fob_total_usd", "fob_tic_usd", "participacion_tic"]
+        courier_file = config.PLATA / "historico/senae/importaciones_simplificado.json"
+        courier = (json.loads(courier_file.read_text(encoding="utf-8"))
+                   if courier_file.is_file() else None)  # fmt: skip
         ict = ["anio", "categoria", "lineas", "fob", "cif"]
         monthly = ["mes", "categoria", "lineas", "fob", "cif", "peso_neto_kg"]
         origins = [
@@ -566,8 +569,12 @@ def prepare_open_data(destino: Path | None = None) -> None:
                  "filas": origins, "filas_fuente": len(origins), **resource},
                 {"archivo": "senae_capitulos.csv", "columnas": ["anio", "capitulo", "fob_usd"],
                  "filas": chapters, "filas_fuente": len(chapters), **resource},
+                *([{"archivo": "senae_simplificado_anual.csv", "columnas": annual,
+                    "filas": [[r[c] for c in annual] for r in courier["anual"]],
+                    "filas_fuente": len(courier["anual"]), **resource}] if courier else []),
             ],
             "diccionario": [
+                ["senae_simplificado_anual", "Régimen simplificado: envíos por courier y correo"],
                 ["fob / fob_usd", "Valor FOB declarado en dólares"],
                 ["cif", "Valor CIF declarado en dólares"],
                 ["categoria", "Categoría de bienes TIC (aproximación OCDE por partidas)"],

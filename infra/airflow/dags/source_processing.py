@@ -34,6 +34,7 @@ ECONOMIC_PARAMS = {
             "digital_skills",
             "digital_services",
             "innovation",
+            "foreign_trade",
         ],
     ),
 }
@@ -263,6 +264,15 @@ def bce_context():
             )["result"],
         }
 
+    @task(task_id="foreign_trade", pool="etl_heavy", execution_timeout=timedelta(hours=2))
+    def foreign_trade(_approval_record):
+        """Importaciones del SENAE (CC BY) en flujo: solo descarga los CSV semestrales nuevos o
+        cuyo tamaño declarado cambió; los ya agregados se reutilizan desde su recibo."""
+        if not _in_scope("foreign_trade"):
+            return {"status": "skipped_by_scope"}
+        return run_etl(["historico", "senae-importaciones"], timeout=2 * 3600,
+                       parse_json=True)["result"]  # fmt: skip
+
     @task(task_id="innovation", pool="etl_io", execution_timeout=timedelta(minutes=10))
     def innovation(_approval_record):
         """Solicitudes del SENADI, encuesta ACTI 2012–2014 y observatorio de IA (usa la última
@@ -288,6 +298,7 @@ def bce_context():
     digital_skills(approval)
     digital_services(approval)
     innovation(approval)
+    foreign_trade(approval)
 
 
 bce_context()

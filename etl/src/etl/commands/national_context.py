@@ -780,12 +780,15 @@ def acti_innovation() -> None:
 
 
 SENAE_PACKAGE = "https://www.datosabiertos.gob.ec/api/3/action/package_show?id="
+SENAE_REGIMES = {  # régimen → (ficha CKAN, sufijo de salida)
+    "general": ("datos-de-declaraciones-aduaneras-de-importacion-regimen-general", ""),
+    "simplificado": ("datos-de-declaraciones-aduaneras-de-importacion-regimen-simplificado",
+                     "_simplificado"),
+}  # fmt: skip
 
 
 def senae_imports(
-    paquete: Annotated[
-        str, typer.Option(help="Ficha CKAN de importaciones del régimen general")
-    ] = ("datos-de-declaraciones-aduaneras-de-importacion-regimen-general"),
+    regimen: Annotated[str, typer.Option(help="general o simplificado (courier)")] = "general",
     limite: Annotated[int, typer.Option(min=0, help="Recursos a procesar (0 = todos)")] = 0,
 ) -> None:
     """Importaciones aduaneras del SENAE (CC BY) procesadas en flujo, sin guardar los CSV:
@@ -795,14 +798,17 @@ def senae_imports(
 
     from etl.fuentes.senae_imports import ICT_GOODS, process_resource
 
+    if regimen not in SENAE_REGIMES:
+        raise typer.BadParameter("regimen debe ser general o simplificado")
+    paquete, suffix = SENAE_REGIMES[regimen]
     request = urllib.request.Request(SENAE_PACKAGE + paquete,
                                      headers={"User-Agent": "ObservatorioEPN-Bot/0.1"})  # fmt: skip
     with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
         package = json.load(response)["result"]
-    write_json_atomic(config.CRUDO / "senae/ficha_importaciones.json", package, indent=1)
+    write_json_atomic(config.CRUDO / f"senae/ficha_importaciones{suffix}.json", package, indent=1)
     resources = [r for r in package["resources"] if r["url"].lower().endswith(".csv")]
     resources.sort(key=lambda r: r["url"])
-    parts = config.PLATA / "historico/senae/partes"
+    parts = config.PLATA / f"historico/senae/partes{suffix}"
     results = [process_resource(r, parts) for r in resources[: limite or None]]
     months: dict = defaultdict(lambda: {"lineas": 0, "fob": 0.0, "cif": 0.0})
     ict_year: dict = defaultdict(lambda: {"lineas": 0, "fob": 0.0, "cif": 0.0})
@@ -837,7 +843,9 @@ def senae_imports(
                         key=lambda x: -x[1])[:10]  # fmt: skip
         top[year] = [{"pais": p, "fob_tic_usd": round(v, 2)} for p, v in ranked]
     document = {
-        "fuente": "SENAE, registros de importaciones aduaneras, régimen general (datos abiertos)",
+        "fuente": f"SENAE, registros de importaciones aduaneras, régimen {regimen} "
+        "(datos abiertos)",
+        "regimen": regimen,
         "licencia": package.get("license_id"), "ficha": f"https://www.datosabiertos.gob.ec/dataset/{paquete}",
         "unidad": "Dólares FOB y CIF declarados; líneas de declaración",
         "bienes_tic": {"definicion": "Aproximación por partidas a la lista de bienes TIC de la "
@@ -858,7 +866,7 @@ def senae_imports(
             "El año en curso es parcial.",
         ],
     }  # fmt: skip
-    target = config.PLATA / "historico/senae/importaciones.json"
+    target = config.PLATA / f"historico/senae/importaciones{suffix}.json"
     write_json_atomic(target, document, indent=1)
     print(json.dumps({"destino": str(target), "recursos": len(results),
                       "lineas": sum(r["filas_validas"] for r in results),

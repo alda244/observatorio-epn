@@ -28,6 +28,7 @@ EXPECTED = {
         "digital_skills",
         "digital_services",
         "innovation",
+        "foreign_trade",
     },
     "observatorio_cohort_recovery": {
         "authorize_selection",
@@ -67,6 +68,7 @@ EXPECTED = {
         "revalidate_identity",
         "extract",
         "load",
+        "enrich",
     },
 }
 

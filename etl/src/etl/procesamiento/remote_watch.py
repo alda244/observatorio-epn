@@ -37,6 +37,13 @@ SOURCES = [
      "modo": DETECT,
      "carpeta_anual": "https://www.ecuadorencifras.gob.ec/documentos/web-inec/"
                       "Estadisticas_Sociales/TIC/{anio}/", "prefijo": "inec/enemdu_tic/"},
+    {"fuente": "SENAE, importaciones del régimen general", "modo": "automatica",
+     "ckan": "316bc1cf-2fbc-4ac5-80c3-f795b732c356", "prefijo": "senae/",
+     "nota": "etl historico senae-importaciones procesa en flujo solo los CSV nuevos"},
+    {"fuente": "Common Crawl, grafo de dominios .ec", "modo": "automatica",
+     "comando": "descubrir-sitios-commoncrawl", "prefijo": "commoncrawl/"},
+    {"fuente": "Sitios corporativos verificados (perfiles y PDF)", "modo": "automatica",
+     "comando": "procesar-documentos-web", "prefijo": "web/"},
     {"fuente": "OpenAlex", "modo": "automatica", "comando": "openalex-ia", "prefijo": "openalex/"},
     {"fuente": "gob.ec, trámites", "modo": "automatica", "comando": "registrar-gobec",
      "prefijo": "gobec/"},

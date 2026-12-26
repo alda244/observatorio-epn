@@ -514,6 +514,7 @@ def watch_remote_sources() -> None:
     import csv
     import urllib.error
     import urllib.request
+    from collections import Counter
     from datetime import date, datetime
 
     from etl.procesamiento.remote_watch import SOURCES, check
@@ -546,16 +547,26 @@ def watch_remote_sources() -> None:
 
     with (config.CRUDO / "MANIFEST.csv").open(encoding="utf-8") as stream:
         manifest = list(csv.DictReader(stream))
-    results = check(SOURCES, {r["url_origen"] for r in manifest}, {r["archivo"] for r in manifest},
-                    get_json, head, date.today().year + 1)  # fmt: skip
+    known_urls = {r["url_origen"] for r in manifest}
+    known_paths = {r["archivo"] for r in manifest}
+    # Fuentes procesadas en flujo: su evidencia es el recibo (URL y SHA-256), no un archivo.
+    for receipt in sorted((config.PLATA / "historico/senae").glob("partes*/*.json")):
+        known_urls.add(json.loads(receipt.read_text(encoding="utf-8"))["recibo"]["url"])
+        known_paths.add(f"senae/{receipt.name}")
+    results = check(SOURCES, known_urls, known_paths, get_json, head, date.today().year + 1)
+    modes = Counter(r["modo"] for r in results)
+    automation = {m: {"fuentes": n, "proporcion": round(n / len(results), 3)}
+                  for m, n in modes.most_common()}  # fmt: skip
     report = {"generado_en": datetime.now().isoformat(timespec="seconds"), "fuentes": results,
+              "automatizacion": automation,
               "ediciones_nuevas": [r["fuente"] for r in results if r.get("edicion_nueva")],
               "errores": [r["fuente"] for r in results if r.get("error")]}  # fmt: skip
     target = config.DATOS / "ejecuciones/vigilancia/remota.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     typer.echo(json.dumps({"destino": str(target), "ediciones_nuevas": report["ediciones_nuevas"],
-                           "errores": report["errores"]}, ensure_ascii=False))  # fmt: skip
+                           "errores": report["errores"], "automatizacion": automation},
+                          ensure_ascii=False))  # fmt: skip
 
 
 def context_quality(plata: Path) -> list[dict]:
