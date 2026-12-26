@@ -132,3 +132,17 @@ Después, abrir `http://127.0.0.1:8001/portal#tic`.
 **Pruebas opt-in que no se ejecutaron:**
 - `test_activation_reuse_and_stale_generation_in_same_database` llama a la activación del puntero Gold dentro de una transacción. Aunque se revierte, toca el Gold activo que la restricción protege.
 - `test_model_transition_sql` (2 casos) necesita una base anterior a la migración 0022 y corre en la CI.
+
+## Actualización del 26-12-2026 (cierre): inteligencia empresarial, ACTI, comunicación y auditoría
+
+| Capa | Comprobación | Resultado |
+|---|---|---|
+| Pruebas | `pytest` en etl, api e `infra/airflow/tests` | **607 aprobadas** (522, 79 y 6) |
+| Pruebas opt-in seguras | Las mismas variables que la actualización anterior, sin la sonda de activación Gold | **625 aprobadas** (ETL 533, API 86, Airflow 6). La sonda de mínimo privilegio fallaba según el orden de la suite por el hilo de precalentamiento y se aisló |
+| Contrato en vivo | `CONSUMER_LIVE=1 test_consumer_contract.py`, con un recorrido de 31 rutas públicas contra la base real | 6 aprobadas. El recorrido detectó un error de tipos SQL antes de publicar |
+| Airflow | `verify_dags.py` después de `reserialize` | Verificado. Se corrigió la tarea duplicada `watch__1` (la verificación la señalaba y un filtro de salida la ocultaba) |
+| Catálogo | `preparar-datos-abiertos` y `verificar-publicacion --base-url …/v1/datos-abiertos` | 16 conjuntos y 32 recursos verificados (SHA-256 y filas); 16 paquetes CKAN válidos; 0 publicados |
+| Vigilancia remota | `vigilar-fuentes-remotas` | Sin ediciones nuevas ni errores de red |
+| Portal | Chrome: 9 vistas a 500 px y con zoom equivalente a 390 px; fallo de red simulado; teclado | Sin desplazamiento horizontal ni errores de consola. El reintento restaura la sección. El enlace para saltar al contenido no cambia la vista |
+| Operación | Copia lógica medida en flujo | 1,57 GB, 109 s, índice legible; restauración no ensayada (requiere una segunda base) |
+| Gold y programación | Base de datos | Gold activo `cff67994…` sin cambios; 52 versiones de publicación (1 real y 51 sintéticas); 0 DAG programados activos; disco al 95 % (15 GB libres) |

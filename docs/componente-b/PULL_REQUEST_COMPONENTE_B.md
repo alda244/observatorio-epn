@@ -1,6 +1,6 @@
 # Propuesta de Pull Request · `feat/componente-b`
 
-**Título:** feat(componente-b): perfiles de la cohorte completa, ficha consolidada, analítica empresarial y sectorial, portal por vistas, serie TIC 2016–2024, calidad, vigilancia automatizada y mínimo privilegio
+**Título:** feat(componente-b): perfiles de la cohorte completa, ficha consolidada, analítica empresarial y sectorial, observatorio de IA, inteligencia empresarial con control de sesgos, portal por vistas con hallazgos, catálogo verificable, calidad, vigilancia automatizada y mínimo privilegio
 
 ## Resumen
 
@@ -68,6 +68,25 @@ Lleva el Componente B desde la ficha básica hasta una plataforma consultable pa
 - **Portal:** vista «Ecosistema TIC», paneles nuevos e índice interno corregido.
 - **Catálogo:** 14 productos.
 
+### IA, inteligencia empresarial, innovación y comunicación (26-12-2026, cierre)
+
+- **Observatorio de IA:** separa conocimiento, investigación (OpenAlex), inversión pública tipificada y adopción, que no tiene medición oficial.
+- **Talento TIC:** ingreso, educación e informalidad con intervalos de confianza del diseño y regla de publicación.
+- **Inteligencia empresarial:** se mide con los rankings SCVS completos e incluye:
+  - permanencia desde 2018 y brecha cohorte–población;
+  - panel balanceado y alto crecimiento Eurostat–OCDE;
+  - exposición a compras públicas y pares por división y tamaño en la ficha.
+- **Calidad:** la utilidad neta publicada como 0 queda marcada por ejercicio (96 % de la cohorte en 2014). La comparabilidad del REEM 2006–2025 está documentada y se corrigió la afirmación sobre el RIMPE.
+- **Encuesta ACTI 2012–2014:** integrada desde el sitio del INEC. El catálogo llega a 16 productos y 32 recursos, todos verificados; ninguno está publicado.
+- **Índices compuestos exploratorios** (OCDE/JRC), **diagnóstico de residuos** y **proyección TIC unificada.** `/v1/contexto/tic/proyeccion` queda obsoleta.
+- **Automatización:** vigilancia remota de ediciones nuevas y corrección de una tarea duplicada en el DAG de vigilancia.
+- **Portal y comunicación:**
+  - hallazgos verificados y boletín descargable;
+  - reintento y estado de carga por sección;
+  - navegación móvil de una fila y enlace para saltar al contenido.
+- **Integración con A:** especificación HTTP con implementación de referencia probada (`MB-10/INTEGRACION_HTTP_COMPONENTE_A_20261226.md`), sin modificar `rag/` ni `contracts/`.
+- **Operación:** copia lógica medida en flujo (1,57 GB, 109 s).
+
 ## Migraciones (todas aditivas)
 
 | Revisión | Cambio |
@@ -82,11 +101,11 @@ Siguen siendo 33 tablas de B y 60 de Airflow, y `rol_asistente` no cambia.
 
 ## Contrato del API
 
-API 1.13 → **1.32**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints nuevos o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. Los contratos compartidos de `contracts/` no se modifican.
+API 1.13 → **1.38**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. En la 1.37, `/v1/contexto/tic/proyeccion` se marcó `deprecated`; su respuesta no cambia. Los contratos compartidos de `contracts/` no se modifican.
 
 ## Pruebas
 
-- Suite local: **580 aprobadas**, 28 omitidas por diseño; con las opt-in seguras, **599 aprobadas** (26-12-2026). Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
+- Suite local: **607 aprobadas** (ETL 522, API 79, Airflow 6), con las opt-in omitidas por diseño. Con las opt-in seguras: **625 aprobadas** (26-12-2026, cierre). Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
 - Opt-in ejecutados en local con rollback o `pg_temp`: perfiles, disposición pública, esquema, proyección Gold, cancelación Gold y disposición de Airflow. Quedan omitidas la sonda de activación Gold y la transición de modelo, que necesita una base anterior a 0022 y se ejecuta en el trabajo `integracion` de la CI.
 - dbt: 3 pruebas Gold aprobadas en solo lectura. `verify_dags.py`: aprobado.
 - Rendimiento con 8 lectores: 187,7 solicitudes/s, p95 96 ms, p99 117 ms, 0 errores (`MB-47/RENDIMIENTO_20261226.json`; antes 176,5 solicitudes/s y p99 157 ms).
@@ -102,6 +121,8 @@ API 1.13 → **1.32**, con un snapshot versionado por cada versión en `api/cont
 - **Licencias:** SCVS no declara licencia y el BCE declara derechos reservados; sus productos siguen privados.
 - **Rendimiento:** la primera ficha de cada sector y división tarda unos 0,4 s hasta que entra en caché; la evolución sectorial se precalienta al arrancar.
 - **Disco:** el equipo local está al 95 % (15 GB libres el 26-12).
+- **Utilidad neta de la fuente:** el margen neto, el ROA y el ROE oficiales de 2014–2019 están sesgados por ceros publicados. Se advierte en la ficha y en el diccionario; el Gold no se modifica.
+- **Lint de `rag/`:** `ruff check .` en la raíz reporta 8 hallazgos en el prototipo del Componente A. Este PR no lo modifica.
 - **Datos personales en Bronce:** la copia local del recurso MINTEL «2023» (con datos personales) se conserva sin procesar hasta que el estudiante decida borrarla.
 
 ## Pendientes fuera de este PR

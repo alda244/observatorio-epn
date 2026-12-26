@@ -224,3 +224,49 @@ Ninguna de las plataformas revisadas ofrece estos puntos de forma conjunta segú
 | «El REEM sube 42 % porque incorpora el RIMPE» y «su serie de empresas no es comparable» | La metodología documenta la incorporación, pero el INEC declara la serie comparable en 2012–2025; la proporción exacta que explica el RIMPE no está cuantificada | El salto de 2022 coincide con la incorporación del RIMPE a la población objetivo; la variación del número de empresas 2021–2022 no debe leerse como crecimiento (`MB-34/COMPARABILIDAD_REEM_2006_2025.md`) |
 | «Ninguna encuesta pregunta por IA» | Se verificó para la ENESEM TIC y, ahora, en los diccionarios de la ENEMDU TIC 2022–2025 (ninguna variable menciona IA) | Se mantiene, acotado a esas ediciones |
 | «Las mujeres especialistas TIC ganan 8 % más» (agrupado) | La diferencia no es significativa (z = 1,19) | Sin diferencia significativa; la brecha por año no es publicable |
+| «Una mediana de ROA igual a 0 es un dato real» | La fuente publica utilidad neta 0 para el 96 % de la cohorte en 2014, y en 2015–2019 para empresas con resultado del ejercicio negativo | Corregida en el portal. La ficha marca cada ejercicio afectado |
+| «71–83 % de permanencia» en cualquier periodo | Los rankings 2012–2017 casi no tienen salidas | Se mide solo desde 2018 y se declara |
+
+## 10. Evaluación final del 26-12-2026 (cierre): objetivos, dimensiones y comunicación
+
+### Objetivos específicos
+
+| Objetivo | Estado | Evidencia nueva | Qué falta de verdad |
+|---|---|---|---|
+| OE1 Estándares y alternativas | Análisis hecho; decisión pendiente | DCAT-AP, mapeo y validación CKAN de 16 paquetes; especificación HTTP para A | ADR0009 y revisión del contrato con A |
+| OE2 Modelo, catálogo e indicadores | Cumplido | Indicadores con definición internacional explícita: alto crecimiento Eurostat–OCDE, tamaño COPCI, índices OCDE/JRC, CIUO-08 y Manual de Oslo (ACTI) | Licencia SCVS para abrir el modelo financiero |
+| OE3 ETL y calidad | Cumplido con reservas | Tres problemas de fuente detectados y tratados: utilidad neta en 0, rankings 2012–2017 sin salidas y comparabilidad del REEM. Vigilancia remota de ediciones nuevas | Activar la vigilancia; anotar las muestras |
+| OE4 Portal y formatos abiertos | Implementado en local | 9 vistas, hallazgos, boletín y reintento por sección; 16 conjuntos verificados por huella | Despliegue EPN; sesiones de usabilidad |
+| OE5 API documentada | Cumplido en local | 1.38; 31 de las 42 rutas públicas (las que no tienen parámetros de ruta abiertos) recorridas contra la base real en una prueba opt-in; contrato de A verificado desde B | HTTPS; aplicar el mínimo privilegio |
+| OE6 Tendencias y proyección | Implementado y exploratorio | Diagnóstico de residuos; proyección TIC unificada; inteligencia empresarial descriptiva con control de sesgos | Decidir el alcance con el tutor |
+| OE7 Validación y documentación | Validación técnica hecha | 625 pruebas con las opt-in seguras; DAG verificados; 9 vistas sin desplazamiento horizontal; copia lógica medida | Validación humana y CI remota |
+
+### Cuatro dimensiones, evaluadas por separado
+
+- **Inteligencia artificial. Débil como medición y fuerte como honestidad metodológica.**
+  - Ninguna encuesta oficial mide la adopción de IA en empresas. Se verificó en la ENESEM TIC y en la ENEMDU TIC 2022–2025.
+  - El Observatorio mide lo que sí existe, sin combinarlo: conocimiento declarado, investigación (OpenAlex con dos definiciones) e inversión pública tipificada.
+  - En la defensa no debe afirmarse un nivel de adopción de IA.
+- **Ciencia de datos. Es la dimensión más sólida.** Incluye:
+  - estimadores de diseño con intervalos y regla de publicación;
+  - validación temporal frente a modelos base, con diagnóstico de residuos;
+  - índices con análisis de sensibilidad;
+  - control explícito de la supervivencia y la selección;
+  - detección de artefactos de la fuente.
+  - El límite es que todo es descriptivo o predictivo: no hay identificación causal, y así se declara.
+- **Transformación digital. Cobertura amplia y poco profunda en el tiempo.**
+  - Abarca empresas (ENESEM 2016–2024 y ACTI 2012–2014), hogares (ENEMDU 2022–2025), gobiernos locales, gobierno digital (una sola instantánea), economía digital y talento.
+  - Faltan series largas comparables de adopción empresarial y la evolución de los trámites.
+- **Comunicación. Era la dimensión más débil y ahora es aceptable.**
+  - Antes, el portal mostraba datos, pero no decía qué significan.
+  - Ahora presenta diez hallazgos calculados desde los datos. Cada uno lleva su advertencia, su fuente y un enlace a la vista, y hay un boletín descargable.
+  - Las notas metodológicas se reescribieron en lenguaje llano cuando una cifra podía malinterpretarse (utilidad neta, REEM, permanencia).
+  - Falta comprobar con usuarios reales que los hallazgos se entienden (MB-50). Hasta entonces, la comunicación está implementada, pero no evaluada.
+
+### Diferenciadores añadidos en esta fase
+
+Se suman a los seis del §8, con la misma salvedad: la comparación solo considera lo que las otras plataformas documentan públicamente.
+
+1. Cuantifica el sesgo de selección de su propia cohorte frente a la población anual del ranking SCVS. Las plataformas revisadas no lo hacen.
+2. Advierte, por empresa y por año, cuándo un indicador oficial se calcula sobre un valor de la fuente que no describe la realidad.
+3. Publica sus hallazgos con advertencias que se generan junto con la cifra.
