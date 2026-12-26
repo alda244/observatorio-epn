@@ -315,6 +315,13 @@ La primera vigilancia con detección de estructura señaló correctamente el cam
 
 Revise el estado en la UI o con el comando Airflow de listados disponible en esa versión. No lance ejecuciones repetidas si una está en curso. El DAG no reconstruye Gold.
 
+**Ediciones nuevas en las fuentes externas.** La tarea `remote` del mismo DAG (o `etl historico vigilar-fuentes-remotas`) consulta solo metadatos: fichas CKAN del catálogo nacional, ficha anual de ventas del SRI y carpeta anual de la ENEMDU TIC. Compara cada recurso con `MANIFEST.csv` por URL, id o nombre de archivo y escribe `ejecuciones/vigilancia/remota.json`. Un error de red queda registrado en su fuente y las demás continúan. Cada fuente declara su modo de actualización:
+- **automática:** OpenAlex y gob.ec;
+- **detección automática, descarga manual:** MINTEL, SRI, SENADI, ENEMDU y SERCOP;
+- **manual:** SCVS, REEM/ENESEM y BCE.
+
+El DAG sigue en pausa.
+
 ## 11. Pruebas y CI/CD
 
 Desde la raíz:
@@ -462,6 +469,27 @@ uv run --no-sync etl historico gobierno-digital       # procesa la última insta
 # Airflow: observatorio_bce_context con scope sercop_technology o digital_services
 # Si Airflow no toma una edición del DAG: docker compose exec airflow airflow dags reserialize -B dags-folder
 ```
+
+### IA, inteligencia empresarial, innovación, hallazgos y validación humana
+
+```bash
+uv run --no-sync etl historico openalex-ia              # consulta OpenAlex y guarda la respuesta (manual)
+uv run --no-sync etl historico observatorio-ia          # IA por dimensiones, sin combinarlas
+uv run --no-sync etl historico indices-digitales        # índices exploratorios con sensibilidad
+uv run --no-sync etl historico inteligencia-empresarial # rankings SCVS completos + Gold, ~10 s
+uv run --no-sync etl historico acti-innovacion          # encuesta ACTI 2012–2014 ya registrada en Bronce
+uv run --no-sync etl historico hallazgos                # al final: lee los artefactos anteriores
+uv run --no-sync etl historico herramienta-validacion   # HTML para anotar 150 identidades y 358 procesos
+uv run --no-sync etl historico evaluar-contratacion --anotaciones <csv exportado>
+uv run --no-sync etl historico vigilar-fuentes-remotas  # ediciones nuevas, solo metadatos
+# Airflow: observatorio_bce_context, scope innovation (SENADI, ACTI, IA, índices y hallazgos)
+#          o sercop_technology (contratación, ecosistema e inteligencia empresarial)
+```
+
+Notas:
+- `inteligencia-empresarial` solo mide la permanencia desde 2018. Los rankings 2012–2017 casi no registran salidas.
+- `hallazgos` omite, sin fallar, los hallazgos cuyo artefacto no exista.
+- Copia lógica: en `MB-48/MEDICION_COPIA_LOGICA_20261226.md` están el procedimiento medido en flujo (1,57 GB y 109 s) y la propuesta de retención. No hay copias automáticas.
 
 `registrar-gobec` no repite la instantánea del día salvo con `--forzar`, y descarta contactos y HTML largo. La muestra de validación de la contratación queda en `plata/historico/sercop/tecnologia/muestra_validacion.csv` con las etiquetas vacías.
 
