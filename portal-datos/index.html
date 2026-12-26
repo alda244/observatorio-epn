@@ -188,7 +188,7 @@ footer{margin:22px 0;text-align:center}
 </div>
 <div data-view="fuentes" hidden>
 <div class="panorama"><h2>Fuentes, metodología y procedencia</h2>
-<small>Todas las fuentes son oficiales del Ecuador. Cada dato del portal conserva su fuente, su archivo de origen y su fecha de carga.</small></div>
+<small>Fuentes oficiales del Ecuador y un índice científico abierto (OpenAlex). Cada dato del portal conserva su fuente, su archivo de origen y su fecha de carga.</small></div>
 <div id="sourcesBody"></div>
 </div>
 <article id="detail" aria-live="polite" hidden></article>
@@ -1300,20 +1300,44 @@ const METHOD=[['Indicadores oficiales','Fórmulas aprobadas master-v3-approved d
  ['Procedencia','Cada registro guarda archivo de origen, huella SHA-256, versión de transformación y licencia. La ficha de cada empresa lista sus fuentes y cortes.'],
  ['Ventas declaradas del SRI (formulario 104)','Total declarado, exportaciones y ventas por tarifa tal como las publica el SRI por mes, provincia, cantón y sector. Son agregados: no identifican empresas, no separan personas naturales de sociedades y no equivalen a los ingresos de la SCVS. La guía del formulario del IVA define los casilleros (tarifa 5 % desde abril de 2024), pero el SRI no documenta qué casillero produce cada columna, por eso no se publica una cifra de «ventas locales» verificada. En 2024 el total incluye unos 2.242 millones sin columna de tarifa; en 2025 la tarifa 5 % y la variable están dentro de la gravada y en 2026 aparte. La ficha de 2021 no declara licencia: no se descarga.'],
  ['Exportación','Los CSV contienen solo datos que el API público ya publica: rankings, series sectoriales, evolución por empresa y estadísticas TIC. No incluyen datos de contacto ni información del canal privado.']]
+function catalogExplorer(box,c){
+ add(box,'h3','Catálogo de datos abiertos')
+ add(box,'p','Preparados con licencia abierta comprobada en la fuente: '+c.preparados+'. Publicados con URL externa verificada: '+c.publicados+' (falta el despliegue institucional). Los conjuntos condicionados no se descargan.').className='note'
+ const ready=c.conjuntos.filter(x=>x.preparado&&x.metadatos),bar=add(box,'div');bar.className='toolbar'
+ const q=add(bar,'input');q.type='search';q.placeholder='Buscar conjunto, variable o fuente';q.setAttribute('aria-label','Buscar en el catálogo');q.style.flex='1'
+ const ed=add(bar,'select');ed.setAttribute('aria-label','Editor');ed.append(new Option('Todos los editores',''));[...new Set(ready.map(x=>x.metadatos.editor))].sort().forEach(e=>ed.append(new Option(e,e)))
+ const li=add(bar,'select');li.setAttribute('aria-label','Licencia');li.append(new Option('Todas las licencias',''));[...new Set(ready.map(x=>x.licencia))].sort().forEach(e=>li.append(new Option(e,e)))
+ const list=add(box,'div'),detail=add(box,'div')
+ const draw=()=>{list.replaceChildren();const s=q.value.toLowerCase()
+  const rows=ready.filter(x=>(!ed.value||x.metadatos.editor===ed.value)&&(!li.value||x.licencia===li.value)&&(!s||JSON.stringify(x).toLowerCase().includes(s)))
+  add(list,'p',rows.length+' de '+ready.length+' conjuntos').className='note'
+  const w=table(list,['Conjunto','Editor','Licencia','Periodo','Filas',''],rows.map(x=>[x.titulo,x.metadatos.editor,x.licencia,x.metadatos.cobertura_temporal,x.filas==null?'—':fmt(x.filas),'']));w.classList.add('wraptext')
+  w.querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const b=add(tr.lastChild,'button','Ver detalle');b.type='button';b.onclick=()=>show(rows[i-1])})}
+ const show=x=>{detail.replaceChildren();const m=x.metadatos,base='/v1/datos-abiertos/'+x.identificador+'/'
+  const cardBox=card(detail,m.titulo);add(cardBox,'p',m.descripcion)
+  const dl=add(cardBox,'dl');for(const [k,v] of [['Editor',m.editor],['Licencia',m.licencia],['Cobertura',m.cobertura_temporal+' · '+m.cobertura_espacial],['Granularidad',m.granularidad],['Relación con otros conjuntos',m.relacion_con_otros_conjuntos],['Preparado',m.preparado_en],['Atribución',m.atribucion]]){add(dl,'dt',k);add(dl,'dd',v||'—')}
+  if(m.licencia_url){const p=add(cardBox,'p');const a=add(p,'a','Texto de la licencia');a.href=m.licencia_url;a.rel='noreferrer'}
+  if(m.metodologia)add(cardBox,'p','Metodología: '+String(m.metodologia).slice(0,900)).className='note'
+  const parts=m.distribuciones||[m.distribucion]
+  table(cardBox,['Recurso','Filas','Tamaño','SHA-256',''],parts.map(d=>[d.archivo,fmt(d.filas),fmt(Math.round(d.bytes/1024))+' KB',String(d.sha256).slice(0,16)+'…',''])).querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const d=parts[i-1],cell=tr.lastChild
+   const a=add(cell,'a','Descargar');a.href=base+d.archivo;a.style.marginRight='8px'
+   const b=add(cell,'button','Previsualizar');b.type='button';b.onclick=async()=>{const r=await fetch(base+d.archivo);const text=await r.text();const lines=text.split('\n').slice(0,11).map(l=>l.split(','));pv.replaceChildren();add(pv,'h3','Primeras filas de '+d.archivo);table(pv,lines[0],lines.slice(1).filter(l=>l.length>1)).classList.add('scroll')}})
+  const pv=add(cardBox,'div')
+  if(m.diccionario){fetch(base+m.diccionario).then(r=>r.text()).then(text=>{const rows=text.trim().split('\n').slice(1).map(l=>{const i=l.indexOf(',');return [l.slice(0,i).replace(/^"|"$/g,''),l.slice(i+1).replace(/^"|"$/g,'')]});add(cardBox,'h3','Diccionario de variables');table(cardBox,['Campo','Definición'],rows).classList.add('wraptext')})}
+  add(cardBox,'h3','Consumo mediante API')
+  const pre=add(cardBox,'pre',"curl -s '"+location.origin+"/v1/datos-abiertos' | jq '.conjuntos[] | select(.identificador==\""+x.identificador+"\")'\ncurl -sO '"+location.origin+base+parts[0].archivo+"'\nsha256sum "+parts[0].archivo+"   # debe coincidir con "+String(parts[0].sha256).slice(0,16)+"…");pre.style.whiteSpace='pre-wrap';pre.style.fontSize='12px'
+  const ml=add(cardBox,'p');const a2=add(ml,'a','Metadatos completos (JSON, correspondencia DCAT)');a2.href=base+'metadatos.json'
+  detail.scrollIntoView({behavior:'smooth'})}
+ q.oninput=draw;ed.onchange=draw;li.onchange=draw;draw()
+ if(c.historial&&c.historial.length){const det=add(box,'details');add(det,'summary','Historial de versiones del catálogo ('+c.historial.length+')');table(det,['Fecha','Altas','Bajas','Modificados'],c.historial.map(h=>[h.fecha,h.altas.join(', ')||'—',h.bajas.join(', ')||'—',h.modificados.join(', ')||'—'])).classList.add('wraptext')}
+ const blocked=c.conjuntos.filter(x=>!x.preparado);if(blocked.length){add(box,'p','Condicionados (no descargables): '+blocked.map(x=>x.titulo+' — '+(x.motivo||'')).join(' · ')).className='note'}
+}
 function sourcesView(){
  const box=$('sourcesBody')
  add(box,'h3','Fuentes oficiales')
  table(box,['Fuente','Años','Granularidad','Licencia','Uso en el portal'],SOURCES).classList.add('wraptext')
  const open=add(box,'div')
- fetch('/v1/datos-abiertos').then(r=>r.ok?r.json():null).then(c=>{
-  if(!c)return
-  add(open,'h3','Conjuntos de datos abiertos')
-  add(open,'p','Preparados en este servidor con licencia abierta comprobada en la fuente: '+c.preparados+'. Con descarga local: '+c.conjuntos.filter(x=>x.preparado).length+'. Publicados con URL externa verificada: '+c.publicados+'. La cohorte SCVS no se usa en ninguno; los conjuntos condicionados no se descargan.').className='note'
-  const wrap=table(open,['Conjunto','Licencia','Periodo','Filas','Descarga'],c.conjuntos.map(x=>[x.titulo,x.licencia,x.metadatos?x.metadatos.cobertura_temporal:'—',x.filas==null?'—':fmt(x.filas),'']));wrap.classList.add('wraptext')
-  wrap.querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const x=c.conjuntos[i-1],cell=tr.lastChild;if(!x.preparado){cell.textContent='No disponible: '+(x.motivo||'').slice(0,90);return}
-   const files=x.metadatos.distribuciones?x.metadatos.distribuciones.map(d=>d.archivo):[x.metadatos.distribucion.archivo]
-   for(const f of [...files,...(x.metadatos.diccionario?[x.metadatos.diccionario]:[]),'metadatos.json']){const a=add(cell,'a',f.replace(/\.(csv|json)$/,''));a.href='/v1/datos-abiertos/'+x.identificador+'/'+f;a.style.marginRight='8px';a.style.display='inline-block'}})
- })
+ fetch('/v1/datos-abiertos').then(r=>r.ok?r.json():null).then(c=>c?catalogExplorer(open,c):null)
  add(box,'h3','Metodología')
  const grid=add(box,'div');grid.className='charts'
  for(const [title,text] of METHOD){const c=card(grid,title);add(c,'p',text)}

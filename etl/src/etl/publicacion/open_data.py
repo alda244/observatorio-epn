@@ -332,6 +332,8 @@ def verify_publication(target: Path, base_url: str, get: Callable[[str], tuple[i
         files = [(d["archivo"], d["sha256"]) for d in meta.get("distribuciones", [])]
         if meta.get("distribucion"):
             files.append((meta["distribucion"]["archivo"], meta["distribucion"]["sha256"]))
+        parts = meta.get("distribuciones") or [meta.get("distribucion") or {}]
+        rows_by_file = {d.get("archivo"): d.get("filas") for d in parts}
         failures = []
         for name, digest in files:
             status, body = get(f"{base_url.rstrip('/')}/{dataset}/{name}")
@@ -339,6 +341,11 @@ def verify_publication(target: Path, base_url: str, get: Callable[[str], tuple[i
                 failures.append({"archivo": name, "problema": f"HTTP {status}"})
             elif hashlib.sha256(body).hexdigest() != digest:
                 failures.append({"archivo": name, "problema": "SHA-256 distinto"})
+            else:  # lectura de consumidor: CSV válido y mismas filas que los metadatos
+                rows = list(csv.reader(io.StringIO(body.decode("utf-8"))))
+                expected = rows_by_file.get(name)
+                if not rows or (expected is not None and len(rows) - 1 != expected):
+                    failures.append({"archivo": name, "problema": "filas distintas"})
         results.append({"conjunto": dataset, "operacion": OPERATIONS[dataset],
                         "recursos": len(files), "fallos": failures,
                         "verificado": not failures})  # fmt: skip
@@ -353,6 +360,31 @@ def verify_publication(target: Path, base_url: str, get: Callable[[str], tuple[i
         "cumple_minimo_de_seis": external and len(verified) >= 6,
         "conjuntos": results,
     }
+
+
+def ckan_package(meta: dict, base_url: str) -> dict:
+    """Paquete CKAN (privado) de un conjunto preparado, con versión fijada por su huella, para
+    validarlo con el mismo contrato que los paquetes Gold (`ckan.validate_package`)."""
+    from etl.publicacion.ckan import ckan_license_id
+
+    parts = meta.get("distribuciones") or [meta["distribucion"]]
+    version = _sha("|".join(sorted(d["sha256"] for d in parts)))
+    url = f"{base_url.rstrip('/')}/{meta['identificador']}"
+    extras = {
+        "filas": str(sum(d["filas"] for d in parts)), "procedencia": json.dumps(
+            meta.get("procedencia"), ensure_ascii=False, default=str)[:900],
+        "claves": "sin claves de empresa (agregados o procesos públicos)",
+        "licencia": meta["licencia"], "publicable": "true", "atribucion": meta["atribucion"],
+        "evidencia_licencia": json.dumps(meta["evidencia_licencia"]),
+    }  # fmt: skip
+    return {
+        "name": meta["identificador"], "title": meta["titulo"], "notes": meta["descripcion"],
+        "author": meta["editor"], "version": version,
+        "license_id": ckan_license_id(meta["licencia"]), "private": True,
+        "extras": [{"key": k, "value": v} for k, v in extras.items()],
+        "resources": [{"name": d["archivo"], "format": "CSV",
+                       "url": f"{url}/{d['archivo']}?version={version}"} for d in parts],
+    }  # fmt: skip
 
 
 def dcat_catalog(target: Path, base_url: str) -> dict:
@@ -373,8 +405,11 @@ def dcat_catalog(target: Path, base_url: str) -> dict:
             "dct:license": meta["licencia_url"], "dct:temporal": meta["cobertura_temporal"],
             "dct:spatial": meta["cobertura_espacial"], "dcat:keyword": [OPERATIONS[entry[
                 "identificador"]]],
+            "dcat:contactPoint": {"@type": "vcard:Organization",
+                                  "vcard:fn": "Observatorio EPN, Componente B"},
             "dcat:distribution": [{
                 "@type": "dcat:Distribution", "dct:title": d["archivo"],
+                "dcat:accessURL": f"{url}/{d['archivo']}", "dct:format": "CSV",
                 "dcat:downloadURL": f"{url}/{d['archivo']}", "dcat:mediaType": "text/csv",
                 "dcat:byteSize": d["bytes"], "spdx:checksum": {
                     "spdx:algorithm": "spdx:checksumAlgorithm_sha256",
@@ -385,6 +420,7 @@ def dcat_catalog(target: Path, base_url: str) -> dict:
         })  # fmt: skip
     return {
         "@context": {"dcat": "http://www.w3.org/ns/dcat#", "dct": "http://purl.org/dc/terms/",
+                     "vcard": "http://www.w3.org/2006/vcard/ns#",
                      "foaf": "http://xmlns.com/foaf/0.1/", "spdx": "http://spdx.org/rdf/terms#"},
         "@type": "dcat:Catalog", "dct:title": "Observatorio EPN: datos abiertos",
         "dct:issued": summary["preparado_en"], "dcat:dataset": datasets,
@@ -505,6 +541,37 @@ def _prepare_resources(meta: dict, loaded: dict, folder: Path) -> dict:
     }  # fmt: skip
 
 
+def _fingerprints(catalog: list[dict], target: Path) -> dict[str, str]:
+    """Huella por conjunto preparado: SHA-256 de sus recursos según sus metadatos."""
+    result = {}
+    for entry in catalog:
+        meta_file = target / entry["identificador"] / "metadatos.json"
+        if not (entry.get("preparado") and meta_file.is_file()):
+            continue
+        meta = json.loads(meta_file.read_text(encoding="utf-8"))
+        parts = meta.get("distribuciones") or [meta.get("distribucion") or {}]
+        result[entry["identificador"]] = _sha("|".join(sorted(d.get("sha256", "") for d in parts)))
+    return result
+
+
+def catalog_history(previous: dict, catalog: list[dict], target: Path) -> list[dict]:
+    """Historial de versiones del catálogo: se añade una entrada solo si cambia algún conjunto
+    (alta, baja o recurso con otra huella)."""
+    history = list(previous.get("historial", []))
+    current = _fingerprints(catalog, target)
+    before = history[-1]["huellas"] if history else {}
+    if current != before:
+        history.append({
+            "fecha": date.today().isoformat(),
+            "altas": sorted(set(current) - set(before)),
+            "bajas": sorted(set(before) - set(current)),
+            "modificados": sorted(k for k in set(current) & set(before)
+                                  if current[k] != before[k]),
+            "huellas": current,
+        })  # fmt: skip
+    return history
+
+
 def prepare(loaders: dict[str, Callable[[], tuple[list[str], list[list], dict]]], target: Path):
     """Genera CSV, metadatos y validación de los conjuntos elegibles con cargador."""
     target.mkdir(parents=True, exist_ok=True)
@@ -549,9 +616,14 @@ def prepare(loaders: dict[str, Callable[[], tuple[list[str], list[list], dict]]]
             "problemas": problems,
         }
         catalog.append(entry)
+    previous_file = target / "catalogo.json"
+    previous = (
+        json.loads(previous_file.read_text(encoding="utf-8")) if previous_file.is_file() else {}
+    )
     summary = {
         "preparado_en": date.today().isoformat(),
         "nota": "Preparado en local; ningún conjunto está publicado en un servicio externo.",
+        "historial": catalog_history(previous, catalog, target),
         "conjuntos": catalog,
         "elegibles": sum(1 for c in catalog if c["elegible"]),
         "preparados": sum(1 for c in catalog if c["preparado"]),

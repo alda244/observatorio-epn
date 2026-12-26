@@ -66,6 +66,17 @@ def verify_open_data_publication(
             return 0, b""
 
     result = verify_publication(target, base_url, get)
+    from etl.publicacion.ckan import validate_package
+    from etl.publicacion.open_data import ckan_package
+
+    problems = {}
+    for folder in sorted(p for p in target.iterdir() if (p / "metadatos.json").is_file()):
+        package = ckan_package(json.loads((folder / "metadatos.json").read_text("utf-8")),
+                               base_url)  # fmt: skip
+        if issues := validate_package(package):
+            problems[folder.name] = issues
+    result["ckan"] = {"paquetes_validos": sum(1 for p in target.iterdir() if (
+        p / "metadatos.json").is_file()) - len(problems), "problemas": problems}  # fmt: skip
     if dcat:
         write_json_atomic(target / "catalogo.dcat.jsonld", dcat_catalog(target, base_url), 1)
     print(json.dumps(result, ensure_ascii=False, indent=1))

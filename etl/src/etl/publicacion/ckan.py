@@ -68,6 +68,8 @@ def license_for(origin: str) -> dict:
 CKAN_LICENSE_IDS = {
     "CC-BY-4.0": "cc-by",
     "CC-BY": "cc-by",
+    "CC-BY-3.0-EC": "cc-by",
+    "CC0-1.0": "cc-zero",
     "no_declarada": "notspecified",
     "derechos_reservados": "other-closed",
 }

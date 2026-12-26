@@ -114,3 +114,18 @@ def test_dcat_catalog_uses_absolute_download_urls_and_checksums(tmp_path):
     assert first["dcat:downloadURL"] == f"https://datos.epn.edu.ec/abiertos/{INEC['id']}/datos.csv"
     assert len(first["spdx:checksum"]["spdx:checksumValue"]) == 64
     assert first["dct:license"].startswith("https://creativecommons.org/")
+
+
+def test_open_dataset_maps_to_a_valid_private_ckan_package_and_keeps_history(tmp_path):
+    from etl.publicacion.ckan import validate_package
+    from etl.publicacion.open_data import ckan_package
+
+    summary = _two_products(tmp_path)
+    assert summary["historial"][-1]["altas"] == sorted(
+        [INEC["id"], "inec-enesem-tic-serie-2016-2024"]
+    )
+    meta = json.loads((tmp_path / INEC["id"] / "metadatos.json").read_text())
+    package = ckan_package(meta, "https://datos.epn.edu.ec/abiertos")
+    assert validate_package(package) == [] and package["private"] is True
+    again = _two_products(tmp_path)  # sin cambios: no se añade otra versión
+    assert len(again["historial"]) == 1
