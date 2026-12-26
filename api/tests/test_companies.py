@@ -349,3 +349,19 @@ def test_tic_projection_separates_observed_and_estimates(client, tmp_path, monke
     assert other == {"proyectable": False, "motivo": "Ruptura"}
     monkeypatch.setattr(tic, "tic_projection_file", lambda: tmp_path / "ausente.json")
     assert client.get("/v1/contexto/tic/proyeccion").status_code == 503
+
+
+def test_cohort_summaries_are_reused_for_a_minute(monkeypatch):
+    from api.repositories import companies as repository
+
+    calls = []
+    monkeypatch.setattr(repository, "_read_territorial_summary", lambda: calls.append(1) or [])
+    repository._SUMMARIES.clear()
+    repository.territorial_summary()
+    repository.territorial_summary()
+    assert calls == [1]
+    clock = repository.time.monotonic() + 61
+    monkeypatch.setattr(repository.time, "monotonic", lambda: clock)
+    repository.territorial_summary()
+    assert calls == [1, 1]
+    repository._SUMMARIES.clear()

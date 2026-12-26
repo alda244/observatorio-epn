@@ -302,7 +302,26 @@ def profile_level(row) -> str:
     return "solo_nombre" if row.get("estado_verificacion") == "parcial" else "sin_evidencia"
 
 
+_SUMMARIES: dict[str, tuple[float, list]] = {}
+
+
+def _for_a_minute(key: str, compute) -> list:
+    """Agregados de la cohorte activa guardados 60 s: solo cambian con una carga o activación
+    (diaria como mucho) y el portal los pide en cada visita (unos 120 ms por consulta)."""
+    now = time.monotonic()
+    cached = _SUMMARIES.get(key)
+    if cached and now - cached[0] < 60:
+        return cached[1]
+    value = compute()
+    _SUMMARIES[key] = (now, value)
+    return value
+
+
 def sector_summary() -> list[RowMapping]:
+    return _for_a_minute("sectores", _read_sector_summary)
+
+
+def _read_sector_summary() -> list[RowMapping]:
     """Agregados por sector y división CIIU de la cohorte activa y de su cobertura web.
 
     Solo cuenta empresas, suma ventas del ejercicio vigente y cuenta perfiles web verificados; no
@@ -522,6 +541,10 @@ def extended_profile(company_id: int) -> dict | None:
 
 
 def territorial_summary() -> list[RowMapping]:
+    return _for_a_minute("territorio", _read_territorial_summary)
+
+
+def _read_territorial_summary() -> list[RowMapping]:
     """Agregados por provincia de la cohorte activa: empresas, ventas y cobertura web.
 
     Solo conteos y sumas; no expone datos individuales."""
