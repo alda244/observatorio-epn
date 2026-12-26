@@ -1,6 +1,6 @@
 # Ventas y compras del formulario 104 (SRI) como contexto económico · 26-12-2026
 
-Estado: **implementado y ejecutado en local**, con datos oficiales. No está publicado. La definición de «ventas locales» sigue **provisional**.
+Estado: **implementado y ejecutado en local**, con datos oficiales. No está publicado. La definición de «ventas locales» sigue **provisional**. *Actualización de la tarde del 26-12: conciliación con el piloto y con la CCQ en la sección 11.*
 
 ## 1. Qué existía y qué se reutilizó
 
@@ -17,7 +17,7 @@ No hay migración: la serie vive en artefactos de Plata, como el contexto TIC y 
 
 ## 2. Insumos y versión
 
-- **ZIP de referencia** (`Ventas_SRI_2024_2026.zip` con `resultados/manifest.csv`): **no estaba en el equipo**. No se pudo verificar contra `manifest.csv` ni reproducir `resultados/mensual.csv` y `contraste.csv`.
+- **ZIP de referencia** (`Ventas_SRI_2024_2026.zip` con `resultados/manifest.csv`): no estaba en el equipo en la primera corrida. *Superado: el usuario entregó las referencias el 26-12 (sección 11).*
 - **Fuente primaria:** página oficial `https://www.sri.gob.ec/datasets` («Ventas - Compras»). Desde la terminal, el servidor acepta TLS pero no responde a clientes que no sean un navegador, así que no se evadió ese filtro. Los archivos se leyeron con `fetch` del mismo origen en Chrome y se calculó su SHA-256 en el navegador. Llegaron a disco en un único TAR guardado por el usuario, y cada archivo se verificó contra esos hashes; 2024–2026 se leyeron dos veces con el mismo resultado.
 - **Versión exacta:** el SHA-256 y la fecha de adquisición (2026-12-26) de cada archivo, en `MANIFEST.csv`. La fecha de las fichas del catálogo no refleja el contenido: la ficha de 2026 dice 2026-06-05, pero el archivo llega a septiembre.
 
@@ -69,7 +69,7 @@ Decisión: el portal y el API muestran **por separado los campos documentados**:
 
 ## 6. Contraste con CCQ Analytics
 
-- El tablero (`https://ccq.ec/ccq-analytics/`) y su lista de boletines (`/informes?GUI=11`) se cargan con JavaScript. En el HTML no hay cifras, definición ni enlaces a PDF, y no se usaron interfaces privadas de Power BI. **No se obtuvo el boletín de septiembre de 2025.**
+- El tablero (`https://ccq.ec/ccq-analytics/`) y su lista de boletines (`/informes?GUI=11`) se cargan con JavaScript. En el HTML no hay cifras, definición ni enlaces a PDF, y no se usaron interfaces privadas de Power BI. *Superado: el boletín de septiembre de 2025 se leyó desde su enlace directo (sección 11).*
 - Única referencia disponible: el total de **2025 que el usuario leyó en el visor, 227.208 millones de USD** (redondeado a millones). Frente a total − exportaciones (228.493.157.511,55) la diferencia es **+1.285.157.511,55 USD (+0,566 %)**. Ninguna de las tres definiciones candidatas coincide: gravada + tarifa 0 da 228.493 millones y la suma de las ventas netas, 231.992 millones. **La causa sigue abierta.** No se ajustó ninguna cifra ni se da por validada.
 - **Pendientes:** el total de 2024 del visor y el acumulado enero–septiembre del boletín del mismo corte. Hay que obtenerlos de forma manual o pedirlos a la CCQ (economiaobs@lacamaradequito.com).
 
@@ -133,8 +133,88 @@ Después, en el portal: Territorio → Ventas y compras declaradas → 2025, Pic
 ## 10. Pendientes y decisiones
 
 - Definición oficial de ventas locales y de los casilleros del formulario 104 (documentación del SRI); el residuo de 2024.
-- Contraste con la CCQ: el total de 2024 del visor y el boletín de septiembre de 2025.
+- Contraste con la CCQ: obtenido (sección 11.4); la diferencia restante y el cambio de definición entre visor y boletín siguen abiertos (borrador de consulta).
 - Licencia de la ficha de 2021.
 - Significado de los códigos `9`, `V`, `W`, `X` y `ND`.
 - Separación por tipo de contribuyente (no existe en esta fuente).
 - Publicación: nada está publicado; la serie se sirve solo en local.
+
+
+## 11. Continuación del 26-12-2026: piloto de referencia, documentos primarios y CCQ
+
+### 11.1 Contraste con el piloto (`Referencias_MB37_SRI_CCQ`)
+
+- `revisar.py` se revisó antes de ejecutarlo (solo lectura, sin red). Se ejecutó desde una copia fuera del repositorio y su resultado fue: «Coinciden 4 huellas de origen, 33 meses y 4 cálculos de contraste».
+- **Bronce:** los cuatro archivos del piloto coinciden por SHA-256 con Bronce (2024, 2025, 2026 y el diccionario), con las mismas URL. 2017–2023 no tienen referencia del piloto y su validación no se extrapola.
+- **Plata y API:** `etl historico contrastar-ventas-sri --referencia <carpeta>` compara por mes los campos de `mensual.csv`. En Plata compara filas, filas sin sector, total, exportaciones, resta, gravada más cero, suma de tarifas y conteos de diferencias; en el API compara los importes servidos. Resultado: **462 comparaciones en 33 meses, 0 diferencias**. Evidencia: `CONTRASTE_PILOTO_33_MESES_20261226.json`.
+- No hubo revisión de los archivos. Si el SRI publica otra versión, `registrar-ventas-sri --revision` la guarda en `revisiones/` con su hash, sin reemplazar la vigente; está probado.
+
+### 11.2 Documentos primarios
+
+| Documento | Qué acredita | Qué no acredita |
+|---|---|---|
+| Guía para el llenado del formulario del IVA (SRI, actualizada el 15-06-2026, 27 páginas; índice oficial de formularios) | Casilleros 401/411, ventas con tarifa distinta de cero; 410/420, tarifa variable (turismo, casilla 203); 425/435, tarifa 5 % para materiales de construcción, «desde el mes de abril del 2024»; 403–406, tarifa 0 %; 407 y 408, exportaciones de bienes y de servicios; 409 y 419, total de ventas bruto y neto; 563, factor de proporcionalidad (411 + 412 + 420 + 415 + 416 + 417 + 418) / 419 | Qué casillero produce cada columna del CSV. El diccionario del dataset no cita casilleros |
+| Índice de formularios e instructivos | Una sola guía vigente (15-06-2026) y el formulario IVA del 03-02-2025 | No lista versiones anteriores de la guía para otros ejercicios |
+| Boletín CCQ de septiembre de 2025 | Su definición: «Incluye ventas locales gravadas al 12% y 0%, sin incluir exportaciones» y «A partir de abril 2024, ventas locales gravadas al 15%»; separa empresas y personas naturales; tablas enero–septiembre 2021–2025 por sector y por seis cantones; serie anual 2021–2024 | La fuente de la separación por tipo de contribuyente, que no existe en el CSV público |
+
+No se encontraron versiones anteriores de la guía. Queda sin confirmar qué casilleros producen TOTAL_VENTAS y EXPORTACIONES; ver el borrador de consulta.
+
+### 11.3 Diagnóstico de los residuos
+
+Se reproducen los controles del piloto. Prueba opt-in: `SRI_SALES_REAL=1 pytest etl/tests/test_sri_ventas.py`. Detalle en `sri/ventas/calidad.json` → `diagnostico_residuos`.
+
+- **2024**, total − exportaciones − tarifa 12 − tarifa 0:
+  - suma con signo 2.242.170.822,38 USD; suma absoluta 2.243.166.972,76 USD;
+  - 11.408 filas positivas, 6 negativas y 38.438 dentro de 1 centavo; magnitud máxima 45.741.645,52 USD;
+  - 0,9227 % del total de ventas y 1,0749 % de la resta de exportaciones;
+  - enero −39.031,56; marzo 14.996.867,61; abril 202.647.789,06; abril–diciembre 2.226.872.392,62 (99,32 %);
+  - secciones C 38,01 % y G 36,28 % (juntas 74,29 %); Guayaquil 32,98 % y Quito 24,39 %.
+- **Patrón empírico, no documentado:** el residuo de 2024 tiene el mismo perfil sectorial que la tarifa 5 % que el SRI publica desde 2025 (C 38,0 frente a 37,3 %; G 36,3 frente a 39,0 %; B 9,0 frente a 8,6 %; J 8,8 frente a 8,6 %; F 2,2 frente a 2,5 %). Empieza en abril de 2024, igual que la tarifa 5 % según la guía, y su nivel mensual (200–286 millones) es del orden de la tarifa 5 % de 2025 (213–357 millones). Es compatible con que el CSV de 2024 incluya esas ventas en TOTAL_VENTAS sin una columna propia. No hay prueba documental: es una hipótesis.
+- **Identidades por fila, excepciones mayores a 1 centavo:**
+  - 2025: 3 con gravada + 0, de las cuales la mayor es Machala, sector M, julio: −1.068,46. Con todas las tarifas, 10.295 filas y −3.498.903.847,85 USD, que es −(variable + 5 %).
+  - 2026: 8.173 con gravada + 0, por 3.067.842.610,78 USD, que es +(variable + 5 %). Con todas las tarifas, 5 filas y −708,20 USD; la mayor, Guayaquil, sector H, marzo: −700.
+  - Que la tarifa variable y la 5 % estén dentro de la gravada en 2025 y aparte en 2026 es un patrón empírico; no hay documento que lo explique.
+- Los vacíos de 2017–2018 siguen siendo faltantes y los códigos especiales siguen sin significado asignado.
+
+### 11.4 Contraste con la CCQ (millones de USD, sin ajustar ninguna fórmula)
+
+| Periodo | Referencia | CCQ | Total − exportaciones | Diferencia | Gravadas 12/15 % y 0 % | Diferencia |
+|---|---|---|---|---|---|---|
+| ene–dic 2024 | visor, 25-12-2026 | 208.433 | 208.590 | +0,08 % | 206.348 | −1,00 % |
+| ene–dic 2025 | visor, 25-12-2026 | 227.208 | 228.493 | +0,57 % | 224.995 | −0,97 % |
+| ene–dic 2024 | boletín, sep-2025 | 208.153 | 208.590 | +0,21 % | 206.348 | −0,87 % |
+| ene–sep 2021 | boletín | 120.381 | 120.254 | −0,11 % | 120.255 | −0,10 % |
+| ene–sep 2022 | boletín | 139.012 | 138.849 | −0,12 % | 138.835 | −0,13 % |
+| ene–sep 2023 | boletín | 146.413 | 146.340 | −0,05 % | 146.314 | −0,07 % |
+| ene–sep 2024 | boletín | 146.022 | 146.894 | +0,60 % | 145.482 | −0,37 % |
+| ene–sep 2025 | boletín | 156.951 | 160.115 | +2,02 % | 157.615 | +0,42 % |
+
+«Gravadas 12/15 % y 0 %» resta de la gravada de 2025 la tarifa variable y la 5 %, porque ese año vienen incluidas en ella.
+
+Lectura:
+- Ninguna diferencia cabe en el redondeo (±0,5 millones).
+- En 2021–2023, cuando las definiciones casi coinciden, la CCQ está entre 0,05 % y 0,13 % por encima: probable diferencia de corte.
+- La definición del boletín acerca 2025 de +2,02 % a +0,42 %. Por cantón, la diferencia de 2025 queda entre −0,2 % (Machala) y +0,6 % (Guayaquil), con Quito en +0,2 %, frente a +0,8 % a +2,6 % con la resta. Los sectores B y J pasan de +6 % a 0 %.
+- Persisten diferencias sectoriales de hasta 3,5 % en 2024 (N +3,5 %, L −3,2 %).
+- **Los dos cortes de la CCQ no siguen la misma definición, o el visor incluye la tarifa 5 %.** No hay conciliación exacta. Hay borrador de consulta a la CCQ.
+- El portal no mezcla ventas nacionales declaradas (SRI), ventas de empresas (CCQ, con una fuente que no tenemos) ni ingresos de la cohorte (SCVS).
+
+### 11.5 Producto abierto y exclusión de 2021
+
+- La ficha nacional del SRI (`sri-ventas-compras-formulario-104`) se prepara con un CSV por año admisible, el diccionario, metadatos con licencia y SHA-256 de origen por recurso, corte por año, metodología y atribución. Son 9 recursos y 433.388 filas; 2021 queda excluido.
+- La exclusión de 2021 se verificó en:
+  - el CSV directo del portal, que está bloqueado;
+  - el CSV de 2022, cuyas columnas de año anterior y variación quedan vacías (antes llevaban datos de 2021: se corrigió);
+  - la descarga agrupada del catálogo, sin recurso 2021 (`/v1/datos-abiertos/.../sri_ventas_2021.csv` responde 404);
+  - el caché, que no guarda CSV.
+- La comparación de 2022 con 2021 se sigue **mostrando en pantalla**. El criterio aprobado restringe la redistribución descargable; no se cambió sin evidencia.
+- Nada está publicado con URL externa.
+
+### 11.6 Reproducción
+
+```bash
+python3 -I revisar.py originales            # en la copia de las referencias, fuera del repositorio
+uv run --no-sync etl historico contrastar-ventas-sri --referencia <copia>
+uv run --no-sync etl historico ventas-sri   # idempotente: huella 82e4c9b7…
+SRI_SALES_REAL=1 uv run --no-sync pytest -q etl/tests/test_sri_ventas.py api/tests/test_sri_sales.py
+```

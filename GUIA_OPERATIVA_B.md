@@ -424,3 +424,15 @@ docker compose exec airflow airflow dags trigger observatorio_bce_context \
 ```
 
 `registrar-ventas-sri` no sobrescribe un archivo existente con otro contenido. `ventas-sri` rechaza un esquema incompatible con la edición del diccionario y conserva la última salida válida (`diagnostico.json`).
+
+### Contraste con referencias, SERCOP nacional, MINTEL y catálogo abierto
+
+```bash
+uv run --no-sync etl historico contrastar-ventas-sri --referencia <copia de Referencias_MB37_SRI_CCQ>
+uv run --no-sync etl historico sercop-nacional        # 12 paquetes OCDS, unos 75 s
+uv run --no-sync etl historico mintel-enhd            # solo el CSV 2021 sin datos personales
+uv run --no-sync etl historico preparar-datos-abiertos
+# Airflow: observatorio_bce_context con scope sri_sales, sercop_national o digital_skills
+```
+
+`registrar-ventas-sri --revision` guarda una nueva publicación del SRI en `revisiones/` sin reemplazar la vigente.

@@ -38,7 +38,7 @@ Se cuentan solo conjuntos sustantivamente distintos; los formatos, filtros y vis
 | — | Proyección TIC exploratoria | Derivado del 5 | No se cuenta | — | — | — | Producto analítico, no conjunto independiente |
 | — | 17 conjuntos Gold con SCVS o BCE | SCVS sin licencia / BCE derechos reservados | No | — | — | — | Privados |
 
-**Resultado: 5 elegibles y preparados, 0 publicados. Déficit frente al requisito: al menos 1.**
+**Resultado (25-12): 5 elegibles y preparados, 0 publicados. Déficit frente al requisito: al menos 1.** *Actualizado el 26-12: ver la sección 7.*
 
 Con criterio estricto, que cuenta una sola vez cada operación estadística, quedan 3 (REEM, ENESEM Tomo I y ENESEM TIC) y el déficit es de 3. La decisión sobre el criterio corresponde al estudiante y al tutor.
 
@@ -81,3 +81,30 @@ No cuentan como publicación: es un servidor local, no un servidor EPN.
 - **INEC, Tecnologías de la Información y Comunicación en Empresas 2015.** Página oficial con CC BY 4.0 en el pie; operación anterior a la ENESEM con CSV de datos abiertos. Sería un conjunto distinto (año y cuestionario propios). Pendiente: descarga autorizada y comparabilidad.
 - **INEC, otras operaciones empresariales del mismo portal** (por ejemplo, tomos adicionales de la ENESEM), bajo la misma licencia genérica. Pendiente: inventario.
 - **SERCOP sin filtrar por la cohorte** (adjudicaciones nacionales agregadas por año y tipo de proceso), CC BY 3.0 EC. Pendiente: decidir el agregado.
+
+
+## 7. Actualización del 26-12-2026: conjuntos independientes de la cohorte
+
+| # | Conjunto | Fuente y licencia (verificada) | Elegible | Preparado | Descarga local | Publicado con URL externa |
+|---|---|---|---|---|---|---|
+| 1–5 | REEM (2), ENESEM Tomo I, ENESEM TIC cuadros, serie TIC | INEC, CC BY 4.0 | Sí | Sí | Sí | No |
+| 6 | Ventas y compras del formulario 104: una ficha con 9 recursos anuales (2017–2020 y 2022–2026), 433.388 filas | SRI, CC BY por ficha anual; 2021 sin licencia, excluido | Sí | Sí | Sí | No |
+| 7 | Contratación pública nacional por año, método y categoría (2015–2026), 158 filas, 2,83 M de procesos | SERCOP, CC BY 3.0 Ecuador (metadatos de cada paquete y política OCDS) | Sí | Sí | Sí | No |
+| 8 | Habilidades digitales 2021: proporciones por tipo de encuestado, 40 filas | MINTEL, CC BY 4.0 (ficha y metadatos) | Sí, solo agregados sin datos personales | Sí | Sí | No |
+| — | Adjudicaciones SERCOP y establecimientos SRI de la cohorte | Selección por la cohorte SCVS | Condicionados | No | No | No |
+
+**Resultado: 8 elegibles y preparados, 8 con descarga local en `/v1/datos-abiertos` (portal → Fuentes y metodología) y 0 publicados.**
+
+Ninguno de los tres nuevos usa la cohorte SCVS ni datos de la CCQ.
+
+Contando una vez cada operación estadística (REEM, ENESEM Tomo I, ENESEM TIC, SRI ventas, SERCOP nacional y MINTEL), son 6 operaciones distintas.
+
+**El requisito de la propuesta exige publicación.** Sigue sin cumplirse mientras no haya despliegue en servidores EPN ni catálogo (ADR0009).
+
+Hallazgos de confidencialidad y comparabilidad:
+- El recurso «MINTEL_ENHD_2023 - DA.xlsx» repite las 1.291 respuestas de 2021 (envíos del 13-08 al 14-10-2021) con cédula, nombre, correo y teléfono. No se procesa ni se redistribuye, y hay borrador de aviso a MINTEL.
+- Es una sola observación sin ponderadores: no se comparan años ni se proyecta.
+- SERCOP: diez contratos de 2024 suman el 95,7 % del monto contratado publicado (por ejemplo, 43.024 millones frente a una adjudicación de 325.941 USD). Se informan aparte como atípicos (más de 10 veces su adjudicación), sin modificar el origen.
+- Cada paquete OCDS anual trae una sola versión por proceso, así que no hubo versiones históricas que descartar.
+
+Comandos: `etl historico sercop-nacional`, `mintel-enhd` y `preparar-datos-abiertos`. Los tres son idempotentes: los 19 CSV conservan la misma huella al repetirse, también por Airflow (`observatorio_bce_context`, scopes `sercop_national` y `digital_skills`).

@@ -1,6 +1,6 @@
 # Diccionario de datos e indicadores
 
-Fuente del contrato: `api/contracts/openapi-v1.27.0.json` (vigente). Todos los importes están en USD nominales. La ausencia de un valor nunca se interpreta como cero.
+Fuente del contrato: `api/contracts/openapi-v1.28.0.json` (vigente). Todos los importes están en USD nominales. La ausencia de un valor nunca se interpreta como cero.
 
 ## 1. Identidad y clasificación de la empresa
 
@@ -132,3 +132,13 @@ Endpoints: `/v1/empresas/{exp}/evolucion`, `/v1/empresas/ranking-publico` (indic
 | `redistribucion_csv` | Años con licencia CC BY verificada en su ficha | 2021 excluido |
 
 «Ventas locales» (total − exportaciones) es un cálculo **provisional** que solo figura en el informe de calidad.
+
+
+## 10. Contexto independiente de la cohorte y datos abiertos (API 1.28)
+
+| Endpoint o campo | Contenido |
+|---|---|
+| `/v1/contexto/tic/habilidades-digitales` | MINTEL 2021: `total` y `por_tipo` con `respuestas_validas`, `si` y `proporcion` («Si» sobre respuestas válidas) para 8 indicadores; `grupos_suprimidos` (< 20); `poblacion`, `periodo` y `limites` |
+| `/v1/datos-abiertos` | Catálogo local: por conjunto, `elegible`, `preparado` y `publicado` (siempre `false` sin URL externa verificada) y metadatos con distribuciones, licencia por recurso, corte y SHA-256 de origen |
+| `/v1/datos-abiertos/{conjunto}/{archivo}` | Descarga local de recursos nombrados en los metadatos de conjuntos elegibles y preparados; cualquier otro archivo responde 404 (por ejemplo, el SRI de 2021) |
+| SERCOP nacional (`sercop_contratacion_nacional.csv`) | `procesos`, `valor_referencial_usd`, `adjudicaciones`, `adjudicaciones_activas`, `monto_adjudicado_usd` (valor corregido), `adjudicaciones_multiproveedor`, `proveedores`, `contratos`, `monto_contratado_usd`, `contratos_atipicos` y `monto_contratado_atipico_usd` (contrato > 10 × adjudicación) por año del paquete, método y categoría |

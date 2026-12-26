@@ -90,7 +90,7 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 | Criterio | Métodos documentados, evaluados sin fuga temporal, con estimaciones separadas de los observados |
 | Evidencia en código | `api/repositories/analytics.py`; `etl/procesamiento/tic_projection.py`; `/v1/contexto/tic/proyeccion`; vista TIC |
 | Prueba ejecutada | `test_tic_projection.py` (7: cortes, años faltantes, serie constante, ruptura, saturación, datos insuficientes, determinismo); recorrido por el DAG INEC idéntico al local |
-| Resultado | Implementado y **exploratorio**: 9 de 13 series proyectables, 5 evaluaciones a un año y 4 a dos. No existe serie oficial de IA ni de ciencia de datos |
+| Resultado | Implementado y **exploratorio**: 9 de 13 series proyectables, 5 evaluaciones a un año y 4 a dos. No existe serie oficial de IA ni de ciencia de datos; el registro MINTEL 2021 aporta conocimiento declarado de IA (15 % de 1.291 respuestas voluntarias), una sola observación |
 | Falta | Asignar historia; decidir si basta el alcance exploratorio |
 | Responsable | Usuario y tutor |
 
@@ -110,7 +110,7 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 
 | Producto | Implementado | Ejecutado | Publicado | Validación humana | Evidencia |
 |---|---|---|---|---|---|
-| ≥ 6 conjuntos con licencia abierta y metadatos | 5 elegibles con CSV y metadatos | `preparar-datos-abiertos`: 5 de 5 válidos | **0** | Decidir el criterio de conteo y si se abren SERCOP y SRI | `MB-14/AUDITORIA_CATALOGO_ABIERTO_20261225.md` |
+| ≥ 6 conjuntos con licencia abierta y metadatos | 8 elegibles (6 operaciones estadísticas distintas: REEM, ENESEM Tomo I, ENESEM TIC, SRI ventas, SERCOP nacional, MINTEL) con CSV, diccionario y metadatos; descarga local en `/v1/datos-abiertos` | `preparar-datos-abiertos`: 8 de 8 válidos, idempotente | **0** con URL externa | Aprobar el criterio de conteo; despliegue en la EPN y ADR0009 para publicar | `MB-14/AUDITORIA_CATALOGO_ABIERTO_20261225.md` §7 |
 | Portal en servidores EPN | Sí, en local | Chrome en escritorio y 390 px; `check_deployment.py` 14 de 15 | **No desplegado** | Usabilidad (SUS) | `MB-47/RENDIMIENTO_20261225.md` |
 | API documentada | Sí (OpenAPI 1.26) | 66 pruebas, contrato, mínimo privilegio | Solo en local | — | `api/contracts/` |
 | ETL | Sí | Suite, DAGs, lotes idempotentes | No aplica | — | `VALIDACION_FINAL_20261225.md` |
