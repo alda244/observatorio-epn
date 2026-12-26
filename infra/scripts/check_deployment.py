@@ -24,6 +24,15 @@ PUBLIC = [
     "/v1/contexto/tic/proyeccion",
     "/v1/calidad",
     "/v1/estado-datos",
+    "/v1/empresas/ecosistema-tecnologico",
+    "/v1/contexto/tic/hogares-personas?indicador=hogares_internet&anio=2025",
+    "/v1/contexto/tic/ciudades-inteligentes?anio=2025",
+    "/v1/contexto/contratacion-tecnologica",
+    "/v1/contexto/innovacion/patentes",
+    "/v1/contexto/economia-digital",
+    "/v1/contexto/proyecciones",
+    "/v1/contexto/ventas-sri",
+    "/v1/datos-abiertos",
 ]
 PRIVATE = ["/v1/privado/gold/datasets", "/v1/privado/empresas/ranking"]
 HEADERS = ("X-Content-Type-Options", "Referrer-Policy", "X-Frame-Options")
@@ -61,7 +70,7 @@ def check(base: str, expected_version: str | None) -> dict:
     for path in PUBLIC:
         status, _, body, elapsed = _get(base, path)
         detail = {"codigo": status, "ms": round(elapsed * 1000)}
-        if path.startswith("/v1/contexto/tic") and status == 200:
+        if path.startswith("/v1/contexto") and status == 200:
             detail["licencia"] = json.loads(body).get("licencia")
         record(f"publico {path}", status == 200, detail)
     for path in PRIVATE:
