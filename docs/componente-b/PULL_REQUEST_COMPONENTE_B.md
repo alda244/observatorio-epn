@@ -44,6 +44,17 @@ Lleva el Componente B desde la ficha básica hasta una plataforma consultable pa
 - **Datos abiertos:** `preparar-datos-abiertos` prepara 5 conjuntos INEC con licencia abierta y metadatos (0 publicados).
 - **Seguridad:** propuesta de mínimo privilegio validada en transacción revertida (no aplicada), plan de rotación sin valores (`prepare_environment.py --plan`), cabeceras defensivas y CSP en el portal.
 
+### Transformación digital y catálogo abierto (26-12-2026)
+
+- **ENEMDU TIC 2022–2025** (hogares y personas): reproducida desde microdatos con la sintaxis del INEC y validada (120 comparaciones, diferencia máxima 5·10⁻⁷). Detecta dos errores de publicación del INEC: `id_hogar` de 2023 en notación científica y la población de 2025 copiada de 2024.
+- **Ciudades inteligentes (MINTEL)**: 221 GAD municipales, 2020 y 2022–2025. Las respuestas faltantes se cuentan aparte. El porcentaje cantonal de internet de 2020 se excluye por no ser plausible.
+- **Catastros del SRI**: prestadores de servicios digitales, mercados en línea y agregadores de pago.
+- **SENADI**: solicitudes de propiedad industrial 2011–2021.
+- **Catálogo abierto**: 12 conjuntos (24 recursos, 9 operaciones, 5 instituciones). El conteo por criterio y `verificar-publicacion` (SHA-256, DCAT) lo hacen verificable. Publicados: 0.
+- **SERCOP**: diagnóstico de 782 contratos atípicos sin corregir montos.
+- **Privacidad**: prueba de que los datos personales del recurso MINTEL «2023» no llegan a superficies públicas.
+- **Arquitectura**: comandos de contexto y de datos abiertos en `commands/`; `cli.py` baja de 1.109 a 296 líneas; resúmenes de cohorte guardados 60 s; sección `fuentes_contexto` del tablero de calidad.
+
 ## Migraciones (todas aditivas)
 
 | Revisión | Cambio |
@@ -58,14 +69,15 @@ Siguen siendo 33 tablas de B y 60 de Airflow, y `rol_asistente` no cambia.
 
 ## Contrato del API
 
-API 1.13 → **1.28**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints nuevos o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. Los contratos compartidos de `contracts/` no se modifican.
+API 1.13 → **1.30**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints nuevos o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. Los contratos compartidos de `contracts/` no se modifican.
 
 ## Pruebas
 
-- Suite local: **522 aprobadas**, 25 omitidas por diseño (opt-in). Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
+- Suite local: **564 aprobadas**, 27 omitidas por diseño (opt-in), el 26-12-2026. Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
 - Opt-in ejecutados en local con rollback o `pg_temp`: perfiles, disposición pública, esquema, proyección Gold, cancelación Gold y disposición de Airflow. Quedan omitidas la sonda de activación Gold y la transición de modelo, que necesita una base anterior a 0022 y se ejecuta en el trabajo `integracion` de la CI.
 - dbt: 3 pruebas Gold aprobadas en solo lectura. `verify_dags.py`: aprobado.
-- Rendimiento con 8 lectores: 176,5 solicitudes/s, p95 124 ms, p99 157 ms, 0 errores (`RENDIMIENTO_API_20261225_B.json`).
+- Rendimiento con 8 lectores: 187,7 solicitudes/s, p95 96 ms, p99 117 ms, 0 errores (`MB-47/RENDIMIENTO_20261226.json`; antes 176,5 solicitudes/s y p99 157 ms).
+- Airflow (`dags test`, aprobación explícita): `observatorio_bce_context` con `digital_services` e `innovation`, y `observatorio_inec_context` con `tabulations`, en success con huellas sin cambios.
 - Validación integral y camino reproducible de la fuente oficial al portal: `implementacion/MB-50/VALIDACION_FINAL_20261225.md`.
 - Idempotencia: extracción y tabla idénticas entre repeticiones e iguales al estado persistido (`IDEMPOTENCIA_PERFILES_20261224.json`).
 
@@ -76,7 +88,8 @@ API 1.13 → **1.28**, con un snapshot versionado por cada versión en `api/cont
 - **Variantes financieras:** son analíticas; no reemplazan las fórmulas oficiales y lo indican en cada valor.
 - **Licencias:** SCVS no declara licencia y el BCE declara derechos reservados; sus productos siguen privados.
 - **Rendimiento:** la primera ficha de cada sector y división tarda unos 0,4 s hasta que entra en caché; la evolución sectorial se precalienta al arrancar.
-- **Disco:** el equipo local está al 95 % (14 GB libres).
+- **Disco:** el equipo local está al 95 % (15 GB libres el 26-12).
+- **Datos personales en Bronce:** la copia local del recurso MINTEL «2023» (con datos personales) se conserva sin procesar hasta que el estudiante decida borrarla.
 
 ## Pendientes fuera de este PR
 

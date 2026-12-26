@@ -218,3 +218,44 @@ uv run --no-sync etl historico contrastar-ventas-sri --referencia <copia>
 uv run --no-sync etl historico ventas-sri   # idempotente: huella 82e4c9b7…
 SRI_SALES_REAL=1 uv run --no-sync pytest -q etl/tests/test_sri_ventas.py api/tests/test_sri_sales.py
 ```
+
+## 12. Estado de las diferencias y cambios metodológicos (26-12-2026, tarde)
+
+### 12.1 Diferencias con la CCQ: qué está probado y qué no
+
+| Explicación candidata | A favor | En contra o sin evidencia | Prueba que la resolvería | Estado |
+|---|---|---|---|---|
+| Definición: el boletín usa «gravadas 12/15 % y 0 %, sin exportaciones» | Acerca enero–septiembre de 2025 de +2,02 % a +0,42 % y los cantones a −0,2 %…+0,6 % | 2024 pasa a −0,37 % (con la resta era +0,60 %) | Respuesta de la CCQ (borrador §2) | Parcial: explica la mayor parte en 2025, no en 2024 |
+| El visor sigue otra definición o incluye la tarifa 5 % | Queda a +0,08 % (2024) y +0,57 % (2025) de TOTAL − EXPORTACIONES | La CCQ no documenta el visor | Respuesta de la CCQ | Hipótesis |
+| Corte o revisiones del SRI (declaraciones sustitutivas) | En 2021–2023, con definiciones casi idénticas, la diferencia es pequeña y estable (−0,05 % a −0,13 %) | No hay dos cortes del SRI para medir revisiones: el piloto usó los mismos archivos (0 diferencias en 33 meses) | Volver a descargar en 2027 y registrar con `registrar-ventas-sri --revision`; comparar por mes | Hipótesis, sin datos |
+| Separación entre empresas y personas naturales | El boletín presenta ambas | Los CSV públicos del SRI no traen tipo de contribuyente | Fuente de la CCQ (consulta) | No verificable con datos abiertos |
+| Residuo de 2024 = tarifa 5 % sin columna propia | Empieza en abril de 2024 y tiene el perfil sectorial de la tarifa 5 % de 2025 | Ningún documento lo confirma | Respuesta del SRI (borrador §1.2) | Patrón empírico |
+
+Ninguna fórmula se ajustó para forzar coincidencia: los valores originales se conservan y las diferencias se muestran tal como resultan.
+
+### 12.2 Cambios metodológicos por año
+
+| Año | Cambio | Efecto en la serie | Tratamiento |
+|---|---|---|---|
+| ≤ 2024 | Diccionario DD-04-2021-V01; una sola columna gravada (TARIFA_12) | Sin columnas de tarifa variable ni 5 % | Vacíos, no ceros |
+| Abril de 2024 | IVA general del 12 % al 15 %; aparece la tarifa 5 % | Residuo de 2.242 millones USD en TOTAL − (gravada + 0 + exportaciones) | Se informa aparte (§11.3) |
+| 2025 | Diccionario DD-17-2025-V01; columnas de tarifa variable y 5 % | La gravada **incluye** variable y 5 % (identidad en 47.781 de 47.784 filas) | La definición CCQ las resta |
+| 2026 | Mismo diccionario | Variable y 5 % **aparte** de la gravada (37.948 de 37.953 filas) | Se suman a la gravada para comparar con 2025 |
+| 2021 | Ficha sin licencia declarada | Sin redistribución descargable | Excluida del conjunto abierto; visible en pantalla |
+| 2017–2018 | Meses o sectores faltantes en origen | Huecos | Se conservan como faltantes |
+
+Las fuentes nuevas tienen sus propios cambios metodológicos, documentados con sus artefactos:
+- ENEMDU 2023: unión por clave compuesta.
+- MINTEL NMCIS 2023: 39 → 46 preguntas, y el porcentaje de hogares con internet de 2020 excluido.
+- SENADI 2017–2018: sin sector.
+
+Ver `MB-50/FUENTES_TRANSFORMACION_DIGITAL_20261226.md`.
+
+### 12.3 Catastros de economía digital del SRI
+
+Se integraron tres catastros CC BY 4.0:
+- prestadores de servicios digitales del exterior (1.071 nombres);
+- mercados en línea (24 sociedades);
+- agregadores de pago (12 sociedades).
+
+Comando: `etl historico sri-economia-digital`; endpoint: `/v1/contexto/economia-digital`. Son registros de retención del IVA y no se suman ni se comparan con las ventas del formulario 104.

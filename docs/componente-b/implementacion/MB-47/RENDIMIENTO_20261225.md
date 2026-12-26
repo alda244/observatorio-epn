@@ -72,3 +72,22 @@ Las cachés pesadas (`_sales_distribution`, `_sector_evolution`, `_peer_distribu
 | Disco del equipo | 95 % ocupado, 14 GB libres |
 
 El disco es el recurso crítico: una nueva materialización Gold o una descarga grande requiere comprobar antes el espacio, como ya exigen los DAGs.
+
+
+## Actualización del 26-12-2026
+
+Medición repetida con `measure_api_performance.py --frio` (`RENDIMIENTO_20261226.json`; 240 solicitudes por nivel, 0 errores):
+
+| Lectores | Sol./s | Mediana | p95 | p99 |
+|---:|---:|---:|---:|---:|
+| 4 | 68,2 | 10 ms | 308 ms | 1.423 ms |
+| 8 | 187,7 | 34 ms | 96 ms | 117 ms |
+| 16 | 195,8 | 69 ms | 126 ms | 153 ms |
+
+- **Con 4 lectores** el p99 refleja el arranque en frío: la primera evolución sectorial tarda 2,6 s.
+- **Con 8 lectores** mejora frente al 25-12 (176,5 sol./s, p99 157 ms).
+- **Barrido de los 23 endpoints GET** sin parámetros obligatorios: ninguno supera 200 ms en caliente.
+- **Consulta más costosa:** `/v1/empresas/resumen-territorial`, con 120 ms en cada llamada. Ahora reutiliza el resultado 60 s, igual que el resumen sectorial, y baja a 2 ms en caliente.
+- **Endpoints de contexto TIC:** 12–16 ms, con respuestas de 146–310 KB.
+- **Pruebas dbt de Gold:** tardan unos 4 minutos porque recorren 5,2 millones de medidas. No están en el camino del API. Optimizarlas requeriría índices o materializaciones persistentes, que no se aplicaron.
+- **Disco:** 15 GB libres (95 %). Los artefactos nuevos de Plata ocupan menos de 1 MB y los recursos abiertos 56 MB en total.

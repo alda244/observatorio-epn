@@ -27,3 +27,36 @@ El export CSV modela `buyer_id`/`buyer_name` en `releases` y relaciona los `supp
 - FastAPI expone el detalle paginado en `/v1/privado/empresas/{expediente}/registros/sercop` y el resumen empresarial en `/v1/privado/empresas/{expediente}/resumen-fuentes`. Ambos requieren autenticación privada.
 
 Las filas antiguas del plan maestro que solo tienen una clave OCID/adjudicación y no informan la cantidad de versiones ni `contract.id` son evidencia histórica anterior a la transformación 4.
+
+## Actualización del 26-12-2026: contratos atípicos del agregado nacional
+
+`etl historico sercop-nacional` (independiente de la cohorte) describe cada paquete anual con `diagnostico_atipicos`. Un contrato es atípico cuando su monto supera 10 veces el de su adjudicación. Los montos publicados no se corrigen; el CSV abierto `sercop_contratacion_nacional.csv` conserva su huella.
+
+| Año | Contratos atípicos | Monto atípico (millones USD) | Parte del monto contratado publicado | Razón entera exacta | Razón cercana a 10ⁿ (±0,5 %) | Adjudicado (millones USD) | Contratado sin atípicos (millones USD) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2015 | 121 | 1.160.640 | 99,7 % | 107 | 16 | 5.998 | 3.528 |
+| 2016 | 106 | 148.978 | 98,3 % | 92 | 17 | 4.697 | 2.612 |
+| 2017 | 95 | 843.367 | 99,7 % | 83 | 6 | 5.255 | 2.506 |
+| 2018 | 64 | 35.941 | 92,5 % | 52 | 8 | 6.314 | 2.933 |
+| 2019 | 48 | 30.100 | 91,3 % | 33 | 5 | 5.164 | 2.857 |
+| 2020 | 49 | 9.024.932 | 100,0 % | 41 | 8 | 3.858 | 2.092 |
+| 2021 | 60 | 6.423.010 | 100,0 % | 48 | 7 | 4.677 | 2.576 |
+| 2022 | 67 | 4.230.523 | 99,9 % | 61 | 4 | 7.119 | 5.455 |
+| 2023 | 64 | 107.587 | 96,3 % | 54 | 8 | 6.038 | 4.172 |
+| 2024 | 57 | 121.554 | 96,2 % | 45 | 3 | 6.896 | 4.793 |
+| 2025 | 38 | 103.502 | 96,0 % | 33 | 1 | 6.225 | 4.332 |
+| 2026 | 13 | 57.344 | 96,2 % | 12 | 0 | 5.217 | 2.269 |
+
+**Hechos comprobados.**
+- 782 contratos (de 2,83 millones de procesos) concentran entre el 91 % y el 100 % del monto contratado publicado cada año. Suman 22,3 billones de USD, una cifra incompatible con la economía del país: el monto contratado publicado no sirve como agregado sin separarlos.
+- 733 de esos contratos superan también 10 veces el valor referencial del proceso. No es un reajuste de la adjudicación hacia el presupuesto.
+- Los cinco mayores de 2024 se listan por `ocid` en el artefacto. Por ejemplo, `…EP-HGMACH-2024-01-2763` tiene una adjudicación de 325.941,26 USD y un contrato de 43.024.246.320,00 USD, exactamente 132.000 veces la adjudicación.
+
+**Hipótesis no comprobadas** (no se usan para corregir datos):
+- **(a) Razón entera.** 661 contratos (85 %) son su adjudicación multiplicada por un entero exacto. Es compatible con haber multiplicado el monto por una cantidad o un plazo al registrarlo.
+- **(b) Separador decimal.** 83 contratos (11 %) tienen una razón cercana a una potencia de diez. Es compatible con un separador decimal perdido.
+- Confirmarlas exige consultar al SERCOP.
+
+**Uso recomendado:**
+- Monto adjudicado: medida principal.
+- Monto contratado: solo restando las columnas de atípicos.

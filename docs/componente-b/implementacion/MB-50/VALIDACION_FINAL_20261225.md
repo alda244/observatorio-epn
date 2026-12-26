@@ -85,3 +85,32 @@ Después, abrir `http://127.0.0.1:8001/portal#tic`.
 - **Los cuatro tiempos de espera iniciales** no se reproducen y su causa no se determinó.
 - **El runtime ETL de Airflow** es una imagen del 16-12. Los DAGs usan el código del repositorio montado porque `run_etl` fija `PYTHONPATH`; ejecutar el binario sin esa variable usa la copia antigua.
 - **El disco** sigue al 95 %, con 14 GB libres. La reconstrucción del API y los 6,3 MB de datos abiertos preparados no lo cambiaron.
+
+
+## Actualización del 26-12-2026 (tarde): transformación digital, catálogo y pruebas de extremo a extremo
+
+| Capa | Comprobación | Resultado |
+|---|---|---|
+| Lint y formato | `ruff check` y `ruff format --check` sobre `etl api infra analytics` | Sin hallazgos en 253 archivos (los de `rag/`, Componente A, no se tocaron) |
+| Pruebas | `uv run --no-sync pytest -q` (raíz) | **564 aprobadas**, 27 omitidas por diseño |
+| Pruebas de DAGs | `pytest ../infra/airflow/tests` | 5 aprobadas |
+| Opt-in | `LEAST_PRIVILEGE_PROBE=1 CONSUMER_LIVE=1` | 6 aprobadas (rollback verificado) |
+| Alembic | `heads` y `current` | `0037_gold_measure_concept_index`, sin migraciones nuevas |
+| dbt | `parse` y `test` | Parse correcto; 3 de 3 pruebas Gold aprobadas |
+| Airflow | `verify_dags.py` | `airflow_dags_verified`; `observatorio_bce_context` con tareas `digital_services` e `innovation` |
+| Airflow | `dags test` de `digital_services`, `innovation` y `tabulations` | Éxito; huellas de Plata sin cambios. Una traza aislada en la primera ejecución de `tabulations` no se reprodujo al repetirla |
+| Idempotencia | Comandos de contexto y `preparar-datos-abiertos` repetidos | Plata y los 31 CSV abiertos con la misma huella, también tras la refactorización de `cli.py` |
+| Calidad | `/v1/calidad` | 8 secciones, incluida `fuentes_contexto` (6 fuentes con validaciones y alertas) |
+| Datos abiertos | `verificar-publicacion` contra el API local | 12 conjuntos y 24 recursos con SHA-256 correcto; 0 publicados (URL local) |
+| Privacidad | `test_personal_data_exposure.py` | 0 coincidencias de correo, documento, teléfono o nombre del recurso MINTEL «2023» en 67 archivos públicos |
+| Rendimiento | `measure_api_performance.py --frio` | 8 lectores: 187,7 sol./s, p99 117 ms, 0 errores |
+| Portal | Chrome, escritorio y 390 px (marco del mismo origen) | 6 vistas sin desplazamiento horizontal; paneles nuevos con datos; se corrigió el desbordamiento de la serie TIC |
+| Gold y operación | Base de datos | Gold activo `cff67994…` (release 1) sin cambios; 51 sintéticos; 0 DAG programados activos; vigilancia en pausa |
+
+**Trazabilidad de una fuente nueva, de extremo a extremo.** Indicador «hogares con acceso a internet», ENEMDU 2025:
+1. **Bronce.** `crudo/inec/enemdu_tic/2025/…CSV.zip`, registrado en MANIFEST con su SHA-256.
+2. **Plata.** `etl historico enemdu-tic` (o `tabulations` por Airflow) produce `serie.json` (`13e57a11…`).
+3. **Validación.** Coincide con la hoja «2. Porcentaje» del tabulado.
+4. **API.** `/v1/contexto/tic/hogares-personas?indicador=hogares_internet&anio=2025` devuelve 0,713425 nacional.
+5. **Portal.** Vista TIC, panel de hogares y personas: 71,3 %, con mapa provincial.
+6. **Descarga.** `/v1/datos-abiertos/inec-enemdu-tic-hogares-personas/enemdu_tic_2022_2025.csv`, verificada por SHA-256.

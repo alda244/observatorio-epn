@@ -435,4 +435,22 @@ uv run --no-sync etl historico preparar-datos-abiertos
 # Airflow: observatorio_bce_context con scope sri_sales, sercop_national o digital_skills
 ```
 
+### Transformación digital: hogares, gobiernos locales, economía digital e innovación
+
+```bash
+uv run --no-sync etl historico enemdu-tic             # ENEMDU TIC 2022–2025 desde microdatos, unos 7 s
+uv run --no-sync etl historico mintel-nmcis           # ciudades inteligentes, 221 GAD
+uv run --no-sync etl historico sri-economia-digital   # catastros de servicios digitales, mercados y agregadores
+uv run --no-sync etl historico senadi-patentes        # solicitudes de propiedad industrial 2011–2021
+uv run --no-sync etl historico preparar-datos-abiertos
+uv run --no-sync etl historico verificar-publicacion --base-url http://127.0.0.1:8001/v1/datos-abiertos
+uv run --no-sync etl historico publicar-calidad       # incluye la sección fuentes_contexto
+# Airflow: observatorio_bce_context con scope digital_services o innovation;
+#          observatorio_inec_context con scope tabulations (incluye enemdu-tic si hay ZIP)
+```
+
+Los comandos leen solo Bronce ya registrado (no descargan), escriben Plata de forma atómica y son idempotentes. `verificar-publicacion` descarga cada recurso y compara su SHA-256. Solo una URL HTTPS no local cuenta como publicación; con `--dcat` escribe `catalogo.dcat.jsonld` para esa URL.
+
+El recurso «2023» de habilidades digitales del MINTEL contiene datos personales y no se procesa. `etl/tests/test_personal_data_exposure.py` comprueba que sus valores no aparecen en ninguna superficie pública.
+
 `registrar-ventas-sri --revision` guarda una nueva publicación del SRI en `revisiones/` sin reemplazar la vigente.

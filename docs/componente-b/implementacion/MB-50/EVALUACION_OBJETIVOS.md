@@ -1,4 +1,4 @@
-# Matriz de trazabilidad del Componente B: objetivos, productos, historias y evidencia (25-12-2026)
+# Matriz de trazabilidad del Componente B: objetivos, productos, historias y evidencia (25-12-2026; actualizada el 26-12-2026)
 
 Sustituye la evaluación aislada de 12 objetivos operativos (versión anterior de este archivo, en el historial de git). Esos objetivos se conservan en la sección 4 y se vinculan a los objetivos específicos.
 
@@ -52,8 +52,8 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 |---|---|
 | Historias | MB-07, MB-12, MB-18, MB-19, MB-20, MB-22–MB-24, MB-28, MB-32–MB-39, MB-47 |
 | Criterio | Procesos reproducibles, idempotentes, con control de calidad y trazabilidad |
-| Evidencia en código | `etl/src/etl` (fuentes, procesamiento, publicación); `vigilar-fuentes` con estructura y propuesta; `publicar-calidad`; `conciliar-cobertura`; DAGs con `scope` |
-| Prueba ejecutada | Suite ETL; lote INEC por Airflow (artefactos idénticos byte a byte); idempotencia de perfiles; detección del cambio de cuestionario TIC |
+| Evidencia en código | `etl/src/etl` (fuentes, procesamiento, publicación); `vigilar-fuentes` con estructura y propuesta; `publicar-calidad` (8 secciones, incluida `fuentes_contexto`); `conciliar-cobertura`; DAGs con `scope`. Desde el 26-12: ENEMDU TIC 2022–2025 reproducida desde microdatos, ciudades inteligentes (MINTEL), catastros de economía digital (SRI) y solicitudes de propiedad industrial (SENADI), todas con Bronce en MANIFEST y escritura atómica (`MB-50/FUENTES_TRANSFORMACION_DIGITAL_20261226.md`) |
+| Prueba ejecutada | Suite ETL; lote INEC por Airflow (artefactos idénticos byte a byte); idempotencia de perfiles; detección del cambio de cuestionario TIC; ENEMDU validada contra el tabulado oficial (120 comparaciones, diferencia máxima 5·10⁻⁷); `dags test` de `digital_services`, `innovation` y `tabulations` con huellas sin cambios |
 | Resultado | Cumplido, con reservas operativas |
 | Falta | Activar la vigilancia diaria; MB-34 (comparabilidad REEM 2006–2015) |
 | Responsable | Usuario (activación); B (MB-34) |
@@ -64,9 +64,9 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 |---|---|
 | Historias | MB-11, MB-16, MB-46, MB-29, MB-50 |
 | Criterio | Portal accesible que publica conjuntos en formatos abiertos con licencia visible |
-| Evidencia en código | `portal-datos/index.html` (7 vistas, CSV de datos públicos); `preparar-datos-abiertos` (5 conjuntos CSV con metadatos, preparados en local) |
+| Evidencia en código | `portal-datos/index.html` (7 vistas; la vista TIC separa empresas, hogares y personas, gobiernos locales, registros administrativos e innovación, con mapas esquemáticos, series, filtros, procedencia y descargas); `preparar-datos-abiertos` (12 conjuntos con CSV, diccionario y metadatos); `verificar-publicacion` |
 | Prueba ejecutada | `test_portal` (2); verificación manual en Chrome, en escritorio y a 390 px |
-| Resultado | Implementado en local. Publicación real: **0 conjuntos**; no hay despliegue en servidores EPN |
+| Resultado | Implementado en local. Publicación real: **0 conjuntos**; no hay despliegue en servidores EPN. Los 12 conjuntos y sus 24 recursos se descargan y verifican por SHA-256 desde el API local |
 | Falta | Despliegue EPN; decidir el criterio de conteo de conjuntos; sesiones de usabilidad |
 | Responsable | Usuario y EPN; usuarios reales |
 
@@ -76,8 +76,8 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 |---|---|
 | Historias | MB-10, MB-45, MB-49 |
 | Criterio | API con contrato OpenAPI versionado, validación, límites y separación entre lo público y lo privado |
-| Evidencia en código | `api/`; `api/contracts/openapi-v1.26.0.json`; `/docs`; `least_privilege_proposal.sql` |
-| Prueba ejecutada | 66 pruebas del API; `test_contract`; prueba opt-in de mínimo privilegio (14 endpoints, conexión única, rollback verificado); contrato consumido por A (sin red y en vivo, P21–P24); `check_deployment.py` 14 de 15 |
+| Evidencia en código | `api/`; `api/contracts/openapi-v1.30.0.json` (aditivo sobre 1.26: ventas SRI, datos abiertos, hogares y personas, ciudades inteligentes, economía digital, propiedad industrial); `/docs`; `least_privilege_proposal.sql` |
+| Prueba ejecutada | 77 pruebas del API (26-12); `test_contract`; prueba opt-in de mínimo privilegio (14 endpoints, conexión única, rollback verificado); contrato consumido por A (sin red y en vivo, P21–P24); `check_deployment.py` 14 de 15 |
 | Resultado | Cumplido en local |
 | Falta | Aplicar mínimo privilegio con credenciales nuevas; rotar secretos; desplegar |
 | Responsable | Usuario |
@@ -90,7 +90,7 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 | Criterio | Métodos documentados, evaluados sin fuga temporal, con estimaciones separadas de los observados |
 | Evidencia en código | `api/repositories/analytics.py`; `etl/procesamiento/tic_projection.py`; `/v1/contexto/tic/proyeccion`; vista TIC |
 | Prueba ejecutada | `test_tic_projection.py` (7: cortes, años faltantes, serie constante, ruptura, saturación, datos insuficientes, determinismo); recorrido por el DAG INEC idéntico al local |
-| Resultado | Implementado y **exploratorio**: 9 de 13 series proyectables, 5 evaluaciones a un año y 4 a dos. No existe serie oficial de IA ni de ciencia de datos; el registro MINTEL 2021 aporta conocimiento declarado de IA (15 % de 1.291 respuestas voluntarias), una sola observación |
+| Resultado | Implementado y **exploratorio**: 9 de 13 series proyectables, 5 evaluaciones a un año y 4 a dos. No existe serie oficial de IA ni de ciencia de datos; el registro MINTEL 2021 aporta conocimiento declarado de IA: 193 «sí» de 1.283 respuestas válidas (15,04 %; 1.291 respuestas, sin ponderadores), una sola observación. Tendencias nuevas sin proyección: hogares y personas (ENEMDU 2014–2025 con 2021 ausente), madurez declarada de los GAD (2020, 2022–2025) y solicitudes de propiedad industrial (2011–2021) |
 | Falta | Asignar historia; decidir si basta el alcance exploratorio |
 | Responsable | Usuario y tutor |
 
@@ -101,7 +101,7 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 | Historias | MB-04, MB-26, MB-47, MB-50 |
 | Criterio | Pruebas automatizadas reproducibles, evaluación con usuarios, precisión medida y documentación |
 | Evidencia en código | `etl/tests`, `api/tests`, `infra/airflow/tests`; `GUIA_OPERATIVA_B.md`; `MANUAL_USUARIO.md`; `DICCIONARIO_DATOS.md`; `VALIDACION_FINAL_20261225.md` |
-| Prueba ejecutada | Suite local, dbt, `verify_dags` y medición de rendimiento |
+| Prueba ejecutada | Suite local (26-12: 564 aprobadas, 27 opt-in omitidas), dbt 3 de 3, `verify_dags`, opt-in de mínimo privilegio y contrato de A, medición de rendimiento (8 lectores: 187,7 sol./s, p99 117 ms) y prueba de exposición de datos personales |
 | Resultado | Validación técnica en local hecha |
 | Falta | **Validación humana:** anotar la muestra de identidad (MB-26) y sesiones de usabilidad (MB-50). CI remota (requiere push) |
 | Responsable | Usuario |
@@ -110,9 +110,9 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 
 | Producto | Implementado | Ejecutado | Publicado | Validación humana | Evidencia |
 |---|---|---|---|---|---|
-| ≥ 6 conjuntos con licencia abierta y metadatos | 8 elegibles (6 operaciones estadísticas distintas: REEM, ENESEM Tomo I, ENESEM TIC, SRI ventas, SERCOP nacional, MINTEL) con CSV, diccionario y metadatos; descarga local en `/v1/datos-abiertos` | `preparar-datos-abiertos`: 8 de 8 válidos, idempotente | **0** con URL externa | Aprobar el criterio de conteo; despliegue en la EPN y ADR0009 para publicar | `MB-14/AUDITORIA_CATALOGO_ABIERTO_20261225.md` §7 |
+| ≥ 6 conjuntos con licencia abierta y metadatos | 12 elegibles: 12 productos, 24 recursos, 9 operaciones estadísticas o registros y 5 instituciones (INEC, SRI, SERCOP, MINTEL, SENADI), con CSV, diccionario y metadatos DCAT; descarga local en `/v1/datos-abiertos` | `preparar-datos-abiertos`: 12 de 12 válidos, idempotente; `verificar-publicacion`: 12 conjuntos y 24 recursos con SHA-256 correcto contra el API local | **0** con URL externa | Aprobar el criterio de conteo; despliegue en la EPN (luego `verificar-publicacion --base-url https://…`) y ADR0009 para CKAN | `MB-14/AUDITORIA_CATALOGO_ABIERTO_20261225.md` §8 |
 | Portal en servidores EPN | Sí, en local | Chrome en escritorio y 390 px; `check_deployment.py` 14 de 15 | **No desplegado** | Usabilidad (SUS) | `MB-47/RENDIMIENTO_20261225.md` |
-| API documentada | Sí (OpenAPI 1.26) | 66 pruebas, contrato, mínimo privilegio | Solo en local | — | `api/contracts/` |
+| API documentada | Sí (OpenAPI 1.30) | 77 pruebas, contrato, mínimo privilegio | Solo en local | — | `api/contracts/` |
 | ETL | Sí | Suite, DAGs, lotes idempotentes | No aplica | — | `VALIDACION_FINAL_20261225.md` |
 | Modelos de proyección tecnológica | Sí, exploratorios | Backtest y DAG | Solo en local | Decidir si basta el alcance | `MB-35/PROYECCION_TIC_20261225.json` |
 | Integración con la plataforma y el asistente de A | Contrato verificado desde B | Prueba de contrato y en vivo opt-in | — | **Integración en vivo no ejecutable**: A no tiene cliente HTTP; el contrato compartido no está redactado | `MB-49/MINIMO_PRIVILEGIO_20261225.md` §7 |
@@ -132,7 +132,7 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 | 8 | Calidad transparente | OE3, OE7 | ETL | Cumplido |
 | 9 | Rendimiento | OE5, OE7 | API, Portal | Cumplido en local |
 | 10 | Seguridad y mínimo privilegio | OE5 | API | Propuesta validada; no aplicada |
-| 11 | Catálogo de datos abiertos | OE1, OE4 | Conjuntos abiertos | 5 preparados, 0 publicados |
+| 11 | Catálogo de datos abiertos | OE1, OE4 | Conjuntos abiertos | 12 preparados y verificados en local, 0 publicados |
 | 12 | Reproducibilidad | OE7 | ETL | Cumplido |
 
 ## 5. Elementos sin correspondencia
@@ -148,7 +148,9 @@ Los estados de historias son los de §34. Donde no hubo evidencia nueva, se cons
 - la conciliación de cobertura;
 - la proyección exploratoria con su backtest;
 - las 7 vistas del portal;
-- el OpenAPI 1.26;
+- el OpenAPI 1.30;
+- la ENEMDU TIC reproducida desde microdatos y validada contra el tabulado oficial;
+- la verificación de que los datos personales del recurso MINTEL no llegan a ninguna superficie pública;
 - la prueba de mínimo privilegio con rollback;
 - la vigilancia que detecta el cambio de cuestionario;
 - las pruebas automatizadas.

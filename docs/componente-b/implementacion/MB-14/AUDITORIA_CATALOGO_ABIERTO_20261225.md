@@ -108,3 +108,51 @@ Hallazgos de confidencialidad y comparabilidad:
 - Cada paquete OCDS anual trae una sola versión por proceso, así que no hubo versiones históricas que descartar.
 
 Comandos: `etl historico sercop-nacional`, `mintel-enhd` y `preparar-datos-abiertos`. Los tres son idempotentes: los 19 CSV conservan la misma huella al repetirse, también por Airflow (`observatorio_bce_context`, scopes `sercop_national` y `digital_skills`).
+
+## 8. Actualización del 26-12-2026: doce conjuntos, conteo por criterio y verificador de publicación
+
+| # | Conjunto | Operación o registro | Institución | Recursos | Elegible | Preparado | Verificado en local | Publicado |
+|---|---|---|---|---:|---|---|---|---|
+| 1 | Estadísticas REEM | REEM | INEC | 1 | Sí | Sí | Sí | No |
+| 2 | Tabulados REEM | REEM | INEC | 1 | Sí | Sí | Sí | No |
+| 3 | ENESEM 2024, Tomo I | ENESEM | INEC | 1 | Sí | Sí | Sí | No |
+| 4 | ENESEM TIC, cuadros 2024 | ENESEM | INEC | 1 | Sí | Sí | Sí | No |
+| 5 | Serie TIC 2016–2024 | ENESEM | INEC | 1 | Sí | Sí | Sí | No |
+| 6 | TIC en hogares y personas 2022–2025 | ENEMDU | INEC | 1 | Sí | Sí | Sí | No |
+| 7 | Ventas y compras del formulario 104 | Formulario 104 | SRI | 9 | Sí | Sí | Sí | No |
+| 8 | Catastros de economía digital | Catastros | SRI | 2 | Sí | Sí | Sí | No |
+| 9 | Contratación pública nacional | OCDS | SERCOP | 1 | Sí | Sí | Sí | No |
+| 10 | Habilidades digitales 2021 | Registro voluntario | MINTEL | 1 | Sí | Sí | Sí | No |
+| 11 | Madurez de ciudades inteligentes | NMCIS | MINTEL | 3 | Sí | Sí | Sí | No |
+| 12 | Solicitudes de propiedad industrial | Solicitudes | SENADI | 2 | Sí | Sí | Sí | No |
+| — | Adjudicaciones SERCOP y establecimientos SRI de la cohorte | Selección por la cohorte SCVS | — | — | Condicionados | No | No | No |
+
+**Conteo según el criterio.** `catalogo.json` → `conteo` lo calcula en cada preparación.
+
+| Criterio | Cantidad | ¿Llega al mínimo de 6? |
+|---|---:|---|
+| Productos | 12 | Sí |
+| Operaciones estadísticas o registros (el módulo TIC cuenta dentro de la ENESEM) | 9 | Sí |
+| Instituciones | 5 | No |
+| Recursos | 24 | No cuentan como conjuntos |
+
+**Distinción de términos.**
+- **Producto:** ficha con metadatos propios.
+- **Recurso:** cada CSV de la ficha, por ejemplo un año.
+- **Operación:** encuesta o registro de origen.
+- **Institución:** editor.
+
+**Licencias verificadas el 26-12.**
+- MINTEL NMCIS: CC BY 4.0 en la ficha y en cada MD de 2020–2025.
+- SRI: CC-BY-4.0 en las fichas PM-16, PM-11 y PM-10.
+- SENADI: CC-BY-4.0 en la ficha PM; la ficha de junio de 2022 no declara licencia y no se usa.
+
+**Verificación reproducible de la publicación.** `etl historico verificar-publicacion --base-url <URL>`:
+1. Descarga cada recurso.
+2. Compara su SHA-256 con los metadatos.
+3. Cuenta como publicación solo una URL HTTPS no local.
+4. Con `--dcat`, escribe `catalogo.dcat.jsonld` (DCAT con `downloadURL` absoluto y suma de control) para que un catálogo nacional pueda cosecharlo.
+
+Contra `http://127.0.0.1:8001/v1/datos-abiertos` se verificaron 12 conjuntos y 24 recursos (0 fallos), con `publicados_verificables = 0` porque la URL es local.
+
+**Requisito de la propuesta.** El contenido está listo bajo cualquiera de los dos primeros criterios. Sigue **sin cumplirse** porque exige publicación: falta el despliegue en servidores EPN, y CKAN depende de ADR0009. Tras desplegar basta un comando para acreditarlo (`verificar-publicacion --base-url https://…`).

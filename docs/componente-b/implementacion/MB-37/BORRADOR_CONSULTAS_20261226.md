@@ -18,3 +18,18 @@ Textos breves para que el estudiante decida si los envía. Ninguno se envió.
 ## 3. A MINTEL: Encuesta Nacional de Habilidades Digitales
 
 > En la ficha encuesta-nacional-habilidades-digitales, el recurso «MINTEL_ENHD_2023 - DA.xlsx» contiene las mismas 1.291 respuestas de 2021 (envíos del 13-08-2021 al 14-10-2021). Además incluye columnas con datos personales (cédula, nombre, correo, teléfono), y sus metadatos indican «Anonimización: No». Sugerimos revisar su publicación. ¿Existe una edición 2023 distinta, con su metodología y ponderadores?
+
+## 4. A MINTEL: Nivel de Madurez en Ciudades Inteligentes y Sostenibles (añadido el 26-12-2026)
+
+> En la ficha nivel-de-madurez-ciudades-inteligentes-y-sostenibles quisiéramos confirmar:
+> 1. ¿Qué fuente y método usa el indicador EC: ICT: ICT: 1C («Porcentaje de hogares con acceso a internet») por cantón? ¿Mide conexiones fijas? En 2022–2025 su mediana cantonal queda entre 25 y 35 puntos por debajo de la ENEMDU provincial.
+> 2. En mintel-kpi-nmcis-2020-da.csv ese indicador da 5,29 % para Guayaquil, 17,13 % para Quito y 61,36 % para Girón, y 43 de 218 cantones cambian más de 30 puntos frente a 2022. ¿Las filas de 2020 están desalineadas?
+> 3. ¿Publica MINTEL el nivel de madurez alcanzado por cada cantón y la regla para asignarlo?
+
+## 5. Al SENADI: solicitudes de propiedad industrial (añadido el 26-12-2026)
+
+> En SENADI_ReporteSolicitudesIngresadasPT (ficha numero-de-solicitudes-de-patentes-de-invencion), las solicitudes de diseño industrial de titulares de Ecuador son 246 en 2018, frente a 44–82 en los demás años. ¿Hubo un cambio de registro o una campaña ese año? ¿Existen datos posteriores a septiembre de 2021 con la misma estructura?
+
+## 6. Al SERCOP: contratos con monto muy superior a su adjudicación (añadido el 26-12-2026)
+
+> En los paquetes OCDS anuales, 782 contratos de 2015–2026 tienen un monto mayor que 10 veces el de su adjudicación; por ejemplo, el proceso con ocid terminado en EP-HGMACH-2024-01-2763 (adjudicación 325.941,26 USD; contrato 43.024.246.320,00 USD, exactamente 132.000 veces). En 661 casos el contrato es la adjudicación multiplicada por un entero exacto. ¿Se trata de errores de registro del campo `contracts.amount`? ¿Cuál es el monto que debe usarse para agregados?

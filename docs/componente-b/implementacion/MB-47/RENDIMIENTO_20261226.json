@@ -1,0 +1,374 @@
+{
+  "frio_primera_solicitud": {
+    "estado-datos": {
+      "frio_ms": 181,
+      "caliente_ms": 2,
+      "codigo": 200
+    },
+    "resumen-sectorial": {
+      "frio_ms": 41,
+      "caliente_ms": 2,
+      "codigo": 200
+    },
+    "resumen-territorial": {
+      "frio_ms": 123,
+      "caliente_ms": 2,
+      "codigo": 200
+    },
+    "calidad": {
+      "frio_ms": 14,
+      "caliente_ms": 13,
+      "codigo": 200
+    },
+    "tic-serie": {
+      "frio_ms": 20,
+      "caliente_ms": 17,
+      "codigo": 200
+    },
+    "ranking": {
+      "frio_ms": 29,
+      "caliente_ms": 22,
+      "codigo": 200
+    },
+    "evolucion-sector": {
+      "frio_ms": 2591,
+      "caliente_ms": 4,
+      "codigo": 200
+    },
+    "ficha-ampliada": {
+      "frio_ms": 395,
+      "caliente_ms": 18,
+      "codigo": 200
+    },
+    "evolucion-empresa": {
+      "frio_ms": 8,
+      "caliente_ms": 7,
+      "codigo": 200
+    }
+  },
+  "4_lectores": {
+    "calidad": {
+      "n": 15,
+      "mediana": 17,
+      "p95": 23,
+      "p99": 23,
+      "max": 23
+    },
+    "detalle": {
+      "n": 30,
+      "mediana": 10,
+      "p95": 27,
+      "p99": 30,
+      "max": 30
+    },
+    "empresas": {
+      "n": 15,
+      "mediana": 28,
+      "p95": 53,
+      "p99": 53,
+      "max": 53
+    },
+    "estado-datos": {
+      "n": 15,
+      "mediana": 3,
+      "p95": 19,
+      "p99": 19,
+      "max": 19
+    },
+    "evolucion-empresa": {
+      "n": 30,
+      "mediana": 9,
+      "p95": 12,
+      "p99": 30,
+      "max": 30
+    },
+    "evolucion-sector": {
+      "n": 15,
+      "mediana": 6,
+      "p95": 1512,
+      "p99": 1512,
+      "max": 1512
+    },
+    "ficha-ampliada": {
+      "n": 30,
+      "mediana": 235,
+      "p95": 559,
+      "p99": 631,
+      "max": 631
+    },
+    "perfil-corporativo": {
+      "n": 30,
+      "mediana": 4,
+      "p95": 9,
+      "p99": 10,
+      "max": 10
+    },
+    "ranking": {
+      "n": 15,
+      "mediana": 20,
+      "p95": 83,
+      "p99": 83,
+      "max": 83
+    },
+    "resumen-sectorial": {
+      "n": 15,
+      "mediana": 3,
+      "p95": 20,
+      "p99": 20,
+      "max": 20
+    },
+    "resumen-territorial": {
+      "n": 15,
+      "mediana": 2,
+      "p95": 4,
+      "p99": 4,
+      "max": 4
+    },
+    "tic-serie": {
+      "n": 15,
+      "mediana": 19,
+      "p95": 27,
+      "p99": 27,
+      "max": 27
+    },
+    "_global": {
+      "solicitudes": 240,
+      "errores": 0,
+      "perfiles_404_esperados": 21,
+      "solicitudes_por_segundo": 68.2,
+      "mediana": 10,
+      "p95": 308,
+      "p99": 1423,
+      "max": 1512
+    },
+    "_recursos": {
+      "api": {
+        "cpu_max_pct": 33.79,
+        "cpu_media_pct": 23.4,
+        "memoria_ultima": "89.11MiB"
+      },
+      "db": {
+        "cpu_max_pct": 905.04,
+        "cpu_media_pct": 515.0,
+        "memoria_ultima": "350.7MiB"
+      }
+    }
+  },
+  "8_lectores": {
+    "calidad": {
+      "n": 15,
+      "mediana": 47,
+      "p95": 102,
+      "p99": 102,
+      "max": 102
+    },
+    "detalle": {
+      "n": 30,
+      "mediana": 34,
+      "p95": 66,
+      "p99": 76,
+      "max": 76
+    },
+    "empresas": {
+      "n": 15,
+      "mediana": 46,
+      "p95": 111,
+      "p99": 111,
+      "max": 111
+    },
+    "estado-datos": {
+      "n": 15,
+      "mediana": 17,
+      "p95": 55,
+      "p99": 55,
+      "max": 55
+    },
+    "evolucion-empresa": {
+      "n": 30,
+      "mediana": 34,
+      "p95": 56,
+      "p99": 77,
+      "max": 77
+    },
+    "evolucion-sector": {
+      "n": 15,
+      "mediana": 21,
+      "p95": 77,
+      "p99": 77,
+      "max": 77
+    },
+    "ficha-ampliada": {
+      "n": 30,
+      "mediana": 73,
+      "p95": 119,
+      "p99": 122,
+      "max": 122
+    },
+    "perfil-corporativo": {
+      "n": 30,
+      "mediana": 19,
+      "p95": 48,
+      "p99": 74,
+      "max": 74
+    },
+    "ranking": {
+      "n": 15,
+      "mediana": 52,
+      "p95": 117,
+      "p99": 117,
+      "max": 117
+    },
+    "resumen-sectorial": {
+      "n": 15,
+      "mediana": 18,
+      "p95": 45,
+      "p99": 45,
+      "max": 45
+    },
+    "resumen-territorial": {
+      "n": 15,
+      "mediana": 17,
+      "p95": 38,
+      "p99": 38,
+      "max": 38
+    },
+    "tic-serie": {
+      "n": 15,
+      "mediana": 28,
+      "p95": 44,
+      "p99": 44,
+      "max": 44
+    },
+    "_global": {
+      "solicitudes": 240,
+      "errores": 0,
+      "perfiles_404_esperados": 21,
+      "solicitudes_por_segundo": 187.7,
+      "mediana": 34,
+      "p95": 96,
+      "p99": 117,
+      "max": 122
+    },
+    "_recursos": {
+      "api": {
+        "cpu_max_pct": 24.11,
+        "cpu_media_pct": 24.1,
+        "memoria_ultima": "90.4MiB"
+      },
+      "db": {
+        "cpu_max_pct": 50.38,
+        "cpu_media_pct": 50.4,
+        "memoria_ultima": "290.9MiB"
+      }
+    }
+  },
+  "16_lectores": {
+    "calidad": {
+      "n": 15,
+      "mediana": 86,
+      "p95": 103,
+      "p99": 103,
+      "max": 103
+    },
+    "detalle": {
+      "n": 30,
+      "mediana": 81,
+      "p95": 124,
+      "p99": 126,
+      "max": 126
+    },
+    "empresas": {
+      "n": 15,
+      "mediana": 103,
+      "p95": 149,
+      "p99": 149,
+      "max": 149
+    },
+    "estado-datos": {
+      "n": 15,
+      "mediana": 57,
+      "p95": 81,
+      "p99": 81,
+      "max": 81
+    },
+    "evolucion-empresa": {
+      "n": 30,
+      "mediana": 65,
+      "p95": 102,
+      "p99": 108,
+      "max": 108
+    },
+    "evolucion-sector": {
+      "n": 15,
+      "mediana": 68,
+      "p95": 112,
+      "p99": 112,
+      "max": 112
+    },
+    "ficha-ampliada": {
+      "n": 30,
+      "mediana": 119,
+      "p95": 169,
+      "p99": 231,
+      "max": 231
+    },
+    "perfil-corporativo": {
+      "n": 30,
+      "mediana": 57,
+      "p95": 92,
+      "p99": 103,
+      "max": 103
+    },
+    "ranking": {
+      "n": 15,
+      "mediana": 72,
+      "p95": 139,
+      "p99": 139,
+      "max": 139
+    },
+    "resumen-sectorial": {
+      "n": 15,
+      "mediana": 51,
+      "p95": 72,
+      "p99": 72,
+      "max": 72
+    },
+    "resumen-territorial": {
+      "n": 15,
+      "mediana": 58,
+      "p95": 73,
+      "p99": 73,
+      "max": 73
+    },
+    "tic-serie": {
+      "n": 15,
+      "mediana": 52,
+      "p95": 80,
+      "p99": 80,
+      "max": 80
+    },
+    "_global": {
+      "solicitudes": 240,
+      "errores": 0,
+      "perfiles_404_esperados": 21,
+      "solicitudes_por_segundo": 195.8,
+      "mediana": 69,
+      "p95": 126,
+      "p99": 153,
+      "max": 231
+    },
+    "_recursos": {
+      "api": {
+        "cpu_max_pct": 22.12,
+        "cpu_media_pct": 22.1,
+        "memoria_ultima": "93.59MiB"
+      },
+      "db": {
+        "cpu_max_pct": 45.43,
+        "cpu_media_pct": 45.4,
+        "memoria_ultima": "287.8MiB"
+      }
+    }
+  },
+  "nota": "Carga mixta de 240 solicitudes por nivel sobre 30 empresas de los cinco sectores; equipo local; la caché de PostgreSQL no se vacía."
+}
