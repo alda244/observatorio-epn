@@ -78,7 +78,38 @@ def summary_statement_differences(figures: list[dict]) -> list[dict]:
     return result
 
 
-def analytic_indicators(company_id: int, figures: list[dict], official: list[dict]) -> dict:
+def zero_net_income(figures: list[dict], zero_share: dict[int, float]) -> list[dict]:
+    """Ejercicios con utilidad neta del resumen publicada como 0 que no describe la utilidad.
+
+    Margen neto, ROA y ROE oficiales usan esa utilidad. Se marca cuando el resultado del
+    ejercicio del mismo resumen es distinto de 0 (la contradice) o cuando la fuente publicó 0
+    para más de la mitad de la cohorte ese año (no la publicó; así ocurre en 2014)."""
+    values: dict[tuple[int, str], float] = {}
+    for row in figures:
+        if row.get("status") == "reported" and row.get("valor") not in (None, ""):
+            values[(row["anio"], row["scope"])] = float(row["valor"])
+    result = []
+    for (year, scope), value in sorted(values.items()):
+        if scope != "summary_net_result" or value != 0:
+            continue
+        exercise = values.get((year, "summary_exercise_result"))
+        if exercise:
+            reason = "contradice_resultado_del_ejercicio"
+        elif zero_share.get(year, 0) > 0.5:
+            reason = "ejercicio_sin_publicacion_en_la_fuente"
+        else:
+            continue
+        result.append({"anio": year, "publicada": 0.0, "resultado_del_ejercicio": exercise,
+                       "estado": "inconsistente", "motivo": reason})  # fmt: skip
+    return result
+
+
+def analytic_indicators(
+    company_id: int,
+    figures: list[dict],
+    official: list[dict],
+    zero_share: dict[int, float] | None = None,
+) -> dict:
     """Valores complementarios de una empresa con su estado frente al indicador oficial."""
     data = variants()
     index = data["index"]
@@ -132,4 +163,5 @@ def analytic_indicators(company_id: int, figures: list[dict], official: list[dic
         "patrimonio_derivado": equity,
         "empleo_atipico": employment,
         "diferencias_resumen_estado": summary_statement_differences(figures),
+        "utilidad_neta_cero": zero_net_income(figures, zero_share or {}),
     }

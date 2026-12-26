@@ -65,6 +65,7 @@ def _clear_caches():
         analytics._sales_distribution,
         analytics._sector_evolution,
         companies._peer_distribution,
+        companies._net_income_zero_share,
         financial_variants._load,
         quality._board,
         tic._load,

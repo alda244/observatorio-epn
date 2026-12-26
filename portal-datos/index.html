@@ -828,14 +828,15 @@ function state(parent,key){const c=add(parent,'span',STATES[key]||key);c.classNa
 function analytics(out,a,year){
  if(!a)return
  const pick=list=>(list||[]).filter(r=>r.anio===year)
- const m=pick(a.margen_bruto_alternativo),e=pick(a.patrimonio_derivado),w=pick(a.empleo_atipico),d=pick(a.diferencias_resumen_estado)
+ const m=pick(a.margen_bruto_alternativo),e=pick(a.patrimonio_derivado),w=pick(a.empleo_atipico),d=pick(a.diferencias_resumen_estado),z=pick(a.utilidad_neta_cero)
  const box=add(out,'div');box.style.gridColumn='1 / -1'
  add(box,'h3','Indicadores analíticos complementarios '+year)
- if(!m.length&&!e.length&&!w.length&&!d.length){add(box,'p','Sin observaciones analíticas para este ejercicio.');return}
+ if(!m.length&&!e.length&&!w.length&&!d.length&&!z.length){add(box,'p','Sin observaciones analíticas para este ejercicio.');return}
  const list=add(box,'div')
  for(const r of m){const p=add(list,'p');add(p,'strong','Margen bruto: ');state(p,r.estado_oficial);add(p,'span',' oficial '+indicatorValue('pct',r.oficial)+' · ');state(p,r.estado);add(p,'span',' '+indicatorValue('pct',r.valor));add(p,'small',' — '+(REASONS_V[r.motivo]||r.motivo)+'. Fórmula: '+r.formula+'.')}
  for(const r of e){const p=add(list,'p');add(p,'strong','Patrimonio: ');state(p,'inconsistente');add(p,'span',' publicado US$ '+fmt(r.publicado)+' · ');state(p,'derivado');add(p,'span',' US$ '+fmt(r.valor));add(p,'small',' — '+(REASONS_V[r.evidencia]||r.evidencia)+'. Fórmula: '+r.formula+'.')}
  for(const r of w){const p=add(list,'p');add(p,'strong','Empleados: ');state(p,r.estado);add(p,'span',' '+fmt(r.valor)+' personas');add(p,'small',' — '+(REASONS_V[r.clase]||r.clase)+'.')}
+ for(const r of z){const p=add(list,'p');add(p,'strong','Utilidad neta: ');state(p,'inconsistente');add(p,'span',r.motivo==='contradice_resultado_del_ejercicio'?' publicada como 0, pero el resultado del ejercicio es US$ '+fmt(r.resultado_del_ejercicio)+'.':' publicada como 0; ese año la fuente publicó 0 para la mayoría de las empresas (no la publicó).');add(p,'small',' — Margen neto, ROA, ROE y variación de la utilidad oficiales de este ejercicio (y del siguiente, en los indicadores con promedio o variación) se calculan con ese 0 y no describen la rentabilidad.')}
  for(const r of d){const p=add(list,'p');add(p,'strong',concept(r.concepto)+': ');state(p,'inconsistente');add(p,'span',' resumen US$ '+fmt(r.resumen)+' frente a estado financiero US$ '+fmt(r.estado_financiero)+'.')}
  add(box,'small','Versión '+a.version+'. '+a.nota)
 }

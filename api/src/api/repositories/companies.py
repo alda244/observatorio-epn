@@ -394,6 +394,23 @@ def size_band(sales) -> str | None:
     return next((name for limit, name in limits if float(sales) <= limit), "grande")
 
 
+@lru_cache(maxsize=2)
+def _net_income_zero_share(release) -> dict[int, float]:
+    """Proporción de la cohorte con utilidad neta del resumen igual a 0, por ejercicio."""
+    with read_only_connection(timeout="30s") as connection:
+        return {
+            year: float(share)
+            for year, share in connection.execute(
+                text("""SELECT anio, avg((value_exact::numeric = 0)::int)
+                   FROM public.v_gold_medida_conciliada
+                   WHERE release_key=:release AND concept='utilidad_neta'
+                     AND scope='summary_net_result' AND status='reported'
+                   GROUP BY anio"""),
+                {"release": release},
+            ).all()
+        }
+
+
 @lru_cache(maxsize=512)
 def _peer_distribution(release, year, sector, division, band=None) -> tuple:
     """Cuartiles por sector, mediana por división y cuartiles de los pares (misma división y
@@ -562,7 +579,9 @@ def extended_profile(company_id: int) -> dict | None:
         "contratacion_publica": procurement,
         "cifras": figures,
         "indicadores": indicators,
-        "indicadores_analiticos": analytic_indicators(company_id, figures, indicators),
+        "indicadores_analiticos": analytic_indicators(
+            company_id, figures, indicators, _net_income_zero_share(release)
+        ),
         "comparacion_sectorial": {
             "anio": company.get("anio"),
             "tamano_por_ventas": band,

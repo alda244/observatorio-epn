@@ -165,6 +165,23 @@ def test_analytic_indicators_state_each_value_and_detect_summary_statement_gaps(
     assert fv.analytic_indicators(99, [], [])["patrimonio_derivado"] == []
 
 
+def test_zero_net_income_is_flagged_only_with_contradiction_or_unpublished_year():
+    from api.repositories.financial_variants import zero_net_income
+
+    def row(year, scope, value):
+        return dict(anio=year, concept="x", scope=scope, valor=value, status="reported")
+
+    pairs = {2019: ("0", "-50"), 2014: ("0", "0"), 2023: ("0", "0"), 2024: ("10", "-5")}
+    figures = [r for year, (net, exercise) in pairs.items()
+               for r in (row(year, "summary_net_result", net),
+                         row(year, "summary_exercise_result", exercise))]  # fmt: skip
+    flags = zero_net_income(figures, {2014: 0.96, 2023: 0.13})
+    assert [(f["anio"], f["motivo"]) for f in flags] == [
+        (2014, "ejercicio_sin_publicacion_en_la_fuente"),
+        (2019, "contradice_resultado_del_ejercicio"),
+    ]  # 2023: un 0 posible y aislado no se marca; 2024 no es 0
+
+
 def test_territorial_summary_and_data_freshness_expose_only_aggregates(client, monkeypatch):
     rows = [dict(provincia="GUAYAS", empresas=3, con_ventas=3, ventas_totales=10,
                  con_web_verificada=1, identidad_confirmada=1)]  # fmt: skip
