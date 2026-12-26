@@ -834,8 +834,37 @@ def key_findings() -> None:
                                 "temporal.",
                  "fuente": "MINTEL, gob.ec", "vista": "tic"}]  # fmt: skip
 
+    def trade():
+        d = load("senae/importaciones_simplificado.json")
+        full = [r for r in d["anual"] if r["meses"] == 12]
+        base = next(r for r in full if r["anio"] == 2019)
+        last = full[-1]
+        ratio = last["fob_total_usd"] / base["fob_total_usd"]
+        return [{"id": "comercio_transfronterizo", "tema": "Comercio electrónico",
+                 "cifra": f"{ratio:.1f} veces".replace(".", ","),
+                 "texto": f"Crecimiento del valor FOB importado por courier y régimen simplificado "
+                          f"entre 2019 ({_usd(base['fob_total_usd'])}) y {last['anio']} "
+                          f"({_usd(last['fob_total_usd'])}).",
+                 "advertencia": "Declaraciones aduaneras sin identificar al importador; incluye "
+                                "compras de personas y empresas.",
+                 "fuente": "SENAE, régimen simplificado (CC BY)", "vista": "tic"}]  # fmt: skip
+
+    def presence():
+        d = load("empresas/presencia_tecnologica.json")
+        base = d["poblacion"]["TOTAL"]["con_sitio_verificado"]
+        totals = [r for r in d["por_categoria"] if r["sector"] == "TOTAL"]
+        ai = next(r for r in totals if r["categoria"] == "inteligencia_artificial")
+        return [{"id": "presencia_ia", "tema": "Inteligencia artificial",
+                 "cifra": f"{ai['ofrece']} empresas",
+                 "texto": f"De {base:,} empresas de la cohorte con sitio verificado, cuántas dicen "
+                          "ofrecer soluciones de inteligencia artificial en su web o en sus PDF "
+                          f"públicos ({ai['declara_usar']} declaran usarla).".replace(",", "."),
+                 "advertencia": "Reglas sobre texto publicado, sin validación humana: presencia "
+                                "declarada, no adopción comprobada.",
+                 "fuente": "Sitios corporativos verificados", "vista": "ia"}]  # fmt: skip
+
     findings, omitted = [], []
-    for builder in (business, talent, ai, procurement, innovation, government):
+    for builder in (business, talent, ai, presence, procurement, innovation, trade, government):
         try:
             findings += builder()
         except (TypeError, KeyError, StopIteration, IndexError, ValueError) as error:

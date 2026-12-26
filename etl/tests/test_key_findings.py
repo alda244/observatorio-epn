@@ -20,4 +20,4 @@ def test_findings_read_each_figure_from_its_artifact_and_skip_missing_ones(tmp_p
         result["hallazgos"][0]["cifra"] == "40,5 %" and "17,6 %" in result["hallazgos"][0]["texto"]
     )
     assert {o["grupo"] for o in result["omitidos"]} == {
-        "business", "talent", "ai", "procurement", "government"}  # fmt: skip
+        "business", "talent", "ai", "presence", "procurement", "trade", "government"}  # fmt: skip
