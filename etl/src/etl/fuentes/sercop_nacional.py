@@ -29,6 +29,44 @@ from etl.fuentes.registro_empresarial import LICENSE, _csv_rows
 
 RUC = re.compile(r"EC-RUC-(\d{13})")
 ATYPICAL_RATIO = 10
+DECIMAL_TOLERANCE = Decimal("0.005")  # razón a menos de 0,5 % de una potencia de diez
+
+
+def atypical_diagnosis(cases: list[tuple[str, Decimal, Decimal, Decimal | None]]) -> dict:
+    """Describe los contratos atípicos sin corregirlos: cuántos tienen una razón contrato /
+    adjudicación cercana a una potencia de diez (compatible con un separador decimal perdido) o
+    exactamente entera (compatible con multiplicar por una cantidad o un plazo); ambas son
+    hipótesis no comprobadas. También cuáles concentran el monto."""
+    near_power = 0
+    for _, award, amount, _ in cases:
+        ratio = amount / award
+        power = Decimal(10) ** len(str(int(ratio.to_integral_value()))) / 10
+        for candidate in (power, power * 10):
+            if abs(ratio / candidate - 1) <= DECIMAL_TOLERANCE:
+                near_power += 1
+                break
+    integer = sum(1 for _, award, amount, _ in cases if (amount / award) % 1 == 0)
+    ordered = sorted(cases, key=lambda c: c[2], reverse=True)
+    total = sum((c[2] for c in cases), Decimal(0))
+    return {
+        "contratos": len(cases),
+        "monto_usd": str(total),
+        "razon_cercana_a_potencia_de_diez": near_power,
+        "razon_entera": integer,  # contrato = adjudicación × un entero exacto
+        "mayor_monto_sobre_valor_referencial": sum(
+            1 for _, _, amount, tender in cases if tender and amount > tender * ATYPICAL_RATIO
+        ),
+        "principales": [
+            {
+                "ocid": ocid,
+                "adjudicado_usd": str(award),
+                "contratado_usd": str(amount),
+                "valor_referencial_usd": str(tender) if tender is not None else None,
+                "razon": str((amount / award).quantize(Decimal("0.01"))),
+            }
+            for ocid, award, amount, tender in ordered[:5]
+        ],  # fmt: skip
+    }
 
 
 def _usd(amount: str | None, currency: str | None) -> Decimal | None:
@@ -85,6 +123,7 @@ def package_aggregate(path: Path) -> dict:
             value = tenders.get(ocid, (None, None, None))[2]
             entry["valor_referencial_usd"] += value or 0
         award_amounts: dict[tuple, Decimal] = {}
+        atypical: list[tuple[str, Decimal, Decimal, Decimal | None]] = []
         for row in _csv_rows(archive, "awards", year):
             if (row["ocid"], row["release_id"]) not in current:
                 continue
@@ -115,6 +154,8 @@ def package_aggregate(path: Path) -> dict:
                 if award and amount > award * ATYPICAL_RATIO:
                     entry["contratos_atipicos"] += 1
                     entry["monto_contratado_atipico_usd"] += amount
+                    tender = tenders.get(row["ocid"], (None, None, None))[2]
+                    atypical.append((row["ocid"], award, amount, tender))
     all_providers = set().union(*(g["proveedores"] for g in groups.values())) if groups else set()
     rows = []
     for (method, category), values in sorted(groups.items()):
@@ -134,5 +175,6 @@ def package_aggregate(path: Path) -> dict:
         "procesos": len(latest),
         "versiones_historicas_descartadas": versions - len(latest),
         "proveedores_distintos": len(all_providers),
+        "diagnostico_atipicos": atypical_diagnosis(atypical),
         "filas": rows,
     }

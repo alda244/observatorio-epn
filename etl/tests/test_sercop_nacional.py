@@ -41,3 +41,23 @@ def test_latest_version_awards_contracts_suppliers_and_atypical_contracts(tmp_pa
     assert direct["valor_referencial_usd"] == "0"  # EUR no se suma como USD
     assert direct["contratos_atipicos"] == 1
     assert Decimal(direct["monto_contratado_atipico_usd"]) == Decimal(40000)
+
+
+def test_atypical_diagnosis_describes_without_correcting():
+
+    from etl.fuentes.sercop_nacional import atypical_diagnosis
+
+    cases = [
+        ("ocds-a", Decimal("325941.26"), Decimal("43024246320.00"), Decimal("325941.26")),
+        ("ocds-b", Decimal("1000.00"), Decimal("100000.00"), Decimal("100000.00")),
+        ("ocds-c", Decimal("1000.00"), Decimal("12345.67"), None),
+    ]
+    result = atypical_diagnosis(cases)
+    assert result["contratos"] == 3 and result["monto_usd"] == "43024358665.67"
+    assert result["razon_cercana_a_potencia_de_diez"] == 1  # solo b (×100)
+    assert result["razon_entera"] == 2  # a (×132000) y b
+    assert result["mayor_monto_sobre_valor_referencial"] == 1  # a; b iguala su referencial
+    assert result["principales"][0] == {
+        "ocid": "ocds-a", "adjudicado_usd": "325941.26", "contratado_usd": "43024246320.00",
+        "valor_referencial_usd": "325941.26", "razon": "132000.00",
+    }  # fmt: skip
