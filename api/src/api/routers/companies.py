@@ -88,6 +88,13 @@ def sector_summary() -> list[SectorSummary]:
     return [SectorSummary.model_validate(entry) for entry in sectors.values()]
 
 
+@router.get("/empresas/cobertura-web", operation_id="coberturaWeb")
+def web_coverage() -> list[dict]:
+    """Cobertura del perfil web por sector (fila sin sector = total): estado del descubrimiento,
+    motivos de lo que falta y campos presentes entre los sitios verificados. Solo conteos."""
+    return [{**r, "sector": r["sector"] or "TOTAL"} for r in companies.web_coverage()]
+
+
 @router.get("/empresas/resumen-territorial", operation_id="resumenTerritorial")
 def territorial_summary() -> list[dict]:
     """Empresas, ventas y cobertura web por provincia; solo agregados."""
@@ -237,7 +244,8 @@ def open_data_file(
     conjunto: Annotated[str, Path(pattern=r"^[a-z0-9-]{3,60}$")],
     archivo: Annotated[str, Path(pattern=r"^[a-z0-9_.-]{3,80}$")],
 ):
-    """Descarga local de un recurso autorizado del catálogo (CSV, diccionario o metadatos)."""
+    """Descarga local de un recurso autorizado del catálogo (CSV, Parquet, JSON, diccionario o
+    metadatos)."""
     from fastapi.responses import FileResponse
 
     from api.repositories.open_data import resource
@@ -247,8 +255,28 @@ def open_data_file(
         return problem(
             404, "No encontrado", "Recurso no autorizado o inexistente", request.url.path
         )
-    media = "application/json" if path.suffix == ".json" else "text/csv; charset=utf-8"
+    media = {".json": "application/json", ".parquet": "application/vnd.apache.parquet"}.get(
+        path.suffix, "text/csv; charset=utf-8"
+    )
     return FileResponse(path, media_type=media, filename=path.name)
+
+
+@router.get("/datos-abiertos/{conjunto}/{archivo}/vista", operation_id="vistaDatoAbierto",
+            response_model=None)  # fmt: skip
+def open_data_preview(
+    request: Request,
+    conjunto: Annotated[str, Path(pattern=r"^[a-z0-9-]{3,60}$")],
+    archivo: Annotated[str, Path(pattern=r"^[a-z0-9_.-]{3,80}\.csv$")],
+    filas: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> dict | JSONResponse:
+    """Vista previa de las primeras filas de un CSV autorizado del catálogo."""
+    from api.repositories.open_data import preview
+
+    data = preview(conjunto, archivo, filas)
+    if data is None:
+        return problem(404, "No encontrado", "Recurso no autorizado o inexistente",
+                       request.url.path)  # fmt: skip
+    return data
 
 
 @router.get("/contexto/tic/hogares-personas", operation_id="ticHogaresPersonas",
@@ -335,6 +363,36 @@ def industrial_property(request: Request) -> dict | JSONResponse:
         return problem(
             503, "No disponible", "Las solicitudes no están procesadas", request.url.path
         )
+    return data
+
+
+@router.get("/contexto/comercio-exterior", operation_id="comercioExterior", response_model=None)
+def foreign_trade(request: Request) -> dict | JSONResponse:
+    """Importaciones del régimen general (SENAE, CC BY) procesadas en flujo desde los CSV
+    semestrales: totales anuales, bienes TIC por categoría, mes y país de origen, capítulos y el
+    recibo (URL, bytes, SHA-256, filas) de cada archivo. No identifica importadores."""
+    from api.repositories.tic import foreign_trade as read_trade
+
+    data = read_trade()
+    if data is None:
+        return problem(503, "No disponible", "Las importaciones no están procesadas",
+                       request.url.path)  # fmt: skip
+    return data
+
+
+@router.get("/empresas/presencia-tecnologica", operation_id="presenciaTecnologica",
+            response_model=None)  # fmt: skip
+def technology_presence(request: Request) -> dict | JSONResponse:
+    """Presencia tecnológica declarada en sitios y PDF de las empresas con sitio verificado, por
+    categoría (IA, datos, nube, ciberseguridad, comercio electrónico, automatización, software,
+    transformación digital), nivel (ofrece, declara usar, menciona) y sector. Experimental: no es
+    adopción comprobada ni representa a todas las empresas."""
+    from api.repositories.tic import technology_presence as read_presence
+
+    data = read_presence()
+    if data is None:
+        return problem(503, "No disponible", "La presencia tecnológica no está calculada",
+                       request.url.path)  # fmt: skip
     return data
 
 

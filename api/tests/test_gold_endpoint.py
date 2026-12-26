@@ -120,8 +120,18 @@ def test_public_contract_is_unchanged_from_previous_snapshot():
     previous = json.loads((Path(__file__).parents[1] / "contracts/openapi-v1.4.0.json").read_text())
     current = app.openapi()
     for path, operations in previous["paths"].items():
-        if not path.startswith("/v1/privado/gold"):
-            assert current["paths"][path] == operations
+        if path.startswith("/v1/privado/gold"):
+            continue
+        for method, operation in operations.items():
+            now = current["paths"][path][method]
+            # Compatible hacia atrás: los parámetros anteriores siguen iguales y los nuevos son
+            # opcionales (cambio menor según contracts/README.md); lo demás no cambia.
+            before = {(p["name"], p["in"]): p for p in operation.get("parameters", [])}
+            after = {(p["name"], p["in"]): p for p in now.get("parameters", [])}
+            assert all(after.get(k) == v for k, v in before.items()), path
+            assert not any(p.get("required") for k, p in after.items() if k not in before), path
+            strip = {k: v for k, v in operation.items() if k != "parameters"}
+            assert {k: v for k, v in now.items() if k != "parameters"} == strip, path
     for name, schema in previous["components"]["schemas"].items():
         if not name.startswith("Gold"):
             assert current["components"]["schemas"][name] == schema

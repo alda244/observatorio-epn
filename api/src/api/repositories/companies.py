@@ -1,7 +1,20 @@
 import time
 from functools import lru_cache
 
-from sqlalchemy import bindparam, case, column, false, func, literal, select, table, text, true
+from sqlalchemy import (
+    bindparam,
+    case,
+    column,
+    exists,
+    false,
+    func,
+    literal,
+    select,
+    table,
+    text,
+    true,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import RowMapping
 
 from api.db import read_only_connection
@@ -162,6 +175,16 @@ def company_summary():
     )
 
 
+WEB = table(
+    "perfil_empresa",
+    column("expediente"),
+    column("estado_descubrimiento"),
+    column("nivel_identidad"),
+    column("atributos", JSONB),
+    schema="public",
+)
+
+
 def list_companies(filters: CompanyFilters) -> tuple[int, list[RowMapping]]:
     source = COMPANIES.outerjoin(LATEST, true())
     exact_filters = {
@@ -176,6 +199,26 @@ def list_companies(filters: CompanyFilters) -> tuple[int, list[RowMapping]]:
     conditions = [field == value for field, value in exact_filters.items() if value is not None]
     if filters.name is not None:
         conditions.append(COMPANIES.c.nombre.icontains(filters.name, autoescape=True))
+    if filters.city is not None:
+        conditions.append(COMPANIES.c.ciudad == filters.city.upper())
+    web = [WEB.c.expediente == COMPANIES.c.expediente, WEB.c.estado_descubrimiento == "verificado"]
+    if filters.has_website is not None:
+        verified = exists(select(literal(1)).select_from(WEB).where(*web))
+        conditions.append(verified if filters.has_website else ~verified)
+    if filters.technology is not None:
+        conditions.append(
+            exists(
+                select(literal(1))
+                .select_from(WEB)
+                .where(
+                    *web,
+                    WEB.c.atributos["tecnologias"].contains([{"categoria": filters.technology}]),
+                )
+            )
+        )
+    if filters.identity_level is not None:
+        conditions.append(exists(select(literal(1)).select_from(WEB).where(
+            *web, WEB.c.nivel_identidad == filters.identity_level)))  # fmt: skip
 
     count = select(func.count()).select_from(source).where(*conditions)
     page = (
@@ -319,6 +362,60 @@ def _for_a_minute(key: str, compute) -> list:
 
 def sector_summary() -> list[RowMapping]:
     return _for_a_minute("sectores", _read_sector_summary)
+
+
+def web_coverage() -> list[RowMapping]:
+    return _for_a_minute("cobertura_web", _read_web_coverage)
+
+
+def _read_web_coverage() -> list[RowMapping]:
+    """Cobertura del perfil web por sector: estado del descubrimiento, motivo agrupado de lo que
+    falta y campos presentes entre los sitios verificados. Solo conteos."""
+    with read_only_connection(timeout="20s") as connection:
+        return list(
+            connection.execute(
+                text("""
+            SELECT g.categoria_referencia AS sector, count(*) AS empresas,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado') AS verificadas,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'ambiguo') AS ambiguas,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'pendiente_revision')
+                AS pendientes_revision,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'restringido') AS restringidas,
+              count(*) FILTER (WHERE coalesce(p.estado_descubrimiento, 'no_encontrado')
+                               = 'no_encontrado') AS sin_dominio,
+              count(*) FILTER (WHERE p.evidencia_descubrimiento LIKE 'robots_no_disponible%'
+                               OR p.evidencia_descubrimiento LIKE 'error%') AS sitio_no_responde,
+              count(*) FILTER (WHERE p.evidencia_descubrimiento LIKE 'candidato_por_nombre%')
+                AS candidato_sin_identidad_fuerte,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.logo IS NOT NULL) AS con_logo,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.descripcion IS NOT NULL) AS con_descripcion,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.mision IS NOT NULL) AS con_mision,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND (p.productos IS NOT NULL OR p.servicios IS NOT NULL))
+                AS con_productos_o_servicios,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.correo_corporativo IS NOT NULL) AS con_correo,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.atributos ? 'redes_sociales') AS con_redes,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.atributos ? 'certificaciones') AS con_certificaciones,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.atributos ? 'fundacion') AS con_fundacion,
+              count(*) FILTER (WHERE p.estado_descubrimiento = 'verificado'
+                               AND p.atributos ? 'tecnologias') AS con_evidencia_tecnologica,
+              count(DISTINCT d.expediente) AS con_documentos
+            FROM public.v_gold_empresa g
+            LEFT JOIN public.perfil_empresa p USING (expediente)
+            LEFT JOIN (SELECT DISTINCT expediente FROM public.registro_empresa_fuente
+                       WHERE fuente = 'documento_web') d USING (expediente)
+            WHERE g.release_key = (SELECT release_key FROM public.v_gold_release WHERE active)
+            GROUP BY ROLLUP (g.categoria_referencia)
+            ORDER BY g.categoria_referencia NULLS FIRST""")
+            ).mappings()
+        )
 
 
 def _read_sector_summary() -> list[RowMapping]:
@@ -541,8 +638,23 @@ def extended_profile(company_id: int) -> dict | None:
         )
         web = rows(
             """SELECT dominio, estado_descubrimiento, evidencia_descubrimiento,
-                      estado_verificacion, capturado_en
+                      estado_verificacion, capturado_en,
+                      CASE WHEN estado_descubrimiento = 'verificado' THEN atributos
+                           ELSE '{}'::jsonb END AS atributos
                FROM public.perfil_empresa WHERE expediente=:expediente AND ruc_referencia=:ruc""",
+            expediente=company_id,
+            ruc=ruc,
+        )
+        # Hechos extraídos de PDF públicos del sitio verificado; el documento no se almacena.
+        documents = rows(
+            """SELECT datos->>'tipo' AS tipo, datos->>'titulo' AS titulo, archivo_origen AS url,
+                      archivo_sha256 AS sha256, (datos->>'paginas')::int AS paginas,
+                      periodo AS anio_probable, (datos->>'requiere_ocr')::boolean AS requiere_ocr,
+                      datos->>'identidad_en_documento' AS identidad_en_documento,
+                      datos->'hechos' AS hechos, actualizado_en AS procesado_en
+               FROM public.registro_empresa_fuente
+               WHERE fuente='documento_web' AND expediente=:expediente AND ruc=:ruc
+               ORDER BY periodo DESC NULLS LAST, datos->>'tipo'""",
             expediente=company_id,
             ruc=ruc,
         )
@@ -587,11 +699,13 @@ def extended_profile(company_id: int) -> dict | None:
             "tamano_por_ventas": band,
             "indicadores": peers,
         },
+        "atributos_web": (web[0]["atributos"] or {}) if web else {},
+        "documentos_publicos": documents,
         "procedencia": {
             "gold": {"release_key": release, "fuente": "SCVS, estados financieros y ranking"},
             "directorio": {"corte": company.get("corte_directorio")},
             "registros": provenance,
-            "sitio_web": web[0] if web else None,
+            "sitio_web": {k: v for k, v in web[0].items() if k != "atributos"} if web else None,
         },
     }
 

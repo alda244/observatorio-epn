@@ -85,6 +85,14 @@ def digital_indices_file() -> Path:
     return data_root() / "plata/historico/indices/madurez_digital.json"
 
 
+def foreign_trade_file() -> Path:
+    return data_root() / "plata/historico/senae/importaciones.json"
+
+
+def technology_presence_file() -> Path:
+    return data_root() / "plata/historico/empresas/presencia_tecnologica.json"
+
+
 def key_findings_file() -> Path:
     return data_root() / "plata/historico/hallazgos.json"
 

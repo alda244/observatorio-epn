@@ -50,7 +50,23 @@ def resource(dataset: str, name: str) -> Path | None:
         names.add(meta["distribucion"]["archivo"])
     if meta.get("diccionario"):
         names.add(meta["diccionario"])
+    names |= {d["archivo"] for d in meta.get("formatos", [])}
     if name not in names:
         return None
     path = root / dataset / name
     return path if path.is_file() else None
+
+
+def preview(dataset: str, name: str, rows: int) -> dict | None:
+    """Primeras filas de un CSV autorizado del catálogo, sin leer el archivo completo."""
+    import csv
+    from itertools import islice
+
+    path = resource(dataset, name)
+    if path is None or path.suffix != ".csv":
+        return None
+    with path.open(encoding="utf-8", newline="") as stream:
+        reader = csv.reader(stream)
+        header = next(reader, [])
+        sample = list(islice(reader, rows))
+    return {"conjunto": dataset, "archivo": name, "columnas": header, "filas": sample}

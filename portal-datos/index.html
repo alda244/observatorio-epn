@@ -66,7 +66,7 @@ footer{margin:22px 0;text-align:center}
 @media(max-width:900px){.cols{grid-template-columns:1fr}article{padding:18px}.wrap{padding:0 14px}nav a{display:none}td,th{padding:10px}#directory td:last-child,#directory th:last-child{display:none}.viewbar a{padding:10px 8px 8px;font-size:13px}.charts{grid-template-columns:1fr}form>*{flex:1}}
 .skip{position:absolute;left:-9999px;top:8px;z-index:20;background:var(--card);color:var(--brand-ink);padding:8px 14px;border-radius:8px;font-weight:600}.skip:focus{left:12px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-:is(#findings,#sectors,#provinces,#homeBody,#skillsBox,#ecoBody,#procBody,#aiBody,#indexBody,#forecastBody,#cityBody,#govBody,#patentBody,#registryBody,#ticChart,#ticSeries,#qualityBody):empty::before{content:'Consultando…';color:var(--mute);font-size:14px}
+:is(#findings,#coverageBody,#presenceBody,#tradeBody,#sectors,#provinces,#homeBody,#skillsBox,#ecoBody,#procBody,#aiBody,#indexBody,#forecastBody,#cityBody,#govBody,#patentBody,#registryBody,#ticChart,#ticSeries,#qualityBody):empty::before{content:'Consultando…';color:var(--mute);font-size:14px}
 @media(max-width:600px){.viewbar .wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.viewbar .wrap::-webkit-scrollbar{display:none}.viewbar a{white-space:nowrap;flex:0 0 auto}}
 </style>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -93,6 +93,10 @@ footer{margin:22px 0;text-align:center}
 <select name="grupo" aria-label="Sector"><option value="">Todos los sectores</option><option value="TEC">Tecnología</option><option value="G">Comercio</option><option value="C">Manufactura</option><option value="M">Actividades profesionales</option><option value="K">Finanzas y seguros</option></select>
 <select name="provincia" aria-label="Provincia"><option value="">Todas las provincias</option><option value="AZUAY">Azuay</option><option value="BOLIVAR">Bolivar</option><option value="CARCHI">Carchi</option><option value="CAÑAR">Cañar</option><option value="CHIMBORAZO">Chimborazo</option><option value="COTOPAXI">Cotopaxi</option><option value="EL ORO">El Oro</option><option value="ESMERALDAS">Esmeraldas</option><option value="GALAPAGOS">Galapagos</option><option value="GUAYAS">Guayas</option><option value="IMBABURA">Imbabura</option><option value="LOJA">Loja</option><option value="LOS RIOS">Los Rios</option><option value="MANABI">Manabi</option><option value="MORONA SANTIAGO">Morona Santiago</option><option value="NAPO">Napo</option><option value="ORELLANA">Orellana</option><option value="PASTAZA">Pastaza</option><option value="PICHINCHA">Pichincha</option><option value="SANTA ELENA">Santa Elena</option><option value="SANTO DOMINGO DE LOS TSACHILAS">Santo Domingo De Los Tsachilas</option><option value="SUCUMBIOS">Sucumbios</option><option value="TUNGURAHUA">Tungurahua</option><option value="ZAMORA CHINCHIPE">Zamora Chinchipe</option></select>
 <select name="tamano" aria-label="Tamaño"><option value="">Todos los tamaños</option><option value="grande">Grande</option><option value="mediana">Mediana</option><option value="micro_pequena">Micro y pequeña</option></select>
+<select name="con_sitio" aria-label="Sitio web"><option value="">Con o sin sitio web</option><option value="true">Con sitio verificado</option><option value="false">Sin sitio verificado</option></select>
+<select name="tecnologia" aria-label="Tecnología declarada"><option value="">Cualquier tecnología</option><option value="inteligencia_artificial">Inteligencia artificial</option><option value="ciencia_de_datos">Ciencia de datos</option><option value="machine_learning">Machine learning</option><option value="business_intelligence">Business intelligence</option><option value="computacion_en_la_nube">Computación en la nube</option><option value="ciberseguridad">Ciberseguridad</option><option value="comercio_electronico">Comercio electrónico</option><option value="automatizacion">Automatización</option><option value="desarrollo_de_software">Desarrollo de software</option><option value="transformacion_digital">Transformación digital</option></select>
+<select name="nivel_identidad" aria-label="Identidad del sitio"><option value="">Cualquier identidad</option><option value="identidad_juridica_confirmada">Identidad confirmada</option><option value="marca_comercial">Por nombre comercial</option><option value="evidencia_insuficiente">No confirmada</option></select>
+<input name="ciudad" type="search" aria-label="Ciudad" placeholder="Ciudad" minlength="2" style="max-width:140px">
 <select name="orden" aria-label="Orden"><option value="ventas">Mayor venta</option><option value="empleados">Más empleados</option><option value="nombre">Nombre A–Z</option></select>
 <button class="primary">Buscar</button>
 </form>
@@ -150,9 +154,12 @@ footer{margin:22px 0;text-align:center}
 <small>Cuatro dimensiones que miden cosas distintas y no se suman: <b>conocimiento</b> declarado, <b>investigación</b> científica, <b>inversión</b> pública y <b>adopción</b>. Cada una indica su fuente, su unidad y sus límites.</small>
 <div class="kpis" id="aiKpis"></div>
 <div id="aiBody"></div></div>
+<div class="panorama"><h2>Presencia tecnológica declarada por las empresas</h2>
+<small><span class="chip">Experimental</span> Textos de los sitios verificados y de sus PDF públicos clasificados por reglas reproducibles: la empresa <b>ofrece</b> la tecnología, <b>declara usarla</b> o solo la <b>menciona</b>. Solo empresas de la cohorte con sitio verificado; no es adopción comprobada.</small>
+<div id="presenceBody"></div></div>
 </div>
 <div data-view="tic" hidden>
-<nav class="chips" aria-label="Contenido de la sección"><button class="chip" type="button" data-target="homeBody">Hogares y personas</button> <button class="chip" type="button" data-target="ticBox">Empresas</button> <button class="chip" type="button" data-target="cityBody">Gobiernos locales</button> <button class="chip" type="button" data-target="govBody">Gobierno digital</button> <button class="chip" type="button" data-target="patentBody">Innovación</button> <button class="chip" type="button" data-target="registryBody">Economía digital</button> <button class="chip" type="button" data-target="indexBox">Índices compuestos</button> <button class="chip" type="button" data-target="forecastBox">Modelos predictivos</button></nav>
+<nav class="chips" aria-label="Contenido de la sección"><button class="chip" type="button" data-target="homeBody">Hogares y personas</button> <button class="chip" type="button" data-target="ticBox">Empresas</button> <button class="chip" type="button" data-target="cityBody">Gobiernos locales</button> <button class="chip" type="button" data-target="govBody">Gobierno digital</button> <button class="chip" type="button" data-target="patentBody">Innovación</button> <button class="chip" type="button" data-target="registryBody">Economía digital</button> <button class="chip" type="button" data-target="tradeBody">Comercio exterior</button> <button class="chip" type="button" data-target="indexBox">Índices compuestos</button> <button class="chip" type="button" data-target="forecastBox">Modelos predictivos</button></nav>
 <div class="panorama"><h2>Transformación digital: hogares y personas</h2>
 <small><span class="chip">Hogares y personas</span> Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), módulo TIC, INEC, julio de cada año. Estimaciones reproducidas desde los microdatos con la sintaxis oficial del INEC. No describen empresas.</small>
 <div class="toolbar"><select id="homeIndicator" aria-label="Indicador de hogares y personas" style="flex:1;min-width:240px"></select><select id="homeYear" aria-label="Año del mapa"></select></div>
@@ -181,6 +188,10 @@ footer{margin:22px 0;text-align:center}
 <div class="panorama"><h2>Economía digital: catastros del SRI</h2>
 <small><span class="chip">Registros administrativos</span> Plataformas y sociedades que el SRI identifica para retener el IVA. Indican presencia, no ventas ni usuarios.</small>
 <div id="registryBody"></div></div>
+<div class="panorama"><h2>Comercio exterior: importaciones de bienes TIC</h2>
+<small><span class="chip">Registros administrativos</span> Declaraciones de importación del régimen general del SENAE, procesadas en flujo desde los archivos semestrales. Los registros no identifican al importador: es contexto nacional, sin vínculo con las empresas.</small>
+<div class="kpis" id="tradeKpis"></div>
+<div id="tradeBody"></div></div>
 <div class="panorama" id="indexBox"><h2>Índices compuestos de madurez digital</h2>
 <small><span class="chip">Exploratorio</span> Solo dentro de poblaciones comparables: hogares y personas por provincia, y empresas por sector. Método del manual OCDE/JRC con tres ponderaciones y una banda de rango que muestra cuánto cambia la posición si cambian los pesos. No existe un índice nacional que mezcle empresas, hogares y municipios.</small>
 <div id="indexBody"></div></div>
@@ -192,6 +203,7 @@ footer{margin:22px 0;text-align:center}
 <div data-view="calidad" hidden>
 <div class="panorama"><h2>Calidad, cobertura y actualización</h2>
 <small>Cobertura y alertas automáticas calculadas sobre los datos cargados. Indican cuántos datos existen y qué problemas se detectaron; no son una medida de precisión.</small></div>
+<div id="coverageBody"></div>
 <div id="qualityBody"></div>
 </div>
 <div data-view="fuentes" hidden>
@@ -691,6 +703,49 @@ async function innovationSurvey(parent){
  add(box,'p','Fuente: '+d.fuente+' (licencia '+d.licencia+'). ').className='note'
  const l=add(box,'a','Tabulados en formato largo (CSV)');l.href='/v1/datos-abiertos/inec-acti-innovacion-2012-2014/acti_2012_2014_tabulados.csv'
 }
+async function foreignTrade(){
+ const box=$('tradeBody'),kp=$('tradeKpis')
+ let d;try{const r=await fetch('/v1/contexto/comercio-exterior');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Importaciones del SENAE no disponibles.',foreignTrade);return}
+ const full=d.anual.filter(r=>r.meses===12),last=full.at(-1)||d.anual.at(-1)||{}
+ kpi(kp,'Importaciones FOB '+last.anio,usdf(last.fob_total_usd));kpi(kp,'Bienes TIC '+last.anio,usdf(last.fob_tic_usd));kpi(kp,'Participación TIC',pctf(last.participacion_tic));kpi(kp,'Líneas procesadas',fmt(d.recibos.reduce((a,r)=>a+r.filas_validas,0)))
+ const grid=add(box,'div');grid.className='charts',years=d.anual.map(r=>r.anio)
+ lineChart(card(grid,'Importaciones de bienes TIC (FOB)'),years,[{name:'Bienes TIC',values:d.anual.map(r=>r.fob_tic_usd),color:COLORS[0]}],compact,'Importaciones TIC por año')
+ lineChart(card(grid,'Participación TIC en las importaciones'),years,[{name:'TIC / total',values:d.anual.map(r=>r.participacion_tic),color:COLORS[2]}],pctf,'Participación TIC por año')
+ const cats=[...new Set(d.tic_por_anio_y_categoria.map(r=>r.categoria))]
+ lineChart(card(grid,'Bienes TIC por categoría (FOB)'),years,cats.map((c,i)=>({name:c.replace(/_/g,' '),values:years.map(y=>(d.tic_por_anio_y_categoria.find(r=>r.anio===y&&r.categoria===c)||{}).fob??null),color:COLORS[i%4]})),compact,'Importaciones TIC por categoría')
+ const topYear=String(last.anio),top=(d.principales_origenes_tic[topYear]||[]).slice(0,8)
+ add(box,'h3','Principales orígenes de los bienes TIC · '+topYear)
+ table(box,['País','FOB (USD)'],top.map(r=>[r.pais.replace(/^[A-Z]{2}-/,''),usdf(r.fob_tic_usd)]))
+ const ul=add(box,'ul');ul.className='src';for(const t of d.limites)add(ul,'li',t)
+ add(box,'p','Fuente: '+d.fuente+' (licencia '+d.licencia+'). '+d.recibos.length+' archivos procesados en flujo; cada uno con su SHA-256 en los metadatos del conjunto abierto.').className='note'
+ const dl=add(box,'p');for(const [f,l] of [['senae_importaciones_anual.csv','Totales anuales'],['senae_tic_por_mes.csv','TIC por mes'],['senae_tic_por_anio.parquet','TIC por año (Parquet)']]){const a=add(dl,'a',l);a.href='/v1/datos-abiertos/senae-importaciones-tic/'+f;dl.append(' · ')}
+}
+async function technologyPresence(){
+ const box=$('presenceBody')
+ let d;try{const r=await fetch('/v1/empresas/presencia-tecnologica');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Presencia tecnológica no disponible.',technologyPresence);return}
+ const base=d.poblacion.TOTAL
+ add(box,'p','Base: '+fmt(base.con_sitio_verificado)+' empresas con sitio verificado de '+fmt(base.empresas)+' de la cohorte; '+fmt(d.con_alguna_evidencia.TOTAL||0)+' tienen alguna evidencia tecnológica.').className='note'
+ const rows=d.por_categoria.filter(r=>r.sector==='TOTAL')
+ table(box,['Tecnología','Ofrece','Declara usar','Menciona','Ofrece (% de sitios)'],rows.map(r=>[TECH_NAMES[r.categoria]||r.categoria,fmt(r.ofrece),fmt(r.declara_usar),fmt(r.menciona),pctf(r.proporcion_ofrece)]))
+ const sectors=['TEC','G','C','M','K']
+ add(box,'h3','Empresas que dicen ofrecer cada tecnología, por sector')
+ table(box,['Tecnología',...sectors.map(x=>names[x]+' (de '+fmt(d.poblacion[x]?.con_sitio_verificado||0)+')')],Object.keys(TECH_NAMES).map(c=>[TECH_NAMES[c],...sectors.map(x=>{const r=d.por_categoria.find(y=>y.sector===x&&y.categoria===c);return r?fmt(r.ofrece):'—'})]))
+ const ul=add(box,'ul');ul.className='src';for(const t of d.limites)add(ul,'li',t)
+ const a=add(box,'a','Ver empresas que declaran inteligencia artificial →');a.href='#empresas';a.onclick=()=>{const f=$('filters');f.tecnologia.value='inteligencia_artificial';f.con_sitio.value='true';setTimeout(()=>f.requestSubmit(),0)}
+}
+async function webCoverage(){
+ const box=$('coverageBody')
+ let rows;try{rows=await read('/cobertura-web')}catch(e){failed(box,'Cobertura web no disponible.',webCoverage);return}
+ const sec=add(box,'section');sec.className='sec';sec.style.marginBottom='16px'
+ add(sec,'h3','Cobertura del perfil web: qué falta y por qué')
+ const t=rows.find(r=>r.sector==='TOTAL')
+ add(sec,'p',fmt(t.verificadas)+' de '+fmt(t.empresas)+' empresas tienen sitio verificado ('+pctf(t.verificadas/t.empresas)+'). Sin dominio documentado: '+fmt(t.sin_dominio)+'; con candidato sin confirmar: '+fmt(t.ambiguas+t.pendientes_revision)+' (de ellas, '+fmt(t.sitio_no_responde)+' porque el sitio no respondió); restringidas por robots o términos: '+fmt(t.restringidas)+'.').className='note'
+ table(sec,['Sector','Empresas','Verificadas','Sin dominio','Ambiguas','Pendientes','Restringidas'],rows.map(r=>[r.sector==='TOTAL'?'Total':names[r.sector]||r.sector,fmt(r.empresas),fmt(r.verificadas)+' ('+pctf(r.verificadas/r.empresas)+')',fmt(r.sin_dominio),fmt(r.ambiguas),fmt(r.pendientes_revision),fmt(r.restringidas)]))
+ const fields=[['con_descripcion','Descripción'],['con_redes','Redes sociales'],['con_logo','Logo'],['con_productos_o_servicios','Productos o servicios'],['con_correo','Correo corporativo'],['con_evidencia_tecnologica','Evidencia tecnológica'],['con_mision','Misión'],['con_fundacion','Año de fundación'],['con_certificaciones','Certificaciones'],['con_documentos','Documentos PDF']]
+ add(sec,'h4','Campos presentes entre los sitios verificados')
+ for(const [k,l] of fields){const row=add(sec,'div');row.style.margin='6px 0';add(row,'small',l+': '+fmt(t[k])+' ('+pctf(t[k]/t.verificadas)+')');const bar=add(row,'div');bar.className='bar';const i=add(bar,'i');i.className='b1';i.style.width=(100*t[k]/t.verificadas)+'%'}
+ add(sec,'p','Un campo ausente significa que el sitio verificado no lo publica en las páginas capturadas, no que la empresa no lo tenga.').className='note'
+}
 async function digitalRegistries(){
  const box=$('registryBody')
  let d;try{const r=await fetch('/v1/contexto/economia-digital');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Catastros del SRI no disponibles.',digitalRegistries);return}
@@ -964,6 +1019,8 @@ async function extended(expediente,id,facts,panels){
   table(con,['Año','Adjudicaciones','Con monto','Monto adjudicado (USD)'],data.contratacion_publica.map(r=>[r.anio??'—',fmt(r.adjudicaciones),fmt(r.con_monto),fmt(num(r.monto_adjudicado_usd))]))
   add(con,'small','Fuente: SERCOP (datos abiertos de contratación). Los montos suman solo adjudicaciones con valor informado.')
  }
+ // Presencia digital: atributos del sitio verificado y hechos de sus PDF públicos
+ digitalPresence(panels.digital,data.atributos_web||{},data.documentos_publicos||[])
  // Comparación sectorial
  const sec=panels.sector,cmpData=data.comparacion_sectorial
  const SIZES={micro:'microempresa',pequena:'pequeña empresa',mediana:'mediana empresa',grande:'empresa grande'}
@@ -992,6 +1049,21 @@ async function extended(expediente,id,facts,panels){
  for(const r of prov.registros)add(ul,'li',(r.fuente==='sri'?'SRI, catastro de RUC':'SERCOP, contratación pública')+': '+fmt(r.registros)+' registros de '+r.archivos+' archivo(s); licencia: '+(r.licencia||'no declarada')+'.')
  if(prov.sitio_web&&prov.sitio_web.estado_descubrimiento==='verificado')add(ul,'li','Sitio web '+prov.sitio_web.dominio+': identidad verificada por contenido; captura del '+String(prov.sitio_web.capturado_en||'').slice(0,10)+'.')
  cache[expediente]=data
+}
+const TECH_NAMES={inteligencia_artificial:'Inteligencia artificial',machine_learning:'Machine learning',ciencia_de_datos:'Ciencia de datos',business_intelligence:'Business intelligence',computacion_en_la_nube:'Computación en la nube',ciberseguridad:'Ciberseguridad',comercio_electronico:'Comercio electrónico',automatizacion:'Automatización',desarrollo_de_software:'Desarrollo de software',transformacion_digital:'Transformación digital'}
+const TECH_LEVELS={ofrece:'Ofrece',declara_usar:'Declara usar',menciona:'Menciona'}
+const DOC_TYPES={estados_financieros:'Estados financieros',informe_auditoria:'Informe de auditoría',memoria_o_informe_anual:'Memoria o informe anual',reporte_sostenibilidad:'Reporte de sostenibilidad',prospecto_o_valores:'Prospecto o valores',gobierno_corporativo:'Gobierno corporativo',certificacion:'Certificación',catalogo_o_brochure:'Catálogo o folleto',ficha_tecnica:'Ficha técnica',legal:'Documento legal'}
+function digitalPresence(box,a,docs){
+ const any=a.redes_sociales||a.certificaciones||a.fundacion||a.cobertura_provincias||a.tecnologias||docs.length
+ if(!any){add(box,'p','Sin información digital extraída: la empresa no tiene sitio verificado o sus páginas no declaran estos datos. La ausencia no implica que la empresa carezca de ellos.');return}
+ if(a.redes_sociales){add(box,'h3','Redes sociales oficiales');const ul=add(box,'ul');for(const [k,v] of Object.entries(a.redes_sociales)){const li=add(ul,'li');const l=add(li,'a',{facebook:'Facebook',instagram:'Instagram',linkedin:'LinkedIn',x_twitter:'X (Twitter)',youtube:'YouTube',tiktok:'TikTok'}[k]||k);l.href=v.url;l.rel='noreferrer';l.target='_blank'}add(box,'small','Enlazadas desde el sitio verificado de la empresa.').className='note'}
+ if(a.fundacion){add(box,'h3','Fundación');add(box,'p','Año '+a.fundacion.anio+' — «'+a.fundacion.evidencia.slice(0,180)+'»').className='note';const l=add(box,'a','Fuente ↗');l.href=a.fundacion.fuente;l.rel='noreferrer';l.target='_blank'}
+ if(a.certificaciones){add(box,'h3','Certificaciones declaradas');table(box,['Certificación','Evidencia'],a.certificaciones.map(c=>[c.valor,c.evidencia.slice(0,160)]))}
+ if(a.cobertura_provincias)add(box,'p','Provincias mencionadas en sus páginas de sucursales o contacto: '+a.cobertura_provincias.map(c=>c.provincia).join(', ')+'.')
+ if(a.tecnologias){add(box,'h3','Evidencia tecnológica (experimental)');table(box,['Tecnología','Nivel','Evidencia'],a.tecnologias.map(t=>[TECH_NAMES[t.categoria]||t.categoria,TECH_LEVELS[t.nivel]||t.nivel,t.evidencia.slice(0,170)]));add(box,'small','«Ofrece»: la empresa dice vender o prestar esa tecnología; «declara usar»: dice emplearla; «menciona»: solo aparece el término. No es adopción comprobada.').className='note'}
+ if(docs.length){add(box,'h3','Documentos públicos de su sitio');table(box,['Documento','Tipo','Año','Páginas','Hechos extraídos'],docs.map(d=>{const facts=(d.hechos||[]).filter(h=>h.tipo!=='tecnologia').map(h=>h.tipo.replace(/_/g,' ')+': '+(typeof h.valor==='number'?fmt(h.valor):h.valor)+' (p. '+h.pagina+')');return [d.titulo,DOC_TYPES[d.tipo]||d.tipo,d.anio_probable||'—',d.requiere_ocr?'sin texto (requiere OCR)':fmt(d.paginas),facts.join('; ')||'—']}))
+  const ul=add(box,'ul');ul.className='src';for(const d of docs){const li=add(ul,'li');const l=add(li,'a',d.titulo);l.href=d.url;l.rel='noreferrer';l.target='_blank';li.append(' · SHA-256 '+d.sha256.slice(0,12)+'…'+(d.identidad_en_documento?' · identidad en el documento: '+d.identidad_en_documento.replace('_',' '):''))}
+  add(box,'small','El documento no se almacena: se conservan su URL, su huella SHA-256 y cada hecho con su página.').className='note'}
 }
 const cache={},compared=new Map()
 function addToCompare(row){
@@ -1036,7 +1108,7 @@ async function show(row,tr,scroll){
  cmp.onclick=()=>{addToCompare(row);cmp.textContent='En la comparación'}
  const tabs=add(box,'div'),panels={}
  tabs.className='tabs';tabs.setAttribute('role','tablist')
- for(const [key,label] of [['resumen','Resumen'],['evolucion','Evolución'],['finanzas','Finanzas'],['sucursales','Sucursales'],['contratacion','Contratación pública'],['sector','Comparación sectorial']]){
+ for(const [key,label] of [['resumen','Resumen'],['evolucion','Evolución'],['finanzas','Finanzas'],['sucursales','Sucursales'],['contratacion','Contratación pública'],['digital','Presencia digital'],['sector','Comparación sectorial']]){
   const tab=add(tabs,'button',label)
   tab.setAttribute('role','tab');tab.dataset.key=key;tab.setAttribute('aria-selected',key==='resumen')
   panels[key]=add(box,'div');panels[key].setAttribute('role','tabpanel');panels[key].hidden=key!=='resumen'
@@ -1129,7 +1201,7 @@ function route(){
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
  const tab=document.querySelector('#viewbar a[aria-current]'),bar=$('viewbar');if(tab&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=tab.offsetLeft-(bar.clientWidth-tab.offsetWidth)/2
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},ia:aiObservatory,tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();indices();forecasts()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},ia:()=>{aiObservatory();technologyPresence()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();foreignTrade();indices();forecasts()},calidad:()=>{webCoverage();quality()},fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('contenido').focus()})
@@ -1457,7 +1529,7 @@ function sourcesView(){
 $('filters').onsubmit=e=>{
  e.preventDefault()
  query=new URLSearchParams(new FormData(e.target))
- for(const key of ['nombre','grupo','tamano','provincia'])if(!query.get(key))query.delete(key)
+ for(const key of [...query.keys()])if(!query.get(key))query.delete(key)
  offset=0;list()
 }
 $('prev').onclick=()=>{offset-=10;list()}

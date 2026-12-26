@@ -16,12 +16,14 @@ from api.config import (
     digital_registries_file,
     digital_skills_file,
     forecasting_file,
+    foreign_trade_file,
     household_tic_file,
     industrial_property_file,
     innovation_survey_file,
     key_findings_file,
     smart_cities_file,
     technology_ecosystem_file,
+    technology_presence_file,
     technology_procurement_file,
     tic_context_file,
     tic_projection_file,
@@ -100,6 +102,22 @@ def technology_procurement() -> dict | None:
 def technology_ecosystem() -> dict | None:
     """Ecosistema de empresas tecnológicas de la cohorte con denominadores REEM."""
     return _artifact(technology_ecosystem_file())
+
+
+def foreign_trade() -> dict | None:
+    """Importaciones aduaneras del SENAE agregadas, con bienes TIC por categoría y origen."""
+    data = _artifact(foreign_trade_file())
+    return (
+        None
+        if data is None
+        else {k: v for k, v in data.items() if k != "tic_por_mes"}
+        | {"tic_por_mes": data.get("tic_por_mes", [])}
+    )
+
+
+def technology_presence() -> dict | None:
+    """Presencia tecnológica declarada por las empresas con sitio verificado (experimental)."""
+    return _artifact(technology_presence_file())
 
 
 def key_findings() -> dict | None:

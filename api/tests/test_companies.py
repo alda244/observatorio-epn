@@ -108,7 +108,8 @@ def test_extended_profile_has_no_scvs_contact_and_missing_company_is_404(client,
     body = client.get("/v1/empresas/5/ficha-ampliada").json()
     assert set(body) == {
         "empresa", "sucursales", "contratacion_publica", "cifras", "indicadores",
-        "comparacion_sectorial", "procedencia", "indicadores_analiticos",
+        "comparacion_sectorial", "procedencia", "indicadores_analiticos", "atributos_web",
+        "documentos_publicos",
     }  # fmt: skip
     assert "contacto" not in str(body).lower()
     monkeypatch.setattr(companies, "extended_profile", lambda _: None)

@@ -9,6 +9,16 @@ ProfileStatus = Literal["completa", "parcial", "sin_ficha"]
 AlertReason = Literal["imposible", "grande_menos_10", "fuera_de_rango_division"]
 
 
+Technology = Literal[
+    "inteligencia_artificial", "machine_learning", "ciencia_de_datos", "business_intelligence",
+    "computacion_en_la_nube", "ciberseguridad", "comercio_electronico", "automatizacion",
+    "desarrollo_de_software", "transformacion_digital",
+]  # fmt: skip
+IdentityLevel = Literal[
+    "identidad_juridica_confirmada", "marca_comercial", "evidencia_insuficiente"
+]
+
+
 class CompanyFilters(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -20,6 +30,10 @@ class CompanyFilters(BaseModel):
     in_pilot: bool | None = Field(default=None, alias="en_piloto")
     profile_status: ProfileStatus | None = Field(default=None, alias="estado_ficha")
     has_alert: bool | None = Field(default=None, alias="tiene_alerta")
+    city: str | None = Field(default=None, alias="ciudad", min_length=2)
+    has_website: bool | None = Field(default=None, alias="con_sitio")
+    technology: Technology | None = Field(default=None, alias="tecnologia")
+    identity_level: IdentityLevel | None = Field(default=None, alias="nivel_identidad")
     limit: int = Field(default=50, ge=1, le=100)
     offset: int = Field(default=0, ge=0)
     sort: Literal["ventas", "nombre", "empleados"] = Field(default="ventas", alias="orden")
@@ -212,4 +226,6 @@ class ExtendedProfile(BaseModel):
     indicators: list[dict] = Field(alias="indicadores")
     analytic_indicators: dict = Field(alias="indicadores_analiticos")
     peer_comparison: dict = Field(alias="comparacion_sectorial")
+    web_attributes: dict = Field(default_factory=dict, alias="atributos_web")
+    public_documents: list[dict] = Field(default_factory=list, alias="documentos_publicos")
     provenance: dict = Field(alias="procedencia")
