@@ -165,8 +165,9 @@ def sercop_technology(
 ) -> None:
     """Contratación pública tecnológica desde los paquetes OCDS JSON (CPC por ítem).
 
-    Escribe indicadores, procesos con evidencia, la relación privada proceso–proveedor (no se
-    sirve) y una muestra estratificada para validación humana con las etiquetas vacías."""
+    Escribe en Plata indicadores, procesos con evidencia, la relación privada proceso–proveedor
+    (no se sirve) y una muestra estratificada para validación humana con las etiquetas vacías
+    (`muestra_validacion.csv`; su copia fechada en la documentación es evidencia, no salida)."""
     import csv
     from concurrent.futures import ProcessPoolExecutor
 
@@ -275,10 +276,7 @@ def sercop_technology(
                            "contrato_atipico", "proveedores")}
         for r in principal
     ], indent=None)  # fmt: skip
-    evidence = config.RAIZ / "docs/componente-b/implementacion/MB-39"
-    with (evidence / "MUESTRA_VALIDACION_CONTRATACION_TIC_20261226.csv").open(
-        "w", encoding="utf-8", newline=""
-    ) as stream:
+    with (target / "muestra_validacion.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(sample[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(sample)

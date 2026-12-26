@@ -20,7 +20,7 @@ SCVS_PARAMS = {
 }
 INEC_PARAMS = {**APPROVAL_PARAMS, "scope": Param("all", enum=["all", "reem", "tabulations"])}
 # Contexto económico y digital nacional: BCE, formulario 104 y catastros del SRI, SERCOP
-# nacional, fuentes MINTEL (habilidades digitales y ciudades inteligentes) y SENADI.
+# (nacional y tecnológico, con el ecosistema de la cohorte), MINTEL y SENADI.
 ECONOMIC_PARAMS = {
     **APPROVAL_PARAMS,
     "scope": Param(
@@ -30,6 +30,7 @@ ECONOMIC_PARAMS = {
             "bce",
             "sri_sales",
             "sercop_national",
+            "sercop_technology",
             "digital_skills",
             "digital_services",
             "innovation",

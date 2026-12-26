@@ -136,3 +136,28 @@ Para ejecutarla en la EPN falta:
 - rotación de los secretos publicados.
 
 **Riesgo urgente pendiente de autorización:** cinco secretos en uso figuran en el historial publicado del repositorio (`prepare_environment.py --plan`). No se enumeran sus valores.
+
+## 9. Operar sin el superusuario postgres (26-12-2026)
+
+**Situación verificada.** El ETL, dbt y Airflow se conectan como `postgres`.
+- Los roles dueños sin login ya existen: `rol_datos` posee 80 relaciones de `public`, `rol_dbt` las vistas Gold y `rol_airflow` las 230 tablas de Airflow.
+- Solo 9 objetos de B siguen perteneciendo a `postgres`: 4 tablas (`bce_pib_nominal`, `perfil_empresa`, `registro_empresa_fuente`, `seccion_ciiu`) y 5 vistas (`empresa`, `publication_active`, `publication_gold_activation`, `v_empresa_referencia`, `v_ficha_empresa`). También el esquema `airflow`.
+- El código de B no usa funciones reservadas al superusuario: no aparecen `pg_terminate_backend`, `ALTER SYSTEM`, `COPY FROM PROGRAM` ni `CREATE EXTENSION`.
+
+**Propuesta (no aplicada).** Está en `infra/postgres/superuser_independence_proposal.sql`:
+- cambiar los 9 dueños a `rol_datos`;
+- dar `CREATE` en `public` a `rol_datos` y `rol_dbt`;
+- pasar el esquema `airflow` a `rol_airflow`;
+- crear usuarios con login (`etl_app`, `airflow_app` y el usuario del API, miembro de `rol_api`), con credenciales nuevas que crea el responsable y que no figuran en el repositorio.
+
+**Validación.** `SUPERUSER_PROBE=1 pytest etl/tests/test_superuser_independence.py` dio 2 aprobadas el 26-12. En una transacción revertida:
+1. aplica la propuesta;
+2. asume un rol sin superusuario, miembro de los roles dueños;
+3. comprueba que puede actuar como dueño de todo `public`, crear y alterar tablas y vistas, escribir en las tablas del ETL y de Alembic, y leer Gold y la ficha pública;
+4. como `rol_airflow`, crea tablas en su esquema y lee los DAGs;
+5. tras revertir, confirma que los dueños siguen siendo los mismos y que no quedan roles de prueba.
+
+**Para aplicarla hace falta autorización:**
+- una ventana sin tráfico, porque `ALTER ... OWNER` toma bloqueos breves;
+- crear las credenciales nuevas en `.env`;
+- cambiar `POSTGRES_USUARIO` del ETL y de Airflow.
