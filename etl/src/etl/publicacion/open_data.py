@@ -198,6 +198,23 @@ DATASETS = [
         ],
     },
     {
+        "id": "senae-importaciones-tic",
+        "titulo": "Importaciones de bienes TIC y totales por capítulo (SENAE, régimen general)",
+        "descripcion": "Agregados de las declaraciones de importación del régimen general "
+        "procesadas en flujo: totales anuales FOB y CIF, bienes TIC por categoría (aproximación a "
+        "la lista OCDE por partidas), mes y país de origen, y FOB por capítulo arancelario. Sin "
+        "datos de importadores.",
+        "temporal": "2013–2026 (2026 parcial)",
+        "granularidad": "Año o mes, categoría TIC, país de origen y capítulo HS",
+        "relacion": "Comercio exterior tecnológico; contexto nacional sin vínculo con empresas.",
+        "editor": "Servicio Nacional de Aduana del Ecuador (SENAE)",
+        "licencia": "CC-BY-4.0",
+        "evidencia_licencia": [
+            "https://www.datosabiertos.gob.ec/dataset/"
+            "datos-de-declaraciones-aduaneras-de-importacion-regimen-general"
+        ],
+    },
+    {
         "id": "inec-acti-innovacion-2012-2014",
         "titulo": "Ciencia, tecnología e innovación en Ecuador 2012–2014 (INEC–SENESCYT)",
         "descripcion": "Gasto nacional en actividades de ciencia, tecnología e innovación y su "
@@ -305,6 +322,7 @@ OPERATIONS = {
     "mintel-habilidades-digitales-2021": "Registro de habilidades digitales (MINTEL)",
     "mintel-ciudades-inteligentes": "Madurez de ciudades inteligentes (MINTEL)",
     "senadi-solicitudes-propiedad-industrial": "Solicitudes de propiedad industrial (SENADI)",
+    "senae-importaciones-tic": "Declaraciones aduaneras de importación (SENAE)",
     "inec-acti-innovacion-2012-2014": "Encuesta de Actividades de Ciencia, Tecnología e "
     "Innovación (INEC–SENESCYT)",
     "gobec-tramites-digitales": "Registro de trámites de gob.ec (MINTEL)",
@@ -354,6 +372,11 @@ def verify_publication(target: Path, base_url: str, get: Callable[[str], tuple[i
         parts = meta.get("distribuciones") or [meta.get("distribucion") or {}]
         rows_by_file = {d.get("archivo"): d.get("filas") for d in parts}
         failures = []
+        for item in meta.get("formatos", []):  # Parquet y JSON: disponibles e íntegros
+            status, body = get(f"{base_url.rstrip('/')}/{dataset}/{item['archivo']}")
+            if status != 200 or hashlib.sha256(body).hexdigest() != item["sha256"]:
+                failures.append({"archivo": item["archivo"], "problema": f"HTTP {status}"
+                                 if status != 200 else "SHA-256 distinto"})  # fmt: skip
         for name, digest in files:
             status, body = get(f"{base_url.rstrip('/')}/{dataset}/{name}")
             if status != 200:
@@ -366,7 +389,8 @@ def verify_publication(target: Path, base_url: str, get: Callable[[str], tuple[i
                 if not rows or (expected is not None and len(rows) - 1 != expected):
                     failures.append({"archivo": name, "problema": "filas distintas"})
         results.append({"conjunto": dataset, "operacion": OPERATIONS[dataset],
-                        "recursos": len(files), "fallos": failures,
+                        "recursos": len(files), "formatos": len(meta.get("formatos", [])),
+                        "fallos": failures,
                         "verificado": not failures})  # fmt: skip
     verified = [r for r in results if r["verificado"]]
     operations = {r["operacion"] for r in verified}
@@ -401,8 +425,9 @@ def ckan_package(meta: dict, base_url: str) -> dict:
         "author": meta["editor"], "version": version,
         "license_id": ckan_license_id(meta["licencia"]), "private": True,
         "extras": [{"key": k, "value": v} for k, v in extras.items()],
-        "resources": [{"name": d["archivo"], "format": "CSV",
-                       "url": f"{url}/{d['archivo']}?version={version}"} for d in parts],
+        "resources": [{"name": d["archivo"], "format": d.get("formato", "CSV"),
+                       "url": f"{url}/{d['archivo']}?version={version}"}
+                      for d in [*parts, *meta.get("formatos", [])]],
     }  # fmt: skip
 
 
@@ -428,14 +453,15 @@ def dcat_catalog(target: Path, base_url: str) -> dict:
                                   "vcard:fn": "Observatorio EPN, Componente B"},
             "dcat:distribution": [{
                 "@type": "dcat:Distribution", "dct:title": d["archivo"],
-                "dcat:accessURL": f"{url}/{d['archivo']}", "dct:format": "CSV",
-                "dcat:downloadURL": f"{url}/{d['archivo']}", "dcat:mediaType": "text/csv",
+                "dcat:accessURL": f"{url}/{d['archivo']}", "dct:format": d.get("formato", "CSV"),
+                "dcat:downloadURL": f"{url}/{d['archivo']}",
+                "dcat:mediaType": MEDIA[d.get("formato", "CSV")].split(";")[0],
                 "dcat:byteSize": d["bytes"], "spdx:checksum": {
                     "spdx:algorithm": "spdx:checksumAlgorithm_sha256",
                     "spdx:checksumValue": d["sha256"]},
                 "dct:license": LICENSE_URLS.get(d.get("licencia", meta["licencia"]),
                                                 meta["licencia_url"]),
-            } for d in parts],
+            } for d in [*parts, *meta.get("formatos", [])]],
         })  # fmt: skip
     return {
         "@context": {"dcat": "http://www.w3.org/ns/dcat#", "dct": "http://purl.org/dc/terms/",
@@ -444,6 +470,53 @@ def dcat_catalog(target: Path, base_url: str) -> dict:
         "@type": "dcat:Catalog", "dct:title": "Observatorio EPN: datos abiertos",
         "dct:issued": summary["preparado_en"], "dcat:dataset": datasets,
     }  # fmt: skip
+
+
+JSON_MAX_ROWS = 50_000
+JSON_MAX_CSV_BYTES = 2_000_000  # el JSON ocupa unas 4 veces el CSV; Parquet cubre lo grande
+MEDIA = {"CSV": "text/csv; charset=utf-8", "Parquet": "application/vnd.apache.parquet",
+         "JSON": "application/json"}  # fmt: skip
+
+
+def alternate_formats(
+    folder: Path, csv_name: str, columns: list[str], rows: list[list]
+) -> list[dict]:
+    """Parquet (siempre) y JSON (hasta JSON_MAX_ROWS filas) derivados del mismo CSV, con su
+    SHA-256 de bytes. Mismas filas y columnas; el CSV sigue siendo la referencia."""
+    import pandas as pd
+
+    stem = Path(csv_name).stem
+    frame = pd.DataFrame(rows, columns=columns)
+    for column in frame.columns:  # columnas mixtas (número y texto) se guardan como texto
+        if frame[column].dtype == object and frame[column].map(type).nunique() > 1:
+            frame[column] = frame[column].map(lambda v: None if v is None else str(v))
+    outputs = []
+    parquet = folder / f"{stem}.parquet"
+    frame.to_parquet(parquet, index=False, compression="zstd")
+    outputs.append(("Parquet", parquet))
+    small = (folder / csv_name).stat().st_size <= JSON_MAX_CSV_BYTES
+    if len(rows) <= JSON_MAX_ROWS and small:
+        target = folder / f"{stem}.json"
+        records = [dict(zip(columns, row, strict=True)) for row in rows]
+        target.write_text(json.dumps(records, ensure_ascii=False, default=str), encoding="utf-8")
+        outputs.append(("JSON", target))
+    return [{"archivo": path.name, "formato": kind, "tipo_medio": MEDIA[kind],
+             "bytes": path.stat().st_size,
+             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "filas": len(rows),
+             "deriva_de": csv_name} for kind, path in outputs]  # fmt: skip
+
+
+def _remove_unlisted(folder: Path, meta: dict) -> None:
+    """Borra los derivados regenerables del conjunto que ya no nombran sus metadatos."""
+    listed = {"metadatos.json", meta.get("diccionario") or "diccionario.csv"}
+    listed |= {d["archivo"] for d in meta.get("distribuciones", [])}
+    listed |= {d["archivo"] for d in meta.get("formatos", [])}
+    if meta.get("distribucion"):
+        listed.add(meta["distribucion"]["archivo"])
+    for path in folder.iterdir():
+        if path.is_file() and path.name not in listed and path.suffix in (".json", ".parquet",
+                                                                           ".csv"):  # fmt: skip
+            path.unlink()
 
 
 def _sha(text: str) -> str:
@@ -519,13 +592,15 @@ def metadata(meta: dict, columns: list[str], rows: list[list], csv_text: str) ->
 def _prepare_resources(meta: dict, loaded: dict, folder: Path) -> dict:
     """Ficha con varios recursos (por ejemplo, un CSV por año) y su diccionario."""
     folder.mkdir(parents=True, exist_ok=True)
-    distributions, problems = [], []
+    distributions, problems, formats = [], [], []
     for resource in loaded["recursos"]:
         text = to_csv(resource["columnas"], resource["filas"])
         issues = validate(meta | {"filas_fuente": resource["filas_fuente"]},
                           resource["columnas"], resource["filas"], text)  # fmt: skip
         problems += [f"{resource['archivo']}: {i}" for i in issues]
         (folder / resource["archivo"]).write_text(text, encoding="utf-8")
+        formats += alternate_formats(folder, resource["archivo"], resource["columnas"],
+                                     resource["filas"])  # fmt: skip
         distributions.append({
             "archivo": resource["archivo"], "formato": "CSV",
             "tipo_medio": "text/csv; charset=utf-8",
@@ -546,13 +621,14 @@ def _prepare_resources(meta: dict, loaded: dict, folder: Path) -> dict:
         "granularidad": meta["granularidad"], "metodologia": loaded.get("metodologia"),
         "procedencia": loaded.get("procedencia"), "exclusiones": loaded.get("exclusiones"),
         "preparado_en": date.today().isoformat(), "diccionario": "diccionario.csv",
-        "distribuciones": distributions,
+        "distribuciones": distributions, "formatos": formats,
         "estado": {"elegible": True, "preparado": not problems, "publicado": False},
         "relacion_con_otros_conjuntos": meta.get("relacion"),
     }  # fmt: skip
     (folder / "metadatos.json").write_text(
         json.dumps(described, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+    _remove_unlisted(folder, described)
     return {
         "elegible": True, "preparado": not problems, "publicado": False,
         "filas": sum(d["filas"] for d in distributions),
@@ -623,9 +699,11 @@ def prepare(loaders: dict[str, Callable[[], tuple[list[str], list[list], dict]]]
         folder.mkdir(exist_ok=True)
         (folder / "datos.csv").write_text(text, encoding="utf-8")
         described = metadata(full, columns, rows, text)
+        described["formatos"] = alternate_formats(folder, "datos.csv", columns, rows)
         (folder / "metadatos.json").write_text(
             json.dumps(described, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
+        _remove_unlisted(folder, described)
         entry |= {
             "elegible": True,
             "preparado": not problems,

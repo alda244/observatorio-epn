@@ -257,6 +257,10 @@ def historico_publicar_calidad(
                 "incluye a todos los declarantes del IVA, por lo que se espera una proporción "
                 "estable menor que 1, no igualdad.",
             },
+            "inventario": {
+                "comando": "etl historico publicar-calidad (manifiesto, Plata y PostgreSQL)",
+                "datos": data_inventory(),
+            },
             "variantes": {
                 "comando": "etl historico calcular-variantes-financieras",
                 "fecha": stamp(variants_file),
@@ -353,6 +357,102 @@ def historico_conciliar_cobertura(
     if destino:
         destino.write_text(text_report + "\n", encoding="utf-8")
     typer.echo(text_report)
+
+
+def data_inventory() -> dict:
+    """Cuántos datos hay y dónde: Bronce por fuente (manifiesto), Plata por carpeta, filas por
+    tabla de PostgreSQL, registros por fuente y año, perfiles por estado y productos abiertos."""
+    import csv
+    import shutil
+    from collections import defaultdict
+
+    from sqlalchemy import create_engine, text
+
+    bronze: dict = defaultdict(lambda: {"archivos": 0, "bytes": 0, "en_disco": 0})
+    with (config.CRUDO / "MANIFEST.csv").open(encoding="utf-8") as stream:
+        for row in csv.DictReader(stream):
+            source = row["archivo"].split("/", 1)[0]
+            path = config.CRUDO / row["archivo"]
+            bronze[source]["archivos"] += 1
+            if path.is_file():
+                bronze[source]["en_disco"] += 1
+                bronze[source]["bytes"] += path.stat().st_size
+    silver: dict = defaultdict(lambda: {"archivos": 0, "bytes": 0})
+    for path in (config.PLATA / "historico").rglob("*"):
+        if path.is_file():
+            folder = path.relative_to(config.PLATA / "historico").parts[0]
+            silver[folder]["archivos"] += 1
+            silver[folder]["bytes"] += path.stat().st_size
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 5})
+    with engine.connect() as connection:
+        connection.execute(text("SET TRANSACTION READ ONLY"))
+        tables = (
+            connection.execute(
+                text("""
+            SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relkind = 'r' ORDER BY 1""")
+            )
+            .scalars()
+            .all()
+        )
+        rows = {t: connection.execute(text(f'SELECT count(*) FROM public."{t}"')).scalar()
+                for t in tables}  # fmt: skip
+        sizes = dict(connection.execute(text("""
+            SELECT n.nspname, sum(pg_total_relation_size(c.oid))::bigint
+            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE c.relkind IN ('r', 'm') GROUP BY 1""")).all())  # fmt: skip
+        database = connection.execute(text(
+            "SELECT pg_database_size(current_database())")).scalar()  # fmt: skip
+        registries = [
+            dict(r)
+            for r in connection.execute(
+                text("""
+            SELECT fuente, coalesce(left(periodo, 4), 'sin_periodo') AS anio, count(*) AS registros,
+                   count(DISTINCT expediente) AS empresas
+            FROM public.registro_empresa_fuente GROUP BY 1, 2 ORDER BY 1, 2""")
+            ).mappings()
+        ]
+        profiles = dict(
+            connection.execute(
+                text("""
+            SELECT estado_descubrimiento, count(*) FROM public.perfil_empresa GROUP BY 1""")
+            ).all()
+        )
+        gold = dict(
+            connection.execute(
+                text("""
+            SELECT anio, count(*) FROM public.gold_medida_conciliada
+            WHERE release_key = (SELECT release_key FROM public.v_gold_release WHERE active)
+            GROUP BY 1 ORDER BY 1""")
+            ).all()
+        )
+    engine.dispose()
+    catalog_file = config.DATOS / "publicacion/abiertos/catalogo.json"
+    catalog = json.loads(catalog_file.read_text(encoding="utf-8")) if catalog_file.is_file() else {}
+    disk = shutil.disk_usage(config.DATOS)
+    return {
+        "bronce_por_fuente": dict(sorted(bronze.items())),
+        "plata_por_carpeta": dict(sorted(silver.items())),
+        "postgresql": {
+            "tamano_bytes": database,
+            "bytes_por_esquema": sizes,
+            "filas_por_tabla": rows,
+            "registros_por_fuente_y_anio": registries,
+            "perfiles_por_estado": profiles,
+            "medidas_gold_activo_por_anio": gold,
+        },  # fmt: skip
+        "datos_abiertos": {
+            "productos": catalog.get("conteo", {}).get("productos"),
+            "recursos": catalog.get("conteo", {}).get("recursos"),
+            "filas_por_conjunto": {
+                c["identificador"]: c.get("filas")
+                for c in catalog.get("conjuntos", [])
+                if c.get("preparado")
+            },
+            "publicados": catalog.get("publicados", 0),
+        },  # fmt: skip
+        "disco": {"total_bytes": disk.total, "libre_bytes": disk.free},
+    }
 
 
 def independent_controls(plata: Path) -> list[dict]:

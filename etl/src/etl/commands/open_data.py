@@ -535,7 +535,52 @@ def prepare_open_data(destino: Path | None = None) -> None:
             "procedencia": {"url": document["url"]},
         }  # fmt: skip
 
+    def senae_trade():
+        document = json.loads(
+            (config.PLATA / "historico/senae/importaciones.json").read_text(encoding="utf-8")
+        )
+        resource = {"licencia": "CC-BY-4.0", "periodo": "2013–2026"}
+        annual = ["anio", "meses", "lineas", "fob_total_usd", "fob_tic_usd", "participacion_tic"]
+        ict = ["anio", "categoria", "lineas", "fob", "cif"]
+        monthly = ["mes", "categoria", "lineas", "fob", "cif", "peso_neto_kg"]
+        origins = [
+            [int(y), r["pais"], r["fob_tic_usd"]]
+            for y, rows in document["principales_origenes_tic"].items()
+            for r in rows
+        ]
+        chapters = [
+            [r["anio"], r["capitulo"], r["fob_usd"]] for r in document["capitulos_por_anio"]
+        ]
+        return {
+            "recursos": [
+                {"archivo": "senae_importaciones_anual.csv", "columnas": annual,
+                 "filas": [[r[c] for c in annual] for r in document["anual"]],
+                 "filas_fuente": len(document["anual"]), **resource},
+                {"archivo": "senae_tic_por_anio.csv", "columnas": ict,
+                 "filas": [[r[c] for c in ict] for r in document["tic_por_anio_y_categoria"]],
+                 "filas_fuente": len(document["tic_por_anio_y_categoria"]), **resource},
+                {"archivo": "senae_tic_por_mes.csv", "columnas": monthly,
+                 "filas": [[r[c] for c in monthly] for r in document["tic_por_mes"]],
+                 "filas_fuente": len(document["tic_por_mes"]), **resource},
+                {"archivo": "senae_tic_origenes.csv", "columnas": ["anio", "pais", "fob_tic_usd"],
+                 "filas": origins, "filas_fuente": len(origins), **resource},
+                {"archivo": "senae_capitulos.csv", "columnas": ["anio", "capitulo", "fob_usd"],
+                 "filas": chapters, "filas_fuente": len(chapters), **resource},
+            ],
+            "diccionario": [
+                ["fob / fob_usd", "Valor FOB declarado en dólares"],
+                ["cif", "Valor CIF declarado en dólares"],
+                ["categoria", "Categoría de bienes TIC (aproximación OCDE por partidas)"],
+                ["capitulo", "Capítulo del arancel (dos primeros dígitos de la subpartida)"],
+                ["participacion_tic", "FOB de bienes TIC sobre FOB total del año"],
+            ],
+            "metodologia": document["bienes_tic"]["definicion"] + ". " + " ".join(
+                document["limites"]),
+            "procedencia": {"recibos": document["recibos"]},
+        }  # fmt: skip
+
     loaders = {
+        "senae-importaciones-tic": senae_trade,
         "inec-acti-innovacion-2012-2014": acti_innovation,
         "openalex-investigacion-ia": openalex_research,
         "gobec-tramites-digitales": digital_procedures,

@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import time
 from collections import Counter, defaultdict
+from typing import Annotated
 
 import typer
 
@@ -778,6 +779,94 @@ def acti_innovation() -> None:
                      ensure_ascii=False))  # fmt: skip
 
 
+SENAE_PACKAGE = "https://www.datosabiertos.gob.ec/api/3/action/package_show?id="
+
+
+def senae_imports(
+    paquete: Annotated[
+        str, typer.Option(help="Ficha CKAN de importaciones del régimen general")
+    ] = ("datos-de-declaraciones-aduaneras-de-importacion-regimen-general"),
+    limite: Annotated[int, typer.Option(min=0, help="Recursos a procesar (0 = todos)")] = 0,
+) -> None:
+    """Importaciones aduaneras del SENAE (CC BY) procesadas en flujo, sin guardar los CSV:
+    agregados por mes, capítulo, bienes TIC y país de origen, con recibo por recurso."""
+    import urllib.request
+    from collections import defaultdict
+
+    from etl.fuentes.senae_imports import ICT_GOODS, process_resource
+
+    request = urllib.request.Request(SENAE_PACKAGE + paquete,
+                                     headers={"User-Agent": "ObservatorioEPN-Bot/0.1"})  # fmt: skip
+    with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+        package = json.load(response)["result"]
+    write_json_atomic(config.CRUDO / "senae/ficha_importaciones.json", package, indent=1)
+    resources = [r for r in package["resources"] if r["url"].lower().endswith(".csv")]
+    resources.sort(key=lambda r: r["url"])
+    parts = config.PLATA / "historico/senae/partes"
+    results = [process_resource(r, parts) for r in resources[: limite or None]]
+    months: dict = defaultdict(lambda: {"lineas": 0, "fob": 0.0, "cif": 0.0})
+    ict_year: dict = defaultdict(lambda: {"lineas": 0, "fob": 0.0, "cif": 0.0})
+    countries: dict = defaultdict(float)
+    chapters: dict = defaultdict(float)
+    ict_months = []
+    for result in results:
+        for month, value in result["por_mes"].items():
+            for key in ("lineas", "fob", "cif"):
+                months[month][key] += value[key]
+        for row in result["tic_por_mes"]:
+            ict_months.append(row)
+            entry = ict_year[(row["mes"][:4], row["categoria"])]
+            for key in ("lineas", "fob", "cif"):
+                entry[key] += row[key]
+        for row in result["tic_por_pais"]:
+            countries[(row["anio"], row["pais"])] += row["fob"]
+        for row in result["por_capitulo"]:
+            chapters[(row["anio"], row["capitulo"])] += row["fob"]
+    years = sorted({m[:4] for m in months})
+    annual = []
+    for year in years:
+        total = sum(v["fob"] for m, v in months.items() if m.startswith(year))
+        ict = sum(v["fob"] for (y, _), v in ict_year.items() if y == year)
+        annual.append({"anio": int(year), "meses": sum(m.startswith(year) for m in months),
+                       "lineas": sum(v["lineas"] for m, v in months.items() if m.startswith(year)),
+                       "fob_total_usd": round(total, 2), "fob_tic_usd": round(ict, 2),
+                       "participacion_tic": round(ict / total, 4) if total else None})  # fmt: skip
+    top = {}
+    for year in years:
+        ranked = sorted(((p, v) for (y, p), v in countries.items() if y == year),
+                        key=lambda x: -x[1])[:10]  # fmt: skip
+        top[year] = [{"pais": p, "fob_tic_usd": round(v, 2)} for p, v in ranked]
+    document = {
+        "fuente": "SENAE, registros de importaciones aduaneras, régimen general (datos abiertos)",
+        "licencia": package.get("license_id"), "ficha": f"https://www.datosabiertos.gob.ec/dataset/{paquete}",
+        "unidad": "Dólares FOB y CIF declarados; líneas de declaración",
+        "bienes_tic": {"definicion": "Aproximación por partidas a la lista de bienes TIC de la "
+                       "OCDE (HS 2017)", "partidas": ICT_GOODS},
+        "anual": annual,
+        "tic_por_anio_y_categoria": [{"anio": int(y), "categoria": c, **{k: round(v, 2) for k, v
+                                      in val.items()}} for (y, c), val in sorted(ict_year.items())],
+        "tic_por_mes": sorted(ict_months, key=lambda r: (r["mes"], r["categoria"])),
+        "principales_origenes_tic": top,
+        "capitulos_por_anio": [{"anio": int(y), "capitulo": c, "fob_usd": round(v, 2)}
+                               for (y, c), v in sorted(chapters.items())],
+        "recibos": [r["recibo"] | {"filas_validas": r["filas_validas"],
+                                   "filas_invalidas": r["filas_invalidas"]} for r in results],
+        "limites": [
+            "Los registros no identifican al importador: no se vinculan con las empresas.",
+            "Los CSV no se guardan; la integridad se respalda con el SHA-256 calculado en flujo.",
+            "La categoría TIC es una aproximación por partidas; incluye bienes de consumo.",
+            "El año en curso es parcial.",
+        ],
+    }  # fmt: skip
+    target = config.PLATA / "historico/senae/importaciones.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "recursos": len(results),
+                      "lineas": sum(r["filas_validas"] for r in results),
+                      "invalidas": sum(r["filas_invalidas"] for r in results),
+                      "bytes_leidos": sum(r["recibo"]["bytes"] for r in results)},
+                     ensure_ascii=False))  # fmt: skip
+
+
 def register(app: typer.Typer) -> None:
     app.command("enesem-tic")(enesem_tic)
     app.command("enemdu-tic")(enemdu_tic)
@@ -791,3 +880,4 @@ def register(app: typer.Typer) -> None:
     app.command("sri-economia-digital")(sri_digital_economy)
     app.command("senadi-patentes")(senadi_patents)
     app.command("acti-innovacion")(acti_innovation)
+    app.command("senae-importaciones")(senae_imports)

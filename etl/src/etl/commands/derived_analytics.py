@@ -853,6 +853,85 @@ def key_findings() -> None:
                      ensure_ascii=False))  # fmt: skip
 
 
+def technology_presence() -> None:
+    """Presencia tecnológica declarada en sitios y documentos de las empresas con sitio verificado
+    (experimental): por categoría y nivel (ofrece, declara usar, menciona) y por sector, siempre
+    sobre el denominador de empresas con sitio verificado. No es adopción comprobada."""
+    from sqlalchemy import create_engine, text
+
+    from etl.procesamiento.technology_adoption import CATEGORIES, LEVELS, merge
+
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 5})
+    with engine.connect() as connection:
+        connection.execute(text("SET TRANSACTION READ ONLY"))
+        rows = connection.execute(text("""
+            SELECT g.expediente, g.categoria_referencia AS sector,
+                   p.estado_descubrimiento = 'verificado' AS verificado,
+                   coalesce(p.atributos -> 'tecnologias', '[]'::jsonb) AS web,
+                   coalesce((SELECT jsonb_agg(jsonb_build_object(
+                                'categoria', h ->> 'valor', 'nivel', h ->> 'nivel',
+                                'fuente', d.archivo_origen, 'evidencia', h ->> 'evidencia'))
+                             FROM public.registro_empresa_fuente d,
+                                  jsonb_array_elements(d.datos -> 'hechos') h
+                             WHERE d.fuente = 'documento_web' AND d.expediente = g.expediente
+                               AND h ->> 'tipo' = 'tecnologia'), '[]'::jsonb) AS documentos
+            FROM public.v_gold_empresa g
+            LEFT JOIN public.perfil_empresa p USING (expediente)
+            WHERE g.release_key = (SELECT release_key FROM public.v_gold_release WHERE active)
+        """)).mappings().all()  # fmt: skip
+    engine.dispose()
+    totals: dict = defaultdict(lambda: {"empresas": 0, "con_sitio_verificado": 0})
+    counts: dict = defaultdict(lambda: defaultdict(int))
+    with_any = defaultdict(int)
+    for row in rows:
+        totals[row["sector"]]["empresas"] += 1
+        totals["TOTAL"]["empresas"] += 1
+        if not row["verificado"]:
+            continue
+        totals[row["sector"]]["con_sitio_verificado"] += 1
+        totals["TOTAL"]["con_sitio_verificado"] += 1
+        merged = merge(list(row["web"]) + list(row["documentos"]))
+        if merged:
+            with_any[row["sector"]] += 1
+            with_any["TOTAL"] += 1
+        for item in merged:
+            for scope in (row["sector"], "TOTAL"):
+                counts[(scope, item["categoria"])][item["nivel"]] += 1
+    table = []
+    for scope in sorted(totals, key=lambda s: (s != "TOTAL", s)):
+        base = totals[scope]["con_sitio_verificado"]
+        for category in CATEGORIES:
+            levels = counts.get((scope, category), {})
+            entry = {"sector": scope, "categoria": category, "base_sitios_verificados": base}
+            for level in sorted(LEVELS, key=LEVELS.get, reverse=True):
+                entry[level] = levels.get(level, 0)
+                entry[f"proporcion_{level}"] = (
+                    round(levels.get(level, 0) / base, 4) if base else None
+                )
+            table.append(entry)
+    document = {
+        "metodo": "Reglas reproducibles sobre el texto de las páginas capturadas del sitio "
+        "verificado y de los PDF públicos que enlaza: un término por categoría y el verbo de los "
+        "80 caracteres previos decide el nivel (ofrece, declara usar o menciona). Cada empresa "
+        "cuenta una vez por categoría, con su nivel más alto. Evidencia, fuente y fecha por "
+        "empresa en la ficha (`atributos.tecnologias`).",
+        "poblacion": {k: dict(v) for k, v in totals.items()},
+        "con_alguna_evidencia": dict(with_any),
+        "por_categoria": table,
+        "limites": [
+            "Solo empresas de la cohorte con sitio verificado (un sesgo hacia empresas grandes y "
+            "con presencia web); no representa a las empresas ecuatorianas ni a la cohorte entera.",
+            "Mencionar o declarar una tecnología en la web no prueba su adopción.",
+            "Experimental: la precisión de las reglas no se ha validado con anotación humana.",
+        ],
+    }
+    target = config.PLATA / "historico/empresas/presencia_tecnologica.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "sitios_verificados":
+                      totals["TOTAL"]["con_sitio_verificado"],
+                      "con_alguna_evidencia": with_any["TOTAL"]}, ensure_ascii=False))  # fmt: skip
+
+
 def register(app: typer.Typer) -> None:
     app.command("ecosistema-tecnologico")(technology_ecosystem)
     app.command("modelos-predictivos")(forecasting_models)
@@ -862,3 +941,4 @@ def register(app: typer.Typer) -> None:
     app.command("evaluar-contratacion")(score_procurement)
     app.command("inteligencia-empresarial")(business_intelligence)
     app.command("hallazgos")(key_findings)
+    app.command("presencia-tecnologica")(technology_presence)

@@ -94,7 +94,11 @@ def test_publication_counts_only_external_https_with_matching_hashes(tmp_path):
 
     def get(url):
         path = "/" + url.split("/abiertos/", 1)[1]
-        return (200, files[path]) if path in files else (404, b"")
+        if path in files:
+            return 200, files[path]
+        derived = tmp_path / path.lstrip("/")  # Parquet y JSON derivados del mismo CSV
+        return (200, derived.read_bytes()) if derived.suffix in (".parquet", ".json") and (
+            derived.is_file()) else (404, b"")  # fmt: skip
 
     local = verify_publication(tmp_path, "http://127.0.0.1:8001/abiertos", get)
     assert local["conjuntos_verificados"] == 2 and local["publicados_verificables"] == 0
