@@ -102,9 +102,9 @@ Productos analíticos que no forman parte de las fórmulas Gold aprobadas. Descr
 Endpoints: `/v1/empresas/{exp}/evolucion`, `/v1/empresas/ranking-publico` (indicador, año, categoría, provincia, paginación acotada a 100) y `/v1/empresas/sectores/{sector}/evolucion`. La serie TIC armonizada (`/v1/contexto/tic/serie`) está descrita en `MB-37/FUENTES_OFICIALES.md`.
 
 
-## 8. Proyección exploratoria de indicadores TIC (API 1.26)
+## 8. Proyección exploratoria de indicadores TIC (API 1.26; obsoleta desde 1.37)
 
-`/v1/contexto/tic/proyeccion` y la vista TIC del portal. Artefacto: `plata/historico/inec/enesem_tic/proyeccion.json`, generado por `etl historico enesem-tic` o `proyectar-tic` (también desde el DAG `observatorio_inec_context`). Implementación: `etl/src/etl/procesamiento/tic_projection.py`.
+**Obsoleta (26-12-2026):** la vista TIC del portal usa ahora `/v1/contexto/proyecciones` (series `enesem_tic.*`, con ingenuo, deriva y lineal, MASE y diagnóstico de residuos), que duplicaba esta proyección con un método más completo. `/v1/contexto/tic/proyeccion` sigue respondiendo sin cambios, marcado `deprecated` en OpenAPI, hasta una versión mayor; el comando `proyectar-tic` se retiró. Artefacto: `plata/historico/inec/enesem_tic/proyeccion.json`, generado por `etl historico enesem-tic` (también desde el DAG `observatorio_inec_context`). Implementación: `etl/src/etl/procesamiento/tic_projection.py`.
 
 | Campo | Significado |
 |---|---|

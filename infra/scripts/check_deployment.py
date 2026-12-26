@@ -21,7 +21,7 @@ PUBLIC = [
     "/v1/empresas/sectores/C/evolucion",
     "/v1/contexto/tic",
     "/v1/contexto/tic/serie?dimension=total",
-    "/v1/contexto/tic/proyeccion",
+    "/v1/contexto/proyecciones",
     "/v1/calidad",
     "/v1/estado-datos",
     "/v1/empresas/ecosistema-tecnologico",

@@ -196,15 +196,16 @@ def tic_series(
     return data
 
 
-@router.get("/contexto/tic/proyeccion", operation_id="proyeccionTic", response_model=None)
+@router.get(
+    "/contexto/tic/proyeccion", operation_id="proyeccionTic", response_model=None, deprecated=True
+)
 def tic_projection(
     request: Request,
     concept: Annotated[str | None, Query(alias="concepto", pattern=r"^[a-z_]{3,40}$")] = None,
 ) -> dict | JSONResponse:
-    """Proyección exploratoria 2025–2026 de indicadores TIC (ingenuo frente a lineal).
-
-    Las estimaciones se separan de los observados y llevan método, error del backtest, fuente,
-    población y límites. Las series no aptas devuelven solo el histórico con el motivo."""
+    """Obsoleta desde la API 1.37: usar `/v1/contexto/proyecciones` (series `enesem_tic.*`), que
+    evalúa más modelos (ingenuo, deriva, lineal) con MASE y diagnóstico de residuos. Se conserva
+    sin cambios hasta una versión mayor: proyección 2025–2026 (ingenuo frente a lineal)."""
     from api.repositories.tic import tic_projection as read_projection
 
     data = read_projection(concept)

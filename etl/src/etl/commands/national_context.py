@@ -778,11 +778,6 @@ def acti_innovation() -> None:
                      ensure_ascii=False))  # fmt: skip
 
 
-def project_tic() -> None:
-    """Proyección exploratoria de la serie TIC armonizada (ingenuo frente a lineal)."""
-    print(json.dumps(_project_tic(), ensure_ascii=False, indent=2))
-
-
 def register(app: typer.Typer) -> None:
     app.command("enesem-tic")(enesem_tic)
     app.command("enemdu-tic")(enemdu_tic)
@@ -796,4 +791,3 @@ def register(app: typer.Typer) -> None:
     app.command("sri-economia-digital")(sri_digital_economy)
     app.command("senadi-patentes")(senadi_patents)
     app.command("acti-innovacion")(acti_innovation)
-    app.command("proyectar-tic")(project_tic)
