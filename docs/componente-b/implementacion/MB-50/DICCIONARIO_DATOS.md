@@ -1,6 +1,6 @@
 # Diccionario de datos e indicadores
 
-Fuente del contrato: `api/contracts/openapi-v1.26.0.json` (vigente). Todos los importes están en USD nominales. La ausencia de un valor nunca se interpreta como cero.
+Fuente del contrato: `api/contracts/openapi-v1.27.0.json` (vigente). Todos los importes están en USD nominales. La ausencia de un valor nunca se interpreta como cero.
 
 ## 1. Identidad y clasificación de la empresa
 
@@ -114,3 +114,21 @@ Endpoints: `/v1/empresas/{exp}/evolucion`, `/v1/empresas/ranking-publico` (indic
 | `estimaciones` | Valores para `ultimo_anio_observado + 1` y `+ 2`; `acotada` indica que la recta salió de [0, 1] |
 | `metodo_recomendado` | El de menor error a un año, excluidos los acotados (empate: ingenuo) |
 | `caracter` | Siempre `exploratorio`: 9 años, 5 evaluaciones a un año y 4 a dos |
+
+
+## 9. Ventas y compras del formulario 104 (SRI, API 1.27)
+
+`/v1/contexto/ventas-sri` y el panel de Territorio. Fuente: SRI, Datasets, Ventas - Compras (diccionario DD-04-2021-V01 hasta 2024 y DD-17-2025-V01 desde 2025). Grano: año, mes, provincia, cantón y sector CIIU N1 (agregados; sin contribuyente). Unidad: USD corrientes, como texto decimal exacto.
+
+| Campo | Definición del SRI | Observación |
+|---|---|---|
+| `total_ventas` | «Valor registrado de todas las operaciones gravadas» | Comparable entre años; incluye exportaciones en la práctica (identidades por fila) |
+| `exportaciones` | Exportaciones de bienes y servicios | Celdas vacías en 2017 y 2018, tratadas como faltantes |
+| `ventas_netas_tarifa_gravada` | Operaciones con tarifa diferente de cero (`TARIFA_12` hasta 2024, misma definición) | No comparable entre 2025 (incluye variable y 5 %) y 2026 (las excluye) |
+| `ventas_netas_tarifa_0` | Operaciones con tarifa cero | — |
+| `ventas_netas_tarifa_variable`, `ventas_netas_tarifa_5` | Desde 2025 | Nulas antes de 2025 (no publicadas, no cero) |
+| `total_compras`, `importaciones` | Compras declaradas e importaciones | — |
+| `acumulado` | Suma de los meses publicados del año frente a los mismos meses del año anterior | Variación `null` con motivo si faltan meses, la base es cero o negativa, o hay celdas vacías; `incompleta` si la fuente tiene vacíos |
+| `redistribucion_csv` | Años con licencia CC BY verificada en su ficha | 2021 excluido |
+
+«Ventas locales» (total − exportaciones) es un cálculo **provisional** que solo figura en el informe de calidad.

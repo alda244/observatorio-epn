@@ -91,6 +91,7 @@ Estado real en el repositorio de datos (`crudo/` y `plata/`). La granularidad in
 | SCVS estados financieros | 2012–2025 | Balance y resultados detallados por cuenta | Misma cohorte | Empresa-año | No declarada | Integrado en Gold |
 | SCVS directorio de compañías | Corte 2026-12-16 | Dirección, teléfono registral | 13.939 | Empresa | No declarada | Integrado (canal privado) |
 | SRI catastro de RUC | Corte vigente (24 provincias) | Actividad, estado, establecimientos | 14.078 | Establecimiento | CC BY | Integrado |
+| SRI ventas y compras (formulario 104) | 2017–2026 (2026 hasta septiembre; sin CSV antes de 2017 en el índice) | Total declarado, exportaciones, ventas por tarifa, compras, importaciones | Nacional, 24 provincias más ND, cantones | Mes, provincia, cantón y sector CIIU N1 (agregado, sin contribuyente) | CC BY; la ficha de 2021 no declara licencia | **Integrado el 26-12-2026** como contexto económico (`VENTAS_COMPRAS_SRI_20261226.md`); definición de ventas locales provisional |
 | SERCOP OCDS | 2015–2026 (12 paquetes JSON) | Adjudicaciones, montos, URL declarada | 2.396 empresas | Adjudicación | CC BY 3.0 Ecuador | Integrado |
 | ProEcuador DIREX | Corte 2026-12 | Sitio web declarado por RUC | 656 | Empresa | No declarada (solo propone dominios) | Integrado como fuente de descubrimiento |
 | INEC REEM | 2006–2025 | Ventas, empleo y plazas por actividad, tamaño y territorio | Universo nacional | Microdatos anonimizados; publicación agregada | CC BY 4.0 | Integrado (33.256 estadísticas agregadas) |

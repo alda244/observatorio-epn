@@ -39,6 +39,7 @@ Lleva el Componente B desde la ficha básica hasta una plataforma consultable pa
 - **CKAN (preparación):** licencias por recurso con `license_id`, contrato de metadatos (`validar-catalogo`: 19 de 19 válidos), regla de público solo sin recursos privados, sincronizador idempotente y `publicar-catalogo` con simulación por defecto. No se despliega CKAN.
 - **Proyección TIC exploratoria** (`/v1/contexto/tic/proyeccion`): ingenuo frente a tendencia lineal con backtest cronológico; 9 de 13 series.
 - **Conciliación de cobertura** (`conciliar-cobertura`): 5.090 es el panel común; 4.634 con ventas en los 14 ejercicios.
+- **Ventas del formulario 104 (SRI):** serie mensual 2017–2026 por provincia, cantón y sector (`/v1/contexto/ventas-sri`, panel en Territorio); definición de ventas locales provisional.
 - **Datos abiertos:** `preparar-datos-abiertos` prepara 5 conjuntos INEC con licencia abierta y metadatos (0 publicados).
 - **Seguridad:** propuesta de mínimo privilegio validada en transacción revertida (no aplicada), plan de rotación sin valores (`prepare_environment.py --plan`), cabeceras defensivas y CSP en el portal.
 
@@ -56,7 +57,7 @@ Siguen siendo 33 tablas de B y 60 de Airflow, y `rol_asistente` no cambia.
 
 ## Contrato del API
 
-API 1.13 → **1.26**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints nuevos o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. Los contratos compartidos de `contracts/` no se modifican.
+API 1.13 → **1.27**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints nuevos o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. Los contratos compartidos de `contracts/` no se modifican.
 
 ## Pruebas
 

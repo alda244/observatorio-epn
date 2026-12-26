@@ -411,3 +411,16 @@ Procedimiento:
 ### Mínimo privilegio
 
 La propuesta para el API público está en `infra/postgres/least_privilege_proposal.sql` y su validación, en `docs/componente-b/implementacion/MB-49/MINIMO_PRIVILEGIO_20261225.md`. Se prueba sin cambiar nada con `LEAST_PRIVILEGE_PROBE=1 uv run --no-sync pytest -q api/tests/test_least_privilege.py`. Como paso intermedio, `API_DB_ROLE=rol_api` hace que cada lectura del API asuma ese rol (`SET LOCAL ROLE`); solo funciona después de aplicar los grants propuestos.
+
+### Ventas y compras del formulario 104 (SRI)
+
+El servidor del SRI no responde a clientes que no sean un navegador. Los CSV de «Ventas - Compras» (`https://www.sri.gob.ec/datasets`) se descargan en el navegador. Después se registran y se procesan:
+
+```bash
+uv run --no-sync etl historico registrar-ventas-sri --origen <carpeta> --diccionario <SRI_Diccionario_Ventas.xlsx>
+uv run --no-sync etl historico ventas-sri            # o con --anio para algunos años
+docker compose exec airflow airflow dags trigger observatorio_bce_context \
+  --conf '{"approve_reprocessing":true,"scope":"sri_sales","approved_by":"Nombre","reason":"Serie de ventas del formulario 104"}'
+```
+
+`registrar-ventas-sri` no sobrescribe un archivo existente con otro contenido. `ventas-sri` rechaza un esquema incompatible con la edición del diccionario y conserva la última salida válida (`diagnostico.json`).
