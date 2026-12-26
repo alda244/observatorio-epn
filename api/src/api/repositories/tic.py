@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from api.config import (
+    ai_observatory_file,
     digital_government_file,
     digital_registries_file,
     digital_skills_file,
@@ -95,6 +96,11 @@ def technology_procurement() -> dict | None:
 def technology_ecosystem() -> dict | None:
     """Ecosistema de empresas tecnológicas de la cohorte con denominadores REEM."""
     return _artifact(technology_ecosystem_file())
+
+
+def ai_observatory() -> dict | None:
+    """Observatorio de IA: conocimiento, investigación, inversión pública y adopción."""
+    return _artifact(ai_observatory_file())
 
 
 def forecasting() -> dict | None:

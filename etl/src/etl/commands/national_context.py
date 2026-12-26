@@ -416,6 +416,73 @@ def digital_government() -> None:
     )
 
 
+def openalex_ai() -> None:
+    """Instantánea de OpenAlex (CC0) sobre producción científica ecuatoriana en IA y ciencia de
+    datos: guarda las respuestas con fecha y URL en Bronce y resume en Plata."""
+    import urllib.request
+    from datetime import date
+
+    from etl.fuentes.openalex_research import fetch, institution_countries_url, summarize
+
+    def get(url: str) -> bytes:
+        for attempt in range(3):
+            try:
+                request = urllib.request.Request(url, headers={"User-Agent": GOBEC_AGENT})
+                with urllib.request.urlopen(request, timeout=90) as response:  # noqa: S310
+                    return response.read()
+            except OSError:
+                if attempt == 2:
+                    raise
+                time.sleep(5 * (attempt + 1))
+        raise RuntimeError(url)
+
+    folder = config.CRUDO / "openalex" / date.today().isoformat()
+    snapshot = folder / "respuestas.json"
+    if snapshot.is_file():
+        responses = json.loads(snapshot.read_text(encoding="utf-8"))
+    else:
+        responses = fetch(get)
+        ids = [g["key"] for g in responses["ia_estricta.instituciones"]["group_by"][:60]]
+        responses["paises_de_instituciones"] = json.loads(get(institution_countries_url(ids)))
+        write_json_atomic(snapshot, responses, indent=None)
+    registered = register_bronze(config.CRUDO / "MANIFEST.csv", [
+        {"archivo": f"openalex/{folder.name}/respuestas.json", "ruta": snapshot,
+         "corte": folder.name, "url": "https://api.openalex.org/",
+         "nota": "OpenAlex, metadatos CC0; respuestas agregadas (sin autores individuales)"}
+    ])  # fmt: skip
+    countries = {i["id"]: i.get("country_code") for i in
+                 responses["paises_de_instituciones"]["results"]}  # fmt: skip
+    from etl.fuentes.openalex_research import DEFINITIONS, queries
+
+    document = {
+        "fuente": "OpenAlex (OurResearch), índice abierto de producción científica",
+        "licencia": "CC0 (metadatos)",
+        "consulta": folder.name,
+        "consultas": queries(),
+        "definiciones": DEFINITIONS,
+        **summarize(responses, countries),
+        "limites": (
+            "Clasificación temática automática de OpenAlex: la IA estricta (subcampo 1702) puede "
+            "incluir temas ajenos (por ejemplo, sismología) y la amplia sobreestima. Cuenta "
+            "trabajos con al menos un autor de una institución ecuatoriana, sin ponderar por "
+            "autoría ni calidad. 2025 puede crecer con la indexación tardía. Mide investigación, "
+            "no adopción."
+        ),
+    }
+    target = config.PLATA / "historico/investigacion/openalex_ia.json"
+    write_json_atomic(target, document, indent=1)
+    print(
+        json.dumps(
+            {
+                "destino": str(target),
+                "registrados": registered,
+                "ia_estricta": document["ia_estricta_2015_2025"],
+            },
+            ensure_ascii=False,
+        )
+    )
+
+
 def mintel_digital_skills() -> None:
     """Registro Nacional de Habilidades Digitales (MINTEL, 2021): agregados descriptivos.
 
@@ -649,6 +716,7 @@ def register(app: typer.Typer) -> None:
     app.command("sercop-nacional")(sercop_national)
     app.command("sercop-tecnologia")(sercop_technology)
     app.command("registrar-gobec")(register_gobec)
+    app.command("openalex-ia")(openalex_ai)
     app.command("gobierno-digital")(digital_government)
     app.command("mintel-enhd")(mintel_digital_skills)
     app.command("mintel-nmcis")(mintel_smart_cities)

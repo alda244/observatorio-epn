@@ -72,7 +72,7 @@ footer{margin:22px 0;text-align:center}
 <div class="kpis" id="kpis" aria-live="polite"></div></div>
 </div></header>
 <div class="viewbar"><div class="wrap" role="navigation" aria-label="Secciones del portal" id="viewbar">
-<a href="#empresas">Empresas</a><a href="#rankings">Rankings</a><a href="#sectores">Sectores</a><a href="#territorio">Territorio</a><a href="#ecosistema">Ecosistema TIC</a><a href="#tic">Transformación digital</a><a href="#calidad">Calidad de datos</a><a href="#fuentes">Fuentes y metodología</a>
+<a href="#empresas">Empresas</a><a href="#rankings">Rankings</a><a href="#sectores">Sectores</a><a href="#territorio">Territorio</a><a href="#ecosistema">Ecosistema TIC</a><a href="#ia">Inteligencia artificial</a><a href="#tic">Transformación digital</a><a href="#calidad">Calidad de datos</a><a href="#fuentes">Fuentes y metodología</a>
 </div></div>
 <main class="wrap">
 <div data-view="empresas">
@@ -136,6 +136,12 @@ footer{margin:22px 0;text-align:center}
 <small><span class="chip">Compras públicas</span> Procesos del SERCOP cuya mayoría de ítems tiene un código CPC de hardware, redes y telecomunicaciones, software, servicios de TI o datos. Las subcategorías (IA, analítica, ciberseguridad, nube, gobierno digital) se detectan por palabras clave y son indicativas.</small>
 <div class="kpis" id="procKpis"></div>
 <div id="procBody"></div></div>
+</div>
+<div data-view="ia" hidden>
+<div class="panorama"><h2>Observatorio de inteligencia artificial</h2>
+<small>Cuatro dimensiones que miden cosas distintas y no se suman: <b>conocimiento</b> declarado, <b>investigación</b> científica, <b>inversión</b> pública y <b>adopción</b>. Cada una indica su fuente, su unidad y sus límites.</small>
+<div class="kpis" id="aiKpis"></div>
+<div id="aiBody"></div></div>
 </div>
 <div data-view="tic" hidden>
 <nav class="chips" aria-label="Contenido de la sección"><button class="chip" type="button" data-target="homeBody">Hogares y personas</button> <button class="chip" type="button" data-target="ticBox">Empresas</button> <button class="chip" type="button" data-target="cityBody">Gobiernos locales</button> <button class="chip" type="button" data-target="govBody">Gobierno digital</button> <button class="chip" type="button" data-target="patentBody">Innovación</button> <button class="chip" type="button" data-target="registryBody">Economía digital</button> <button class="chip" type="button" data-target="forecastBox">Modelos predictivos</button></nav>
@@ -430,6 +436,41 @@ async function procurement(){
  const v=d.verificacion_atipicos
  add(box,'p','Contratos atípicos (más de 10 veces su adjudicación) en todos los procesos: '+fmt(v.contratos)+'; '+fmt(v.adjudicacion_por_cantidad)+' equivalen a la adjudicación multiplicada por la cantidad del ítem (registro erróneo verificado en el JSON oficial). Sus montos contratados se excluyen. Muestra para validación humana: '+d.muestra_validacion.filas+' procesos, '+d.muestra_validacion.estado+'. '+d.limites).className='note'
  const dl=add(box,'p');for(const [f,l] of [['sercop_tic_anual.csv','Indicadores anuales'],['sercop_tic_por_categoria.csv','Por categoría'],['sercop_tic_procesos.csv','Procesos con evidencia']]){const x=add(dl,'a',l+' (CSV)');x.href='/v1/datos-abiertos/sercop-contratacion-tecnologica/'+f;dl.append(' · ')}
+}
+const AI_TYPES={solucion_ia:'Solución de IA como objeto',infraestructura_para_ia:'Infraestructura para IA',base_cientifica_con_ia:'Base científica con funciones de IA',paquete_con_ia:'IA dentro de un paquete',biometria_reconocimiento_facial:'Biometría o reconocimiento facial',mencion_incidental:'Mención incidental'}
+async function aiObservatory(){
+ const box=$('aiBody'),kp=$('aiKpis')
+ let d;try{const r=await fetch('/v1/contexto/inteligencia-artificial');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Observatorio de IA no disponible.');return}
+ const D=d.dimensiones,res=D.investigacion,inv=D.inversion_publica.serie,know=D.conocimiento
+ const last=res.serie[res.serie.length-1],sol=inv.filter(r=>r.tipo==='solucion_ia')
+ kpi(kp,'trabajos científicos de IA ('+last.anio+', definición estricta)',fmt(last.ia_estricta))
+ kpi(kp,'por cada mil trabajos con autoría ecuatoriana',last.ia_estricta_por_mil.toLocaleString('es-EC'))
+ kpi(kp,'procesos públicos con una solución de IA como objeto (2015–2026)',fmt(sol.reduce((s,r)=>s+r.procesos,0)))
+ kpi(kp,'conocen oportunidades de la IA (registro MINTEL 2021)',know.valor?pctf(know.valor.proporcion):'—')
+ kpi(kp,'adopción de IA en empresas u hogares','sin medición oficial')
+ const grid=add(box,'div');grid.className='charts'
+ const years=res.serie.map(s=>s.anio)
+ const c1=card(grid,'Investigación: trabajos con autoría ecuatoriana')
+ lineChart(c1,years,[{name:'IA estricta (subcampo 1702)',values:res.serie.map(s=>s.ia_estricta),color:COLORS[0]},{name:'Aprendizaje automático',values:res.serie.map(s=>s.aprendizaje_automatico),color:COLORS[2]},{name:'Ciencia de datos',values:res.serie.map(s=>s.ciencia_de_datos),color:COLORS[3]}],fmt,'Trabajos de IA por año')
+ add(c1,'p','Acceso abierto: '+pctf(res.acceso_abierto)+'; con coautoría internacional: '+pctf(res.colaboracion_internacional)+'.').className='note'
+ const c2=card(grid,'Investigación: participación en la producción nacional')
+ lineChart(c2,years,[{name:'IA estricta por mil trabajos',values:res.serie.map(s=>s.ia_estricta_por_mil),color:COLORS[0]},{name:'IA amplia por mil trabajos',values:res.serie.map(s=>s.ia_amplia_por_mil),color:COLORS[1]}],v=>v==null?'—':v.toLocaleString('es-EC',{maximumFractionDigits:1}),'Participación de la IA')
+ add(c2,'p','La IA crece al ritmo de la producción total: su participación se mantiene entre 6 y 9 por mil en la definición estricta.').className='note'
+ const invYears=[...new Set(inv.map(r=>r.anio))].sort()
+ const c3=card(grid,'Inversión pública: procesos con mención de IA por tipo')
+ lineChart(c3,invYears,Object.keys(AI_TYPES).filter(k=>inv.some(r=>r.tipo===k)).map((k,i)=>({name:AI_TYPES[k],values:invYears.map(y=>{const x=inv.find(r=>r.anio===y&&r.tipo===k);return x?x.procesos:0}),color:COLORS[i%4]})),fmt,'Procesos con mención de IA')
+ add(c3,'p',D.inversion_publica.nota).className='note'
+ add(box,'h3','Inversión pública acumulada por tipo (2015–2026)')
+ const tot={};for(const r of inv){const t=tot[r.tipo]||(tot[r.tipo]={p:0,a:0,m:0});t.p+=r.procesos;t.a+=r.adjudicados;t.m+=Number(r.monto_adjudicado_usd)}
+ table(box,['Tipo','Procesos','Adjudicados','Monto adjudicado'],Object.entries(tot).sort((a,b)=>b[1].p-a[1].p).map(([k,v])=>[AI_TYPES[k]||k,fmt(v.p),fmt(v.a),usdf(v.m)])).classList.add('wraptext')
+ add(box,'h3','Instituciones ecuatorianas con más trabajos de IA (2015–2025)')
+ table(box,['Institución','Trabajos'],res.instituciones.map(r=>[r.institucion,fmt(r.trabajos)])).classList.add('wraptext')
+ const det=add(box,'details');add(det,'summary','Temas principales de la IA estricta')
+ table(det,['Tema (OpenAlex)','Trabajos'],res.temas.map(r=>[r.tema,fmt(r.trabajos)])).classList.add('wraptext')
+ add(box,'h3','Adopción')
+ add(box,'p',D.adopcion.nota).className='note'
+ add(box,'p','Investigación: '+res.nota+' Conocimiento: '+know.nota+' '+d.limites).className='note'
+ const dl=add(box,'p');for(const [f,l] of [['openalex_ia_anual.csv','Investigación anual'],['openalex_ia_instituciones.csv','Instituciones']]){const x=add(dl,'a',l+' (CSV)');x.href='/v1/datos-abiertos/openalex-investigacion-ia/'+f;dl.append(' · ')}
 }
 let forecastData=null
 const MODEL_NAMES={ingenuo:'Ingenuo (último valor)',deriva:'Deriva',lineal:'Tendencia lineal',deriva_amortiguada:'Deriva amortiguada',logit_lineal:'Tendencia logística',ingenuo_estacional:'Ingenuo estacional',estacional_con_crecimiento:'Estacional con crecimiento',holt_winters_log:'Holt-Winters (log)'}
@@ -968,14 +1009,14 @@ function card(parent,title){const box=add(parent,'div');box.className='sec';add(
 function source(parent,section){if(section)add(parent,'div','Origen: '+section.comando+(section.fecha?' · '+String(section.fecha).slice(0,16).replace('T',' '):'')).className='src-line'}
 
 // Navegación por vistas (hash) con carga diferida de cada vista
-const VIEWS=['empresas','rankings','sectores','territorio','ecosistema','tic','calidad','fuentes'],loaded={empresas:true}
+const VIEWS=['empresas','rankings','sectores','territorio','ecosistema','ia','tic','calidad','fuentes'],loaded={empresas:true}
 let view='empresas'
 function route(){
  const name=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'empresas'
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();forecasts()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},ia:aiObservatory,tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();forecasts()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))

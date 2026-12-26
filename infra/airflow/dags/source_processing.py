@@ -262,10 +262,13 @@ def bce_context():
 
     @task(task_id="innovation", pool="etl_io", execution_timeout=timedelta(minutes=10))
     def innovation(_approval_record):
-        """Solicitudes de propiedad industrial del SENADI ya registradas en Bronce."""
+        """Solicitudes del SENADI y observatorio de IA (usa la última consulta de OpenAlex y la
+        contratación tecnológica ya procesadas; `openalex-ia` descarga y es manual)."""
         if not _in_scope("innovation"):
             return {"status": "skipped_by_scope"}
-        return run_etl(["historico", "senadi-patentes"], timeout=600, parse_json=True)["result"]
+        patents = run_etl(["historico", "senadi-patentes"], timeout=600, parse_json=True)
+        ai = run_etl(["historico", "observatorio-ia"], timeout=600, parse_json=True)
+        return {"patentes": patents["result"], "observatorio_ia": ai["result"]}
 
     approval = authorize()
     validation_branch(approval, ["validar-existentes", "bce"])

@@ -370,6 +370,21 @@ def technology_ecosystem(request: Request) -> dict | JSONResponse:
     return data
 
 
+@router.get("/contexto/inteligencia-artificial", operation_id="observatorioIa",
+            response_model=None)  # fmt: skip
+def ai_observatory(request: Request) -> dict | JSONResponse:
+    """Observatorio de IA por dimensión, sin combinarlas: conocimiento declarado (MINTEL 2021),
+    investigación (OpenAlex, CC0), inversión pública (SERCOP, tipos por regla sobre el objeto) y
+    adopción (sin medición oficial)."""
+    from api.repositories.tic import ai_observatory as read_ai
+
+    data = read_ai()
+    if data is None:
+        return problem(503, "No disponible", "El observatorio de IA no está procesado",
+                       request.url.path)  # fmt: skip
+    return data
+
+
 @router.get("/contexto/proyecciones", operation_id="modelosPredictivos", response_model=None)
 def forecasting(request: Request) -> dict | JSONResponse:
     """Modelos de pronóstico por serie: validación de origen móvil, MAE, RMSE, MASE (y MAPE en

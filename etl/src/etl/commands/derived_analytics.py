@@ -289,6 +289,81 @@ def forecasting_models() -> None:
                      ensure_ascii=False))  # fmt: skip
 
 
+AI_TYPE_LABELS = {
+    "solucion_ia": "Solución de IA como objeto del contrato",
+    "infraestructura_para_ia": "Infraestructura para IA (GPU, servidores, equipos)",
+    "base_cientifica_con_ia": "Base científica con funciones de IA",
+    "paquete_con_ia": "IA dentro de un paquete de productividad o nube",
+    "biometria_reconocimiento_facial": "Biometría o reconocimiento facial",
+    "mencion_incidental": "Mención incidental",
+}
+
+
+def ai_observatory() -> None:
+    """Observatorio de IA: separa conocimiento declarado, investigación, inversión pública y
+    adopción, sin sumar dimensiones con unidades distintas."""
+    plata = config.PLATA / "historico"
+
+    def load(relative):
+        path = plata / relative
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+    skills = load("mintel/enhd/2021.json")
+    research = load("investigacion/openalex_ia.json")
+    procurement = load("sercop/tecnologia/indicadores.json")
+    investment = []
+    if procurement:
+        for year in procurement["anios"]:
+            for kind, values in year.get("ia_por_tipo", {}).items():
+                investment.append(
+                    {
+                        "anio": year["anio"],
+                        "tipo": kind,
+                        "tipo_descripcion": AI_TYPE_LABELS.get(kind, kind),
+                        **values,
+                    }
+                )
+    document = {
+        "dimensiones": {
+            "conocimiento": {
+                "unidad": "Respuestas voluntarias (MINTEL 2021)",
+                "indicador": "Conoce las oportunidades de la IA",
+                "valor": skills["total"]["conoce_ia"] if skills else None,
+                "nota": "Una sola observación sin ponderadores; conocimiento declarado, no uso.",
+            },
+            "investigacion": {
+                "unidad": "Trabajos científicos con autoría ecuatoriana (OpenAlex)",
+                "serie": research["serie"] if research else [],
+                "instituciones": research["instituciones_ecuatorianas"] if research else [],
+                "temas": research["temas_principales"] if research else [],
+                "acceso_abierto": research and research["acceso_abierto"],
+                "colaboracion_internacional": research and research["colaboracion_internacional"],
+                "nota": research["limites"] if research else None,
+            },
+            "inversion_publica": {
+                "unidad": "Procesos de contratación pública con mención de IA (SERCOP)",
+                "serie": investment,
+                "nota": "Tipos por regla sobre el objeto del proceso, pendientes de revisión "
+                "humana; «adjudicados» excluye procesos sin monto (desiertos o en curso). El monto "
+                "de un paquete o una base científica no es gasto en IA.",
+            },
+            "adopcion": {
+                "unidad": "Empresas y hogares",
+                "disponible": False,
+                "nota": "Ninguna edición de la ENESEM TIC (2016–2024) ni de la ENEMDU TIC "
+                "(2022–2025) pregunta por uso de IA: no hay medición oficial de adopción. No se "
+                "sustituye con conocimiento, investigación ni compras públicas.",
+            },
+        },
+        "limites": "Las cuatro dimensiones miden cosas distintas y no se combinan en un índice.",
+    }  # fmt: skip
+    target = plata / "ia/observatorio.json"
+    write_json_atomic(target, document, indent=1)
+    print(json.dumps({"destino": str(target), "inversion_filas": len(investment)},
+                     ensure_ascii=False))  # fmt: skip
+
+
 def register(app: typer.Typer) -> None:
     app.command("ecosistema-tecnologico")(technology_ecosystem)
     app.command("modelos-predictivos")(forecasting_models)
+    app.command("observatorio-ia")(ai_observatory)

@@ -471,7 +471,32 @@ def prepare_open_data(destino: Path | None = None) -> None:
                             "instantaneas": document["instantaneas"]},
         }  # fmt: skip
 
+    def openalex_research():
+        document = json.loads(
+            (config.PLATA / "historico/investigacion/openalex_ia.json").read_text(encoding="utf-8")
+        )
+        columns = list(document["serie"][0])
+        institutions = [[r["institucion"], r["trabajos"]]
+                        for r in document["instituciones_ecuatorianas"]]  # fmt: skip
+        resource = {"licencia": "CC0-1.0", "origen_sha256": document["consulta"],
+                    "periodo": "2015–2025"}  # fmt: skip
+        return {
+            "recursos": [
+                {"archivo": "openalex_ia_anual.csv", "columnas": columns,
+                 "filas": [[r[c] for c in columns] for r in document["serie"]],
+                 "filas_fuente": len(document["serie"]), **resource},
+                {"archivo": "openalex_ia_instituciones.csv",
+                 "columnas": ["institucion", "trabajos_ia_estricta_2015_2025"],
+                 "filas": institutions, "filas_fuente": len(institutions), **resource},
+            ],
+            "diccionario": [[k, v or "todos los trabajos con autoría ecuatoriana"]
+                            for k, v in document["definiciones"].items()],
+            "metodologia": document["limites"],
+            "procedencia": {"consultas": document["consultas"]},
+        }  # fmt: skip
+
     loaders = {
+        "openalex-investigacion-ia": openalex_research,
         "gobec-tramites-digitales": digital_procedures,
         "sercop-contratacion-tecnologica": technology_procurement,
         "senadi-solicitudes-propiedad-industrial": industrial_property,

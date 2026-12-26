@@ -77,6 +77,10 @@ def digital_government_file() -> Path:
     return data_root() / "plata/historico/gobierno_digital/tramites.json"
 
 
+def ai_observatory_file() -> Path:
+    return data_root() / "plata/historico/ia/observatorio.json"
+
+
 def digital_registries_file() -> Path:
     return data_root() / "plata/historico/sri/economia_digital/catastros.json"
 

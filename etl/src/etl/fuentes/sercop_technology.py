@@ -88,6 +88,32 @@ FLAGS = {
         r"tramites? en linea|digitalizacion|expediente electronico|ventanilla (virtual|unica)"
     ),
 }
+# Tipo de proceso con mención de IA (regla reproducible; requiere revisión humana). El orden
+# importa: gana el primer tipo cuyo patrón aparece en el objeto del proceso.
+AI_TYPES = (
+    ("base_cientifica_con_ia", re.compile(r"base de datos|scopus|citas y resumenes|cientific")),
+    ("paquete_con_ia", re.compile(r"workspace|colaboracion|almacenamiento en la nube|"
+                                  r"comunicacion, colaboracion|licencias.*y cuentas")),
+    ("infraestructura_para_ia", re.compile(r"\bgpu\b|servidor|altas prestaciones|"
+                                           r"equipo especializado|equipos especializados|"
+                                           r"equipamiento especializado")),
+    ("solucion_ia", re.compile(r"inteligencia artificial|chatbot|asistente virtual|"
+                               r"ia generativa|agente de|speechbot|machine learning")),
+    ("biometria_reconocimiento_facial", re.compile(r"reconocimiento facial|biometric")),
+)  # fmt: skip
+
+
+def ai_type(description: str, flags: list[str]) -> str | None:
+    """Tipo de mención de IA a partir del objeto del proceso; «mencion_incidental» si el término
+    solo aparece en los ítems o fuera del objeto."""
+    if "inteligencia_artificial" not in flags:
+        return None
+    text = _plain(description)
+    if not FLAGS["inteligencia_artificial"].search(text):
+        return "mencion_incidental"
+    return next((name for name, pattern in AI_TYPES if pattern.search(text)), "mencion_incidental")
+
+
 REVIEW = re.compile(r"combustible|diesel|construccion de|obra civil|alimento|vehiculo|uniforme")
 ATYPICAL_RATIO = 10
 
@@ -184,6 +210,7 @@ def classify(release: dict) -> dict | None:
         "proporcion_items_tecnologicos": share,
         "alcance": ("principal" if share >= 0.5 else "componente") if category else None,
         "revisar": bool(category and share >= 0.5 and REVIEW.search(text)),
+        "tipo_ia": ai_type(tender.get("description") or "", flags),
         "candidato_solo_texto": category is None,
         "monto_adjudicado": str(awarded),
         "monto_contratado": str(contracted),
@@ -274,6 +301,14 @@ def summarize(packages: list[dict]) -> dict:
             "atipicos_todos_los_procesos": package.get("atipicos", {}),
             "con_ejecucion_publicada": sum(1 for r in tech if r["con_ejecucion"]),
             "proveedores_distintos": len({s for r in tech for s in r["proveedores"]}),
+            "ia_por_tipo": {
+                kind: {"procesos": len(group),
+                       "adjudicados": sum(1 for r in group if Decimal(r["monto_adjudicado"]) > 0),
+                       "monto_adjudicado_usd": str(sum((Decimal(r["monto_adjudicado"])
+                                                        for r in group), Decimal(0)))}
+                for kind in sorted({r["tipo_ia"] for r in tech if r["tipo_ia"]})
+                for group in [[r for r in tech if r["tipo_ia"] == kind]]
+            },  # fmt: skip
         })  # fmt: skip
     return {
         "anios": years,

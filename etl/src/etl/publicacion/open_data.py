@@ -22,6 +22,7 @@ LICENSE_URLS = {
     "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/",
     "CC-BY-3.0-EC": "https://creativecommons.org/licenses/by/3.0/ec/",
     "CC-BY": "https://creativecommons.org/licenses/by/4.0/",
+    "CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
 }
 CLOSED_COLUMNS = {"expediente", "razon_social", "nombre"}  # selección o datos SCVS
 
@@ -231,6 +232,20 @@ DATASETS = [
         ],
     },
     {
+        "id": "openalex-investigacion-ia",
+        "titulo": "Producción científica ecuatoriana en IA y ciencia de datos (OpenAlex)",
+        "descripcion": "Trabajos con al menos un autor de una institución ecuatoriana por año: "
+        "total, IA estricta (subcampo 1702) y amplia, aprendizaje automático, ciencia de datos y "
+        "visión por computador, con su participación por cada mil trabajos e instituciones.",
+        "temporal": "2015–2025 (consulta del 26-12-2026)",
+        "granularidad": "Año e institución",
+        "relacion": "Investigación; distinto de la adopción, el conocimiento declarado y las "
+        "compras públicas de IA.",
+        "editor": "OurResearch (OpenAlex)",
+        "licencia": "CC0-1.0",
+        "evidencia_licencia": ["https://help.openalex.org/hc/en-us/articles/24397285563671"],
+    },
+    {
         "id": "sercop-adjudicaciones-cohorte",
         "titulo": "Adjudicaciones SERCOP de las empresas de la cohorte",
         "descripcion": "Adjudicaciones y montos por año y entidad contratante.",
@@ -274,6 +289,7 @@ OPERATIONS = {
     "mintel-ciudades-inteligentes": "Madurez de ciudades inteligentes (MINTEL)",
     "senadi-solicitudes-propiedad-industrial": "Solicitudes de propiedad industrial (SENADI)",
     "gobec-tramites-digitales": "Registro de trámites de gob.ec (MINTEL)",
+    "openalex-investigacion-ia": "Índice de producción científica (OpenAlex)",
     "sercop-adjudicaciones-cohorte": "Contratación pública OCDS (SERCOP)",
     "sri-establecimientos-cohorte": "Catastro RUC (SRI)",
 }
