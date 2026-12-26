@@ -64,7 +64,12 @@ svg.chart{width:100%;height:auto;display:block}svg.chart text{font-size:11px;fil
 details{margin-top:16px;overflow:auto}summary{cursor:pointer}
 footer{margin:22px 0;text-align:center}
 @media(max-width:900px){.cols{grid-template-columns:1fr}article{padding:18px}.wrap{padding:0 14px}nav a{display:none}td,th{padding:10px}#directory td:last-child,#directory th:last-child{display:none}.viewbar a{padding:10px 8px 8px;font-size:13px}.charts{grid-template-columns:1fr}form>*{flex:1}}
+.skip{position:absolute;left:-9999px;top:8px;z-index:20;background:var(--card);color:var(--brand-ink);padding:8px 14px;border-radius:8px;font-weight:600}.skip:focus{left:12px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+:is(#sectors,#provinces,#homeBody,#skillsBox,#ecoBody,#procBody,#aiBody,#indexBody,#forecastBody,#cityBody,#govBody,#patentBody,#registryBody,#ticChart,#ticSeries,#qualityBody):empty::before{content:'Consultando…';color:var(--mute);font-size:14px}
+@media(max-width:600px){.viewbar .wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.viewbar .wrap::-webkit-scrollbar{display:none}.viewbar a{white-space:nowrap;flex:0 0 auto}}
 </style>
+<a class="skip" href="#contenido">Saltar al contenido</a>
 <header class="hero"><div class="wrap">
 <nav><strong>Observatorio EPN</strong><span>Ecuador · Empresas</span><a href="/docs">Documentación API ↗</a></nav>
 <div class="intro"><div class="eyebrow">Empresas · tecnología · transformación digital</div><h1>Observatorio EPN</h1>
@@ -74,7 +79,7 @@ footer{margin:22px 0;text-align:center}
 <div class="viewbar"><div class="wrap" role="navigation" aria-label="Secciones del portal" id="viewbar">
 <a href="#empresas">Empresas</a><a href="#rankings">Rankings</a><a href="#sectores">Sectores</a><a href="#territorio">Territorio</a><a href="#ecosistema">Ecosistema TIC</a><a href="#ia">Inteligencia artificial</a><a href="#tic">Transformación digital</a><a href="#calidad">Calidad de datos</a><a href="#fuentes">Fuentes y metodología</a>
 </div></div>
-<main class="wrap">
+<main class="wrap" id="contenido" tabindex="-1">
 <div data-view="empresas">
 <div class="panorama"><h2 id="sectorTitle">Panorama por sector</h2>
 <small>Sitio oficial verificado por contenido. Que una empresa no figure no implica que carezca de sitio.</small>
@@ -199,6 +204,11 @@ const $=id=>document.getElementById(id)
 const fmt=n=>n==null?'—':Number(n).toLocaleString('es-EC',{maximumFractionDigits:2})
 const compact=n=>n==null?'—':Number(n).toLocaleString('es-EC',{notation:'compact',maximumFractionDigits:1})
 const initials=t=>(t||'?').replace(/[^\p{L}\s]/gu,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?'
+// Error visible y anunciado, con reintento que vuelve a llamar al cargador de la sección
+function failed(box,message,retry){
+ const p=add(box,'p',message+' ');p.className='note';p.setAttribute('role','alert')
+ if(retry){const b=add(p,'button','Reintentar');b.type='button';b.onclick=()=>{box.replaceChildren();retry()}}
+}
 function add(parent,tag,text){
  const el=document.createElement(tag)
  if(text!=null)el.textContent=text
@@ -231,7 +241,7 @@ async function sectors(){
    add(card,'small',fmt(pct(s.con_web_verificada))+' % con sitio verificado · '+fmt(s.con_web_verificada?100*good/s.con_web_verificada:0)+' % de ellos con perfil rico o completo')
    add(card,'small','Ventas '+compact(s.ventas_totales)+' USD')
   }
- }catch(e){add(box,'p','Resumen sectorial no disponible.')}
+ }catch(e){failed(box,'Resumen sectorial no disponible.',sectors)}
 }
 sectors()
 async function territory(){
@@ -240,7 +250,7 @@ async function territory(){
   const rows=await read('/resumen-territorial'),max=Math.max(...rows.map(r=>r.empresas))
   table(box,['Provincia','Empresas','','Ventas (USD)','Con sitio verificado'],rows.map(r=>[r.provincia,fmt(r.empresas),'',compact(r.ventas_totales),fmt(r.con_web_verificada)+' ('+fmt(r.empresas?100*r.con_web_verificada/r.empresas:0)+' %)']))
   box.querySelectorAll('tr').forEach((tr,i)=>{if(!i)return;const cell=tr.children[2],bar=add(cell,'div'),fill=add(bar,'i');bar.className='bar';bar.style.minWidth='90px';fill.className='b1';fill.style.width=(100*rows[i-1].empresas/max)+'%'})
- }catch(e){add(box,'p','Resumen territorial no disponible.')}
+ }catch(e){failed(box,'Resumen territorial no disponible.',territory)}
 }
 // Ventas y compras del formulario 104 (SRI)
 const SALES_KPIS=[['total_ventas','Total de ventas declaradas'],['exportaciones','Exportaciones'],['total_compras','Total de compras'],['importaciones','Importaciones']]
@@ -330,7 +340,7 @@ function tileMap(parent,values,format,label,flagged=new Set()){
 let homeData=null
 async function households(){
  const box=$('homeBody')
- try{const r=await fetch('/v1/contexto/tic/hogares-personas');if(!r.ok)throw Error(r.status);homeData=await r.json()}catch(e){add(box,'p','Indicadores de hogares no disponibles.');return}
+ try{const r=await fetch('/v1/contexto/tic/hogares-personas');if(!r.ok)throw Error(r.status);homeData=await r.json()}catch(e){failed(box,'Indicadores de hogares no disponibles.',households);return}
  for(const [k,u] of Object.entries(homeData.unidades))$('homeIndicator').append(new Option(u.indicador,k))
  for(const y of Object.keys(homeData.ediciones).sort().reverse())$('homeYear').append(new Option(y,y))
  $('homeIndicator').onchange=$('homeYear').onchange=homeDraw;homeDraw()
@@ -356,7 +366,7 @@ function homeDraw(){
 }
 async function digitalSkills(){
  const box=$('skillsBox')
- let d;try{const r=await fetch('/v1/contexto/tic/habilidades-digitales');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Registro de habilidades digitales no disponible.');return}
+ let d;try{const r=await fetch('/v1/contexto/tic/habilidades-digitales');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Registro de habilidades digitales no disponible.',digitalSkills);return}
  const groups=Object.keys(d.por_tipo)
  add(box,'p','Población: '+d.poblacion+'. Periodo: '+d.periodo+'.').className='note'
  table(box,['Indicador','Total (n)',...groups.map(g=>g+' ('+d.grupos[g]+')')],Object.entries(d.indicadores).map(([k,label])=>[label,pctf(d.total[k].proporcion)+' ('+d.total[k].respuestas_validas+')',...groups.map(g=>pctf(d.por_tipo[g][k].proporcion))])).classList.add('wraptext')
@@ -365,7 +375,7 @@ async function digitalSkills(){
 function kpi(box,label,value,note){const k=add(box,'div');k.className='kpi';add(k,'b',value);add(k,'span',label);if(note)k.title=note}
 async function ecosystem(){
  const box=$('ecoBody'),kp=$('ecoKpis')
- let d;try{const r=await fetch('/v1/empresas/ecosistema-tecnologico');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Ecosistema tecnológico no disponible.');return}
+ let d;try{const r=await fetch('/v1/empresas/ecosistema-tecnologico');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Ecosistema tecnológico no disponible.',ecosystem);return}
  const s=d.serie,last=s[s.length-1],years=s.map(x=>x.anio)
  kpi(kp,'empresas con ventas ('+last.anio+')',fmt(last.empresas_con_ventas))
  kpi(kp,'ventas '+last.anio,usdf(last.ventas_totales_usd))
@@ -428,7 +438,7 @@ function talent(box,d){
 }
 async function procurement(){
  const box=$('procBody'),kp=$('procKpis')
- let d;try{const r=await fetch('/v1/contexto/contratacion-tecnologica');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Contratación tecnológica no disponible.');return}
+ let d;try{const r=await fetch('/v1/contexto/contratacion-tecnologica');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Contratación tecnológica no disponible.',procurement);return}
  const a=d.anios,full=a.filter(x=>x.anio<2026),last=full[full.length-1],years=a.map(x=>x.anio)
  kpi(kp,'procesos tecnológicos ('+last.anio+')',fmt(last.procesos_tecnologicos))
  kpi(kp,'de todos los procesos',pctf(last.participacion_procesos))
@@ -474,7 +484,7 @@ async function procurement(){
 const AI_TYPES={solucion_ia:'Solución de IA como objeto',infraestructura_para_ia:'Infraestructura para IA',base_cientifica_con_ia:'Base científica con funciones de IA',paquete_con_ia:'IA dentro de un paquete',biometria_reconocimiento_facial:'Biometría o reconocimiento facial',mencion_incidental:'Mención incidental'}
 async function aiObservatory(){
  const box=$('aiBody'),kp=$('aiKpis')
- let d;try{const r=await fetch('/v1/contexto/inteligencia-artificial');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Observatorio de IA no disponible.');return}
+ let d;try{const r=await fetch('/v1/contexto/inteligencia-artificial');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Observatorio de IA no disponible.',aiObservatory);return}
  const D=d.dimensiones,res=D.investigacion,inv=D.inversion_publica.serie,know=D.conocimiento
  const last=res.serie[res.serie.length-1],sol=inv.filter(r=>r.tipo==='solucion_ia')
  kpi(kp,'trabajos científicos de IA ('+last.anio+', definición estricta)',fmt(last.ia_estricta))
@@ -508,7 +518,7 @@ async function aiObservatory(){
 }
 async function indices(){
  const box=$('indexBody')
- let d;try{const r=await fetch('/v1/contexto/indices-digitales');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Índices no disponibles.');return}
+ let d;try{const r=await fetch('/v1/contexto/indices-digitales');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Índices no disponibles.',indices);return}
  const h=d.indices.hogares_personas_por_provincia,e=d.indices.empresas_por_sector
  const grid=add(box,'div');grid.className='charts'
  const c1=card(grid,'Hogares y personas por provincia ('+h.fuente.split(', ').pop()+')')
@@ -525,7 +535,7 @@ let forecastData=null
 const MODEL_NAMES={ingenuo:'Ingenuo (último valor)',deriva:'Deriva',lineal:'Tendencia lineal',deriva_amortiguada:'Deriva amortiguada',logit_lineal:'Tendencia logística',ingenuo_estacional:'Ingenuo estacional',estacional_con_crecimiento:'Estacional con crecimiento',holt_winters_log:'Holt-Winters (log)'}
 async function forecasts(){
  const box=$('forecastBody')
- try{const r=await fetch('/v1/contexto/proyecciones');if(!r.ok)throw Error(r.status);forecastData=await r.json()}catch(e){add(box,'p','Modelos predictivos no disponibles.');return}
+ try{const r=await fetch('/v1/contexto/proyecciones');if(!r.ok)throw Error(r.status);forecastData=await r.json()}catch(e){failed(box,'Modelos predictivos no disponibles.',forecasts);return}
  for(const [k,s] of Object.entries(forecastData.series))$('forecastSeries').append(new Option(s.indicador+' · '+s.fuente.split(' (')[0],k))
  $('forecastSeries').onchange=forecastDraw;forecastDraw()
 }
@@ -554,7 +564,7 @@ function forecastDraw(){
 let cityData=null
 async function smartCities(){
  const box=$('cityBody')
- try{const r=await fetch('/v1/contexto/tic/ciudades-inteligentes');if(!r.ok)throw Error(r.status);cityData=await r.json()}catch(e){add(box,'p','Medición de ciudades inteligentes no disponible.');return}
+ try{const r=await fetch('/v1/contexto/tic/ciudades-inteligentes');if(!r.ok)throw Error(r.status);cityData=await r.json()}catch(e){failed(box,'Medición de ciudades inteligentes no disponible.',smartCities);return}
  for(const y of Object.keys(cityData.ediciones).sort().reverse())$('cityYear').append(new Option(y,y))
  $('cityYear').onchange=$('cityView').onchange=cityDraw;cityDraw()
 }
@@ -600,7 +610,7 @@ function cityDraw(){
 }
 async function government(){
  const box=$('govBody'),kp=$('govKpis')
- let d;try{const r=await fetch('/v1/contexto/gobierno-digital');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Trámites de gob.ec no disponibles.');return}
+ let d;try{const r=await fetch('/v1/contexto/gobierno-digital');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Trámites de gob.ec no disponibles.',government);return}
  const n=d.nacional
  kpi(kp,'trámites registrados',fmt(n.tramites))
  kpi(kp,'con enlace a un servicio en línea',pctf(n.con_enlace_en_linea))
@@ -620,7 +630,7 @@ async function government(){
 }
 async function patents(){
  const box=$('patentBody')
- let d;try{const r=await fetch('/v1/contexto/innovacion/patentes');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Solicitudes del SENADI no disponibles.');return}
+ let d;try{const r=await fetch('/v1/contexto/innovacion/patentes');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Solicitudes del SENADI no disponibles.',patents);return}
  const years=Object.keys(d.anios).map(Number),a=d.anios
  const grid=add(box,'div');grid.className='charts'
  const c1=card(grid,'Solicitudes por residencia del titular')
@@ -639,7 +649,7 @@ async function patents(){
 async function innovationSurvey(parent){
  const box=add(parent,'section');box.style.marginTop='18px'
  add(box,'h3','Ciencia, tecnología e innovación en las empresas · encuesta ACTI 2012–2014')
- let d;try{const r=await fetch('/v1/contexto/innovacion/actividades');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Encuesta ACTI no disponible.');return}
+ let d;try{const r=await fetch('/v1/contexto/innovacion/actividades');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Encuesta ACTI no disponible.');return}
  const t=d.tablas,first=k=>(t[k]||[])[0]||{filas:[]},row=(k,i,name)=>((t[k]||[])[i]||{filas:[]}).filas.find(r=>r.categoria.startsWith(name))
  const innovators=first('innovadoras_producto_o_proceso').filas[0],acti=first('gasto_acti_pib').filas.find(r=>r.categoria.startsWith('TOTAL')),soft=first('actividades_de_innovacion').filas.find(r=>r.categoria==='SOFTWARE'),hard=first('actividades_de_innovacion').filas.find(r=>r.categoria==='HARDWARE'),support=first('apoyo_publico').filas[0]
  const kpis=add(box,'div');kpis.className='cards'
@@ -659,7 +669,7 @@ async function innovationSurvey(parent){
 }
 async function digitalRegistries(){
  const box=$('registryBody')
- let d;try{const r=await fetch('/v1/contexto/economia-digital');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){add(box,'p','Catastros del SRI no disponibles.');return}
+ let d;try{const r=await fetch('/v1/contexto/economia-digital');if(!r.ok)throw Error(r.status);d=await r.json()}catch(e){failed(box,'Catastros del SRI no disponibles.',digitalRegistries);return}
  const p=d.prestadores_servicios_digitales,m=d.mercados_en_linea,a=d.agregadores_de_pago
  const grid=add(box,'div');grid.className='charts'
  const c1=card(grid,'Prestadores de servicios digitales del exterior: '+fmt(p.prestadores_distintos))
@@ -683,7 +693,7 @@ async function digitalRegistries(){
 async function tic(){
  const chart=$('ticChart'),sel=$('ticIndicator'),dim=$('ticDimension')
  let data
- try{const r=await fetch('/v1/contexto/tic');if(!r.ok)throw Error(r.status);data=await r.json()}catch(e){add(chart,'p','Estadísticas TIC no disponibles.');return}
+ try{const r=await fetch('/v1/contexto/tic');if(!r.ok)throw Error(r.status);data=await r.json()}catch(e){failed(chart,'Estadísticas TIC no disponibles.',tic);return}
  const pct=data.registros.filter(r=>r.unidad==='proporcion')
  const options={}
  for(const r of pct){const key=r.cuadro.slice(0,-1)+'|'+r.indicador;(options[key]=options[key]||{n:Number(r.cuadro.slice(0,-1)),label:r.indicador.replace(' (%)',''),title:data.cuadros[r.cuadro]})}
@@ -708,7 +718,7 @@ async function tic(){
 async function ticSeries(){
  const box=$('ticSeries'),sel=$('ticConcept')
  let data
- try{const r=await fetch('/v1/contexto/tic/serie');if(!r.ok)throw Error(r.status);data=await r.json()}catch(e){add(box,'p','Serie TIC no disponible.');return}
+ try{const r=await fetch('/v1/contexto/tic/serie');if(!r.ok)throw Error(r.status);data=await r.json()}catch(e){failed(box,'Serie TIC no disponible.',ticSeries);return}
  let projection=null
  try{const r=await fetch('/v1/contexto/tic/proyeccion');if(r.ok)projection=await r.json()}catch(e){}
  for(const [key,c] of Object.entries(data.conceptos)){const o=add(sel,'option',c.indicador);o.value=key}
@@ -1095,11 +1105,13 @@ function route(){
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+ const tab=document.querySelector('#viewbar a[aria-current]'),bar=$('viewbar');if(tab&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=tab.offsetLeft-(bar.clientWidth-tab.offsetWidth)/2
  if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},ecosistema:()=>{ecosystem();procurement()},ia:aiObservatory,tic:()=>{households();tic();ticSeries();digitalSkills();smartCities();government();patents();digitalRegistries();indices();forecasts()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
+document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('contenido').focus()})
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-target]');if(b)document.getElementById(b.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'})})
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-target]');if(b)document.getElementById(b.dataset.target)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})})
 
 // Rankings dinámicos
 const RANK_KIND={ventas:'usd',activo:'usd',pasivo:'usd',patrimonio:'usd',utilidad_neta:'usd',empleados:'n'}
@@ -1269,7 +1281,7 @@ async function evolution(row,id,panel){
 const SOURCE_LABELS={cohorte:['Cohorte (ranking SCVS 2025)',true],scvs_cifras_reportadas:['SCVS: cifras financieras reportadas',true],scvs_panel_comun_14_ejercicios:['SCVS: alguna cifra en los 14 ejercicios (panel común)',true],scvs_ventas_en_14_ejercicios:['SCVS: ventas reportadas en los 14 ejercicios',true],scvs_ventas_positivas_en_14_ejercicios:['SCVS: ventas positivas en los 14 ejercicios',true],indicadores_calculados:['Indicadores oficiales con al menos un valor',true],scvs_directorio_contacto:['Directorio SCVS (canal privado)',true],sri_catastro:['SRI: catastro de RUC',true],sri_establecimientos_abiertos:['SRI: establecimientos abiertos',true],sercop_adjudicaciones:['SERCOP: con adjudicaciones',true],sitio_web_verificado:['Sitio web verificado',true],sin_sitio_con_sri_y_cifras:['Sin sitio, con SRI y cifras',true],inec_reem_estadisticas_agregadas:['INEC REEM: estadísticas agregadas',false],bce_pib_anios:['BCE: años de PIB',false]}
 async function quality(){
  const box=$('qualityBody')
- let q;try{const r=await fetch('/v1/calidad');if(!r.ok)throw Error(r.status);q=await r.json()}catch{add(box,'p','Tablero de calidad no disponible.');return}
+ let q;try{const r=await fetch('/v1/calidad');if(!r.ok)throw Error(r.status);q=await r.json()}catch{failed(box,'Tablero de calidad no disponible.',quality);return}
  const S=q.secciones,fin=S.financiera.datos,src=S.fuentes.datos.empresas_por_fuente,live=q.perfiles_en_vivo,watch=q.vigilancia,cohort=src.cohorte
  const rowsOf=(list,cols)=>Object.fromEntries((list||[]).map(r=>[r[0],r.slice(1).map(Number)]))
  const missing=rowsOf(fin.empresas_con_anios_intermedios_ausentes)
@@ -1399,7 +1411,7 @@ function catalogExplorer(box,c){
   add(cardBox,'h3','Consumo mediante API')
   const pre=add(cardBox,'pre',"curl -s '"+location.origin+"/v1/datos-abiertos' | jq '.conjuntos[] | select(.identificador==\""+x.identificador+"\")'\ncurl -sO '"+location.origin+base+parts[0].archivo+"'\nsha256sum "+parts[0].archivo+"   # debe coincidir con "+String(parts[0].sha256).slice(0,16)+"…");pre.style.whiteSpace='pre-wrap';pre.style.fontSize='12px'
   const ml=add(cardBox,'p');const a2=add(ml,'a','Metadatos completos (JSON, correspondencia DCAT)');a2.href=base+'metadatos.json'
-  detail.scrollIntoView({behavior:'smooth'})}
+  detail.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
  q.oninput=draw;ed.onchange=draw;li.onchange=draw;draw()
  if(c.historial&&c.historial.length){const det=add(box,'details');add(det,'summary','Historial de versiones del catálogo ('+c.historial.length+')');table(det,['Fecha','Altas','Bajas','Modificados'],c.historial.map(h=>[h.fecha,h.altas.join(', ')||'—',h.bajas.join(', ')||'—',h.modificados.join(', ')||'—'])).classList.add('wraptext')}
  const blocked=c.conjuntos.filter(x=>!x.preparado);if(blocked.length){add(box,'p','Condicionados (no descargables): '+blocked.map(x=>x.titulo+' — '+(x.motivo||'')).join(' · ')).className='note'}
