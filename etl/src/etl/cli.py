@@ -275,7 +275,35 @@ def prepare_open_data(destino: Path | None = None) -> None:
             "procedencia": {"ficha": document["ficha"], "archivo": document["archivo"]},
         }  # fmt: skip
 
+    def household_tic():
+        document = json.loads((inec / "enemdu_tic/serie.json").read_text(encoding="utf-8"))
+        columns = ["anio", "indicador", "unidad", "dominio", "categoria", "valor",
+                   "error_estandar", "cv", "ic95_inferior", "ic95_superior", "n_muestra",
+                   "numerador_expandido", "denominador_expandido", "precision"]  # fmt: skip
+        rows = [
+            [year, indicator, document["unidades"][indicator]["unidad"], domain, category,
+             e["valor"], e["error_estandar"], e["cv"], e["ic95"][0], e["ic95"][1],
+             e["n_muestra"], e["numerador_expandido"], e["denominador_expandido"], e["precision"]]
+            for year, edition in document["ediciones"].items()
+            for indicator, domains in edition["indicadores"].items()
+            for domain, categories in domains.items()
+            for category, e in categories.items() if e
+        ]  # fmt: skip
+        origins = {y: e["sha256"] for y, e in document["ediciones"].items()}
+        return {
+            "recursos": [{"archivo": "enemdu_tic_2022_2025.csv", "columnas": columns, "filas": rows,
+                          "filas_fuente": len(rows), "periodo": "2022–2025",
+                          "licencia": "CC-BY-4.0",
+                          "origen_sha256": origins}],
+            "diccionario": [[k, f"{v['indicador']} ({v['unidad']})"]
+                            for k, v in document["unidades"].items()],
+            "metodologia": document["metodo"] + " " + document["limites"],
+            "procedencia": {"pagina": document["pagina"],
+                            "validacion": document["validacion_porcentajes_oficiales"]},
+        }  # fmt: skip
+
     loaders = {
+        "inec-enemdu-tic-hogares-personas": household_tic,
         "sri-ventas-compras-formulario-104": sri_sales,
         "sercop-contratacion-nacional": sercop_national,
         "mintel-habilidades-digitales-2021": mintel_skills,
@@ -348,6 +376,107 @@ def prepare_open_data(destino: Path | None = None) -> None:
     finally:
         engine.dispose()
     print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
+ENEMDU_TIC_BASE = (
+    "https://www.ecuadorencifras.gob.ec/documentos/web-inec/Estadisticas_Sociales/TIC/"
+)
+
+
+@historico_app.command("enemdu-tic")
+def enemdu_tic() -> None:
+    """Indicadores TIC de hogares y personas (ENEMDU, INEC) 2022–2025 desde microdatos.
+
+    Reproduce la sintaxis oficial, valida contra los porcentajes publicados, añade la serie
+    histórica publicada 2014–2020 y registra los archivos de Bronce en MANIFEST.csv."""
+    import csv
+    from datetime import date
+
+    from etl.common import sha256_archivo
+    from etl.fuentes.enemdu_tic import (
+        INDICATORS,
+        estimate_year,
+        join_method,
+        official_history,
+        official_percentages,
+        official_population,
+    )
+
+    root = config.CRUDO / "inec/enemdu_tic"
+    years = sorted(int(p.name) for p in root.iterdir() if p.is_dir() and p.name.isdigit())
+    manifest = config.CRUDO / "MANIFEST.csv"
+    with manifest.open(encoding="utf-8") as stream:
+        known = {r["archivo"] for r in csv.DictReader(stream)}
+    new_rows = []
+    for year in years:
+        for path in sorted((root / str(year)).iterdir()):
+            relative = f"inec/enemdu_tic/{year}/{path.name}"
+            if relative not in known:
+                note = ("INEC ENEMDU módulo TIC; CC BY 4.0; nombre sin espacios ni apóstrofos; "
+                        "URL = carpeta oficial de la edición")  # fmt: skip
+                new_rows.append([relative, f"{ENEMDU_TIC_BASE}{year}/", date.today().isoformat(),
+                                 f"{year}-07", sha256_archivo(path), "Muzo", note])  # fmt: skip
+    if new_rows:
+        with manifest.open("a", encoding="utf-8", newline="") as stream:
+            csv.writer(stream).writerows(new_rows)
+    workbook = next((root / str(years[-1])).glob("*Tabulados*.xlsx"))
+    official = official_percentages(workbook)
+    population = official_population(workbook)
+    columns = (("Total", "nacional"), ("Urbana", "area"), ("Rural", "area"),
+               ("Hombre", "sexo"), ("Mujer", "sexo"))  # fmt: skip
+    editions, validation, population_check = {}, [], []
+    for year in years:
+        data = next((root / str(year)).glob("2_BDD_DATOS_ABIERTOS*.zip"))
+        result = estimate_year(data)
+        result["union_vivienda"] = join_method(data)
+        editions[str(year)] = result
+        for indicator in INDICATORS:
+            for column, domain in columns:
+                ours = result["indicadores"][indicator][domain].get(column)
+                published = official.get(year, {}).get(indicator, {}).get(column)
+                if ours and published is not None:
+                    validation.append(abs(ours["valor"] - published))
+                total = population.get(year, {}).get(indicator, {}).get(column)
+                if ours and total:
+                    gap = (total - ours["numerador_expandido"]) / ours["numerador_expandido"]
+                    if abs(gap) > 0.005:
+                        population_check.append({
+                            "anio": year, "indicador": indicator, "columna": column,
+                            "publicado": round(total), "microdatos": ours["numerador_expandido"],
+                            "diferencia_relativa": round(gap, 4),
+                        })  # fmt: skip
+    document = {
+        "fuente": "Instituto Nacional de Estadística y Censos (INEC), ENEMDU, módulo TIC (julio)",
+        "pagina": "https://www.ecuadorencifras.gob.ec/tecnologias-de-la-informacion-y-comunicacion-tic/",
+        "licencia": "CC-BY-4.0",
+        "unidades": {k: {"indicador": v[0], "unidad": v[1]} for k, v in INDICATORS.items()},
+        "metodo": "Sintaxis oficial «Indicadores de TICs y uso de internet» (igual en 2022–2025); "
+        "razón ponderada con fexp; error estándar por linealización con estrato y UPM.",
+        "ediciones": editions,
+        "validacion_porcentajes_oficiales": {
+            "comparaciones": len(validation),
+            "diferencia_maxima": max(validation) if validation else None,
+            "referencia": f"{workbook.name}, hoja «2. Porcentaje»",
+        },
+        "poblacion_publicada_distinta": population_check,
+        "serie_historica_publicada": official_history(workbook),
+        "limites": (
+            "2022–2025 se reproducen desde microdatos. 2014–2020 son valores publicados en la hoja "
+            "«3. Series», con un decimal, no reproducidos aquí; no hay edición 2021. La serie de "
+            "equipamiento cae de 40,4 % (2022) a 33,1 % (2023) sin explicación en los documentos "
+            "revisados. Las provincias con coeficiente de variación mayor que 15 % se marcan con "
+            "precisión baja. Describe hogares y personas, no empresas."
+        ),
+    }
+    target = config.PLATA / "historico/inec/enemdu_tic/serie.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(document, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    temp.replace(target)
+    summary = {"destino": str(target), "anios": years, "registrados": len(new_rows),
+               "comparaciones": len(validation), "diferencia_maxima": max(validation),
+               "poblaciones_distintas": len(population_check)}  # fmt: skip
+    print(json.dumps(summary, ensure_ascii=False))
 
 
 @historico_app.command("sercop-nacional")

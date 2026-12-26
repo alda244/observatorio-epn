@@ -87,6 +87,18 @@ DATASETS = [
         **_inec(),
     },
     {
+        "id": "inec-enemdu-tic-hogares-personas",
+        "titulo": "Acceso y uso de TIC en hogares y personas, 2022–2025 (ENEMDU, INEC)",
+        "descripcion": "Seis indicadores oficiales (equipamiento y acceso a internet de hogares; "
+        "uso de internet, celular, teléfono inteligente y analfabetismo digital de personas) "
+        "reproducidos desde microdatos con la sintaxis del INEC, por nacional, área, sexo y "
+        "provincia, con error estándar, coeficiente de variación e intervalo de confianza.",
+        "temporal": "julio de 2022 a julio de 2025",
+        "granularidad": "Nacional, área urbana/rural, sexo y provincia",
+        "relacion": "Hogares y personas; distinto de ENESEM TIC (empresas).",
+        **_inec(),
+    },
+    {
         "id": "sri-ventas-compras-formulario-104",
         "titulo": "Ventas y compras declaradas en el formulario 104 del IVA (SRI)",
         "descripcion": "Total declarado, exportaciones, ventas por tarifa, compras e importaciones "

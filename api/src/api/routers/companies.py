@@ -250,6 +250,26 @@ def open_data_file(
     return FileResponse(path, media_type=media, filename=path.name)
 
 
+@router.get("/contexto/tic/hogares-personas", operation_id="ticHogaresPersonas",
+            response_model=None)  # fmt: skip
+def household_tic(
+    request: Request,
+    indicator: Annotated[str | None, Query(alias="indicador", pattern=r"^[a-z_]{3,40}$")] = None,
+    year: Annotated[int | None, Query(alias="anio", ge=2014, le=2100)] = None,
+) -> dict | JSONResponse:
+    """Acceso y uso de TIC en hogares y personas (ENEMDU, INEC; CC BY 4.0), 2022–2025.
+
+    Estimaciones reproducidas desde microdatos con la sintaxis oficial, por nacional, área,
+    sexo y provincia, con error estándar, CV e intervalo; serie publicada 2014–2020. No
+    describen empresas."""
+    from api.repositories.tic import household_tic as read_household
+
+    data = read_household(indicator, year)
+    if data is None:
+        return problem(503, "No disponible", "ENEMDU TIC no está procesada", request.url.path)
+    return data
+
+
 @router.get("/contexto/tic/habilidades-digitales", operation_id="habilidadesDigitales",
             response_model=None)  # fmt: skip
 def digital_skills(request: Request) -> dict | JSONResponse:

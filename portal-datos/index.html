@@ -127,15 +127,19 @@ footer{margin:22px 0;text-align:center}
 <div id="salesBody"></div></div>
 </div>
 <div data-view="tic" hidden>
+<div class="panorama"><h2>Transformación digital: hogares y personas</h2>
+<small><span class="chip">Hogares y personas</span> Encuesta Nacional de Empleo, Desempleo y Subempleo (ENEMDU), módulo TIC, INEC, julio de cada año. Estimaciones reproducidas desde los microdatos con la sintaxis oficial del INEC. No describen empresas.</small>
+<div class="toolbar"><select id="homeIndicator" aria-label="Indicador de hogares y personas" style="flex:1;min-width:240px"></select><select id="homeYear" aria-label="Año del mapa"></select></div>
+<div id="homeBody"></div></div>
 <div class="panorama" id="ticBox"><h2>Adopción de TIC en empresas</h2>
-<small id="ticNote">Encuesta Estructural Empresarial (ENESEM) 2024, módulo TIC, INEC. Población: empresas medianas y grandes. Estadística por sector económico o tamaño de empresa; no describe a ninguna empresa en particular.</small>
+<small id="ticNote"><span class="chip">Empresas</span> Encuesta Estructural Empresarial (ENESEM) 2024, módulo TIC, INEC. Población: empresas medianas y grandes. Estadística por sector económico o tamaño de empresa; no describe a ninguna empresa en particular.</small>
 <div class="toolbar"><select id="ticIndicator" aria-label="Indicador TIC" style="flex:1;min-width:240px"></select>
 <select id="ticDimension" aria-label="Desagregación"><option value="sector">Por sector económico</option><option value="tamano">Por tamaño de empresa</option></select></div>
 <div id="ticChart"></div>
 <h3>Evolución 2016–2024 y proyección exploratoria</h3>
 <div class="toolbar"><select id="ticConcept" aria-label="Indicador TIC armonizado" style="flex:1;min-width:240px"></select><button id="ticCsv" type="button">Descargar CSV</button></div>
 <div id="ticSeries"></div>
-<h3>Habilidades digitales declaradas (MINTEL, 2021)</h3>
+<h3>Habilidades digitales declaradas (MINTEL, 2021) <span class="chip">Registro voluntario</span></h3>
 <div id="skillsBox"></div></div>
 </div>
 <div data-view="calidad" hidden>
@@ -240,6 +244,8 @@ async function salesDraw(){
  const chart=add(add(box,'div'),'div');chart.parentNode.className='charts';chart.className='sec';add(chart,'h3','Total de ventas declaradas por mes (USD)')
  lineChart(chart,MONTHS,[{name:String(acc.anio),values:pick(acc.anio,'total_ventas'),color:COLORS[0]},{name:String(acc.anio_anterior),values:pick(acc.anio_anterior,'total_ventas'),color:COLORS[1]}],compact,'Ventas declaradas por mes',true)
  const dz=d.desglose
+ if(dz&&dz.por==='provincia'){const m=add(add(box,'div'),'div');m.parentNode.className='charts';m.className='sec';add(m,'h3','Variación de las ventas declaradas por provincia · '+monthSpan(dz.meses)+' '+dz.anio)
+  tileMap(m,Object.fromEntries(dz.filas.map(r=>[r.nombre,r.variacion_total_ventas==null?null:Number(r.variacion_total_ventas)])),v=>(v>=0?'+':'')+(v*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' %','Variación de ventas por provincia')}
  if(dz){add(box,'h3',{provincia:'Por provincia',canton:'Por cantón',sector:'Por sector'}[dz.por]+' · '+monthSpan(dz.meses)+' '+dz.anio)
   table(box,[{provincia:'Provincia',canton:'Cantón',sector:'Sector'}[dz.por],'Ventas (USD)','Exportaciones (USD)','Compras (USD)','Variación de ventas'],dz.filas.map(r=>[r.nombre,compact(Number(r.total_ventas)),compact(Number(r.exportaciones)),compact(Number(r.total_compras)),r.variacion_total_ventas==null?'—':pctf(Number(r.variacion_total_ventas))]))}
  if(!dz)add(box,'p','Con cantón y sector elegidos se muestra una sola celda del grano publicado; no hay desglose adicional.').className='note'
@@ -258,6 +264,56 @@ function salesCsv(){
  const prevOk=d.redistribucion_csv.includes(d.acumulado.anio_anterior)
  const rows=dz.filas.map(r=>[d.acumulado.anio,monthSpan(dz.meses),d.filtro.provincia||'',d.filtro.canton||'',dz.por==='sector'?'':(d.filtro.sector||''),dz.por,r.nombre,r.total_ventas,r.exportaciones,r.total_compras,r.importaciones,prevOk?r.total_ventas_anio_anterior:'',prevOk?r.variacion_total_ventas:'',d.atribucion,d.licencia])
  csv('ventas_sri_'+d.acumulado.anio+'_'+dz.por+'.csv',['anio','meses','provincia','canton','sector','desglose','categoria','total_ventas_usd','exportaciones_usd','total_compras_usd','importaciones_usd','total_ventas_anio_anterior_usd','variacion_total_ventas','atribucion','licencia'],rows)
+}
+// Mapa esquemático: una celda por provincia en su posición aproximada (no es cartografía).
+const PROVINCE_GRID={GALAPAGOS:[0,0],ESMERALDAS:[0,1],CARCHI:[0,2],SUCUMBIOS:[0,3],MANABI:[1,0],'SANTO DOMINGO DE LOS TSACHILAS':[1,1],IMBABURA:[1,2],ORELLANA:[1,3],'LOS RIOS':[2,1],PICHINCHA:[2,2],NAPO:[2,3],'SANTA ELENA':[3,0],BOLIVAR:[3,1],COTOPAXI:[3,2],TUNGURAHUA:[3,3],PASTAZA:[3,4],GUAYAS:[4,1],CHIMBORAZO:[4,2],'MORONA SANTIAGO':[4,3],CANAR:[5,2],'EL ORO':[6,1],AZUAY:[6,2],'ZAMORA CHINCHIPE':[6,3],LOJA:[7,2]}
+const provinceKey=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/^SANTO DOMINGO$/,'SANTO DOMINGO DE LOS TSACHILAS')
+function tileMap(parent,values,format,label,flagged=new Set()){
+ const entries=Object.entries(values).filter(([k,v])=>v!=null&&PROVINCE_GRID[provinceKey(k)])
+ if(!entries.length){add(parent,'p','Sin datos provinciales.').className='note';return}
+ const nums=entries.map(e=>e[1]),lo=Math.min(...nums),hi=Math.max(...nums),W=86,H=50
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
+ svg.setAttribute('viewBox','0 0 '+(5*W+4)+' '+(8*H+4));svg.setAttribute('role','img');svg.setAttribute('aria-label',label);svg.setAttribute('class','chart');svg.style.maxWidth='460px'
+ for(const [name,v] of entries){
+  const [r,c]=PROVINCE_GRID[provinceKey(name)],t=hi>lo?(v-lo)/(hi-lo):1,g=document.createElementNS(ns,'g')
+  const rect=document.createElementNS(ns,'rect');rect.setAttribute('x',c*W+2);rect.setAttribute('y',r*H+2);rect.setAttribute('width',W-4);rect.setAttribute('height',H-4);rect.setAttribute('rx',6)
+  rect.setAttribute('fill','var(--brand)');rect.setAttribute('fill-opacity',(0.15+0.85*t).toFixed(2))
+  if(flagged.has(name)){rect.setAttribute('stroke','var(--warn)');rect.setAttribute('stroke-dasharray','4 3');rect.setAttribute('stroke-width',2)}
+  const t1=document.createElementNS(ns,'text');t1.setAttribute('x',c*W+W/2);t1.setAttribute('y',r*H+20);t1.setAttribute('text-anchor','middle');t1.textContent=provinceKey(name).replace('SANTO DOMINGO DE LOS TSACHILAS','STO. DOMINGO').replace('ZAMORA CHINCHIPE','ZAMORA').replace('MORONA SANTIAGO','MORONA').slice(0,13)
+  const t2=document.createElementNS(ns,'text');t2.setAttribute('x',c*W+W/2);t2.setAttribute('y',r*H+38);t2.setAttribute('text-anchor','middle');t2.setAttribute('font-weight','700');t2.textContent=format(v)
+  for(const el of [t1,t2]){el.setAttribute('fill','var(--ink)');el.setAttribute('font-size','11')}
+  const tip=document.createElementNS(ns,'title');tip.textContent=name+': '+format(v)+(flagged.has(name)?' (precisión baja)':'')
+  g.append(rect,t1,t2,tip);svg.append(g)
+ }
+ parent.append(svg)
+ add(parent,'small','Mapa esquemático (una celda por provincia, posición aproximada). Color más intenso = valor más alto ('+format(lo)+' a '+format(hi)+').'+(flagged.size?' Borde discontinuo: precisión baja.':'')).className='note'
+}
+let homeData=null
+async function households(){
+ const box=$('homeBody')
+ try{const r=await fetch('/v1/contexto/tic/hogares-personas');if(!r.ok)throw Error(r.status);homeData=await r.json()}catch(e){add(box,'p','Indicadores de hogares no disponibles.');return}
+ for(const [k,u] of Object.entries(homeData.unidades))$('homeIndicator').append(new Option(u.indicador,k))
+ for(const y of Object.keys(homeData.ediciones).sort().reverse())$('homeYear').append(new Option(y,y))
+ $('homeIndicator').onchange=$('homeYear').onchange=homeDraw;homeDraw()
+}
+function homeDraw(){
+ const box=$('homeBody'),d=homeData,k=$('homeIndicator').value,y=$('homeYear').value
+ box.replaceChildren()
+ const ed=d.ediciones,years=[...new Set([...d.serie_historica_publicada.filter(h=>h.indicador===k).map(h=>h.anio),...Object.keys(ed).map(Number)])].sort()
+ const val=(yr,cat)=>{const e=ed[yr];if(e){const dom=cat==='Total'?'nacional':'area';const x=e.indicadores[k][dom][cat];return x?x.valor:null}const h=d.serie_historica_publicada.find(h=>h.indicador===k&&h.anio===yr);return h&&h[cat]!=null?h[cat]:null}
+ const grid=add(box,'div');grid.className='charts'
+ const c1=card(grid,'Evolución nacional y por área')
+ lineChart(c1,years,[{name:'Nacional',values:years.map(v=>val(v,'Total')),color:COLORS[0]},{name:'Urbana',values:years.map(v=>val(v,'Urbana')),color:COLORS[2]},{name:'Rural',values:years.map(v=>val(v,'Rural')),color:COLORS[1]}],pctf,'Evolución del indicador')
+ add(c1,'p','2014–2020: valores publicados por el INEC (no reproducidos aquí); no hay edición 2021. 2022–2025: reproducidos desde microdatos y validados contra el tabulado oficial ('+d.validacion_porcentajes_oficiales.comparaciones+' comparaciones, diferencia máxima '+d.validacion_porcentajes_oficiales.diferencia_maxima.toExponential(1)+').').className='note'
+ const e=ed[y].indicadores[k],c2=card(grid,'Mapa por provincia · '+y)
+ const prov=e.provincia||{},flag=new Set(Object.entries(prov).filter(([,x])=>x&&x.precision==='baja').map(([p])=>p))
+ tileMap(c2,Object.fromEntries(Object.entries(prov).map(([p,x])=>[p,x?x.valor:null])),pctf,'Indicador por provincia',flag)
+ add(box,'h3','Brecha urbano–rural y por sexo · '+y)
+ const rows=[['Nacional',e.nacional.Total],...Object.entries(e.area),...Object.entries(e.sexo).filter(([c])=>c!=='No informa')]
+ table(box,['Dominio','Estimación','IC 95 %','CV','Muestra','Población estimada (numerador)'],rows.map(([c,x])=>[c,pctf(x.valor),pctf(x.ic95[0])+' – '+pctf(x.ic95[1]),Number(x.cv).toLocaleString('es-EC',{maximumFractionDigits:3}),fmt(x.n_muestra),fmt(x.numerador_expandido)]))
+ const gap=e.area.Urbana&&e.area.Rural?e.area.Urbana.valor-e.area.Rural.valor:null
+ add(box,'p',(gap!=null?'Brecha urbano − rural: '+(gap*100).toLocaleString('es-EC',{maximumFractionDigits:1})+' puntos. ':'')+'Unidad: '+d.unidades[k].unidad+'. '+d.limites+' Fuente: '+d.fuente+' (licencia '+d.licencia+').').className='note'
+ const dl=add(box,'p');const a=add(dl,'a','Descargar las estimaciones (CSV, catálogo abierto)');a.href='/v1/datos-abiertos/inec-enemdu-tic-hogares-personas/enemdu_tic_2022_2025.csv'
 }
 async function digitalSkills(){
  const box=$('skillsBox')
@@ -676,7 +732,7 @@ function route(){
  view=name;$('detail').hidden=true
  document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!==name)
  document.querySelectorAll('#viewbar a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
- if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{tic();ticSeries();digitalSkills()},calidad:quality,fuentes:sourcesView})[name]()}
+ if(!loaded[name]){loaded[name]=true;({rankings:rankingsInit,sectores:sectorInit,territorio:()=>{territory();salesInit()},tic:()=>{households();tic();ticSeries();digitalSkills()},calidad:quality,fuentes:sourcesView})[name]()}
 }
 window.addEventListener('hashchange',route)
 document.querySelectorAll('#viewbar a').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)route()}))

@@ -160,6 +160,11 @@ def inec_context():
             result["enesem_tic"] = run_etl(
                 ["historico", "enesem-tic"], timeout=600, parse_json=True
             )["result"]
+        households = Path("/var/lib/observatorio/datos/crudo/inec/enemdu_tic")
+        if any(households.glob("*/2_BDD_DATOS_ABIERTOS*.zip")):
+            result["enemdu_tic"] = run_etl(
+                ["historico", "enemdu-tic"], timeout=900, parse_json=True
+            )["result"]
         return result
 
     approval = authorize()

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from api.config import (
     digital_skills_file,
+    household_tic_file,
     tic_context_file,
     tic_projection_file,
     tic_series_file,
@@ -66,3 +67,25 @@ def digital_skills() -> dict | None:
     if not path.is_file():
         return None
     return _load(str(path), path.stat().st_mtime_ns)
+
+
+def household_tic(indicator: str | None = None, year: int | None = None) -> dict | None:
+    """ENEMDU TIC (hogares y personas): estimaciones con error estándar, validación y serie."""
+    path = household_tic_file()
+    if not path.is_file():
+        return None
+    data = _load(str(path), path.stat().st_mtime_ns)
+    editions = {
+        y: {**{k: v for k, v in e.items() if k != "indicadores"},
+            "indicadores": {k: v for k, v in e["indicadores"].items()
+                            if indicator is None or k == indicator}}
+        for y, e in data["ediciones"].items() if year is None or y == str(year)
+    }  # fmt: skip
+    history = [h for h in data["serie_historica_publicada"]
+               if indicator is None or h["indicador"] == indicator]  # fmt: skip
+    return {
+        k: v for k, v in data.items() if k not in ("ediciones", "serie_historica_publicada")
+    } | {
+        "ediciones": editions,
+        "serie_historica_publicada": history,
+    }
