@@ -146,3 +146,18 @@ Después, abrir `http://127.0.0.1:8001/portal#tic`.
 | Portal | Chrome: 9 vistas a 500 px y con zoom equivalente a 390 px; fallo de red simulado; teclado | Sin desplazamiento horizontal ni errores de consola. El reintento restaura la sección. El enlace para saltar al contenido no cambia la vista |
 | Operación | Copia lógica medida en flujo | 1,57 GB, 109 s, índice legible; restauración no ensayada (requiere una segunda base) |
 | Gold y programación | Base de datos | Gold activo `cff67994…` sin cambios; 52 versiones de publicación (1 real y 51 sintéticas); 0 DAG programados activos; disco al 95 % (15 GB libres) |
+
+## Actualización del 27-12-2026: scraping ampliado, PDF, SENAE y publicación preparada
+
+| Capa | Comprobación | Resultado |
+|---|---|---|
+| Pruebas | `pytest` en etl, api e `infra/airflow/tests` | **616 aprobadas** (531, 79 y 6) |
+| Pruebas opt-in seguras | Las mismas variables, sin la sonda de activación Gold | **633 aprobadas** (541, 86 y 6) |
+| Migración | `alembic upgrade head` | `0038_documents_profile_attrs`: aditiva (CHECK ampliado y columna `atributos`) |
+| Descubrimiento | Lote de 1.851 empresas con candidatos de Common Crawl y reintentos | +424 verificadas, 0 verificaciones perdidas, 199 candidatos retenidos por falta de identidad fuerte |
+| Captura | 428 dominios nuevos | 1.438 páginas, 1.380 con respuesta 200; ningún dominio sin página válida |
+| Catálogo | `verificar-publicacion` y un cliente independiente (`curl` y `sha256sum`) | 17 conjuntos, 38 CSV y 65 Parquet/JSON: 103 de 103 coinciden por SHA-256; 17 paquetes CKAN válidos; 0 publicados |
+| Despliegue | `check_deployment.py` (API 1.40) | 23 de 24; falta HTTPS, propio del servidor |
+| Rendimiento | `measure_api_performance.py --lectores 4,8` | p99 global de 115 ms con 8 lectores (antes 117); primera ficha en frío entre 0,3 y 0,5 s (`MB-47/RENDIMIENTO_20261227.json`) |
+| Airflow | `verify_dags.py`; imagen reconstruida con pypdf | Verificado; tareas `enrich` y `foreign_trade`; 0 programaciones activas |
+| Gold | Base de datos | Gold activo `cff67994…` sin cambios; 52 versiones de publicación (1 real y 51 sintéticas) |

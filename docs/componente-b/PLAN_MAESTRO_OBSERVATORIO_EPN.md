@@ -2903,7 +2903,7 @@ Estados: **Cerrada** (criterios cumplidos y comprobados en local), **Funcional c
 | MB-01 | Inventario, línea base y evidencia duradera | Cerrada con reserva histórica | `MANIFEST.csv`, informes MB-01 | Refrescar cortes de reguladores | Reguladores | Refrescar cortes al publicar los emisores | B (técnico) |
 | MB-02 | ADR híbrido y propiedad de esquemas | Bloqueada | `PROPUESTA_CKAN_ADR0009.md` definitiva | Revisión conjunta A/B y redacción de ADR0009 | Componente A | Revisión conjunta y redacción de ADR0009 | A y B |
 | MB-03 | Contrato de fuente, licencias, unidades y CIIU | Funcional con reservas | Licencias comprobadas por fuente con URL oficial (`LICENSES` en `ckan.py`, tabla en `PROPUESTA_CKAN_ADR0009.md`): INEC CC BY 4.0; SRI, SERCOP y Turismo CC BY; SCVS sin licencia; BCE derechos reservados. 26-12: licencia por ficha SRI de ventas (2021 sin licencia, excluido de la redistribución), SERCOP CC BY 3.0 EC verificado en la política OCDS, MINTEL CC BY 4.0 con un recurso con datos personales no procesado. 27-12: licencias verificadas en la ficha de cada conjunto nuevo: SENAE importaciones general y simplificado CC BY (redistribuible con atribución), SENESCYT oferta académica CC BY-NC (procesamiento y portal con atribución, fuera del catálogo abierto), BCE en el catálogo nacional mayormente CC BY-NC (solo «cuentas nacionales trimestrales desagregadas» CC BY), Common Crawl con términos públicos | Licencia o autorización expresa de SCVS y BCE (terceros) | SCVS, BCE | Solicitar licencia o autorización expresa | Emisores; tutor |
-| MB-04 | CI y fixtures | Funcional con reservas | Suite local: ETL 441 + API 65 aprobadas, 20 opt-in omitidas por diseño; opt-in nuevos ejecutados en local (mínimo privilegio con rollback); `verify_dags.py` aprobado. 26-12 (tarde): 564 aprobadas, 27 opt-in omitidas; opt-in de mínimo privilegio y contrato de A aprobados; prueba de exposición de datos personales. 26-12 (noche): 580 aprobadas; con todas las opt-in seguras, 599 (solo quedan fuera la sonda de activación Gold y la transición de modelo, que corre en CI). 26-12 (cierre): 607 aprobadas sin opt-in (ETL 522, API 79, Airflow 6); con las opt-in seguras, 625 (ETL 533, API 86, Airflow 6); la sonda de mínimo privilegio se aisló del precalentamiento de cachés, que la hacía fallar según el orden. 27-12: 615 aprobadas sin opt-in (ETL 530, API 79, Airflow 6); con las opt-in seguras, 633 (541, 86 y 6) | Ejecutar la CI remota (requiere push) | Push autorizado | Push y revisar la CI | Usuario |
+| MB-04 | CI y fixtures | Funcional con reservas | Suite local: ETL 441 + API 65 aprobadas, 20 opt-in omitidas por diseño; opt-in nuevos ejecutados en local (mínimo privilegio con rollback); `verify_dags.py` aprobado. 26-12 (tarde): 564 aprobadas, 27 opt-in omitidas; opt-in de mínimo privilegio y contrato de A aprobados; prueba de exposición de datos personales. 26-12 (noche): 580 aprobadas; con todas las opt-in seguras, 599 (solo quedan fuera la sonda de activación Gold y la transición de modelo, que corre en CI). 26-12 (cierre): 607 aprobadas sin opt-in (ETL 522, API 79, Airflow 6); con las opt-in seguras, 625 (ETL 533, API 86, Airflow 6); la sonda de mínimo privilegio se aisló del precalentamiento de cachés, que la hacía fallar según el orden. 27-12: 616 aprobadas sin opt-in (ETL 531, API 79, Airflow 6); con las opt-in seguras, 633 (541, 86 y 6), medidas antes de la última prueba unitaria | Ejecutar la CI remota (requiere push) | Push autorizado | Push y revisar la CI | Usuario |
 | MB-05 | Entorno mínimo PG16, API y secretos | Cerrada | Compose único, `prepare_environment.py --verify`, `.env.example` sin secretos | Ensayo de instalación limpia (opcional) | — | — | — |
 | MB-06 | Migraciones y manifiestos | Cerrada | Alembic 0037 (una cabeza; 0036 y 0037 son índices aditivos), 33 tablas B, 60 Airflow | — | — | — | — |
 | MB-07 | Plata financiera SCVS con contrato | Cerrada | Plata validada; Gold activo `cff67994…` | — | — | — | — |
@@ -3098,3 +3098,110 @@ Resultado de la auditoría:
 3. Revisar con A el ADR0009 y las diferencias del contrato (`/documentos`, `/indicadores`) descritas en `MB-10/INTEGRACION_HTTP_COMPONENTE_A_20261226.md`.
 4. Decidir si se adopta como variante analítica el margen sobre el resultado del ejercicio, para los años en que la utilidad neta no es utilizable.
 5. Definir el alcance de SENAE y la política de copias fuera del equipo de desarrollo.
+
+
+## 38. Más datos reales, scraping ampliado y datos listos para publicar · 27 de diciembre de 2026
+
+La API pasa de la versión 1.38 a la 1.40. Los estados de las historias están en §34.
+
+### Antes y después
+
+| Indicador | Antes | Después |
+|---|---:|---:|
+| Empresas de la cohorte | 14.080 | 14.080 |
+| Con dominio identificado (verificado o candidato) | 1.500 | 2.231 |
+| Con dominio verificado | 1.271 | 1.699 |
+| Identidad jurídica confirmada | 380 | 504 |
+| Perfiles completos / ricos / básicos | 49 / 806 / 368 | 58 / 1.069 / 492 |
+| Verificadas sin contenido extraíble | 48 | 80 |
+| Con logo / descripción / misión | 821 / 967 / 407 | 1.104 / 1.302 / 540 |
+| Con productos / servicios | 659 (cualquiera de los dos) | 585 / 435 |
+| Con redes oficiales / certificaciones / año de fundación | — | 1.261 / 145 / 316 |
+| Con evidencia tecnológica | — | 601 (615 sumando los PDF) |
+| PDF públicos procesados (empresas) | 0 | 489 (227) |
+| Conjuntos abiertos preparados / recursos CSV / formatos derivados | 16 / 32 / 0 | 17 / 38 / 65 |
+| Conjuntos publicados en un servidor externo | 0 | 0 |
+
+### Qué se hizo
+
+- **Descubrimiento de dominios.** Se lee en flujo el bloque `.ec` del grafo de dominios de Common Crawl: 19.316 dominios, 153 KB en Bronce.
+  - La etiqueta de cada dominio se empareja con la razón social y los nombres comerciales del SRI.
+  - Un candidato solo se acepta si el sitio muestra el RUC, la razón social o el nombre comercial del SRI.
+  - Resultado: 1.443 empresas con candidato, +424 verificadas y ninguna perdida; 199 candidatos quedaron pendientes por falta de identidad fuerte.
+  - La concurrencia entre dominios se volvió configurable. Cada sitio sigue con una solicitud a la vez y su intervalo.
+- **Fuentes evaluadas sin resultado.**
+  - OCDS de SERCOP: no publica correos, solo URL, que ya se usaban.
+  - Directorios de cámaras y gremios: no publican listados de socios con web.
+  - Wikidata: solo 85 entidades ecuatorianas con sitio oficial.
+  - Consulta de compañías de la SCVS: requiere CAPTCHA, que no se evade.
+- **Extracción profunda sin red** sobre las capturas:
+  - redes oficiales;
+  - certificaciones que la empresa dice tener (no las que asesora o audita);
+  - fundación con contexto propio;
+  - cobertura provincial;
+  - evidencia tecnológica en tres niveles, con procedencia por campo.
+- **PDF públicos (MB-25).**
+  - Solo enlaces del propio sitio verificado, con robots.txt, intervalo por dominio y 25 MB como máximo.
+  - Texto nativo con pypdf, en memoria y sin guardar el archivo.
+  - Hechos con página y fragmento: identidad, año, certificaciones, fundación, colaboradores, cifras financieras por línea y tecnología.
+  - Migración aditiva 0038: fuente `documento_web` y `perfil_empresa.atributos`.
+  - Resultado: 489 documentos de 227 empresas, 6.347 páginas; 62 sin capa de texto (requieren OCR, no instalado); 192 con el RUC o la razón social de la empresa.
+- **Presencia tecnológica (experimental).** Por categoría (IA, datos, nube, ciberseguridad, comercio electrónico, automatización, software, transformación digital), nivel y sector, siempre sobre las empresas con sitio verificado. No es adopción comprobada.
+- **SENAE.**
+  - Régimen general 2013–2026: 26 CSV, 17,84 M líneas, 5,77 GB leídos en flujo sin guardarlos.
+  - Régimen simplificado (courier): 15 CSV, 3,32 M líneas.
+  - Las series usan solo líneas con salida autorizada e importación a consumo; el desglose por régimen y estado conserva todas.
+  - Bienes TIC por categoría y origen. El FOB por courier se multiplicó por 6,0 entre 2019 y 2025.
+  - Recibo con SHA-256 por archivo.
+- **SENESCYT.** Oferta académica de las IES (CC BY-NC, fuera del catálogo abierto): 583 carreras TIC vigentes de 8.014 (7,3 %); 27 mencionan IA.
+- **Catálogo.**
+  - Parquet para cada CSV y JSON cuando el CSV pesa hasta 2 MB.
+  - Vista previa por API.
+  - Verificación de consumidor de CSV y formatos derivados, también con `curl` y `sha256sum` (103 de 103 archivos coinciden).
+  - CKAN y DCAT con todos los formatos.
+- **Carga y consolidación.** El tablero de calidad gana el inventario: archivos y bytes de Bronce por fuente, Plata por carpeta, filas por tabla, registros por fuente y año, perfiles por estado y productos abiertos. Se registraron en el manifiesto 37 archivos que se usaban sin registro (catastros RUC del SRI, paquetes SERCOP y directorio SCVS).
+- **Automatización.**
+  - Tareas `enrich` (perfiles) y `foreign_trade` (SENAE, solo recursos nuevos).
+  - Imagen de Airflow reconstruida con pypdf.
+  - La vigilancia remota conoce las fuentes en flujo por su recibo.
+  - Modos: 5 automáticas, 9 con detección automática y 3 manuales.
+  - Programaciones en pausa.
+- **Portal y API.**
+  - Ficha con pestaña «Presencia digital».
+  - Filtros por sitio, tecnología, identidad y ciudad.
+  - Cobertura del perfil web por sector y motivo.
+  - Presencia tecnológica, formación TIC y comercio exterior.
+  - Hallazgos de comercio transfronterizo y presencia de IA.
+
+### Errores encontrados y corregidos
+
+| Error | Corrección |
+|---|---|
+| El FOB del SENAE sumaba admisiones temporales, depósitos y reimportaciones: 2013 daba 35.400 M USD | Las series usan solo líneas autorizadas a consumo, que son el 83 % del FOB en la muestra verificada. El desglose completo se conserva |
+| El JSON de recursos grandes ocupaba 4 veces el CSV (163 MB adicionales) | JSON solo con CSV de hasta 2 MB y eliminación de derivados obsoletos |
+| Clasificación de documentos por la primera página («Papel comercial» quedaba como auditoría) | El título del enlace manda |
+| Evidencia tecnológica tomada de políticas de cookies | Se ignoran los documentos legales |
+| Un mismo PDF enlazado con dos URL | Deduplicación por empresa y SHA-256 |
+| Años de fundación de terceros («Briggs, fundada en 1908») y certificaciones de consultoras | Reglas de contexto |
+| La lista de comprobación de despliegue repetía `/v1/contexto/proyecciones` | Reemplazada por endpoints nuevos |
+| El delimitador de los CSV del SENAE cambia de coma a barra vertical desde 2022 | Detección automática por archivo |
+| Un corte de red detenía el procesamiento del SENAE | Tres reintentos por recurso; los recibos permiten reanudar sin repetir lo hecho |
+| La vigilancia remota tomaba las copias ODS del SENAE como edición nueva | Filtro de formato por fuente |
+| El capítulo 27 (combustibles) de 2013-07 a 2013-12 suma 11.340 M USD, el 53,7 % del archivo | Se marca como anomalía probable de la fuente y no se corrige; 2013 se lee con esa advertencia |
+
+Hay además un caso menor detectado y no corregido: 3 empresas con dominios declarados sin fuente pasaron a «no encontrado» al verificarse su candidato de Common Crawl sin coincidencia.
+
+### Bloqueos reales
+
+- **Publicación externa.** No hay servidor EPN ni dominio configurado. La comprobación de despliegue aprueba 23 de 24 puntos; solo falta HTTPS, que depende del servidor.
+- **OCR.** Requiere instalar Tesseract en el sistema y en la imagen; afecta a 62 PDF.
+- **Documentos de la SCVS.** Su consulta exige CAPTCHA, que no se evade.
+- **Fuentes con licencia no comercial o reservada.** El BCE en su mayor parte, SENESCYT y ARCOTEL solo se procesan internamente o se muestran con atribución.
+- **Cobertura web.** 10.744 empresas no tienen un dominio documentado en ninguna fuente permitida; no se infieren dominios.
+
+### Decisiones pendientes
+
+1. Autorizar la instalación de Tesseract (sistema e imagen de Airflow) para los 62 PDF sin capa de texto.
+2. Definir el servidor y el dominio EPN de destino y autorizar la publicación del catálogo.
+3. Anotar con revisión humana una muestra de los 428 sitios nuevos, además de las muestras ya pendientes de identidad (150) y contratación (358).
+4. Revisar con A el ADR0009 antes de exponer los atributos web y los documentos públicos al asistente.

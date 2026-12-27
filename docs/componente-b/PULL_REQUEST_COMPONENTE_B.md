@@ -87,6 +87,22 @@ Lleva el Componente B desde la ficha básica hasta una plataforma consultable pa
 - **Integración con A:** especificación HTTP con implementación de referencia probada (`MB-10/INTEGRACION_HTTP_COMPONENTE_A_20261226.md`), sin modificar `rag/` ni `contracts/`.
 - **Operación:** copia lógica medida en flujo (1,57 GB, 109 s).
 
+### Más datos reales y scraping ampliado (27-12-2026)
+
+- **Descubrimiento de dominios.**
+  - Candidatos `.ec` desde el grafo de dominios de Common Crawl, aceptados solo con identidad fuerte en el sitio.
+  - Sitios verificados: de 1.271 a 1.699, sin perder ninguno. Dominio identificado: de 1.500 a 2.231 empresas.
+- **Extracción profunda sin red.** Redes oficiales (1.261), certificaciones declaradas (145), fundación (316), cobertura provincial (229) y evidencia tecnológica (601), con procedencia por campo.
+- **PDF públicos (MB-25).** 489 documentos de 227 empresas y 6.347 páginas. El archivo no se guarda; cada hecho queda con su página, su fragmento y el SHA-256 del documento. Los 62 PDF sin capa de texto requieren OCR, que no está instalado.
+- **SENAE.** Importaciones del régimen general (2013–2026) y simplificado, procesadas en flujo: 21,2 M líneas y 6,7 GB sin guardar los CSV. Las series usan solo la importación a consumo autorizada.
+- **SENESCYT.** Oferta académica TIC, con licencia no comercial: se usa en la API y el portal, fuera del catálogo abierto.
+- **Catálogo.** Parquet y JSON con huellas y vista previa; 103 archivos verificados con `curl` y `sha256sum`.
+- **Inventario y automatización.**
+  - Inventario de datos en el tablero de calidad.
+  - Tareas de Airflow `enrich` y `foreign_trade`; imagen de Airflow con pypdf.
+  - Migración aditiva 0038.
+- **Portal.** Presencia digital en la ficha, filtros nuevos, cobertura web, presencia tecnológica, formación TIC y comercio exterior.
+
 ## Migraciones (todas aditivas)
 
 | Revisión | Cambio |
@@ -96,16 +112,17 @@ Lleva el Componente B desde la ficha básica hasta una plataforma consultable pa
 | 0035 | `nivel_identidad` con restricción de valores |
 | 0036 | Índice de `registro_empresa_fuente.actualizado_en` |
 | 0037 | Índice parcial cubriente de `gold_medida_conciliada` por concepto |
+| 0038 | Fuente `documento_web` en `registro_empresa_fuente` y `perfil_empresa.atributos` |
 
 Siguen siendo 33 tablas de B y 60 de Airflow, y `rol_asistente` no cambia.
 
 ## Contrato del API
 
-API 1.13 → **1.38**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. En la 1.37, `/v1/contexto/tic/proyeccion` se marcó `deprecated`; su respuesta no cambia. Los contratos compartidos de `contracts/` no se modifican.
+API 1.13 → **1.40**, con un snapshot versionado por cada versión en `api/contracts/`. Todos los cambios son aditivos: endpoints o campos nuevos. Ningún campo existente se elimina ni cambia de tipo. En la 1.37, `/v1/contexto/tic/proyeccion` se marcó `deprecated`; su respuesta no cambia. Los contratos compartidos de `contracts/` no se modifican.
 
 ## Pruebas
 
-- Suite local: **607 aprobadas** (ETL 522, API 79, Airflow 6), con las opt-in omitidas por diseño. Con las opt-in seguras: **625 aprobadas** (26-12-2026, cierre). Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
+- Suite local: **616 aprobadas** (ETL 531, API 79, Airflow 6), con las opt-in omitidas por diseño. Con las opt-in seguras: **633 aprobadas** (27-12-2026, medidas antes de añadir la prueba unitaria del filtro de formato). Ruff y formato sin hallazgos en `etl`, `api`, `infra` y `analytics`.
 - Opt-in ejecutados en local con rollback o `pg_temp`: perfiles, disposición pública, esquema, proyección Gold, cancelación Gold y disposición de Airflow. Quedan omitidas la sonda de activación Gold y la transición de modelo, que necesita una base anterior a 0022 y se ejecuta en el trabajo `integracion` de la CI.
 - dbt: 3 pruebas Gold aprobadas en solo lectura. `verify_dags.py`: aprobado.
 - Rendimiento con 8 lectores: 187,7 solicitudes/s, p95 96 ms, p99 117 ms, 0 errores (`MB-47/RENDIMIENTO_20261226.json`; antes 176,5 solicitudes/s y p99 157 ms).
