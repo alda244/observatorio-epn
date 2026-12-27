@@ -38,7 +38,7 @@ SOURCES = [
      "carpeta_anual": "https://www.ecuadorencifras.gob.ec/documentos/web-inec/"
                       "Estadisticas_Sociales/TIC/{anio}/", "prefijo": "inec/enemdu_tic/"},
     {"fuente": "SENAE, importaciones del régimen general", "modo": "automatica",
-     "ckan": "316bc1cf-2fbc-4ac5-80c3-f795b732c356", "prefijo": "senae/",
+     "ckan": "316bc1cf-2fbc-4ac5-80c3-f795b732c356", "prefijo": "senae/", "formatos": [".csv"],
      "nota": "etl historico senae-importaciones procesa en flujo solo los CSV nuevos"},
     {"fuente": "Common Crawl, grafo de dominios .ec", "modo": "automatica",
      "comando": "descubrir-sitios-commoncrawl", "prefijo": "commoncrawl/"},
@@ -80,7 +80,9 @@ def check(
         try:
             if "ckan" in source:
                 package = get_json(CKAN + source["ckan"])["result"]
-                resources = package.get("resources", [])
+                resources = [r for r in package.get("resources", [])
+                             if not source.get("formatos") or str(r.get("url") or "").lower()
+                             .endswith(tuple(source["formatos"]))]  # fmt: skip
                 unknown = [
                     r.get("name") or r.get("url")
                     for r in resources

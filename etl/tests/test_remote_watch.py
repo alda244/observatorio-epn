@@ -24,3 +24,14 @@ def test_new_catalog_resources_and_annual_editions_are_detected_without_false_po
     assert a["recursos_no_registrados"] == ["nuevo 2026"] and a["registrado_en_bronce"]
     assert b["edicion_nueva"] is True and c["edicion_nueva"] is True
     assert d["error"] == "OSError" and d["edicion_nueva"] is None
+
+
+def test_format_filter_ignores_alternate_copies_of_known_resources():
+    source = {"fuente": "S", "modo": "x", "ckan": "s", "prefijo": "s/", "formatos": [".csv"]}
+    catalog = {"result": {"metadata_modified": "2026-12-01T00", "resources": [
+        {"id": "r1", "name": "2025 csv", "url": "https://x/descargar/importaciones_2025.csv"},
+        {"id": "r2", "name": "2025 ods", "url": "https://x/descargar/importaciones_2025.ods"},
+    ]}}  # fmt: skip
+    (result,) = check([source], set(), {"s/importaciones_2025.csv"},
+                      lambda url: catalog, lambda url: 404, 2027)  # fmt: skip
+    assert result["recursos_no_registrados"] == [] and result["edicion_nueva"] is False

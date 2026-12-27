@@ -809,8 +809,19 @@ def senae_imports(
     resources = [r for r in package["resources"] if r["url"].lower().endswith(".csv")]
     resources.sort(key=lambda r: r["url"])
     parts = config.PLATA / f"historico/senae/partes{suffix}"
-    results = [process_resource(r, parts, simplified=regimen == "simplificado")
-               for r in resources[: limite or None]]  # fmt: skip
+
+    def with_retries(resource):
+        # Un corte de red en un archivo de 200–450 MB no detiene la corrida: hasta 3 intentos.
+        for attempt in range(3):
+            try:
+                return process_resource(resource, parts, simplified=regimen == "simplificado")
+            except (TimeoutError, OSError):
+                if attempt == 2:
+                    raise
+                time.sleep(30 * (attempt + 1))
+        return None
+
+    results = [with_retries(r) for r in resources[: limite or None]]
     months: dict = defaultdict(lambda: {"lineas": 0, "fob": 0.0, "cif": 0.0})
     ict_year: dict = defaultdict(lambda: {"lineas": 0, "fob": 0.0, "cif": 0.0})
     countries: dict = defaultdict(float)
@@ -830,6 +841,32 @@ def senae_imports(
         for row in result["por_capitulo"]:
             chapters[(row["anio"], row["capitulo"])] += row["fob"]
     years = sorted({m[:4] for m in months})
+    # Picos aislados por capítulo y archivo: el promedio mensual del capítulo en un archivo supera
+    # 2,5 veces el de los archivos vecinos y pesa más del 10 % del archivo. Distingue un probable
+    # error de registro de un crecimiento sostenido. No se corrige; se señala porque infla el total.
+    periods = []
+    for result in sorted(results, key=lambda r: min(r["por_mes"]) if r["por_mes"] else ""):
+        if not result["por_mes"]:
+            continue
+        months_in = len(result["por_mes"])
+        total = sum(v["fob"] for v in result["por_mes"].values())
+        by_chapter: dict = defaultdict(float)
+        for row in result["por_capitulo"]:
+            by_chapter[row["capitulo"]] += row["fob"]
+        periods.append((min(result["por_mes"]), max(result["por_mes"]), months_in, total,
+                        by_chapter))  # fmt: skip
+    anomalies = []
+    for i, (first, last, n, total, by_chapter) in enumerate(periods):
+        for chapter, value in by_chapter.items():
+            neighbors = [
+                p[4].get(chapter, 0.0) / p[2] for p in (periods[i - 1 : i] + periods[i + 1 : i + 2])
+            ]
+            share = value / total if total else 0
+            if neighbors and value / n > 2.5 * max(neighbors) and share > 0.10:
+                anomalies.append({"periodo": f"{first}/{last}", "capitulo": chapter,
+                                  "fob_usd": round(value, 2),
+                                  "promedio_mensual_vecino_usd": round(max(neighbors), 2),
+                                  "participacion_en_el_periodo": round(share, 4)})  # fmt: skip
     annual = []
     for year in years:
         total = sum(v["fob"] for m, v in months.items() if m.startswith(year))
@@ -862,6 +899,7 @@ def senae_imports(
                    " e importación a consumo (régimen 10)") + ", comparables con las estadísticas "
                    "oficiales; el desglose por régimen y estado incluye todas las líneas.",
         "por_regimen_y_estado": [row for r in results for row in r["por_regimen_y_estado"]],
+        "anomalias_de_fuente": anomalies,
         "recibos": [r["recibo"] | {"filas_validas": r["filas_validas"],
                                    "filas_comparables": r["filas_comparables"],
                                    "filas_invalidas": r["filas_invalidas"]} for r in results],
@@ -870,6 +908,9 @@ def senae_imports(
             "Los CSV no se guardan; la integridad se respalda con el SHA-256 calculado en flujo.",
             "La categoría TIC es una aproximación por partidas; incluye bienes de consumo.",
             "El año en curso es parcial.",
+            *[f"{a['periodo']}: el capítulo {a['capitulo']} suma {a['fob_usd'] / 1e9:.2f} mil M "
+              "USD, más de 2,5 veces el promedio mensual de los periodos vecinos; probable error "
+              "de registro en la fuente que infla el total (no se corrige)." for a in anomalies],
         ],
     }  # fmt: skip
     target = config.PLATA / f"historico/senae/importaciones{suffix}.json"
