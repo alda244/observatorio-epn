@@ -270,3 +270,32 @@ Se suman a los seis del §8, con la misma salvedad: la comparación solo conside
 1. Cuantifica el sesgo de selección de su propia cohorte frente a la población anual del ranking SCVS. Las plataformas revisadas no lo hacen.
 2. Advierte, por empresa y por año, cuándo un indicador oficial se calcula sobre un valor de la fuente que no describe la realidad.
 3. Publica sus hallazgos con advertencias que se generan junto con la cifra.
+
+## 11. Fase de datos del 27-12-2026: aporte de cada fuente nueva y estado de los objetivos
+
+### Aporte de cada fuente a la tesis
+
+| Fuente nueva o ampliada | Volumen real | Objetivos a los que aporta | Qué permite que antes no era posible |
+|---|---|---|---|
+| Common Crawl (grafo de dominios .ec) | 19.316 dominios; 1.443 empresas con candidato | OE3 | +424 sitios verificados (de 1.271 a 1.699) sin bajar la exigencia de identidad |
+| Sitios verificados: extracción profunda | 1.700 empresas con capturas | OE2, OE4 | Redes oficiales, certificaciones, fundación y cobertura con procedencia por campo |
+| PDF públicos de los sitios (MB-25) | Ver §38 del plan maestro | OE2, OE3, OE4 | Hechos documentales con página y huella, sin almacenar documentos |
+| Presencia tecnológica (experimental) | 1.699 sitios verificados como base | OE6 y dimensión de IA | Primer indicador por empresa de quién ofrece, declara usar o menciona IA, datos, nube o ciberseguridad (no es adopción comprobada) |
+| SENAE, régimen general y simplificado | 21,2 M líneas, 6,7 GB leídos en flujo | OE3, OE5, OE6 | Comercio exterior de bienes TIC desde 2013 y crecimiento del comercio transfronterizo por courier |
+| SENESCYT, oferta académica | 20.045 carreras; 583 TIC vigentes | Dimensión de talento | Formación TIC por nivel, modalidad, provincia y subárea (licencia no comercial) |
+| Catálogo: Parquet, JSON y vista previa | 103 archivos verificados por huella | OE1, OE4 | Formatos analíticos y comprobación independiente con `curl` y `sha256sum` |
+
+### Estado de los objetivos tras esta fase
+
+- **OE1.** Sin cambios de fondo: CKAN y DCAT incluyen todos los formatos y la decisión del ADR0009 sigue siendo conjunta.
+- **OE2.** Cumplido y ampliado: el modelo admite documentos (`documento_web`) y atributos con procedencia mediante una migración aditiva.
+- **OE3.** Cumplido con reservas.
+  - Se procesaron en flujo más de 21 M de registros aduaneros sin guardarlos.
+  - Se detectó y corrigió una sobrestimación por regímenes no comparables.
+  - El inventario cuantifica Bronce, Plata y PostgreSQL.
+- **OE4.** Implementado en local: 17 productos, 38 recursos CSV y 65 formatos derivados. Sigue sin publicación externa porque no hay servidor.
+- **OE5.** Cumplido en local: API 1.40 con filtros nuevos, cobertura, presencia tecnológica, comercio exterior y oferta académica, con contrato compatible hacia atrás.
+- **OE6.** Ampliado con series de comercio exterior y presencia tecnológica, ambas descriptivas.
+- **OE7.** 633 pruebas con las opt-in seguras; 103 archivos verificados con un cliente independiente; rendimiento sin degradación relevante (p99 global de 115 ms con 8 lectores).
+
+**Límite para la defensa.** La presencia tecnológica y los hechos extraídos de PDF no tienen todavía validación humana: se presentan como evidencia automática con su fragmento, no como medición validada.

@@ -30,7 +30,8 @@ PUBLIC = [
     "/v1/contexto/contratacion-tecnologica",
     "/v1/contexto/innovacion/patentes",
     "/v1/contexto/economia-digital",
-    "/v1/contexto/proyecciones",
+    "/v1/empresas/cobertura-web",
+    "/v1/contexto/comercio-exterior",
     "/v1/contexto/ventas-sri",
     "/v1/datos-abiertos",
 ]

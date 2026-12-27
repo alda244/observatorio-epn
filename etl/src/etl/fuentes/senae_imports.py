@@ -31,6 +31,14 @@ ICT_GOODS = {
     "medios_de_almacenamiento": ("8523",),
 }  # fmt: skip
 _PREFIXES = sorted(((p, c) for c, ps in ICT_GOODS.items() for p in ps), key=lambda x: -len(x[0]))
+VERSION = "senae-v2"
+
+
+def comparable(regimen: str, estado: str, simplified: bool = False) -> bool:
+    """Línea comparable con las estadísticas oficiales de importación: declaración con salida
+    autorizada y, en el régimen general, importación a consumo (sin regímenes temporales,
+    depósitos ni reimportaciones). En el simplificado basta la salida autorizada."""
+    return estado.startswith("10-") and (simplified or regimen.startswith("10-"))
 
 
 def ict_category(subpartida: str) -> str | None:
@@ -45,7 +53,7 @@ def _number(value: str) -> float:
         return 0.0
 
 
-def aggregate(lines, digest) -> dict:
+def aggregate(lines, digest, simplified: bool = False) -> dict:
     """Agrega un CSV ya decodificado (iterable de líneas). El delimitador cambia entre ediciones
     (coma hasta 2021, «|» después) y se detecta en el encabezado."""
     import itertools
@@ -64,7 +72,9 @@ def aggregate(lines, digest) -> dict:
     chapters: dict = defaultdict(lambda: [0, 0.0, 0.0])
     ict: dict = defaultdict(lambda: [0, 0.0, 0.0, 0.0])
     ict_countries: dict = defaultdict(lambda: [0, 0.0])
-    valid = invalid = 0
+    regimes: dict = defaultdict(lambda: [0, 0.0])
+    valid = invalid = kept = 0
+    regime_at, state_at = index.get("REGIMEN"), index.get("ESTADO_DECLARACION")
     for row in reader:
         if len(row) != len(header):
             invalid += 1
@@ -76,6 +86,15 @@ def aggregate(lines, digest) -> dict:
             continue
         valid += 1
         fob, cif = _number(row[index["FOB"]]), _number(row[index["CIF"]])
+        regime = row[regime_at].strip() if regime_at is not None else ""
+        state = row[state_at].strip() if state_at is not None else ""
+        bucket = regimes[(month[:4], regime, state)]
+        bucket[0] += 1
+        bucket[1] += fob
+        filterable = regime_at is not None and state_at is not None
+        if filterable and not comparable(regime, state, simplified):
+            continue
+        kept += 1
         for bucket in (months[month], chapters[(month[:4], code[:2])]):
             bucket[0] += 1
             bucket[1] += fob
@@ -92,6 +111,10 @@ def aggregate(lines, digest) -> dict:
             country[1] += fob
     return {
         "columnas": header, "filas_validas": valid, "filas_invalidas": invalid,
+        "filas_comparables": kept,
+        "por_regimen_y_estado": [{"anio": y, "regimen": r, "estado": e, "lineas": v[0],
+                                  "fob": round(v[1], 2)}
+                                 for (y, r, e), v in sorted(regimes.items())],
         "sha256": digest(),
         "por_mes": {m: dict(zip(("lineas", "fob", "cif"), v, strict=True))
                     for m, v in sorted(months.items())},
@@ -127,23 +150,25 @@ USER_AGENT = "ObservatorioEPN-Bot/0.1 (fines academicos)"
 
 def process_resource(
     resource: dict, parts: Path, opener: Callable = urllib.request.urlopen,
-    user_agent: str = USER_AGENT,
+    user_agent: str = USER_AGENT, simplified: bool = False,
 ) -> dict:  # fmt: skip
     """Descarga en flujo un recurso CSV del catálogo y guarda su agregado y recibo."""
     target = parts / f"{resource['id']}.json"
     if target.is_file():
         previous = json.loads(target.read_text(encoding="utf-8"))
-        if previous["recibo"].get("tamano_declarado") == resource.get("size"):
+        receipt = previous["recibo"]
+        if (receipt.get("tamano_declarado"), receipt.get("version")) == (resource.get("size"),
+                                                                          VERSION):  # fmt: skip
             return previous
     request = urllib.request.Request(resource["url"], headers={"User-Agent": user_agent})
     with opener(request, timeout=300) as response:  # noqa: S310
         raw = _HashingReader(response)
         text = io.TextIOWrapper(io.BufferedReader(raw, 1 << 20), encoding="utf-8",
                                 errors="replace", newline="")  # fmt: skip
-        result = aggregate(text, lambda: raw.sha.hexdigest())
+        result = aggregate(text, lambda: raw.sha.hexdigest(), simplified)
     result["recibo"] = {"recurso": resource["name"], "url": resource["url"], "bytes": raw.bytes,
                         "tamano_declarado": resource.get("size"), "sha256": result.pop("sha256"),
-                        "guardado": False}  # fmt: skip
+                        "guardado": False, "version": VERSION}  # fmt: skip
     parts.mkdir(parents=True, exist_ok=True)
     temp = target.with_suffix(".tmp")
     temp.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")

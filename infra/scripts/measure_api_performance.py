@@ -63,6 +63,12 @@ def _mix(companies: list[int], seed: int) -> list[tuple[str, str]]:
         sector = rng.choice(SECTORS)
         requests += [
             ("empresas", f"/v1/empresas?limit=10&grupo={sector}"),
+            (
+                "empresas-con-filtros-web",
+                f"/v1/empresas?limit=10&grupo={sector}&con_sitio=true&tecnologia=automatizacion",
+            ),
+            ("cobertura-web", "/v1/empresas/cobertura-web"),
+            ("presencia-tecnologica", "/v1/empresas/presencia-tecnologica"),
             ("ranking", f"/v1/empresas/ranking-publico?indicador=margen_neto&sector={sector}"),
             ("evolucion-sector", f"/v1/empresas/sectores/{sector}/evolucion"),
             ("resumen-sectorial", "/v1/empresas/resumen-sectorial"),

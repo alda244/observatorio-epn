@@ -809,7 +809,8 @@ def senae_imports(
     resources = [r for r in package["resources"] if r["url"].lower().endswith(".csv")]
     resources.sort(key=lambda r: r["url"])
     parts = config.PLATA / f"historico/senae/partes{suffix}"
-    results = [process_resource(r, parts) for r in resources[: limite or None]]
+    results = [process_resource(r, parts, simplified=regimen == "simplificado")
+               for r in resources[: limite or None]]  # fmt: skip
     months: dict = defaultdict(lambda: {"lineas": 0, "fob": 0.0, "cif": 0.0})
     ict_year: dict = defaultdict(lambda: {"lineas": 0, "fob": 0.0, "cif": 0.0})
     countries: dict = defaultdict(float)
@@ -857,7 +858,12 @@ def senae_imports(
         "principales_origenes_tic": top,
         "capitulos_por_anio": [{"anio": int(y), "capitulo": c, "fob_usd": round(v, 2)}
                                for (y, c), v in sorted(chapters.items())],
+        "alcance": "Líneas con salida autorizada" + ("" if regimen == "simplificado" else
+                   " e importación a consumo (régimen 10)") + ", comparables con las estadísticas "
+                   "oficiales; el desglose por régimen y estado incluye todas las líneas.",
+        "por_regimen_y_estado": [row for r in results for row in r["por_regimen_y_estado"]],
         "recibos": [r["recibo"] | {"filas_validas": r["filas_validas"],
+                                   "filas_comparables": r["filas_comparables"],
                                    "filas_invalidas": r["filas_invalidas"]} for r in results],
         "limites": [
             "Los registros no identifican al importador: no se vinculan con las empresas.",
