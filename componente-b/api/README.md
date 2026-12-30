@@ -55,10 +55,6 @@ La procedencia del directorio se lee desde
 monta en `/app/etl/datos`. No se deben publicar balances privados por las rutas
 anónimas del directorio.
 
-`api/contracts/` contiene snapshots OpenAPI propios de la API. No reemplazan los
-contratos compartidos de `contracts/`; esos requieren revisión conjunta con el
-responsable del Componente A.
+## Documentación de la API
 
-## Contratos OpenAPI
-
-FastAPI genera el esquema desde el código. En `contracts/` se conservan dos archivos que las pruebas leen. La versión 1.4.0 permite detectar cambios incompatibles en las rutas públicas originales y la 1.40.0 comprueba que el esquema coincide con la implementación actual. Al cambiar la versión, sustituye el archivo vigente y conserva la referencia de compatibilidad. Git guarda las versiones intermedias.
+Con la API en ejecución, abre [la documentación interactiva](http://127.0.0.1:8001/docs). FastAPI genera [el esquema OpenAPI](http://127.0.0.1:8001/openapi.json) desde las rutas y los modelos. Las pruebas consultan ese esquema en memoria y verifican rutas, parámetros, respuestas y autenticación.

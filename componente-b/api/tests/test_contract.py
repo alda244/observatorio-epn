@@ -1,7 +1,4 @@
-"""Contrato público implementado: esquema OpenAPI generado, sin acceso a BD.
-
-No sustituye al futuro contrato compartido de contracts/ADR0003.
-"""
+"""Contrato de la API generado directamente por FastAPI, sin acceso a BD."""
 
 from api.main import app
 
@@ -45,3 +42,37 @@ def test_openapi_exposes_registry_pagination_and_company_summaries():
     assert params["limite"]["schema"]["maximum"] == 1000
     assert params["desplazamiento"]["schema"]["minimum"] == 0
     assert "/v1/privado/empresas/{expediente}/resumen-fuentes" in paths
+
+
+def test_consultas_publicas_no_exigen_credenciales_ni_filtros_nuevos():
+    rutas = app.openapi()["paths"]
+    for ruta in ("/v1/empresas", "/v1/empresas/{expediente}", "/v1/empresas/{expediente}/finanzas"):
+        consulta = rutas[ruta]["get"]
+        assert not consulta.get("security"), ruta
+        assert all(p["in"] == "path" or not p.get("required") for p in consulta["parameters"]), ruta
+
+
+def test_catalogo_y_descargas_conservan_acceso_y_respuestas():
+    rutas = app.openapi()["paths"]
+    for base in ("/v1/datasets", "/v1/privado/datasets"):
+        for sufijo in (
+            "",
+            "/{dataset}/versiones",
+            "/{dataset}/metadatos",
+            "/{dataset}/datos",
+            "/{dataset}/finanzas",
+            "/{dataset}/indicadores",
+            "/{dataset}/versiones/{version}",
+            "/{dataset}/versiones/{version}/datos",
+            "/{dataset}/versiones/{version}/diccionario",
+            "/{dataset}/versiones/{version}/metodologia",
+            "/{dataset}/versiones/{version}/descargas/{formato}",
+        ):
+            ruta = base + sufijo
+            consulta = rutas[ruta]["get"]
+            acceso = [{"PrivateReleaseReader": []}] if "/privado/" in base else []
+            assert consulta.get("security", []) == acceso, ruta
+            assert "200" in consulta["responses"], ruta
+            assert all(
+                p["in"] == "path" or not p.get("required") for p in consulta.get("parameters", [])
+            ), ruta

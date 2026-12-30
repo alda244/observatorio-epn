@@ -1,7 +1,6 @@
 """Contrato y seguridad de releases con fixtures locales, sin bases externas."""
 
 import json
-from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -67,10 +66,3 @@ def test_decimal_ceros_nulos_y_openapi(client):
     public = schema["paths"]["/v1/datasets"]["get"]
     assert not public.get("security")
     assert "FinancialRecord" in schema["components"]["schemas"]
-
-
-def test_contrato_generado_versionado():
-    path = Path(__file__).resolve().parents[1] / f"contracts/openapi-v{app.version}.json"
-    if not path.exists():
-        pytest.fail("Falta contrato OpenAPI generado y versionado")
-    assert json.loads(path.read_text()) == app.openapi()

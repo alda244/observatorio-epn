@@ -1,6 +1,6 @@
 # Diccionario de datos e indicadores
 
-Fuente del contrato: `api/contracts/openapi-v1.28.0.json` (vigente). Todos los importes están en USD nominales. La ausencia de un valor nunca se interpreta como cero.
+Consulta el [esquema vigente de la API](http://127.0.0.1:8001/openapi.json) con el servicio local en ejecución. Todos los importes están en USD nominales. La ausencia de un valor nunca se interpreta como cero.
 
 ## 1. Identidad y clasificación de la empresa
 
