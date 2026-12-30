@@ -134,6 +134,14 @@ def historico_seleccionar(
     typer.echo(json.dumps(select_cohort(anterior, destino), ensure_ascii=False, indent=2))
 
 
+@historico_app.command("seleccionar-universo")
+def seleccionar_universo() -> None:
+    """Reproduce los CSV del universo original y del piloto con el ranking SCVS 2025."""
+    from etl.procesamiento.universo import generar
+
+    typer.echo(json.dumps(generar(), ensure_ascii=False, indent=2))
+
+
 @historico_app.command("recuperar-cohorte")
 def historico_recuperar_cohorte(
     cohorte: Annotated[Path, typer.Option(exists=True, dir_okay=False)],

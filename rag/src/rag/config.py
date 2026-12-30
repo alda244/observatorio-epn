@@ -24,12 +24,12 @@ class Config:
     # publicada (piloto_500.csv), con la misma forma que GET /empresas.
     fuente_empresas: Path = field(
         default_factory=lambda: Path(
-            _env("RAG_FUENTE_EMPRESAS", str(RAIZ_REPO / "etl/datos/universo/2025/piloto_500.csv"))
+            _env("RAG_FUENTE_EMPRESAS", str(RAIZ_REPO / "rag/datos/piloto_500.csv"))
         )
     )
     catalogo_ciiu: Path = field(
         default_factory=lambda: Path(
-            _env("RAG_CATALOGO_CIIU", str(RAIZ_REPO / "etl/datos/crudo/2025/bi_ciiu.csv"))
+            _env("RAG_CATALOGO_CIIU", str(RAIZ_REPO / "rag/datos/bi_ciiu.csv"))
         )
     )
     documentos: Path = field(

@@ -15,7 +15,6 @@ dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "httpx>=0.28", "pyyaml>=6"]
 [tool.ruff]
 line-length = 100
 src = ["etl/src", "etl/tests", "api/src", "api/tests"]
-extend-exclude = ["etl/notebooks", "etl/universo"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

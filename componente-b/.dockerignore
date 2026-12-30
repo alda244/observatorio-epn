@@ -18,3 +18,6 @@
 !infra/airflow/constraints-3.4.0-python3.12.txt
 !portal-datos/
 !portal-datos/index.html
+**/__pycache__/
+**/*.pyc
+**/.env

@@ -1,11 +1,12 @@
 # Universo de empresas
 
-El Observatorio cubre cinco grupos de actividad económica: todas las empresas tecnológicas y las medianas y grandes de comercio, manufactura, actividades profesionales y actividades financieras. Son 14.029 empresas con cifras. De ellas, 500 forman el piloto con ficha completa.
+El universo inicial cubre cinco grupos de actividad económica: todas las empresas tecnológicas y las medianas y grandes de comercio, manufactura, actividades profesionales y actividades financieras. Son 14.029 empresas con cifras. De ellas, 500 forman el piloto con ficha completa.
 
-La fuente es el ranking empresarial 2025 de la SCVS (corte 22-oct-2026). La selección se reproduce con:
+La fuente es el ranking empresarial 2025 de la SCVS (corte 22-oct-2026). Para reproducir el corte original, ejecuta desde la raíz del repositorio lo siguiente. Este paso vuelve a generar los CSV, por lo que conviene conservar el corte que usaste para la tesis.
 
 ```powershell
-python etl/universo/seleccionar_universo.py
+cd componente-b
+uv run etl historico seleccionar-universo
 ```
 
 ## Sectores (CIIU Rev. 4)
@@ -72,7 +73,7 @@ El piloto concentra el 25,3 % de las ventas de todas las sociedades. Se publica 
 
 ## Archivos
 
-Todos en [`etl/datos/universo/2025/`](../etl/datos/universo/2025/).
+El ETL lee `crudo/2025/ranking_2025.xlsx` o, si falta, `crudo/scvs/rankings/2025/ranking_2025.xlsx`. Escribe los archivos en `universo/2025/`. Todas estas rutas parten de `ETL_DATOS_DIR`, configurado en `componente-b/.env`. El informe de calidad identifica la fuente y la fecha del archivo utilizado.
 
 | Archivo | Contenido |
 | --- | --- |
