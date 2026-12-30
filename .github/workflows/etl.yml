@@ -5,10 +5,10 @@ name: etl
 on:
   push:
     branches: [main]
-    paths: ["etl/**", "api/**", "contracts/**", "analytics/**", "infra/**", ".github/workflows/etl.yml", "pyproject.toml", "uv.lock", "conftest.py", ".dockerignore", "docker-compose.yml", ".env.example", "GUIA_OPERATIVA_B.md"]
+    paths: ["componente-b/**", "contracts/**", ".github/workflows/etl.yml"]
   pull_request:
     branches: [main]
-    paths: ["etl/**", "api/**", "contracts/**", "analytics/**", "infra/**", ".github/workflows/etl.yml", "pyproject.toml", "uv.lock", "conftest.py", ".dockerignore", "docker-compose.yml", ".env.example", "GUIA_OPERATIVA_B.md"]
+    paths: ["componente-b/**", "contracts/**", ".github/workflows/etl.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +17,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: etl
+    working-directory: componente-b/etl
 
 jobs:
   api:
@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: api
+        working-directory: componente-b/api
     steps:
       - uses: actions/checkout@v4
 
@@ -34,10 +34,10 @@ jobs:
         with:
           python-version: "3.12"
           enable-cache: true
-          cache-dependency-glob: uv.lock
+          cache-dependency-glob: componente-b/uv.lock
 
       - name: Instalar dependencias
-        run: uv sync --locked --all-packages --group analytics
+        run: uv sync --locked --all-packages
 
       - name: Revisar estilo y formato
         run: |
@@ -67,10 +67,10 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: uv.lock
+          cache-dependency-glob: componente-b/uv.lock
 
       - name: Instalar dependencias
-        run: uv sync --locked --all-packages --group analytics
+        run: uv sync --locked --all-packages
 
       - name: Revisar el estilo
         run: uv run ruff check .
@@ -125,10 +125,10 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: uv.lock
+          cache-dependency-glob: componente-b/uv.lock
 
       - name: Instalar dependencias
-        run: uv sync --locked --all-packages --group analytics
+        run: uv sync --locked --all-packages
 
       - name: Inicializar roles y esquemas
         env:
@@ -146,24 +146,8 @@ jobs:
       - name: Instalar modelo consolidado sobre la base CI vacía
         run: uv run alembic upgrade head
 
-      - name: Verificar contratos, esquema e idempotencia de atributos
-        run: uv run pytest tests/test_load.py tests/test_releases.py tests/test_schema_consistency.py -v
-
-      - name: Parsear el único proyecto dbt desde el workspace raíz
-        env:
-          DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
-        run: |
-          uv run python - <<'PYDBT'
-          import json
-          from dbt.cli.main import dbtRunner
-          from etl.warehouse.gold_schema import CONTRACT
-          result = dbtRunner().invoke([
-              "parse", "--project-dir", "../analytics", "--profiles-dir", "../analytics",
-              "--vars", json.dumps({"gold_content_contract": CONTRACT}),
-          ])
-          if not result.success:
-              raise SystemExit(1)
-          PYDBT
+      - name: Verificar contratos, esquema y vistas nativas
+        run: uv run pytest tests/test_registro_empresarial.py tests/test_releases.py tests/test_schema_consistency.py -v
 
   airflow-fresh-install:
     name: Migraciones desde cero y runtime Airflow
@@ -193,18 +177,25 @@ jobs:
         with:
           python-version: "3.12"
           enable-cache: true
-          cache-dependency-glob: uv.lock
+          cache-dependency-glob: componente-b/uv.lock
 
       - name: Instalar dependencias
-        run: uv sync --locked --all-packages --group analytics
+        run: uv sync --locked --all-packages
 
       - name: Inicializar PostgreSQL limpio y aplicar toda la cadena Alembic
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           docker exec -i "$POSTGRES_CONTAINER" bash -s < ../infra/postgres/init/01-esquemas.sh
+          docker exec -i "$POSTGRES_CONTAINER" bash -s < ../infra/postgres/init/02-airflow.sh
           uv run alembic upgrade head
-          test "$(uv run alembic current | tail -n 1)" = "0027_airflow_layout (head)"
+          test "$(uv run alembic current | tail -n 1)" = "0039_vistas_sql (head)"
+
+      - name: Validar Compose desde B
+        working-directory: componente-b
+        run: |
+          uv run python infra/scripts/prepare_environment.py
+          docker compose --profile operations config --quiet
 
       - name: Construir imagen fijada de Airflow
         run: docker build --tag observatorio-airflow-ci --file ../infra/airflow/Dockerfile ..
@@ -218,7 +209,7 @@ jobs:
       - name: Iniciar Airflow aislado y comprobar importación del DAG
         run: |
           docker run --detach --name airflow-ci --network host \
-            --volume "$GITHUB_WORKSPACE:/workspace:ro" \
+            --volume "$GITHUB_WORKSPACE/componente-b:/workspace:ro" \
             --volume "$RUNNER_TEMP/airflow-auth.json:/opt/airflow/local-auth-passwords.json:ro" \
             --env AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/observatorio_local \
             --env AIRFLOW__DATABASE__SQL_ALCHEMY_SCHEMA=airflow \

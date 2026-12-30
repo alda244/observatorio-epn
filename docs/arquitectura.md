@@ -44,7 +44,7 @@ flowchart LR
 
 | Carpeta | Dueño |
 | --- | --- |
-| `etl/`, `api/`, `portal-datos/` | B |
+| `componente-b/` | B |
 | `rag/`, `widget/` | A |
 | `docs/`, `contracts/`, `infra/`, raíz | Compartido: un cambio requiere la revisión del otro estudiante |
 

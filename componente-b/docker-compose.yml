@@ -1,0 +1,108 @@
+name: observatorio
+
+x-business-connection: &business-connection
+  POSTGRES_HOST: db
+  POSTGRES_PUERTO: "5432"
+  POSTGRES_DB: ${POSTGRES_DB:-observatorio_local}
+  POSTGRES_USER: ${POSTGRES_USER:-postgres}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-observatorio_local}
+    ports:
+      - "127.0.0.1:${POSTGRES_PUERTO:-5432}:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1"]
+      interval: 2s
+
+  etl:
+    build:
+      context: .
+      dockerfile: etl/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *business-connection
+      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:?Ejecute infra/scripts/prepare_environment.py}
+      ETL_DATOS_DIR: /app/etl/datos
+      ETL_ALMACENAMIENTO: /var/lib/observatorio/objects
+      API_BASE_URL: http://api:8001
+      CKAN_API_URL: ${CKAN_API_URL:-}
+      CKAN_API_KEY: ${CKAN_API_KEY:-}
+    volumes:
+      - ${ETL_DATOS_DIR:-./etl/datos}:/app/etl/datos:rw
+      - almacenamiento:/var/lib/observatorio/objects
+    profiles: ["operations"]
+    command: ["uv", "run", "--no-sync", "--package", "etl", "etl", "--help"]
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *business-connection
+      API_RELEASE_STORAGE_ROOT: /var/lib/observatorio/objects
+      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:?Ejecute infra/scripts/prepare_environment.py}
+      API_CURSOR_SECRET: ${API_CURSOR_SECRET:?Ejecute infra/scripts/prepare_environment.py}
+      ETL_DATOS_DIR: /app/etl/datos
+    volumes:
+      - ${ETL_DATOS_DIR:-./etl/datos}:/app/etl/datos:ro
+      - almacenamiento:/var/lib/observatorio/objects
+    ports:
+      - "127.0.0.1:8001:8001"
+
+  airflow:
+    user: "${OBSERVATORIO_UID:-1000}:0"
+    build:
+      context: .
+      dockerfile: infra/airflow/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *business-connection
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-observatorio_local}
+      AIRFLOW__DATABASE__SQL_ALCHEMY_SCHEMA: airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONNECT_ARGS: observatorio_airflow_settings.SYNC_CONNECT_ARGS
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONNECT_ARGS_ASYNC: observatorio_airflow_settings.ASYNC_CONNECT_ARGS
+      PYTHONPATH: /workspace/infra/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Run prepare_environment.py and preserve the existing key}
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/local-auth-passwords.json
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?Ejecute infra/scripts/prepare_environment.py}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      API_PRIVATE_TOKEN: ${API_PRIVATE_TOKEN:?Ejecute infra/scripts/prepare_environment.py}
+      AIRFLOW__CORE__DAGS_FOLDER: /workspace/infra/airflow/dags
+      API_BASE_URL: http://api:8001
+      CKAN_API_URL: ${CKAN_API_URL:-}
+      CKAN_API_KEY: ${CKAN_API_KEY:-}
+      ETL_DATOS_DIR: /var/lib/observatorio/datos
+      ETL_ALMACENAMIENTO: /var/lib/observatorio/objects
+    volumes:
+      - ./infra/airflow:/workspace/infra/airflow:ro
+      - ./etl/src:/workspace/etl/src:ro
+      - ./etl/seed:/workspace/etl/seed:ro
+      - ./etl/migrations:/workspace/etl/migrations:ro
+      - ${ETL_DATOS_DIR:-./etl/datos}:/var/lib/observatorio/datos:rw
+      - ./.local/airflow/auth-passwords.json:/opt/airflow/local-auth-passwords.json:rw
+      - almacenamiento:/var/lib/observatorio/objects
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8080}:8080"
+    command: standalone
+
+volumes:
+  datos_postgres:
+  almacenamiento:

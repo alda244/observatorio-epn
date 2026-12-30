@@ -14,12 +14,7 @@ __pycache__/
 # Estado persistente y secretos locales de infraestructura (MB-05).
 /.local/
 /artifacts/mb-05/
-# Artefactos dbt y entorno independiente; fuente/configuración sí se versionan.
-/analytics/target/
-/analytics/logs/
-/analytics/.venv/
-
-# Entorno único de desarrollo del workspace ETL/API.
+# Entornos locales anteriores.
 /.venv/
 
 # Datos fuente y productos ETL: deben suministrarse fuera de Git.

@@ -9,7 +9,7 @@
 | [infraestructura.md](infraestructura.md) | Entorno local y despliegue en AWS |
 | [adr/](adr/README.md) | Decisiones de arquitectura |
 
-La documentación propia de cada componente vive en su rama: `componente-a` y la de B.
+Consulta el [Componente B](../componente-b/README.md) para instalarlo o revisar sus datos y pruebas.
 
 ## Convenciones
 
