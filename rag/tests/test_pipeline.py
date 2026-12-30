@@ -12,14 +12,14 @@ from pathlib import Path
 import pytest
 
 from rag.cliente_b import ClienteBArchivo
-from rag.config import RAIZ_REPO, Config
+from rag.config import Config
 from rag.indice import EmbedderHash, fragmentar
 from rag.ingesta import Documento, cargar_catalogo_ciiu, ficha_identificacion, leer_documento_markdown, normalizar
 from rag.motor import SIN_DATO, Motor
 from rag.pipeline import ingerir
 
 DATOS = Path(__file__).parent / "datos"
-CIIU = RAIZ_REPO / "etl/datos/crudo/2025/bi_ciiu.csv"
+CIIU = Config().catalogo_ciiu
 
 
 @pytest.fixture

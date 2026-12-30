@@ -1,0 +1,964 @@
+{
+  "version": "1.0.0",
+  "schema": "gold",
+  "basis": "lossless_projection_of_validated_local_gold",
+  "tables": {
+    "agregado_cohorte": {
+      "fields": [
+        {
+          "name": "categoria_referencia",
+          "type": "text"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "concept",
+          "type": "text"
+        },
+        {
+          "name": "scope",
+          "type": "text"
+        },
+        {
+          "name": "unit",
+          "type": "text"
+        },
+        {
+          "name": "panel",
+          "type": "text"
+        },
+        {
+          "name": "cohort_companies",
+          "type": "integer"
+        },
+        {
+          "name": "panel_companies",
+          "type": "integer"
+        },
+        {
+          "name": "observed_company_years",
+          "type": "integer"
+        },
+        {
+          "name": "reported_values",
+          "type": "integer"
+        },
+        {
+          "name": "eligible_values",
+          "type": "integer"
+        },
+        {
+          "name": "sum_reported",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 6
+        },
+        {
+          "name": "sum_reported_exact",
+          "type": "text"
+        },
+        {
+          "name": "sum_eligible",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 6
+        },
+        {
+          "name": "sum_eligible_exact",
+          "type": "text"
+        },
+        {
+          "name": "coverage_cohort",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 12
+        },
+        {
+          "name": "coverage_observed",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 12
+        },
+        {
+          "name": "coverage_panel",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 12
+        },
+        {
+          "name": "source_partition",
+          "type": "text"
+        }
+      ],
+      "key": [
+        "categoria_referencia",
+        "anio",
+        "concept",
+        "scope",
+        "unit",
+        "panel"
+      ]
+    },
+    "bce_serie": {
+      "fields": [
+        {
+          "name": "source_record",
+          "type": "integer"
+        },
+        {
+          "name": "Variable",
+          "type": "text"
+        },
+        {
+          "name": "periodo",
+          "type": "text"
+        },
+        {
+          "name": "valor",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 6
+        },
+        {
+          "name": "hoja",
+          "type": "text"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "unit",
+          "type": "text"
+        },
+        {
+          "name": "price_basis",
+          "type": "text"
+        },
+        {
+          "name": "population",
+          "type": "text"
+        },
+        {
+          "name": "series_id",
+          "type": "text"
+        },
+        {
+          "name": "series_key_ambiguous",
+          "type": "boolean"
+        },
+        {
+          "name": "statistical_eligible",
+          "type": "boolean"
+        }
+      ],
+      "key": [
+        "artifact_path",
+        "artifact_row"
+      ]
+    },
+    "catalogo_cuentas": {
+      "fields": [
+        {
+          "name": "source_id",
+          "type": "text"
+        },
+        {
+          "name": "source_edition",
+          "type": "text"
+        },
+        {
+          "name": "ramo",
+          "type": "text"
+        },
+        {
+          "name": "codigo",
+          "type": "text"
+        },
+        {
+          "name": "etiqueta",
+          "type": "text"
+        },
+        {
+          "name": "catalogo",
+          "type": "text"
+        }
+      ],
+      "key": [
+        "artifact_path",
+        "artifact_row"
+      ]
+    },
+    "catalogo_diccionario": {
+      "fields": [
+        {
+          "name": "source_id",
+          "type": "text"
+        },
+        {
+          "name": "source_edition",
+          "type": "text"
+        },
+        {
+          "name": "variable",
+          "type": "text"
+        },
+        {
+          "name": "dtype",
+          "type": "text"
+        },
+        {
+          "name": "raw_variable",
+          "type": "text"
+        }
+      ],
+      "key": [
+        "artifact_path",
+        "artifact_row"
+      ]
+    },
+    "catalogo_homologacion": {
+      "fields": [
+        {
+          "name": "source_id",
+          "type": "text"
+        },
+        {
+          "name": "source_edition",
+          "type": "text"
+        },
+        {
+          "name": "ramo",
+          "type": "text"
+        },
+        {
+          "name": "concepto",
+          "type": "text"
+        },
+        {
+          "name": "codigo",
+          "type": "text"
+        },
+        {
+          "name": "estado_resolucion",
+          "type": "text"
+        },
+        {
+          "name": "candidatos_ambiguos",
+          "type": "text"
+        },
+        {
+          "name": "componentes",
+          "type": "null"
+        }
+      ],
+      "key": [
+        "artifact_path",
+        "artifact_row"
+      ]
+    },
+    "cobertura_empresa_anio": {
+      "fields": [
+        {
+          "name": "expediente",
+          "type": "integer"
+        },
+        {
+          "name": "categoria_referencia",
+          "type": "text"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "observed",
+          "type": "boolean"
+        }
+      ],
+      "key": [
+        "expediente",
+        "anio"
+      ]
+    },
+    "empresa": {
+      "fields": [
+        {
+          "name": "expediente",
+          "type": "integer"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "ciiu",
+          "type": "text"
+        },
+        {
+          "name": "ventas",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 6
+        },
+        {
+          "name": "categoria_referencia",
+          "type": "text"
+        },
+        {
+          "name": "motivo_seleccion",
+          "type": "text"
+        },
+        {
+          "name": "seleccionada",
+          "type": "boolean"
+        },
+        {
+          "name": "nombre",
+          "type": "text"
+        },
+        {
+          "name": "ruc_referencia",
+          "type": "text"
+        }
+      ],
+      "key": [
+        "expediente"
+      ]
+    },
+    "empresa_anio": {
+      "fields": [
+        {
+          "name": "expediente",
+          "type": "integer"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "categoria_referencia",
+          "type": "text"
+        },
+        {
+          "name": "source_observations",
+          "type": "integer"
+        },
+        {
+          "name": "ciiu_observados",
+          "type": "text_array"
+        },
+        {
+          "name": "categorias_historicas",
+          "type": "text_array"
+        },
+        {
+          "name": "ciiu_source_conflict",
+          "type": "boolean"
+        }
+      ],
+      "key": [
+        "expediente",
+        "anio"
+      ]
+    },
+    "indicador": {
+      "fields": [
+        {
+          "name": "expediente",
+          "type": "integer"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "indicator",
+          "type": "text"
+        },
+        {
+          "name": "formula_version",
+          "type": "text"
+        },
+        {
+          "name": "unit",
+          "type": "text"
+        },
+        {
+          "name": "value",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 12
+        },
+        {
+          "name": "value_exact",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "reason",
+          "type": "text"
+        },
+        {
+          "name": "operand_ids",
+          "type": "text_array"
+        }
+      ],
+      "key": [
+        "expediente",
+        "anio",
+        "indicator"
+      ]
+    },
+    "indicador_categoria": {
+      "fields": [
+        {
+          "name": "categoria_referencia",
+          "type": "text"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "panel",
+          "type": "text"
+        },
+        {
+          "name": "indicator",
+          "type": "text"
+        },
+        {
+          "name": "formula_version",
+          "type": "text"
+        },
+        {
+          "name": "value",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 12
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "reason",
+          "type": "text"
+        },
+        {
+          "name": "denominator_sales",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 6
+        },
+        {
+          "name": "denominator_sales_exact",
+          "type": "text"
+        },
+        {
+          "name": "companies",
+          "type": "integer"
+        },
+        {
+          "name": "population",
+          "type": "text"
+        },
+        {
+          "name": "source_partition",
+          "type": "text"
+        }
+      ],
+      "key": [
+        "categoria_referencia",
+        "anio",
+        "panel",
+        "indicator"
+      ]
+    },
+    "medida_conciliada": {
+      "fields": [
+        {
+          "name": "expediente",
+          "type": "integer"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "concept",
+          "type": "text"
+        },
+        {
+          "name": "scope",
+          "type": "text"
+        },
+        {
+          "name": "unit",
+          "type": "text"
+        },
+        {
+          "name": "value",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 6
+        },
+        {
+          "name": "value_exact",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "selected_measure_id",
+          "type": "text"
+        },
+        {
+          "name": "candidate_ids",
+          "type": "text_array"
+        },
+        {
+          "name": "quality_flags",
+          "type": "text_array"
+        },
+        {
+          "name": "ratio_eligible",
+          "type": "boolean"
+        }
+      ],
+      "key": [
+        "expediente",
+        "anio",
+        "concept",
+        "scope",
+        "unit"
+      ]
+    },
+    "medida_observada": {
+      "fields": [
+        {
+          "name": "measure_id",
+          "type": "text"
+        },
+        {
+          "name": "observation_id",
+          "type": "text"
+        },
+        {
+          "name": "expediente",
+          "type": "integer"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "concept",
+          "type": "text"
+        },
+        {
+          "name": "scope",
+          "type": "text"
+        },
+        {
+          "name": "unit",
+          "type": "text"
+        },
+        {
+          "name": "value",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 6
+        },
+        {
+          "name": "value_exact",
+          "type": "text"
+        },
+        {
+          "name": "raw_value",
+          "type": "text"
+        },
+        {
+          "name": "source_field",
+          "type": "text"
+        },
+        {
+          "name": "family",
+          "type": "text"
+        },
+        {
+          "name": "edition",
+          "type": "text"
+        },
+        {
+          "name": "ramo",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "quality_flags",
+          "type": "text_array"
+        },
+        {
+          "name": "quarantined",
+          "type": "boolean"
+        },
+        {
+          "name": "derivation_fields",
+          "type": "text_array"
+        },
+        {
+          "name": "active_edition",
+          "type": "boolean"
+        }
+      ],
+      "key": [
+        "measure_id"
+      ]
+    },
+    "observacion_fuente": {
+      "fields": [
+        {
+          "name": "observation_id",
+          "type": "text"
+        },
+        {
+          "name": "expediente",
+          "type": "integer"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "source_id",
+          "type": "text"
+        },
+        {
+          "name": "source_edition",
+          "type": "text"
+        },
+        {
+          "name": "source_record",
+          "type": "integer"
+        },
+        {
+          "name": "source_row",
+          "type": "integer"
+        },
+        {
+          "name": "ramo",
+          "type": "text"
+        },
+        {
+          "name": "source_sha256",
+          "type": "text"
+        },
+        {
+          "name": "recovered_path",
+          "type": "text"
+        },
+        {
+          "name": "categoria_historica",
+          "type": "text"
+        },
+        {
+          "name": "ciiu_original",
+          "type": "text"
+        },
+        {
+          "name": "tamano_original",
+          "type": "text"
+        },
+        {
+          "name": "nombre_original",
+          "type": "text"
+        },
+        {
+          "name": "ruc_original",
+          "type": "text"
+        },
+        {
+          "name": "quality_flags",
+          "type": "text_array"
+        },
+        {
+          "name": "quarantined",
+          "type": "boolean"
+        },
+        {
+          "name": "active_edition",
+          "type": "boolean"
+        }
+      ],
+      "key": [
+        "observation_id"
+      ]
+    },
+    "panel_comun_observado": {
+      "fields": [
+        {
+          "name": "expediente",
+          "type": "integer"
+        }
+      ],
+      "key": [
+        "expediente"
+      ]
+    },
+    "panel_comun_variables": {
+      "fields": [
+        {
+          "name": "expediente",
+          "type": "integer"
+        },
+        {
+          "name": "concept",
+          "type": "text"
+        },
+        {
+          "name": "scope",
+          "type": "text"
+        },
+        {
+          "name": "unit",
+          "type": "text"
+        },
+        {
+          "name": "years",
+          "type": "integer"
+        }
+      ],
+      "key": [
+        "expediente",
+        "concept",
+        "scope",
+        "unit"
+      ]
+    },
+    "ratio_oficial": {
+      "fields": [
+        {
+          "name": "observation_id",
+          "type": "text"
+        },
+        {
+          "name": "expediente",
+          "type": "integer"
+        },
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "ratio",
+          "type": "text"
+        },
+        {
+          "name": "unit",
+          "type": "text"
+        },
+        {
+          "name": "value",
+          "type": "decimal",
+          "precision": 38,
+          "scale": 12
+        },
+        {
+          "name": "value_exact",
+          "type": "text"
+        },
+        {
+          "name": "raw_value",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "family",
+          "type": "text"
+        },
+        {
+          "name": "edition",
+          "type": "text"
+        },
+        {
+          "name": "origin",
+          "type": "text"
+        },
+        {
+          "name": "storage_rounded",
+          "type": "boolean"
+        },
+        {
+          "name": "formula_reported",
+          "type": "text"
+        },
+        {
+          "name": "active_edition",
+          "type": "boolean"
+        }
+      ],
+      "key": [
+        "observation_id",
+        "ratio"
+      ]
+    },
+    "reem_estadistica": {
+      "fields": [
+        {
+          "name": "anio",
+          "type": "integer"
+        },
+        {
+          "name": "territorio",
+          "type": "text"
+        },
+        {
+          "name": "actividad",
+          "type": "text"
+        },
+        {
+          "name": "population",
+          "type": "text"
+        },
+        {
+          "name": "aggregation_level",
+          "type": "text"
+        },
+        {
+          "name": "source_rows",
+          "type": "integer"
+        },
+        {
+          "name": "variable",
+          "type": "text"
+        },
+        {
+          "name": "unit",
+          "type": "text"
+        },
+        {
+          "name": "value_repr",
+          "type": "text"
+        },
+        {
+          "name": "nonmissing",
+          "type": "integer"
+        },
+        {
+          "name": "missing",
+          "type": "integer"
+        },
+        {
+          "name": "invalid",
+          "type": "integer"
+        },
+        {
+          "name": "precision_basis",
+          "type": "text"
+        },
+        {
+          "name": "edition_product",
+          "type": "text"
+        }
+      ],
+      "key": [
+        "artifact_path",
+        "artifact_row"
+      ]
+    },
+    "reem_tabulados_oficiales": {
+      "fields": [
+        {
+          "name": "cuadro",
+          "type": "text"
+        },
+        {
+          "name": "categoria",
+          "type": "text"
+        },
+        {
+          "name": "serie",
+          "type": "text"
+        },
+        {
+          "name": "valor",
+          "type": "float"
+        },
+        {
+          "name": "valor_crudo",
+          "type": "text"
+        },
+        {
+          "name": "es_porcentaje",
+          "type": "boolean"
+        },
+        {
+          "name": "definition",
+          "type": "text"
+        },
+        {
+          "name": "population",
+          "type": "text"
+        },
+        {
+          "name": "unit",
+          "type": "text"
+        },
+        {
+          "name": "unit_verified",
+          "type": "boolean"
+        },
+        {
+          "name": "statistical_eligible",
+          "type": "boolean"
+        }
+      ],
+      "key": [
+        "artifact_path",
+        "artifact_row"
+      ]
+    },
+    "referencias_fuentes": {
+      "fields": [
+        {
+          "name": "source_id",
+          "type": "text"
+        },
+        {
+          "name": "path",
+          "type": "text"
+        },
+        {
+          "name": "sha256",
+          "type": "text"
+        },
+        {
+          "name": "rows",
+          "type": "integer"
+        },
+        {
+          "name": "active_edition",
+          "type": "boolean"
+        }
+      ],
+      "key": [
+        "source_id"
+      ]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "version": "3.0.0",
+  "content_contract": "gold_relational_v1.json",
+  "derived_relations": {
+    "cobertura_empresa_anio": "gold_coverage_projection",
+    "panel_comun_observado": "gold_common_panel_projection"
+  },
+  "periods_by_rule": {
+    "master-v3-approved/local-gold-v1": [2012, 2025]
+  }
+}

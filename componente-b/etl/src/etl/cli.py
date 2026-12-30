@@ -1,0 +1,278 @@
+"""Entrada única del ETL.
+
+Un solo flujo: fuentes (SCVS/INEC/BCE) -> procesamiento (cohorte, Gold) ->
+persistencia (PostgreSQL) -> publicación. Vive completo en `etl historico`.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from etl import config
+from etl.commands.company_profiles import register as register_profile_commands
+from etl.commands.derived_analytics import register as register_analytics_commands
+from etl.commands.gold import register as register_gold_commands
+from etl.commands.monitoring import register as register_monitoring_commands
+from etl.commands.national_context import register as register_context_commands
+from etl.commands.open_data import register as register_open_data_commands
+from etl.commands.sri_sales import register as register_sri_sales_commands
+from etl.common import configurar_registro
+from etl.fuentes.enesem import process_survey
+from etl.fuentes.regulatory import build_context
+from etl.publicacion.ckan import prepare_catalog
+
+app = typer.Typer(
+    add_completion=False,
+    help="ETL del Componente B: fuentes SCVS/INEC/BCE, cohorte histórica y Gold.",
+)
+historico_app = typer.Typer(
+    add_completion=False,
+    help=(
+        "Fuentes 2012-2025 (SCVS, REEM, BCE), cohorte, Gold y preparación relacional. "
+        "Los comandos de auditoría/planificación no regeneran los datasets."
+    ),
+)
+register_gold_commands(historico_app)
+register_monitoring_commands(historico_app)
+register_sri_sales_commands(historico_app)
+register_profile_commands(historico_app)
+register_open_data_commands(historico_app)
+register_context_commands(historico_app)
+register_analytics_commands(historico_app)
+historico_app.command("enesem")(process_survey)
+
+
+historico_app.command("contexto-regulatorio")(build_context)
+historico_app.command("preparar-ckan")(prepare_catalog)
+app.add_typer(historico_app, name="historico")
+
+OpcionDetalle = typer.Option(False, "--detallado", "-d", help="Registro detallado.")
+
+
+@app.callback()
+def principal(detallado: bool = OpcionDetalle) -> None:
+    configurar_registro(detallado)
+
+
+@app.command("estado-airflow")
+def airflow_status() -> None:
+    """Inventario de solo lectura: misma base, metadata Airflow aislada en su esquema."""
+    from sqlalchemy import create_engine, text
+
+    from etl.bd.airflow_layout_v1 import LAYOUT, assert_reviewed, inventory
+
+    engine = create_engine(config.database_url(), connect_args={"connect_timeout": 3})
+    try:
+        with engine.connect() as c:
+            c.execute(text("SET TRANSACTION READ ONLY"))
+            result = {name: inventory(c, name) for name in ("public", "airflow")}
+            if result["airflow"]["table_count"]:
+                assert_reviewed(c, result["airflow"])
+            result["expected_tables"] = len(LAYOUT["tables"])
+    finally:
+        engine.dispose()
+    typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+@historico_app.command("financieros")
+def historico_financieros() -> None:
+    """Estados financieros SCVS 2012-2025 (todas las cuentas, todos los ramos)."""
+    from etl.fuentes import financial_statements as paso
+
+    for resultado in paso.run():
+        typer.echo(paso.result_dict(resultado))
+
+
+@historico_app.command("cruzar-ruc")
+def match_companies(fuente: str) -> None:
+    """Integra archivos oficiales locales SRI o SERCOP con la cohorte por RUC."""
+    from etl.fuentes.registro_empresarial import integrate
+
+    typer.echo(json.dumps(integrate(fuente)))
+
+
+@historico_app.command("validar-existentes")
+def validate_existing(producto: str) -> None:
+    """Verifica artefactos ya generados sin materializar ni activar datos."""
+    from etl.procesamiento.existing_outputs import verify_existing
+
+    typer.echo(json.dumps(verify_existing(producto)))
+
+
+@historico_app.command("validar-plata")
+def historico_validar_plata() -> None:
+    """Audita Parquet financieros existentes y cobertura BI sin regenerar."""
+    from etl.procesamiento import validation
+
+    result = validation.run()
+    typer.echo(json.dumps(result, ensure_ascii=False, default=str, indent=2))
+    if result["errors"]:
+        raise typer.Exit(1)
+
+
+@historico_app.command("ranking")
+def historico_ranking() -> None:
+    """Ranking SCVS 2012-2025."""
+    from etl.fuentes import rankings as paso
+
+    for resultado in paso.run():
+        typer.echo(paso.result_dict(resultado))
+
+
+@historico_app.command("seleccionar")
+def historico_seleccionar(
+    anterior: Annotated[Path | None, typer.Option(exists=True, dir_okay=False)] = None,
+    destino: Annotated[Path, typer.Option()] = config.DATOS / "seleccion/cohorte",
+) -> None:
+    """Adopta BI 2025 tras validar diferencias; referencia anterior desde Git o CSV."""
+    from etl.procesamiento.selection import select_cohort
+
+    typer.echo(json.dumps(select_cohort(anterior, destino), ensure_ascii=False, indent=2))
+
+
+@historico_app.command("seleccionar-universo")
+def seleccionar_universo() -> None:
+    """Reproduce los CSV del universo original y del piloto con el ranking SCVS 2025."""
+    from etl.procesamiento.universo import generar
+
+    typer.echo(json.dumps(generar(), ensure_ascii=False, indent=2))
+
+
+@historico_app.command("recuperar-cohorte")
+def historico_recuperar_cohorte(
+    cohorte: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    destino: Annotated[Path, typer.Option(help="Destino fuera de Plata histórico.")],
+    plan: Annotated[bool, typer.Option(help="Muestra entradas y espacio sin procesar.")] = False,
+) -> None:
+    """Recupera todas las columnas por fuente 2012–2025, sin consolidarlas."""
+    from etl.procesamiento.recovery import extract_history, plan_recovery
+
+    result = plan_recovery(cohorte, destino) if plan else extract_history(cohorte, destino)
+    typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+@historico_app.command("auditar-recuperacion")
+def historico_auditar_recuperacion(
+    recuperacion: Annotated[Path, typer.Option(exists=True, file_okay=False)],
+    cohorte: Annotated[Path, typer.Option(exists=True, dir_okay=False)],
+    destino: Annotated[Path, typer.Option()],
+) -> None:
+    """Audita hashes, claves, cobertura y todas las variables sin generar Gold."""
+    from etl.procesamiento.audit import audit_recovery
+
+    result = audit_recovery(recuperacion, cohorte, destino)
+    typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
+    if result["errors"]:
+        raise typer.Exit(1)
+
+
+@historico_app.command("analizar-variables")
+def historico_analizar_variables(
+    recuperacion: Annotated[Path, typer.Option(exists=True, file_okay=False)],
+    auditoria: Annotated[Path, typer.Option(exists=True, file_okay=False)],
+    destino: Annotated[Path, typer.Option()],
+) -> None:
+    """Perfila todas las variables por ramo y compara fuentes; no genera Gold."""
+    from etl.procesamiento.analysis import analyze_variables
+
+    typer.echo(
+        json.dumps(
+            analyze_variables(recuperacion, auditoria, destino), ensure_ascii=False, indent=2
+        )
+    )
+
+
+@historico_app.command("plan-consolidacion")
+def historico_plan_consolidacion(
+    recuperacion: Annotated[Path, typer.Option(exists=True, file_okay=False)],
+    auditoria: Annotated[Path, typer.Option(exists=True, file_okay=False)],
+    analisis: Annotated[Path, typer.Option(exists=True, file_okay=False)],
+    destino: Annotated[Path, typer.Option()],
+) -> None:
+    """Prepara contratos y reglas propuestas; no escribe Gold ni ejecuta SQL."""
+    from etl.procesamiento.consolidation import plan_consolidation
+
+    result = plan_consolidation(recuperacion, auditoria, analisis, destino)
+    typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+@historico_app.command("atributos")
+def historico_atributos() -> None:
+    """bi_ranking, bi_compania, bi_ciiu, bi_segmento, indicadores_sector."""
+    from etl.fuentes import attributes as paso
+
+    typer.echo(paso.run())
+
+
+@historico_app.command("bce")
+def historico_bce() -> None:
+    """Cuentas nacionales del BCE (6 xlsx), formato largo."""
+    from etl.fuentes import bce as paso
+
+    typer.echo(paso.run())
+
+
+@historico_app.command("cargar-pib")
+def load_annual_pib() -> None:
+    """Concilia el PIB nominal en PostgreSQL sin materializar Gold."""
+    from sqlalchemy import create_engine
+
+    from etl.fuentes.bce_pib import annual_rows, load_pib
+
+    rows = annual_rows(config.CRUDO / "bce/cuentas_nacionales")
+    with create_engine(config.database_url()).begin() as connection:
+        changes = load_pib(connection, rows)
+    typer.echo(json.dumps({"filas": len(rows), "cambios": changes}))
+
+
+@historico_app.command("construir-vista-pib")
+def build_annual_pib() -> None:
+    """Crea la vista de PIB y comprueba la serie anual en una sola transacción."""
+    from sqlalchemy import create_engine
+
+    from etl.publicacion.vistas import construir_pib
+
+    engine = create_engine(config.database_url())
+    try:
+        construir_pib(engine)
+    finally:
+        engine.dispose()
+    typer.echo("Serie anual del PIB validada")
+
+
+@historico_app.command("reem")
+def historico_reem() -> None:
+    """Microdatos INEC REEM (empresas 2006-2025, establecimientos 2025), streaming."""
+    from etl.fuentes import reem as paso
+
+    typer.echo(paso.run())
+
+
+@historico_app.command("reem-tabulados")
+def historico_reem_tabulados() -> None:
+    """Cuadros pre-agregados del INEC REEM (contexto, no sustituye los microdatos)."""
+    from etl.fuentes import reem_tabulados as paso
+
+    typer.echo(paso.run())
+
+
+@historico_app.command("todo")
+def historico_todo() -> None:
+    """Corre los seis pasos anteriores en orden."""
+    from etl.fuentes import attributes, bce, financial_statements, reem, reem_tabulados
+    from etl.fuentes import rankings as ranking_hist
+
+    financial_statements.run()
+    ranking_hist.run()
+    attributes.run()
+    bce.run()
+    reem.run()
+    reem_tabulados.run()
+
+
+if __name__ == "__main__":
+    app()

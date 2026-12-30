@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.local/
+.venv/
+etl/datos/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.ipynb_checkpoints/

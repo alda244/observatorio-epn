@@ -1,5 +1,7 @@
 
 # Componente A: artefactos generados (se reconstruyen con `python -m rag ingesta`)
+rag/datos/piloto_500.csv
+rag/datos/bi_ciiu.csv
 rag/datos/indice/
 rag/datos/trazas.jsonl
 __pycache__/
@@ -7,5 +9,18 @@ __pycache__/
 .idea/
 .vscode/
 .env
+# Evidencia local anterior.
+/artifacts/mb-01/
 [Aa][Gg][Ee][Nn][Tt][Ss].md
 [Aa][Gg][Ee][Nn][Tt].md
+# Estado local privado.
+/.local/
+/artifacts/mb-05/
+# Entornos locales anteriores.
+/.venv/
+
+# Proteger las rutas antiguas en las copias existentes.
+/etl/datos
+
+# Archivo binario de cobertura de pruebas; no debe versionarse.
+.coverage
